@@ -115,3 +115,12 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Payment terms hierarchy: you (`settings.terms`) → client (`c.terms`, client page row under Auto invoice) → gig (`g.terms` = locked). `inhTerms(g)`, `termsOf(g)`, `lockedTerms(g)`, `termsTxt(n)`. Gig pay editor: terms select disabled until "Lock to this gig" (`#g_tlock`) is on. Sent invoices keep printed terms; auto/manual ones follow (`dueDate`). migrate (`settings.lockV`) drops gig terms equal to your usual.
 - Locks: `isLocked(g)` (terms only for now) → `lockI(g)` icon on gig rows and the gig hero; `ICON.lock`, `.lk`, `.lockrow`. Meant to grow to every field linked gigs pass down.
 - Backup: backup/v0.17-before-v0.18.
+
+## v0.19: tier look round 2, one reel height, Coming up reel, gig swipe, band splits follow (Dec 21)
+- Shine look: take-home pills are solid black with no ring (all tiers); gig cards get a gradient metal border (`--gx`, padding-box/border-box trick) instead of black + outline; client names get a metal sheen in the letters (`--ct`, background-clip:text, dark stops for readability).
+- Reel height is fixed by screen size (`REELH()`: 400px, 340 on small screens) on every `.tlbox`, never sized from what's above it (that caused the short window + blank space after a ↩ pill or filter chip).
+- Home "Coming up" is a reel of the next 12 gigs (same `.tl-i` cards); "All gigs ›" goes to the Gigs tab.
+- Venues: `venueTier(vid)` (12-month average take-home there, diamond = one gig over the diamond cutoff) colors the ring around the pin in the venue list and the client's Venues list.
+- Gig page: `gigStrip(id)` (earlier ‹ date › later) and a horizontal swipe (`gsw` touch handlers, ignores the left 24px edge) step through `gigSeq()` (Gigs-list filters, date order) via `gigStep(±1)`, replacing the stack top (Back still goes to the list, centered on the gig you ended on). Slide animation `#app.sl-l/.sl-r`.
+- Band splits: `syncSplits()` (in save(), on load, after pull) sets every band gig's payouts from the band's rules unless `g.splitLock`, `g.cx` or `g.later === "split"`. `poSave` locks only when the saved split differs from the band's; the payout sheet explains it. `isLocked` includes `splitLock`. Old sample payouts were reset to follow (`settings.splitV`).
+- Backup: backup/v0.18-before-v0.19.

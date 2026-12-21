@@ -38,8 +38,18 @@ html.shine :is(.r-gold,.p-gold,.tb-gold){--mc:#D4A537;--mg:rgba(212,165,55,.55)}
 html.shine .ring:is(.r-bronze,.r-silver,.r-gold){padding:3px;background:var(--g-bronze);box-shadow:0 0 10px var(--mg)}
 html.shine .ring.r-silver{background:var(--g-silver)}html.shine .ring.r-gold{background:var(--g-gold)}
 html.shine .ring:is(.r-bronze,.r-silver,.r-gold) span{background:var(--ink);color:#fff}
-html.shine :is(.p-bronze,.p-silver,.p-gold){background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--mc),0 0 10px var(--mg);margin:0 3px}
-html.shine :is(.tb-bronze,.tb-silver,.tb-gold){border:2px solid var(--ink);outline:2.5px solid var(--mc);outline-offset:2px;box-shadow:0 0 14px var(--mg)}
+/* Take-home pills: solid black, no ring (round 8: the ring crowded the numbers around it). */
+html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:none;margin:0}
+/* Gig cards: a shiny metal gradient border (like the Next gig tile), no black inner border. */
+html.shine .tb-bronze{--gx:var(--g-bronze)}html.shine .tb-silver{--gx:var(--g-silver)}html.shine .tb-gold{--gx:var(--g-gold)}
+html.shine :is(.tb-bronze,.tb-silver,.tb-gold){border:2.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gx) border-box;box-shadow:0 0 12px var(--mg)}
+html.shine .tl-i:not([data-call]):is(.tb-bronze,.tb-silver,.tb-gold){outline:none}
+/* Client names: a metal sheen in the letters, dark enough to read. */
+html.shine .c-bronze{--ct:linear-gradient(100deg,#7A3D0C,#B8692A 45%,#86470F)}
+html.shine .c-silver{--ct:linear-gradient(100deg,#3B424E,#7C8593 45%,#424955)}
+html.shine .c-gold{--ct:linear-gradient(100deg,#734F00,#B8860B 45%,#7C5700)}
+html.shine .c-diamond{--ct:linear-gradient(100deg,#0A5A86,#2A9BD6 45%,#0C6493)}
+html.shine :is(.c-bronze,.c-silver,.c-gold,.c-diamond){background:var(--ct);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700}
 html.shine :is(.metal-card,.tg):is(.r-bronze,.r-silver,.r-gold){padding:3px;box-shadow:var(--sh),0 0 16px var(--mg)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -125,6 +135,12 @@ body:has(.selfix) .toast{bottom:calc(env(safe-area-inset-bottom) + 200px)}
 .gno{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8em;font-weight:700;letter-spacing:.02em;color:var(--ink);background:var(--field);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px;font-variant-numeric:tabular-nums}
 .lk{display:inline-flex;vertical-align:1px;margin-right:5px;color:var(--mute)}
 .lockrow{padding:10px 2px 0;min-height:0;cursor:pointer;align-items:flex-start}
+.gstrip{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 2px;font-size:13px;font-weight:700}
+.gstrip b{font-size:14px;color:var(--ink);white-space:nowrap}
+.gstrip button{flex:1;min-width:0;color:var(--blue);padding:6px 2px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gstrip button:last-child{text-align:right}
+.gstrip button span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--mute)}.gstrip button:disabled{color:#C4C4CC}
+@media (prefers-reduced-motion:no-preference){#app.sl-l{animation:sll .24s ease-out}#app.sl-r{animation:slr .24s ease-out}}
+@keyframes sll{from{transform:translateX(36px);opacity:.4}}@keyframes slr{from{transform:translateX(-36px);opacity:.4}}
 .gno.big{font-size:14px;padding:4px 9px;margin:0;border-radius:8px}.dcard>.drow:first-child{border-top:0}
 .backrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .opill{flex:0 1 auto;min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;color:var(--blue);background:#E8F0FF;border-radius:999px;padding:8px 14px}
@@ -292,7 +308,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.18";
+const KEY = "gig-app-data", VERSION = "0.19";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -463,7 +479,7 @@ try { if (!store()) { const old = localStorage.getItem(OLD_KEY); if (old) { stor
 try { D = JSON.parse(store()); } catch (e) {}
 if (!D || !D.gigs) D = sample();
 D = migrate(D);
-function save() { numberGigs(D); autoInvoice(D); store(JSON.stringify(D)); render(); schedulePush(); }
+function save() { numberGigs(D); syncSplits(); autoInvoice(D); store(JSON.stringify(D)); render(); schedulePush(); }
 // Auto invoice on: every past unpaid gig of theirs is "awaiting payment" (autoInvoice() does it on save). Off: those go back to "not invoiced".
 function setAutoInv(cid, on) {
   const c = client(cid); c.autoInvoice = on;
@@ -582,6 +598,12 @@ function whyText(s) {
   return t + ".";
 }
 const tierOf = cid => cid ? stats(cid).tier : null;
+function venueTier(vid) {
+  const c = D.settings.cut, from = addD(today(), -365), gs = VG().filter(g => g.venueId === vid && counts(g) && g.date >= from);
+  if (!gs.length) return null;
+  if (gs.some(g => takeHome(g) > c.diamondGig)) return "diamond";
+  return gigTier(gs.reduce((a, g) => a + takeHome(g), 0) / gs.length);
+}
 
 // ---------- Icons ----------
 const sv = (p, w = 2) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -733,7 +755,7 @@ function render() {
 // ---------- Feel: taps, keyboard, scrolling ----------
 // 1) Taps register the first time. iOS can swallow a tap that lands while a list is still gliding, or while the
 //    keyboard is closing (the button moves under your finger). Buttons act on the finger lifting instead.
-const FAST = ".opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button";
+const FAST = ".gstrip button,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button";
 // The tab bar acts the moment your finger lands, so it works even while a list is still gliding (Chrome waits for the glide to stop otherwise).
 $("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tab(b.dataset.t); }, { passive: false });
 let ft = null;
@@ -876,7 +898,7 @@ VIEWS.home = () => {
     const th = takeHome(next), split = payoutTotal(next) > 0;
     h += `<div class="metal-card r-${gigTier(th)}"><div><button style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left" onclick="openGig('${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${gno(next)}${esc(next.title)}</div>
       <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</div></div>
-      <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:4px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
+      <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:8px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
     <div style="display:flex;gap:8px;margin:14px 0">${next.call ? `<div class="stat"><div class="k">Call</div><div class="v num" style="font-size:18px">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
     <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${next.id}')">Go to gig</button></div></div></div>`;
   }
@@ -919,8 +941,8 @@ VIEWS.home = () => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
     h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
-  const soon = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 3);
-  if (soon.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs</button>`) + `<div class="card">${soon.map(g => gigRow(g)).join("")}</div>`;
+  const up = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 12);
+  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + `<div class="tlbox" style="margin-top:0;height:${REELH()}px"><div class="tl">${up.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g)}</div>`).join("")}</div></div>`;
   return h;
 };
 
@@ -1009,11 +1031,13 @@ function calGo(ds) {
   if (el.dataset.d !== ds) toast(`Nothing on ${fshort(ds)}: here's the closest, ${fshort(el.dataset.d)}`);
 }
 // Fit the gigs tile to the screen (about 10 cards at most), then center it on the next gig, or put it back where you left it.
+const REELH = () => (screen.height >= 740 ? 400 : 340);
 function fitGigs() {
+  document.querySelectorAll(".tlbox").forEach(b => b.style.height = REELH() + "px");
   const box = $("#tlbox"); if (!box) return;
-  const top = box.getBoundingClientRect().top + scrollY, nav = $("#tabs").offsetHeight + 24 + ($(".selfix") ? $(".selfix").offsetHeight + 10 : 0);
-  // About 3½ cards tall, like every other list (no single thing takes over the screen). Scrolling past its ends scrolls the page.
-  box.style.height = Math.max(250, Math.min(350, innerHeight - top - nav)) + "px";
+  // A fixed height (about 4 cards, the 4th spilling over), the same on every visit: it never shrinks to fit what's above
+  // it (a ↩ pill, a filter chip). The page scrolls past it, and its padding keeps the bottom clear of the tab bar.
+  document.querySelectorAll(".tlbox").forEach(b => b.style.height = REELH() + "px");
   const fx = ui.focus && box.querySelector(`[data-id="${ui.focus}"]`); ui.focus = null;
   const el = fx || (ui.center && ui.gigSort === "date" ? box.querySelector("[data-next]") || box.querySelector("[data-last]") : null);
   if (el) box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
@@ -1023,10 +1047,37 @@ function fitGigs() {
 }
 addEventListener("resize", () => { if ($("#tlbox")) { const y = $("#tlbox").scrollTop; ui.tlY = y; fitGigs(); } });
 
+// The gigs a gig page steps through: the Gigs list's filters, in date order.
+function gigSeq() {
+  const f = ui.gf, k = g => g.date + (g.start || "");
+  return VG().filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max)).sort((a, b) => k(a).localeCompare(k(b)));
+}
+function gigStep(d) {
+  const top = nav.stack[nav.stack.length - 1]; if (!top || top.view !== "gig") return;
+  const seq = gigSeq(), i = seq.findIndex(g => g.id === top.id), to = seq[i + d]; if (i < 0 || !to) return toast(d > 0 ? "No later gig" : "No earlier gig");
+  top.id = to.id; ui.focus = to.id; render(); scrollTo(0, 0);
+  const a = $("#app"); a.classList.remove("sl-l", "sl-r"); void a.offsetWidth; a.classList.add(d > 0 ? "sl-l" : "sl-r");
+}
+const sdate = g => g ? `${MON[pd(g.date).getMonth()]} ${pd(g.date).getDate()}` : "";
+// The strip at the top of a gig page: earlier gig ‹ this one › later gig. Swipe the page, or tap either side.
+function gigStrip(id) {
+  const seq = gigSeq(), i = seq.findIndex(g => g.id === id), pv = seq[i - 1], nx = seq[i + 1], g = gig(id);
+  if (i < 0) return "";
+  return `<div class="gstrip"><button ${pv ? "" : "disabled"} onclick="gigStep(-1)" aria-label="Earlier gig">‹ ${pv ? `${sdate(pv)} <span>#${pv.no}</span>` : ""}</button><b>${DOW[pd(g.date).getDay()]} ${sdate(g)}</b><button ${nx ? "" : "disabled"} onclick="gigStep(1)" aria-label="Later gig">${nx ? `<span>#${nx.no}</span> ${sdate(nx)}` : ""} ›</button></div>`;
+}
+let gsw = null;
+addEventListener("touchstart", e => {
+  const top = nav.stack[nav.stack.length - 1], t = e.touches[0];
+  gsw = top && top.view === "gig" && e.touches.length === 1 && t.clientX > 24 && !e.target.closest(".ov,input,textarea,select,.tlbox,.chips") ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+}, { passive: true });
+addEventListener("touchend", e => {
+  if (!gsw) return; const c = e.changedTouches[0], dx = c.clientX - gsw.x, dy = c.clientY - gsw.y, quick = Date.now() - gsw.at < 600; gsw = null;
+  if (quick && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) gigStep(dx < 0 ? 1 : -1);
+}, { passive: true });
 VIEWS.gig = id => {
   const g = gig(id); if (!g) return backBtn("Back") + empty("This gig was deleted.");
   const c = client(g.clientId), ct = tierOf(g.clientId), lu = lineup(g), paid = paidTotal(g), bal = Math.max(0, g.pay - paid);
-  let h = backBtn(nav.stack.length > 1 ? "Back" : "Gigs");
+  let h = backBtn(nav.stack.length > 1 ? "Back" : "Gigs") + gigStrip(id);
   const th = takeHome(g);
   // The gig page is the one source of truth: every detail shows here, and a tap edits just that piece.
   // Client and venue open their own pages in People (with a way back here).
@@ -1162,7 +1213,7 @@ function musList() {
 PEOPLE.venues = () => {
   if (!D.venues.length) return `<div class="card" style="margin-top:16px">${empty("No venues yet. Tap + to add one.")}</div>`;
   const vs = D.venues.slice().sort((a, b) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, "")));
-  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = VG().filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-none"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
+  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = VG().filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-${venueTier(v.id) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
 };
 PEOPLE.bands = () => {
   if (!D.bands.length) return `<div class="card" style="margin-top:16px">${empty("No bands yet. Tap + to add one (a duo counts).")}</div>`;
@@ -1203,7 +1254,7 @@ VIEWS.client = id => {
   // The venues they book you at: worked out from the gigs (plus any you add), each opens its venue page.
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
   h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);
-  h += `<div class="card">${capList("cv:" + id, vids.map(vid => { const v = venue(vid), n = mine.filter(g => g.venueId === vid).length; return `<button class="row" onclick="go('venue','${vid}')"><span class="ring r-none"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.rooms.length ? v.rooms.map(r => r.name).join(", ") : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }), empty("No venues yet."))}</div>`;
+  h += `<div class="card">${capList("cv:" + id, vids.map(vid => { const v = venue(vid), n = mine.filter(g => g.venueId === vid).length; return `<button class="row" onclick="go('venue','${vid}')"><span class="ring r-${venueTier(vid) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.rooms.length ? v.rooms.map(r => r.name).join(", ") : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }), empty("No venues yet."))}</div>`;
   // Marketing & follow-up: what kind of client, and where you found them.
   h += sec("Marketing & follow-up");
   h += `<div class="card pad" style="padding-top:4px;padding-bottom:4px">
@@ -1504,7 +1555,7 @@ const inhTerms = g => { const c = client(g.clientId); return c && c.terms != nul
 const termsOf = g => lockedTerms(g) ? +g.terms : inhTerms(g).n;
 const termsTxt = n => n ? "in " + n + " days" : "on receipt";
 // A gig with anything locked to it (its own value, not the client's) shows a small lock wherever it's listed.
-const isLocked = g => lockedTerms(g);
+const isLocked = g => lockedTerms(g) || !!g.splitLock;
 const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, locked to this gig" aria-label="Locked">${ICON.lock}</span>` : "";
 
 // ======================================================================
@@ -2146,6 +2197,7 @@ function payoutForm(id) {
     <datalist id="mlist">${D.musicians.filter(m => !m.me).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist>
     <div id="po_lines" style="margin-top:10px"></div>
     <div class="btns" style="margin-top:6px"><button class="btn2 sm" onclick="poRead();PO.lines.push({name:'',v:''});poLines()">+ Add someone</button>${band(g.act) ? `<button class="btn2 sm" onclick="poRules()">Use ${esc(band(g.act).name)}'s split</button>` : lu ? `<button class="btn2 sm" onclick="poSplit()">Split evenly with ${esc(lu.name)}</button>` : ""}</div>
+    ${band(g.act) && !g.cx ? `<p class="hint" style="margin:10px 4px 0">${ICON.lock} ${g.splitLock ? `Locked: this gig has its own split. Tap <b>Use ${esc(band(g.act).name)}'s split</b> and Save to follow the band again.` : `Follows ${esc(band(g.act).name)}'s split. Save a different one and it's locked to this gig.`}</p>` : ""}
     <div class="card row" style="margin-top:14px"><div class="grow t1" style="font-weight:800">Your take-home</div><span id="po_th"></span></div>
     <button class="btn sbtn" onclick="poSave()">Save</button>`);
   poLines();
@@ -2172,6 +2224,8 @@ function poSave() {
   poRead();
   const g = gig(PO.gid);
   g.payouts = PO.lines.filter(l => l.name.trim() || l.v).map(l => ({ name: l.name.trim() || "Someone", ...poParse(l.v) }));
+  // Same as the band's split = follows the band (no lock). Anything else is locked to this gig.
+  if (band(g.act) && !g.cx) { const sig = ps => JSON.stringify((ps || []).map(p => [p.name, Math.round(payoutAmt(g, p) * 100)]).sort()); g.splitLock = sig(g.payouts) !== sig(rulePayouts(g)); if (!g.splitLock) delete g.splitLock; }
   closeSheet(); save();
 }
 
@@ -2389,6 +2443,9 @@ function splitBy(b, pay, members) {
   Object.keys(out).forEach(k => out[k] = Math.round(out[k] * 100) / 100);
   return out;
 }
+// Every gig with a band follows the band's split rules (pay, lineup or rules change → payouts follow), unless you saved
+// a different split on that gig (locked), it's "It's complicated", or it's waiting in the later pile for its split.
+function syncSplits() { D.gigs.forEach(g => { if (band(g.act) && !g.splitLock && !g.cx && g.later !== "split") g.payouts = rulePayouts(g) || []; }); }
 // What you pay others on a group gig, from the group's rules. Your share is what's left (take-home).
 function rulePayouts(g) {
   const b = band(g.act); if (!b || !(+g.pay)) return null;
@@ -2914,7 +2971,7 @@ async function pull() {
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
     if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
     if (SYNC.dirty && !confirm("This phone has changes that aren't online yet, and the online copy changed too (another phone?).\n\nOK: keep the online copy (this phone's newest changes are dropped).\nCancel: keep this phone's copy (it replaces the online one).")) { SYNC.version = r.version; syncSave(); return push(true); }
-    D = migrate(r.data); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); render();
+    D = migrate(r.data); syncSplits(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }
 function accountSheet(mode) {
@@ -3091,6 +3148,9 @@ function exportCSV() {
 function startFresh() { if (!confirm("Delete everything and start with an empty app? Save a backup first if you want one.")) return; const name = D.settings.name; D = blank(); D.settings.name = name; save(); tab("home"); }
 function loadSample() { if (!confirm("Replace everything with sample data?")) return; D = sample(); save(); tab("home"); }
 
+// v0.19: band gigs follow the band's split. Old sample payouts weren't your choices, so nothing starts locked.
+if (!D.settings.splitV) { D.gigs.forEach(g => delete g.splitLock); D.settings.splitV = 1; }
+syncSplits();
 render();
 if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
