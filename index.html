@@ -6,14 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Gigger">
+<meta name="apple-mobile-web-app-title" content="Gig App">
 <meta name="theme-color" content="#F2F2F5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<title>Gigger</title>
+<title>Gig App</title>
 <style>
 :root{--bg:#F2F2F5;--ink:#17171C;--mute:#6B6B73;--line:#ECECF0;--field:#F2F2F6;
  --green:#2DB83A;--red:#E5342B;--yellow:#F2B705;--blue:#2F6FDE;--gray:#A1A1AA;
@@ -50,7 +50,7 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .back{color:var(--blue);font-weight:600;padding:8px 0;display:inline-flex;align-items:center;gap:2px}
 .plus{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);flex:none}
 .seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}
-.seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:14px;font-weight:600;color:#4A4A52;white-space:nowrap}
+.seg button{flex:1;padding:8px 4px;border-radius:9px;font-size:14px;font-weight:600;color:#4A4A52;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg button:disabled{opacity:.45}
 .chips{display:flex;gap:8px;align-items:center;margin:12px 2px 0;overflow-x:auto;scrollbar-width:none}
@@ -74,17 +74,17 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .tg{border-radius:22px;padding:2px;box-shadow:var(--sh)}
 .tg>div{background:#fff;border-radius:20px}
 .st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#3A3A42;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9) 0 16%,rgba(255,255,255,0) 50%),var(--c);box-shadow:inset 0 -1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.18)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55) 0 14%,rgba(255,255,255,0) 50%),var(--c);box-shadow:inset 0 -1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.18)}
 .d-green{--c:var(--green)}.d-red{--c:var(--red)}.d-yellow{--c:var(--yellow)}.d-blue{--c:var(--blue)}.d-gray{--c:var(--gray)}
 .st.ink{color:var(--ink);font-weight:700}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{position:relative;overflow:hidden;border-radius:20px;padding:14px 16px 16px;color:#fff;text-align:left;box-shadow:var(--sh),inset 0 -2px 6px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08);text-shadow:0 1px 1px rgba(0,0,0,.18)}
-.tile::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:46%;border-radius:17px 17px 50% 50%/17px 17px 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.06));pointer-events:none}
+.tile::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:46%;border-radius:17px 17px 50% 50%/17px 17px 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0));pointer-events:none}
 .tile .k{font-size:13px;font-weight:600;opacity:.95;position:relative}
 .tile .v{font-family:var(--hf);font-size:30px;font-weight:800;line-height:1.1;margin-top:2px;position:relative}
 .tile .s{font-size:12px;opacity:.95;margin-top:2px;position:relative}
-.gl-green{background:radial-gradient(120% 90% at 50% 110%,rgba(170,255,150,.45),rgba(0,0,0,0) 60%),linear-gradient(180deg,#7BDC6C 0%,#3DC23C 46%,#25A92A 54%,#1E9524 100%)}
-.gl-red{background:radial-gradient(120% 90% at 50% 110%,rgba(255,170,150,.45),rgba(0,0,0,0) 60%),linear-gradient(180deg,#FF8B82 0%,#F1463C 46%,#DA2C23 54%,#C3221B 100%)}
+.gl-green{background:radial-gradient(120% 90% at 50% 110%,rgba(170,255,150,.22),rgba(0,0,0,0) 60%),linear-gradient(180deg,#5BCF4F 0%,#3BBF39 48%,#2EB02F 52%,#259F29 100%)}
+.gl-red{background:radial-gradient(120% 90% at 50% 110%,rgba(255,170,150,.22),rgba(0,0,0,0) 60%),linear-gradient(180deg,#F66A60 0%,#EC4239 48%,#E0342B 52%,#CB2820 100%)}
 .gl-gray{background:linear-gradient(180deg,#9A9AA3 0%,#7C7C86 50%,#6A6A74 100%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
 .btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:14px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;box-shadow:0 0 0 1px #DADAE0;text-decoration:none;white-space:nowrap}
@@ -129,7 +129,7 @@ nav.tabs svg{width:23px;height:23px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding:0 4px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
 .bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#D4D4DC;min-height:2px}
-.bars .now i{background:linear-gradient(180deg,#7BDC6C,#25A92A)}
+.bars .now i{background:linear-gradient(180deg,#5BCF4F,#259F29)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
@@ -146,7 +146,8 @@ nav.tabs svg{width:23px;height:23px}
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gigger-data", VERSION = "0.1";
+const KEY = "gig-app-data", VERSION = "0.2";
+const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -232,21 +233,46 @@ function sample() {
   G("Ceremony", "c_emer", -260, 1400, "paid", "b_lf", "l_duo", { venue: "Vikingsholm" });
   G("40th birthday", "c_reyes", 26, 900, "inquiry", "b_lf", "l_full", {});
   G("Wedding reception", "c_ml", -2, 2400, "invoiced", "b_lf", "l_full", { venue: "Camp Richardson", start: "17:00", end: "22:00" });
+  const d = migrate({ musicians, bands, clients, gigs });
+  const V = n => d.venues.find(v => v.name === n);
+  Object.assign(V("The Driftwood Bar"), { pa: "yes", paNote: "2 small mains, 4-ch mixer", power: "2 outlets behind the stage, one circuit", stage: "Corner riser. Fits a duo, tight for 4", loadIn: "Back door off the alley. Park in the lot after 6", contacts: [{ id: uid(), name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }] });
+  const inn = V("Lakeside Inn");
+  Object.assign(inn, { address: "Lake Tahoe Blvd, South Lake Tahoe", pa: "no", power: "Plenty, both rooms", loadIn: "Valet will hold the van 20 minutes",
+    rooms: [{ id: "r_" + uid(), name: "Lobby bar", notes: "Acoustic only, keep it low" }, { id: "r_" + uid(), name: "Sunset Grill", notes: "Patio in summer, bring the small PA" }] });
+  d.gigs.filter(g => g.venueId === inn.id).forEach((g, i) => g.roomId = inn.rooms[i % 2].id);
+  Object.assign(V("Edgewood ballroom"), { pa: "yes", paNote: "Full house system + tech", stage: "Real stage, 24x16", power: "Stage power, 3 circuits" });
   return {
-    v: 1, musicians, bands, clients, gigs,
+    v: 1, ...d,
     settings: { name: "Christopher", business: "Lupine Friday", email: "booking@example.com", phone: "530-555-0100", venmo: "@lupinefriday-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
       cut: { silver: 500, gold: 1000, diamondGig: 5000, diamondGolds: 3, steady: 13 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
   };
 }
 function blank() {
   const d = sample();
-  d.gigs = []; d.clients = []; d.bands = []; d.musicians = [d.musicians[0]];
+  d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [d.musicians[0]];
   Object.assign(d.settings, { business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
   return d;
 }
+// Brings older saved data up to date. Safe to run every time.
+function migrate(d) {
+  if (!d.venues) {
+    d.venues = []; const by = {};
+    d.gigs.forEach(g => {
+      if (!g.venue || g.venueId) return;
+      let v = by[g.venue.toLowerCase()];
+      if (!v) { v = newVenue({ name: g.venue, address: g.address || "" }); by[g.venue.toLowerCase()] = v; d.venues.push(v); }
+      g.venueId = v.id; if (!v.address && g.address) v.address = g.address;
+    });
+  }
+  d.gigs.forEach(g => { if (g.venueId === undefined) g.venueId = ""; if (g.roomId === undefined) g.roomId = ""; });
+  return d;
+}
+const newVenue = x => ({ id: "v_" + uid(), name: "", address: "", city: "", rooms: [], contacts: [], pa: "", paNote: "", power: "", stage: "", loadIn: "", notes: "", ...x });
 let D;
+try { if (!store()) { const old = localStorage.getItem(OLD_KEY); if (old) { store(old); localStorage.removeItem(OLD_KEY); } } } catch (e) {}
 try { D = JSON.parse(store()); } catch (e) {}
 if (!D || !D.gigs) D = sample();
+D = migrate(D);
 function save() { store(JSON.stringify(D)); render(); }
 
 // ---------- Lookups ----------
@@ -254,6 +280,10 @@ const client = id => D.clients.find(c => c.id === id);
 const gig = id => D.gigs.find(g => g.id === id);
 const mus = id => D.musicians.find(m => m.id === id);
 const band = id => D.bands.find(b => b.id === id);
+const venue = id => D.venues.find(v => v.id === id);
+const room = g => { const v = venue(g.venueId); return v && v.rooms.find(r => r.id === g.roomId); };
+const venueLabel = g => { const v = venue(g.venueId), r = room(g); return v ? v.name + (r ? " · " + r.name : "") : (g.venue || ""); };
+const addressOf = g => (venue(g.venueId) || {}).address || g.address || "";
 const actName = g => g.act === "solo" ? "Solo" : (band(g.act) || {}).name || "";
 const lineup = g => { const b = band(g.act); return b && b.lineups.find(l => l.id === g.lineupId); };
 const paidTotal = g => (g.payments || []).reduce((s, p) => s + (+p.amount || 0), 0);
@@ -349,7 +379,7 @@ function gigRow(g, opts = {}) {
 
 // ---------- Navigation ----------
 let nav = { tab: "home", stack: [] };
-const ui = { gigSeg: "upcoming", gigSort: "date", people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "upcoming", gigSort: "date", people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
 function go(view, id) { nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
@@ -392,7 +422,7 @@ VIEWS.home = () => {
     h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
     h += `<div class="metal-card r-${gigTier(next.pay)}"><div><button style="display:flex;gap:12px;align-items:center;width:100%;text-align:left" onclick="go('gig','${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${esc(next.title)}</div><div class="t2 c-${ct || "none"}" style="font-weight:600">${esc(c ? c.name : "")}</div></div>${pill(next.pay, gigTier(next.pay))}</button>
     <div style="display:flex;gap:8px;margin:14px 0">${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}${next.end ? "–" + ftime(next.end) : ""}</div></div>${lu ? `<div class="stat"><div class="k">Lineup</div><div class="v" style="font-size:18px">${esc(lu.name)}</div></div>` : ""}</div>
-    <div class="btns">${next.address || next.venue ? `<a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(next.address || next.venue)}" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="go('gig','${next.id}')">Open gig</button></div></div></div>`;
+    <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(addressOf(next) || venueLabel(next))}" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="go('gig','${next.id}')">Open gig</button></div></div></div>`;
   }
   h += sec("Money", MON[d.getMonth()]);
   h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
@@ -421,11 +451,15 @@ VIEWS.home = () => {
 
 VIEWS.gigs = () => {
   const t = today();
-  let list = D.gigs.filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t);
+  const f = ui.gf;
+  let list = D.gigs.filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t)
+    .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || +g.pay >= +f.min) && (f.max === "" || +g.pay <= +f.max));
+  const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top"><h1>Gigs</h1><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div>`;
   h += `<div class="seg">${[["upcoming", "Upcoming"], ["past", "Past"], ["all", "All"]].map(([k, l]) => `<button class="${ui.gigSeg === k ? "on" : ""}" onclick="ui.gigSeg='${k}';render()">${l}</button>`).join("")}</div>`;
-  h += `<div class="chips"><span class="lbl">Sort</span>${[["date", "Date"], ["pay", "Pay"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="ui.gigSort='${k}';render()">${l}</button>`).join("")}</div>`;
-  if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
+  h += `<div class="chips"><span class="lbl">Sort</span>${[["date", "Date"], ["pay", "Pay"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="ui.gigSort='${k}';render()">${l}</button>`).join("")}<span style="flex:1"></span><button class="chip ${nf ? "on" : ""}" onclick="filterForm()">Filter${nf ? " · " + nf : ""}</button></div>`;
+  if (nf) h += `<div class="chips">${[f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean).map(([k, l]) => `<button class="chip" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}</div>`;
+  if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const dir = ui.gigSeg === "past" ? -1 : 1;
   if (ui.gigSort === "date") {
     list.sort((a, b) => dir * (a.date + a.start).localeCompare(b.date + b.start));
@@ -458,7 +492,8 @@ VIEWS.gig = id => {
    <h1 style="font-size:28px;margin:4px 0 6px">${esc(g.title)}</h1>
    <div class="t2" style="font-size:15px">${fdate(g.date)} · ${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}</div>
    ${c ? `<button style="margin-top:10px;font-size:15px;text-align:left" onclick="go('client','${c.id}')">Client: <b class="c-${ct || "none"}">${esc(c.name)}</b> ›</button>` : ""}
-   ${g.venue || g.address ? `<div class="t2" style="font-size:15px;margin-top:6px">${esc(g.venue)}${g.venue && g.address ? " · " : ""}${esc(g.address)}</div>` : ""}
+   ${venue(g.venueId) ? `<button style="margin-top:6px;font-size:15px;text-align:left;display:block" onclick="go('venue','${g.venueId}')">Venue: <b>${esc(venueLabel(g))}</b> ›</button>${addressOf(g) ? `<a class="t2" style="font-size:15px;display:block;margin-top:4px" href="https://maps.apple.com/?q=${encodeURIComponent(addressOf(g))}" target="_blank" rel="noopener">${esc(addressOf(g))}</a>` : ""}` : ""}
+   ${g.seriesId ? `<div class="t2" style="font-size:15px;margin-top:6px">↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs in the series</div>` : ""}
    <div class="t2" style="font-size:15px;margin-top:6px">${esc(actName(g))}${lu ? " · " + esc(lu.name) : ""}</div>
    ${g.notes ? `<div style="margin-top:10px;font-size:15px;background:var(--field);border-radius:12px;padding:10px 12px">${esc(g.notes)}</div>` : ""}
   </div></div>`;
@@ -483,8 +518,8 @@ VIEWS.gig = id => {
 };
 
 VIEWS.people = () => {
-  let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${ui.people === "clients" ? "clientForm()" : ui.people === "musicians" ? "musicianForm()" : "bandForm()"}">${ICON.plus}</button></div>`;
-  h += `<div class="seg">${[["clients", "Clients"], ["musicians", "Musicians"], ["bands", "Bands"]].map(([k, l]) => `<button class="${ui.people === k ? "on" : ""}" onclick="ui.people='${k}';render()">${l}</button>`).join("")}</div>`;
+  let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div>`;
+  h += `<div class="seg">${[["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]].map(([k, l]) => `<button class="${ui.people === k ? "on" : ""}" onclick="ui.people='${k}';render()">${l}</button>`).join("")}</div>`;
   return h + PEOPLE[ui.people]();
 };
 const PEOPLE = {};
@@ -547,6 +582,11 @@ function musList() {
   if (oth.length) h += sec("Other", oth.length) + `<div class="card">${oth.map(row).join("")}</div>`;
   return h;
 }
+PEOPLE.venues = () => {
+  if (!D.venues.length) return `<div class="card" style="margin-top:16px">${empty("No venues yet. Tap + to add one.")}</div>`;
+  const vs = D.venues.slice().sort((a, b) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, "")));
+  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = D.gigs.filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-none"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
+};
 PEOPLE.bands = () => {
   if (!D.bands.length) return `<div class="card" style="margin-top:16px">${empty("No bands yet. Tap + to add one (a duo counts).")}</div>`;
   const y = today().slice(0, 4);
@@ -580,6 +620,61 @@ VIEWS.client = id => {
 const tagHTML = t => t === "Primary" ? `<span class="tag primary">★ Primary</span>` : t === "Accounts payable" ? `<span class="tag ap">$ Accounts payable</span>` : `<span class="tag">${esc(t)}</span>`;
 const primary = c => c.contacts.find(k => (k.tags || []).includes("Primary")) || c.contacts[0];
 const billTo = c => c.contacts.find(k => (k.tags || []).includes("Accounts payable")) || primary(c);
+
+const YN = { yes: "Yes", no: "No", "": "Not sure" };
+VIEWS.venue = id => {
+  const v = venue(id); if (!v) return backBtn("Back") + empty("This venue was deleted.");
+  const gs = D.gigs.filter(g => g.venueId === id).sort((a, b) => b.date.localeCompare(a.date));
+  const cls = [...new Set(gs.map(g => g.clientId).filter(Boolean))].map(client).filter(Boolean);
+  const mark = x => x === "yes" ? `<span style="color:var(--green)">${ICON.check}</span>` : x === "no" ? `<b class="danger" aria-hidden="true">✕</b>` : `<b class="hint" aria-hidden="true">?</b>`;
+  const info = [["House PA", v.pa, v.paNote], ["Power", v.power ? "yes" : "", v.power], ["Stage", v.stage ? "yes" : "", v.stage], ["Load-in + parking", v.loadIn ? "yes" : "", v.loadIn]];
+  let h = backBtn("Back");
+  h += `<div class="card pad" style="margin-top:8px"><h1 style="font-size:28px">${esc(v.name)}</h1>${v.address || v.city ? `<div class="t2" style="font-size:15px;margin-top:4px">${esc([v.address, v.city].filter(Boolean).join(", "))}</div>` : ""}
+   ${v.address ? `<div class="btns" style="margin-top:14px"><a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(v.address)}" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}</div>`;
+  h += sec("What's there", `<button class="back" style="padding:0" onclick="venueForm('${id}')">Edit</button>`);
+  h += `<div class="card">${info.map(([l, yn, note]) => `<div class="row"><span style="width:18px;text-align:center">${mark(yn)}</span><div class="grow"><div class="t1">${l}${l === "House PA" ? ": " + YN[yn || ""] : ""}</div>${note && l !== "House PA" || (l === "House PA" && note) ? `<div class="t2">${esc(note)}</div>` : ""}</div></div>`).join("")}${v.notes ? `<div class="row"><div class="grow"><div class="t1">Notes</div><div class="t2">${esc(v.notes)}</div></div></div>` : ""}</div>`;
+  h += sec("Rooms", `<button class="back" style="padding:0" onclick="roomForm('${id}')">+ Add</button>`);
+  h += `<div class="card">${v.rooms.map(r => `<button class="row" onclick="roomForm('${id}','${r.id}')"><div class="grow"><div class="t1">${esc(r.name)}</div>${r.notes ? `<div class="t2">${esc(r.notes)}</div>` : ""}</div>${ICON.chev}</button>`).join("") || empty("One room. Add rooms if this place has more than one (a hotel's bar and restaurant).")}</div>`;
+  h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`);
+  h += `<div class="card">${v.contacts.map(k => `<button class="row" onclick="contactForm('${id}','${k.id}','v')">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.phone].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`).join("") || empty("No contacts yet.")}</div>`;
+  if (cls.length) h += sec("Clients who book here") + `<div class="card">${cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${esc(c.name)}</div>${ICON.chev}</button>`).join("")}</div>`;
+  h += sec("Gigs here", gs.length);
+  h += `<div class="card">${gs.slice(0, 20).map(g => gigRow(g)).join("") || empty("No gigs here yet.")}</div>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="venueForm('${id}')">Edit venue</button><button class="btn2 danger" onclick="delVenue('${id}')">Delete</button></div>`;
+  return h;
+};
+function venueForm(id) {
+  const v = id ? venue(id) : newVenue({});
+  openSheet(shead(id ? "Edit venue" : "New venue") + field("Name", input("v_name", v.name, 'placeholder="Lakeside Inn"')) + field("Address", input("v_address", v.address)) + field("Town", input("v_city", v.city)) +
+    `<div class="f2">${field("House PA?", select("v_pa", [["", "Not sure"], ["yes", "Yes"], ["no", "No, bring one"]], v.pa))}${field("PA details", input("v_paNote", v.paNote, 'placeholder="2 mains, 8-ch"'))}</div>` +
+    field("Power", input("v_power", v.power, 'placeholder="2 outlets stage left"')) + field("Stage", input("v_stage", v.stage, 'placeholder="Corner, fits a duo"')) +
+    field("Load-in + parking", input("v_loadIn", v.loadIn, 'placeholder="Back door, park in the lot"')) + field("Other notes", `<textarea id="v_notes" rows="3" placeholder="Green room, food, Wi-Fi, quiet hours…">${esc(v.notes)}</textarea>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveVenue(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add venue"}</button>`);
+}
+function saveVenue(id) {
+  const name = val("v_name"); if (!name) return toast("Add a name");
+  const v = id ? venue(id) : newVenue({});
+  Object.assign(v, { name, address: val("v_address"), city: val("v_city"), pa: val("v_pa"), paNote: val("v_paNote"), power: val("v_power"), stage: val("v_stage"), loadIn: val("v_loadIn"), notes: val("v_notes") });
+  if (!id) D.venues.push(v);
+  closeSheet(); save(); if (!id) go("venue", v.id);
+}
+function delVenue(id) {
+  const n = D.gigs.filter(g => g.venueId === id).length;
+  if (!confirm(n ? `Delete this venue? Its ${n} gigs stay, with no venue.` : "Delete this venue?")) return;
+  D.venues = D.venues.filter(v => v.id !== id); D.gigs.forEach(g => { if (g.venueId === id) { g.venueId = ""; g.roomId = ""; } }); save(); back();
+}
+function roomForm(vid, rid) {
+  const v = venue(vid), r = rid ? v.rooms.find(x => x.id === rid) : { name: "", notes: "" };
+  openSheet(shead(rid ? "Edit room" : "New room") + field("Room name", input("r_name", r.name, 'placeholder="Lobby bar"')) + field("Notes", `<textarea id="r_notes" rows="3" placeholder="Acoustic only, patio in summer…">${esc(r.notes)}</textarea>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveRoom('${vid}',${rid ? `'${rid}'` : "null"})">Save room</button>` +
+    (rid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delRoom('${vid}','${rid}')">Delete room</button>` : ""));
+}
+function saveRoom(vid, rid) {
+  const v = venue(vid), name = val("r_name"); if (!name) return toast("Name the room");
+  if (rid) Object.assign(v.rooms.find(x => x.id === rid), { name, notes: val("r_notes") }); else v.rooms.push({ id: "r_" + uid(), name, notes: val("r_notes") });
+  closeSheet(); save();
+}
+function delRoom(vid, rid) { if (!confirm("Delete this room? Gigs in it stay at the venue.")) return; const v = venue(vid); v.rooms = v.rooms.filter(x => x.id !== rid); D.gigs.forEach(g => { if (g.roomId === rid) g.roomId = ""; }); closeSheet(); save(); }
 
 VIEWS.musician = id => {
   const m = mus(id); if (!m) return backBtn("Back") + empty("Deleted.");
@@ -661,7 +756,7 @@ VIEWS.more = () => {
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Gear", "What you own, what's out on loan"], ["Pay splits", "An extra you switch on, per band"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
-  h += `<p class="hint" style="text-align:center;margin-top:20px">Gigger · draft ${VERSION}</p>`;
+  h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
   return h;
 };
 const TERMS = [[0, "On receipt"], [7, "In 7 days"], [14, "In 14 days"], [30, "In 30 days"]];
@@ -682,7 +777,30 @@ function saveTiers() {
   save(); toast("Tiers saved");
 }
 function setStatus(id, s) { const g = gig(id); g.status = s; save(); }
-function delGig(id) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(g => g.id !== id); save(); back(); }
+function delGig(id) {
+  const g = gig(id);
+  if (!g.seriesId) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(x => x.id !== id); save(); back(); return; }
+  const later = D.gigs.filter(x => x.seriesId === g.seriesId && x.date > g.date).length;
+  openSheet(shead("Delete gig") + `<p style="margin:0 4px 14px">This gig repeats (${esc(g.repeat || "a series")}).</p>
+    <button class="btn" style="width:100%" onclick="delSeries('${id}',false)">Delete this gig only</button>
+    ${later ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delSeries('${id}',true)">Delete this and the ${later} after it</button>` : ""}`);
+}
+function delSeries(id, andLater) {
+  const g = gig(id);
+  D.gigs = D.gigs.filter(x => !(x.id === id || (andLater && x.seriesId === g.seriesId && x.date > g.date)));
+  closeSheet(); save(); back();
+}
+function filterForm() {
+  const f = ui.gf;
+  openSheet(shead("Filter gigs") +
+    field("Client", select("f_client", [["", "Any client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name])], f.client)) +
+    field("Venue", select("f_venue", [["", "Any venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], f.venue)) +
+    field("Band or solo", select("f_act", [["", "Anyone"], ["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], f.act)) +
+    `<div class="f2">${field("Pay from $", input("f_min", f.min, 'type="number" inputmode="numeric" placeholder="0"'))}${field("Pay up to $", input("f_max", f.max, 'type="number" inputmode="numeric" placeholder="any"'))}</div>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="ui.gf={client:val('f_client'),venue:val('f_venue'),act:val('f_act'),min:val('f_min'),max:val('f_max')};closeSheet();render()">Show gigs</button>
+     <button class="btn2" style="width:100%;margin-top:10px" onclick="clearFilter('all');closeSheet()">Clear filters</button>`);
+}
+function clearFilter(k) { if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }
 function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
 
 function gigForm(id, clientId) {
@@ -694,13 +812,28 @@ function gigForm(id, clientId) {
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
     `<div class="f2">${field("Date", input("g_date", g.date, 'type="date"'))}${field("Pay $", input("g_pay", g.pay, 'type="number" inputmode="decimal" placeholder="300"'))}</div>` +
     `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` +
-    field("Venue", input("g_venue", g.venue)) + field("Address (for directions)", input("g_address", g.address)) +
+    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
+    `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], g.act, 'onchange="fillLineups()"'))}<div id="g_lu"></div></div>` +
     field("Status", select("g_status", [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]], g.status)) +
     field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
+    (id ? "" : `<div class="f2">${field("Repeats", select("g_rep", REPEATS.map(r => [r[0], r[1]]), "none", `onchange="document.getElementById('g_untilw').style.display=this.value==='none'?'none':'block'"`))}<div id="g_untilw" style="display:none">${field("Until", input("g_until", addD(g.date, 91), 'type="date"'))}</div></div>`) +
     `<button class="btn" style="width:100%;margin-top:18px" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>`);
-  fillLineups(g.lineupId);
+  fillLineups(g.lineupId); fillRooms(g.roomId);
 }
+function fillRooms(cur) {
+  const vid = val("g_venueId"), v = venue(vid), box = $("#g_rm");
+  $("#g_newv").style.display = vid === "__new" ? "block" : "none";
+  box.innerHTML = v && v.rooms.length ? field("Room", select("g_roomId", [["", "Whole venue"], ...v.rooms.map(r => [r.id, r.name])], cur || "")) : "";
+}
+// [key, label, next date from a date]
+const REPEATS = [
+  ["none", "Doesn't repeat"],
+  ["w1", "Every week", d => addD(d, 7)],
+  ["w2", "Every 2 weeks", d => addD(d, 14)],
+  ["m", "Every month (same weekday)", (d, first) => { const f = pd(first), n = Math.ceil(f.getDate() / 7); let x = pd(d); for (let k = 0; k < 3; k++) { x = new Date(x.getFullYear(), x.getMonth() + 1, 1, 12); const off = (f.getDay() - x.getDay() + 7) % 7, day = 1 + off + (n - 1) * 7; const y = new Date(x.getFullYear(), x.getMonth(), day, 12); if (y.getMonth() === x.getMonth()) return iso(y); } return addD(d, 28); }],
+];
+function repeatLabel(key, date) { const d = pd(date), w = DOW[d.getDay()]; return key === "w1" ? "Every " + w : key === "w2" ? "Every other " + w : key === "m" ? "The " + ["1st", "2nd", "3rd", "4th", "5th"][Math.ceil(d.getDate() / 7) - 1] + " " + w + " of the month" : ""; }
 function fillLineups(cur) {
   const b = band(val("g_act")), box = $("#g_lu");
   box.innerHTML = b && b.lineups.length ? field("Lineup", select("g_lineup", b.lineups.map(l => [l.id, l.name]), cur)) : "";
@@ -713,11 +846,24 @@ function saveGig(id) {
     const name = val("g_newname"); if (!name) return toast("Name the new client");
     clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" });
   }
+  let venueId = val("g_venueId");
+  if (venueId === "__new") {
+    const name = val("g_newvname"); if (!name) return toast("Name the new venue");
+    const v = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(v); venueId = v.id;
+  }
   const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
-  Object.assign(g, { title, date, clientId, pay: +val("g_pay") || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venue: val("g_venue"), address: val("g_address"), status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
+  Object.assign(g, { title, date, clientId, pay: +val("g_pay") || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
   if (!id) D.gigs.push(g);
+  const rk = id ? "none" : val("g_rep"), R = REPEATS.find(r => r[0] === rk);
+  let made = 1;
+  if (R && R[2]) {
+    const until = val("g_until") || addD(date, 91);
+    g.seriesId = "s_" + uid(); g.repeat = repeatLabel(rk, date);
+    let d = R[2](date, date);
+    while (d <= until && made < 104) { D.gigs.push({ ...JSON.parse(JSON.stringify(g)), id: uid(), date: d, payments: [], invoice: null }); made++; d = R[2](d, date); }
+  }
   closeSheet(); save();
-  if (!id) go("gig", g.id); else toast("Saved");
+  if (!id) { go("gig", g.id); if (made > 1) toast(made + " gigs added: " + g.repeat); } else toast("Saved");
 }
 
 function payForm(id) {
@@ -757,19 +903,20 @@ function delClient(id) {
   if (!confirm(n ? `Delete this client? Their ${n} gigs stay, with no client.` : "Delete this client?")) return;
   D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); save(); back();
 }
-function contactForm(cid, kid) {
-  const c = client(cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", phone: "", email: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
+const ownerOf = (type, id) => type === "v" ? venue(id) : client(id);
+function contactForm(cid, kid, type = "c") {
+  const c = ownerOf(type, cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", phone: "", email: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
   const tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
   openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name)) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
     `<div class="f2">${field("Phone", input("k_phone", k.phone, 'type="tel"'))}${field("Email", input("k_email", k.email, 'type="email"'))}</div>` +
     `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
     field("New tag", input("k_newtag", "", 'placeholder="e.g. Sound contact"')) +
     `<p class="hint" style="margin:6px 4px 0">One person can be Primary and Accounts payable. Invoices go to Accounts payable, or Primary if there isn't one.</p>` +
-    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"})">${kid ? "Save" : "Add contact"}</button>` +
-    (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}')">Delete contact</button>` : ""));
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"},'${type}')">${kid ? "Save" : "Add contact"}</button>` +
+    (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}','${type}')">Delete contact</button>` : ""));
 }
-function saveContact(cid, kid) {
-  const c = client(cid), name = val("k_name"); if (!name) return toast("Add a name");
+function saveContact(cid, kid, type = "c") {
+  const c = ownerOf(type, cid), name = val("k_name"); if (!name) return toast("Add a name");
   const tags = [...document.querySelectorAll("#k_tags input:checked")].map(i => i.value), nt = val("k_newtag");
   if (nt) { tags.push(nt); if (!D.settings.tags.includes(nt)) D.settings.tags.push(nt); }
   // Only one Primary and one Accounts payable per client.
@@ -779,7 +926,7 @@ function saveContact(cid, kid) {
   if (!kid) c.contacts.push(k);
   closeSheet(); save();
 }
-function delContact(cid, kid) { if (!confirm("Delete this contact?")) return; const c = client(cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
+function delContact(cid, kid, type = "c") { if (!confirm("Delete this contact?")) return; const c = ownerOf(type, cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
 
 function musicianForm(id) {
   const m = id ? mus(id) : { name: "", roles: ["player"], inst: [], note: "", phone: "", email: "" };
@@ -865,7 +1012,7 @@ function textReminder(id) {
 // ---------- Invoices ----------
 function invFor(g) {
   const c = client(g.clientId), k = c ? billTo(c) : null, s = D.settings, inv = g.invoice || {};
-  const where = g.venue ? " at " + g.venue : "";
+  const where = venueLabel(g) ? " at " + venueLabel(g) : "";
   return {
     number: inv.number || s.nextInv, date: today(), terms: inv.terms != null ? +inv.terms : s.terms,
     to: { name: c ? c.name : "", contact: k ? k.name : "", email: k ? k.email : "" },
@@ -1009,13 +1156,13 @@ function makePDF(v) {
 
 // ---------- Backup, CSV, reset ----------
 function exportBackup() {
-  const file = new File([JSON.stringify({ app: "gigger", version: 1, exported: Date.now(), data: D }, null, 1)], `gigger-backup-${today()}.json`, { type: "application/json" });
+  const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), data: D }, null, 1)], `gig-app-backup-${today()}.json`, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }
 function importBackup(f) {
   if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a Gigger backup."); } };
+  r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a backup from this app."); } };
   r.readAsText(f);
 }
 function exportCSV() {
@@ -1023,7 +1170,7 @@ function exportCSV() {
   D.gigs.forEach(g => (g.payments || []).filter(p => p.date.slice(0, 4) === y).forEach(p => rows.push([p.date, p.amount, p.method, (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), p.note || ""])));
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const file = new File([csv], `gigger-payments-${y}.csv`, { type: "text/csv" });
+  const file = new File([csv], `gig-app-payments-${y}.csv`, { type: "text/csv" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }
 function startFresh() { if (!confirm("Delete everything and start with an empty app? Save a backup first if you want one.")) return; const name = D.settings.name; D = blank(); D.settings.name = name; save(); tab("home"); }

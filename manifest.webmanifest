@@ -1,6 +1,6 @@
 {
-  "name": "Gigger",
-  "short_name": "Gigger",
+  "name": "Gig App",
+  "short_name": "Gig App",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
