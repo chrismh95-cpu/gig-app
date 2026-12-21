@@ -83,3 +83,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tiers: steady bump removed; defaults silver > $225, gold > $500, diamond gig > $750 (migrate sets `cut.v = 3`).
 - Needs you sheet has "Open the gig ›" / "Open <client> ›".
 - Backup: backup/v0.13-before-v0.14.
+
+## v0.15: testing notes round 6 (Dec 21) — "everything has a home"
+- Sheets: `openSheet` lifts the leading `.shead` into a sticky `.shtop` (grab + title + Close stay frozen). Sheet top padding moved into `.shtop`.
+- Gigs wheel 350px tall max (~3½ cards), `overscroll-behavior-y:auto` so the page keeps scrolling past it; `.pageend` footer under it.
+- Gig page has no pencil: hero = status + Invoice # + tappable `drow` rows (When, Client, Venue, Playing, Pay+terms, Repeats, Notes). `gigEdit(id, part)` opens a one-piece editor; `saveGigPart` applies it and runs the same "change the others too?" (`PROP`/`propAsk`). Client/Venue rows call `openPeople(view, id)`; "Change" edits.
+- Origin pill: `ui.origin = {key,label,fn}`, set by `openGig` (from a client/venue page) and `openPeople` (from a gig); `originPill()` sits in `backBtn` (and above the Gigs title); cleared by `tab()`.
+- `dueText(g)`: "10 of 45 days left to pay" / "N days late" under Still to get.
+- Band tip jar: `g.pool`, `g.poolN` (`jarN`, `jarShare`; share counted in `takeHome`), set in `tipsForm`.
+- Client page has no pencil: name and notes tap to edit in the hero (`clientEdit(id, part)`), Venues section (from gigs + `c.venueIds`, `clientVenueAdd`), Marketing & follow-up (Kind, Found via `c.lead`, Diamond by hand), Delete at the bottom. Town dropped from forms (old `c.city` kept in data). `KINDS`, `LEADS`.
+- Backup: backup/v0.14-before-v0.15.
