@@ -147,7 +147,7 @@ nav.tabs svg{width:23px;height:23px}
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.8";
+const KEY = "gig-app-data", VERSION = "0.9";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -445,28 +445,42 @@ VIEWS.home = () => {
   h += sec("Money", MON[d.getMonth()]);
   h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
   <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
-  // Needs you
-  const needs = [];
-  D.gigs.filter(g => g.status === "booked" && g.date < t && owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)).forEach(g => {
-    const c = client(g.clientId);
-    needs.push(`<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">Get paid for ${esc(g.title)}</div><div class="t2">${esc(c ? c.name : "")} · ${fshort(g.date)} · ${money(owed(g))}</div></div><button class="btn sm" onclick="quickInvoice('${g.id}')">Quick invoice</button></div>`);
+  // Needs you, by priority: getting booked first, then getting paid, then admin.
+  // Within a level: most urgent first, then quickest. Volume alone never makes something important.
+  const N = [], add = (pri, urg, ease, html) => N.push({ pri, urg, ease, html }), doc = `<span class="ring r-none"><span>${ICON.doc}</span></span>`;
+  D.gigs.filter(g => ["inquiry", "hold"].includes(g.status) && g.date >= t).forEach(g => {
+    const c = client(g.clientId), dd = diff(g.date, t);
+    add(3, -dd, 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">Lock in ${esc(g.title)}</div><div class="t2">${g.status === "hold" ? "On hold" : "Inquiry"} · ${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="go('gig','${g.id}')">Open</button></div>`);
+  });
+  D.gigs.filter(g => g.status === "booked" && g.date < t && owed(g) > 0 && !g.later).forEach(g => {
+    const c = client(g.clientId), ago = diff(t, g.date), fresh = ago <= 45;
+    add(fresh ? 2 : 1, fresh ? ago : -ago, 1, `<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">Invoice ${esc(g.title)}</div><div class="t2">${esc(c ? c.name + " · " : "")}${fshort(g.date)} · ${money(owed(g))}</div></div><button class="btn sm" onclick="quickInvoice('${g.id}')">Invoice</button></div>`);
   });
   D.gigs.filter(isLate).forEach(g => {
-    const c = client(g.clientId);
-    needs.push(`<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">${esc(c ? c.name : "")} is late</div><div class="t2">${money(owed(g))} · due ${fshort(dueDate(g))}</div></div><button class="btn2 sm" onclick="textReminder('${g.id}')">Text</button></div>`);
+    const c = client(g.clientId), late = diff(t, dueDate(g));
+    add(late >= 30 ? 2 : 1, late, 1, `<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">${esc(c ? c.name : g.title)} hasn't paid</div><div class="t2">${money(owed(g))} · ${late} day${late === 1 ? "" : "s"} late</div></div><button class="btn2 sm" onclick="textReminder('${g.id}')">Text</button></div>`);
   });
   D.clients.forEach(c => {
     const s = stats(c.id);
     if (s.n >= 5 && !s.next && s.last && diff(t, s.last) > 60) {
       const p = primary(c);
-      needs.push(`<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`);
+      add(2, -diff(t, s.last), 1, `<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`);
     }
   });
-  if (CALQ && CALQ.length) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${CALQ.length} new calendar event${CALQ.length === 1 ? "" : "s"}</div><div class="t2">Gig or not? A few swipes.</div></div><button class="btn sm" onclick="calSort()">Sort</button></div>`);
-  const ni = D.gigs.filter(g => g.needsInfo).length;
-  if (ni) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${ni} imported gig${ni === 1 ? "" : "s"} need${ni === 1 ? "s" : ""} details</div><div class="t2">Client, pay, paid or not. Done in batches.</div></div><button class="btn sm" onclick="batchFill()">Fill in</button></div>`);
-  h += sec("Needs you", needs.length ? needs.length : "");
-  h += `<div class="card">${needs.join("") || empty("Nothing needs you right now.")}</div>`;
+  if (CALQ && CALQ.length) add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${CALQ.length} calendar event${CALQ.length === 1 ? "" : "s"} to sort</div><div class="t2">Gig or not?</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`);
+  const ni = D.gigs.filter(g => g.needsInfo && !g.later).length;
+  if (ni) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${ni} gig${ni === 1 ? "" : "s"} missing details</div><div class="t2">Client, pay, paid or not. In batches.</div></div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
+  const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
+  if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`);
+  N.sort((a, b) => b.pri - a.pri || b.urg - a.urg || a.ease - b.ease);
+  h += sec("Needs you", N.length ? N.length : "");
+  if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
+  const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
+  [3, 2, 1].forEach(pri => {
+    const items = N.filter(x => x.pri === pri); if (!items.length) return;
+    const cap = ui.needsAll ? 999 : pri === 1 ? 3 : 6;
+    h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${items.slice(0, cap).map(x => x.html).join("")}${items.length > cap ? `<button class="row" onclick="ui.needsAll=true;render()"><div class="grow t2">+ ${items.length - cap} more</div></button>` : ""}</div>`;
+  });
   const soon = D.gigs.filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5);
   if (soon.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs</button>`) + `<div class="card">${soon.map(g => gigRow(g)).join("")}</div>`;
   return h;
@@ -536,7 +550,8 @@ VIEWS.gig = id => {
   h += sec("Status");
   h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment.</p>`;
-  if (g.needsInfo) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
+  if (g.later) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="metal-card`);
+  else if (g.needsInfo) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
   h += `<button class="btn2" style="width:100%;margin-top:20px" onclick="tplFromGig('${g.id}')">Save as a template</button>`;
   h += `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="gigForm('${g.id}')">Edit gig</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete</button></div>`;
   return h;
@@ -1362,6 +1377,16 @@ function impShown() {
   const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase();
   return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)));
 }
+// ---------- The later pile: complicated stuff set aside so the big sort keeps moving ----------
+function laterSheet() {
+  const gs = D.gigs.filter(g => g.later && g.status !== "cancelled").sort((a, b) => b.date.localeCompare(a.date));
+  if (!gs.length) { closeSheet(); return render(); }
+  openSheet(shead("Set aside for later") + `<p class="hint" style="margin:0 4px">Open one, fix what you can, then tap Done. No rush: this is admin.</p>
+    <div class="card" style="margin-top:10px">${gs.map(g => `<button class="row" onclick="closeSheet();go('gig','${g.id}')">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(g.title)}</div><div class="t2">${g.later === "split" ? "Needs its pay split" : "Details to sort out"}</div></div>${ICON.chev || ""}</button>`).join("")}</div>`);
+}
+function clearLater(id) { const g = gig(id); delete g.later; delete g.needsInfo; save(); toast("Done ✓"); }
+function setLater(id, why) { const g = gig(id); g.later = why || "details"; store(JSON.stringify(D)); schedulePush(); }
+
 // ---------- Sort assistant: gig or not, the big ones first ----------
 // Top: one next step at a time (AI's questions). Below: the full checklist, filterable.
 const gigWords = () => (D.cal.gigWords || []).map(w => w.toLowerCase()).filter(Boolean);
@@ -1725,7 +1750,7 @@ function alike(a, b, ta, tb) {
   return a.venueId && a.venueId === b.venueId ? j >= 0.25 : j >= 0.6;
 }
 function batchGroups() {
-  const gs = D.gigs.filter(g => g.needsInfo && !BSKIP.has(g.id)), tk = gs.map(tokens), par = gs.map((_, i) => i);
+  const gs = D.gigs.filter(g => g.needsInfo && !g.later && !BSKIP.has(g.id)), tk = gs.map(tokens), par = gs.map((_, i) => i);
   const root = i => par[i] === i ? i : (par[i] = root(par[i]));
   for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) if (root(i) !== root(j) && alike(gs[i], gs[j], tk[i], tk[j])) par[root(i)] = root(j);
   const m = {}; gs.forEach((g, i) => (m[root(i)] = m[root(i)] || []).push(g));
@@ -1736,7 +1761,7 @@ function batchFill() {
   if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
   BG = gr[0]; BG.left = gr.length;
   if (BG.length === 1) return batchDetails();
-  const evRow = (g, i) => `<label class="check"><input type="checkbox" class="b_pick" data-i="${i}" checked>${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(g.title)}</div><div class="t2 ell">${esc([relDays(g.date), g.start && ftime(g.start), venueLabel(g)].filter(Boolean).join(" · "))}</div></div>${g.pay ? `<b class="num">${money(g.pay)}</b>` : ""}</label>`;
+  const evRow = (g, i) => `<label class="check" id="b_row_${i}"><input type="checkbox" class="b_pick" data-i="${i}" checked>${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(g.title)}</div><div class="t2 ell">${esc([relDays(g.date), g.start && ftime(g.start), venueLabel(g)].filter(Boolean).join(" · "))}</div></div>${g.pay ? `<b class="num">${money(g.pay)}</b>` : ""}<button class="back" style="flex:none;padding:6px 2px;font-size:13px" onclick="event.preventDefault();bLater(${i})">Later</button></label>`;
   openSheet(shead("These look alike", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
     `<p style="margin:0 4px;font-size:15px"><b>${esc(BG[0].aiGroup || BG[0].title)}</b>: ${BG.length} gigs, ${fshort(BG[0].date)} – ${fshort(BG[BG.length - 1].date)}. Let's do them all at once.</p>
     <p class="hint" style="margin:6px 4px 0">Any exceptions? Uncheck gigs with different details (pay, client, place). They'll come up again on their own.${BG.left > 1 ? ` ${BG.left - 1} more group${BG.left === 2 ? "" : "s"} after this.` : ""}</p>
@@ -1745,10 +1770,12 @@ function batchFill() {
     <div class="btns" style="margin-top:16px;position:sticky;bottom:8px"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip</button><button class="btn" id="b_next" onclick="batchPick()">Next: details</button></div>`);
   bCount();
 }
+// "It's complicated": off to the later pile so the big batch keeps moving.
+function bLater(i) { const g = BG[i]; if (g.setAside) return; g.setAside = true; setLater(g.id, "details"); const row = $("#b_row_" + i), cb = row.querySelector("input"); cb.checked = false; cb.disabled = true; cb.classList.remove("b_pick"); row.style.opacity = ".4"; row.querySelector("button").textContent = "Set aside"; bCount(); toast("Set aside for later"); }
 function bCount() { const n = [...document.querySelectorAll(".b_pick")].filter(x => x.checked).length, b = $("#b_next"); if (b) { b.textContent = n ? `Next: details for ${n}` : "Check at least one"; b.disabled = !n; } }
 function batchPick() {
   const keep = new Set([...document.querySelectorAll(".b_pick")].filter(x => x.checked).map(x => +x.dataset.i));
-  BG.forEach((g, i) => { if (!keep.has(i)) { g.bsplit = (g.bsplit || 0) + 1; delete g.aiGroup; } });
+  BG.forEach((g, i) => { if (!keep.has(i) && !g.setAside) { g.bsplit = (g.bsplit || 0) + 1; delete g.aiGroup; } delete g.setAside; });
   const left = BG.left; BG = BG.filter((_, i) => keep.has(i)); BG.left = left;
   store(JSON.stringify(D)); batchDetails();
 }
@@ -1773,7 +1800,8 @@ function batchDetails() {
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", ai.client || ""))}</div>` +
     field("Venue", select("b_venue", [["", "Don't know"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="document.getElementById('b_newv').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", ai.venue || ""))}</div>` +
-    field("Who played", select("b_act", actOpts(), prev ? prev.act : f.act, 'onchange="actPick(this)"')) +
+    field("Who played", select("b_act", actOpts(), prev ? prev.act : f.act, 'onchange="actPick(this)||bAct()"')) +
+    `<label class="check" id="b_usualw" style="padding:6px 0 0"><input type="checkbox" id="b_usual" checked><div class="grow"><div class="t1" id="b_usualt"></div><div class="t2">Uncheck if someone subbed or the money went differently. Those go to your later pile.</div></div></label>` +
     (n > 1 ? `<label class="f"><span>Pay</span></label><div class="seg" id="b_seg"><button class="on" data-k="same" onclick="bMode(this)">Same for all</button><button data-k="diff" onclick="bMode(this)">Different</button></div>` : "") +
     `<div id="b_same">${field(n > 1 ? "Pay for each gig $" : "Pay $", input("b_pay", pay, 'type="number" inputmode="decimal" placeholder="Don\'t know"'))}</div>
     <div id="b_diff" class="card" style="display:none;margin-top:10px">${BG.map((g, i) => `<div class="row" style="min-height:52px"><div class="grow"><div class="t1">${fshort(g.date)}, ${g.date.slice(0, 4)}</div><div class="t2">${relDays(g.date)}</div></div><input id="b_p_${i}" value="${g.pay || pay || ""}" type="number" inputmode="decimal" style="width:110px" aria-label="Pay for ${fshort(g.date)}"></div>`).join("")}</div>` +
@@ -1785,7 +1813,9 @@ function batchDetails() {
     (findTemplate(f) ? "" : ck("b_tpl", n >= 3, "Save as a gig template", "Next time this shows up in your calendar, it fills in by itself.")) +
     `<p class="hint" style="margin:12px 4px 0">* Don't know something? Leave it blank. It's not the end of the world, but your money reports will be less accurate without it.</p>
     <div class="btns" style="margin-top:12px"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
+  bAct();
 }
+function bAct() { const b = band(val("b_act")), w = $("#b_usualw"); if (!w) return; w.style.display = b ? "" : "none"; if (b) $("#b_usualt").textContent = `Paid out the usual ${b.name} split`; }
 function bMode(b) { [...b.parentNode.children].forEach(x => x.classList.toggle("on", x === b)); const d = b.dataset.k === "diff"; $("#b_same").style.display = d ? "none" : "block"; $("#b_diff").style.display = d ? "block" : "none"; }
 function batchSave() {
   let clientId = val("b_client"), venueId = val("b_venue");
@@ -1797,7 +1827,7 @@ function batchSave() {
     if (g.act !== act) g.lineupId = "";
     if (g.venueId !== venueId) g.roomId = "";
     Object.assign(g, { clientId, act, venueId, pay: diffMode ? (+val("b_p_" + i) || 0) : same });
-    g.payouts = rulePayouts(g) || [];
+    if (band(act) && !on("b_usual")) { g.payouts = []; g.later = "split"; } else g.payouts = rulePayouts(g) || [];
     if (!g.start && st) { g.start = st; g.end = en; }
     delete g.needsInfo; delete g.bsplit;
     setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);

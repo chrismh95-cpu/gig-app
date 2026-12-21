@@ -19,3 +19,12 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Backup before v0.6: branch `backup/v0.5-before-ai`.
 - v0.7: "+ New group…" in every who-played picker opens a group wizard (name, members, add a person inline) and returns to the sheet you were on with your typing kept (`sheetPush`/`sheetPop`, each sheet sets `REOPEN`).
 - v0.8: sort assistant (`impSheet`/`impNext`): AI sure-gigs checked, unsure kinds asked one at a time (maybe, then probably-not, then probably-yes; biggest first) with Gig / Not a gig / Revisit later; list filters. Busy overlay + server lock (`attempts` key `ai:<user>`) stop double AI calls. Who played is asked per group in the batcher, not on import. Group pay split rules in `band.rules` (`ruleFor`, `splitBy`, `rulePayouts`); gig words in `D.cal.gigWords`. Backup before v0.8: `backup/v0.7-before-assistant`.
+
+## v0.9: priorities and the later pile
+- Needs you is grouped Do first / Soon / When you have time (plain words, not metals: metals mean value tier).
+  - Do first: lock in upcoming inquiries and holds (soonest first).
+  - Soon: invoices for gigs in the last 45 days, payments 30+ days late, check-ins.
+  - When you have time: older unsent invoices, recent late payments, calendar sorting, missing details, the later pile.
+  - Sort: priority, then urgency, then ease. Low level shows 3 rows, then "+ N more".
+- Later pile: `g.later` = "split" (unchecked "Paid out the usual split" in batch details) or "details" ("Later" button on a batch row). Excluded from batches. laterSheet() lists them; gig detail banner has Done (clearLater).
+- Backup: backup/v0.8-before-priorities.
