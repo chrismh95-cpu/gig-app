@@ -146,7 +146,7 @@ nav.tabs svg{width:23px;height:23px}
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.6";
+const KEY = "gig-app-data", VERSION = "0.7";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -829,6 +829,7 @@ function clearFilter(k) { if (k === "all") ui.gf = { client: "", venue: "", act:
 function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
 
 function gigForm(id, clientId) {
+  REOPEN = () => gigForm(id, clientId);
   const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
   const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   openSheet(shead(id ? "Edit gig" : "New gig") +
@@ -840,7 +841,7 @@ function gigForm(id, clientId) {
     `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` +
     `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
-    `<div class="f2">${field("Who's playing", select("g_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], g.act, 'onchange="fillLineups()"'))}<div id="g_lu"></div></div>` +
+    `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
     field("Status", select("g_status", [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]], g.status)) +
     field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
     (id ? "" : `<div class="f2">${field("Repeats", select("g_rep", REPEATS.map(r => [r[0], r[1]]), "none", `onchange="document.getElementById('g_untilw').style.display=this.value==='none'?'none':'block'"`))}<div id="g_untilw" style="display:none">${field("Until", input("g_until", addD(g.date, 91), 'type="date"'))}</div></div>`) +
@@ -1355,11 +1356,12 @@ function impShown() {
   return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)));
 }
 function impSheet() {
+  REOPEN = () => { impSheet(); if (IMP.fromCal) calBulkHint(); };
   openSheet(shead("Import from calendar") +
     `<p class="hint" style="margin:0 4px">${IMP.evs.length} events in the file. Events with a place or a "$300"-style amount are checked for you (the amount becomes the pay). Check or uncheck the rest.</p>
     <div class="seg" style="margin-top:12px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';impList()">${l}</button>`).join("")}</div>
     <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
-    <div class="f2">${field("Who played these", select("imp_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], IMP.act, 'onchange="IMP.act=this.value"'))}<div></div></div>
+    <div class="f2">${field("Who played these", select("imp_act", actOpts(), IMP.act, 'onchange="actPick(this)||(IMP.act=this.value)"'))}<div></div></div>
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
     <button class="btn" id="imp_go" style="width:100%;margin-top:16px;position:sticky;bottom:8px" onclick="impDo()"></button>`);
@@ -1393,6 +1395,61 @@ function impDo() {
   save(); toast(n + " gigs added");
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }
 }
+
+// ---------- Make something new without leaving what you're doing ----------
+// A sheet can open another sheet (say, a new group while sorting a gig) and come back with what you'd typed still there.
+let REOPEN = null, SHEETS = [];
+function sheetPush() {
+  const vals = {};
+  $("#sheet").querySelectorAll("input[id],select[id],textarea[id]").forEach(e => vals[e.id] = e.type === "checkbox" ? e.checked : e.value);
+  SHEETS.push({ reopen: REOPEN, vals });
+}
+function sheetPop(patch) {
+  const st = SHEETS.pop(); if (!st || !st.reopen) { closeSheet(); render(); return; }
+  st.reopen();
+  Object.entries({ ...st.vals, ...patch }).forEach(([k, v]) => { const e = document.getElementById(k); if (!e) return; if (e.type === "checkbox") e.checked = v; else if (e.value !== String(v)) { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); } });
+}
+const actOpts = () => [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name]), ["__new", "+ New group…"]];
+function actPick(sel) { if (sel.value !== "__new") return false; groupWizard(sel.id); return true; }
+let GW = null;
+const LU_NAMES = ["", "Solo", "Duo", "Trio", "4-piece", "5-piece", "6-piece", "7-piece", "8-piece"];
+function groupWizard(selId) {
+  sheetPush();
+  const me = D.musicians.find(m => m.me);
+  GW = { selId, name: "", inv: "", lu: "", members: me ? [me.id] : [] };
+  gwRender();
+}
+function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); }
+function gwRender() {
+  openSheet(shead("New group", `<button class="back" onclick="gwCancel()">Back</button>`) +
+    `<p class="hint" style="margin:0 4px">A band, or any group you play in. Change it any time in People › Bands.</p>` +
+    field("Group name", input("gw_name", GW.name, 'placeholder="Lupine Friday"')) +
+    `<label class="f"><span>Who's in it</span></label><div class="card" id="gw_mem">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${GW.members.includes(m.id) ? "checked" : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div></label>`).join("")}</div>
+    <div id="gw_add"><button class="back" onclick="gwAddPerson()">+ Add a person</button></div>` +
+    `<div class="f2">${field("Lineup name", input("gw_lu", GW.lu, 'placeholder="Duo, Trio…"'))}${field("Invoices go out as", input("gw_inv", GW.inv, 'placeholder="Same as the name"'))}</div>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="gwSave()">Save group</button>`);
+}
+function gwAddPerson() {
+  gwRead();
+  $("#gw_add").innerHTML = `<div class="card pad" style="margin-top:10px"><div class="t1">New person</div>${field("Name", input("gw_pname", "", 'placeholder="Ainsley"'))}${field("Instruments (comma between)", input("gw_pinst", "", 'placeholder="Vocals, Fiddle"'))}
+    <div class="f2">${field("Phone", input("gw_pphone", "", 'type="tel"'))}${field("Email", input("gw_pemail", "", 'type="email"'))}</div>
+    <div class="btns" style="margin-top:10px"><button class="btn2" onclick="gwRender()">Cancel</button><button class="btn" onclick="gwSavePerson()">Add to group</button></div></div>`;
+  $("#gw_pname").focus();
+}
+function gwSavePerson() {
+  const name = val("gw_pname"); if (!name) return toast("Add a name");
+  const m = { id: "m_" + uid(), name, roles: ["player"], inst: val("gw_pinst").split(",").map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)), note: "", phone: val("gw_pphone"), email: val("gw_pemail") };
+  D.musicians.push(m); GW.members.push(m.id); store(JSON.stringify(D)); schedulePush();
+  gwRender(); toast(name + " added");
+}
+function gwSave() {
+  gwRead(); if (!GW.name) return toast("Name the group");
+  const b = { id: "b_" + uid(), name: GW.name, invoiceAs: GW.inv || GW.name, lineups: [{ id: "l_" + uid(), name: GW.lu || LU_NAMES[GW.members.length] || GW.members.length + "-piece", members: GW.members }], backups: [] };
+  D.bands.push(b); store(JSON.stringify(D)); schedulePush();
+  const id = GW.selId; GW = null; toast(b.name + " saved");
+  sheetPop({ [id]: b.id });
+}
+function gwCancel() { const id = GW.selId; GW = null; sheetPop({ [id]: D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo" }); }
 
 // ---------- Calendar safety: no duplicates ----------
 const normTitle = s => String(s || "").toLowerCase().replace(/\$\s?\d[\d,.]*/g, " ").replace(/[^a-z]+/g, " ").replace(/\s+/g, " ").trim();
@@ -1469,6 +1526,7 @@ function pickVenue() {
   return id;
 }
 function tplForm(id) {
+  REOPEN = () => tplForm(id);
   const t = id ? D.templates.find(x => x.id === id) : newTpl({ act: D.bands[0] ? D.bands[0].id : "solo" });
   const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   openSheet(shead(id ? "Edit template" : "New template") +
@@ -1479,7 +1537,7 @@ function tplForm(id) {
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
     `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], t.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
-    `<div class="f2">${field("Who's playing", select("g_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], t.act, 'onchange="fillLineups()"'))}<div id="g_lu"></div></div>` +
+    `<div class="f2">${field("Who's playing", select("g_act", actOpts(), t.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
     `<div class="f2">${field("Load-in", input("g_loadIn", t.loadIn, 'type="time"'))}${field("Start", input("g_start", t.start, 'type="time"'))}${field("End", input("g_end", t.end, 'type="time"'))}</div>` +
     field("Pay $", input("t_pay", t.pay || "", 'type="number" inputmode="decimal" placeholder="300"')) +
     field("Notes", `<textarea id="g_notes" rows="2">${esc(t.notes)}</textarea>`) +
@@ -1559,6 +1617,7 @@ function batchPick() {
   store(JSON.stringify(D)); batchDetails();
 }
 function batchDetails() {
+  REOPEN = batchDetails;
   const n = BG.length, f = BG[0], t = today(), old = addD(t, -60);
   const prev = D.gigs.filter(g => !g.needsInfo && g.status !== "cancelled" && groupKey(g) === groupKey(f)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const ai = (D.cal.aiGroups || {})[f.aiGroup] || {};
@@ -1578,7 +1637,7 @@ function batchDetails() {
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", ai.client || ""))}</div>` +
     field("Venue", select("b_venue", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="document.getElementById('b_newv').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", ai.venue || ""))}</div>` +
-    field("Who played", select("b_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], prev ? prev.act : f.act)) +
+    field("Who played", select("b_act", actOpts(), prev ? prev.act : f.act, 'onchange="actPick(this)"')) +
     (n > 1 ? `<label class="f"><span>Pay</span></label><div class="seg" id="b_seg"><button class="on" data-k="same" onclick="bMode(this)">Same for all</button><button data-k="diff" onclick="bMode(this)">Different</button></div>` : "") +
     `<div id="b_same">${field(n > 1 ? "Pay for each gig $" : "Pay $", input("b_pay", pay, 'type="number" inputmode="decimal" placeholder="300"'))}</div>
     <div id="b_diff" class="card" style="display:none;margin-top:10px">${BG.map((g, i) => `<div class="row" style="min-height:52px"><div class="grow"><div class="t1">${fshort(g.date)}, ${g.date.slice(0, 4)}</div><div class="t2">${relDays(g.date)}</div></div><input id="b_p_${i}" value="${g.pay || pay || ""}" type="number" inputmode="decimal" style="width:110px" aria-label="Pay for ${fshort(g.date)}"></div>`).join("")}</div>` +
@@ -1802,6 +1861,7 @@ async function checkCalendars(manual) {
   } catch (e) { if (manual) toast(e.message); }
 }
 function calReview() {
+  REOPEN = calReview;
   if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
   const e = CALQ[0], likely = !!(e.location || e.pay), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
   openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
@@ -1811,7 +1871,7 @@ function calReview() {
       ${e.location ? `<div class="t2" style="margin-top:10px;display:flex;gap:6px">${ICON.pin}<span>${esc(e.location.split("\n").join(", "))}</span></div>` : ""}
       ${likely ? `<span class="tag ap" style="margin-top:10px">Looks like a gig</span>` : ""}
     </div>
-    ${field("If it's a gig, who's playing", select("cr_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], D.cal.lastAct || "solo"))}
+    ${field("If it's a gig, who's playing", select("cr_act", actOpts(), D.cal.lastAct || "solo", 'onchange="actPick(this)"'))}
     <div class="btns" style="margin-top:14px"><button class="btn2" onclick="calDecide(false)">✕ Not a gig</button><button class="btn" onclick="calDecide(true)">✓ Gig</button></div>
     ${word ? `<button class="back" style="width:100%;justify-content:center;margin-top:8px" onclick="calNever('${esc(word).replace(/'/g, "\\'")}')">Never show events with “${esc(word)}”</button>` : ""}
     <button class="back" style="width:100%;justify-content:center" onclick="calBulk()">See all ${CALQ.length} as a list</button>${aiButton()}`);
