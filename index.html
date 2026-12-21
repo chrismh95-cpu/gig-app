@@ -128,6 +128,9 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .tag.primary{background:#E8F0FF;color:#1D57BE}
 .tag.ap{background:#E3F6E5;color:#1E7A2B}
 .stat{background:var(--field);border-radius:14px;padding:10px 12px;flex:1;min-width:0}
+button.stat{display:block;width:100%;min-width:0}.stat.lite{background:#fff;box-shadow:var(--sh)}
+.sbar.selbar{bottom:calc(env(safe-area-inset-bottom) + 96px);margin-left:0;margin-right:0}
+.selbar .btn:disabled,.selbar .btn2:disabled{opacity:.4}
 .stat .k{font-size:12px;color:var(--mute);font-weight:600}
 .stat .v{font-family:var(--hf);font-size:22px;font-weight:800;line-height:1.2}
 .stat .s{font-size:12px;color:var(--mute)}
@@ -247,7 +250,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.12";
+const KEY = "gig-app-data", VERSION = "0.13";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -412,6 +415,12 @@ function setAutoInv(cid, on) {
   toast(on ? `Auto invoice on${n ? ": " + n + " gig" + (n === 1 ? "" : "s") + " awaiting payment" : ""}` : "Auto invoice off");
 }
 function unInvoice(id) { const g = gig(id); if (g.invoice) { delete g.invoice.sentAt; delete g.invoice.auto; delete g.invoice.manual; } if (g.status === "invoiced") g.status = "booked"; save(); }
+function tipsForm(id) {
+  const g = gig(id);
+  pushSheet(shead("Tips") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}. Your share of the tip jar: it's added to your cut.</p>` +
+    field("Your tips", moneyIn("tp_amt", g.tips || "", 'placeholder="0"')) +
+    `<button class="btn sbtn" onclick="const g=gig('${id}');g.tips=num(val('tp_amt'));if(!g.tips)delete g.tips;closeSheet();save();toast(g.tips?'Tips saved: '+money(g.tips):'Tips cleared')">Save tips</button>`);
+}
 function markPaid(id) {
   const g = gig(id), bal = Math.max(0, (+g.pay || 0) - paidTotal(g)); if (!bal) return;
   g.payments = g.payments || []; g.payments.push({ amount: bal, method: "Other", date: today(), note: "Marked paid" }); g.status = "paid";
@@ -433,8 +442,16 @@ const actName = g => g.act === "solo" ? "Solo" : (band(g.act) || {}).name || "";
 const lineup = g => { const b = band(g.act); return b && b.lineups.find(l => l.id === g.lineupId); };
 const payoutAmt = (g, p) => p.pct ? Math.round((+g.pay || 0) * p.pct) / 100 : (+p.amount || 0);
 const payoutTotal = g => (g.payouts || []).reduce((a, p) => a + payoutAmt(g, p), 0);
-const takeHome = g => Math.max(0, (+g.pay || 0) - payoutTotal(g));
+// Your cut = gig pay minus what you pay others, plus your share of the tips.
+const takeHome = g => Math.max(0, (+g.pay || 0) - payoutTotal(g)) + (+g.tips || 0);
 const relDays = s => { const n = diff(s, today()); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : n > 0 ? "In " + n + " days" : -n + " days ago"; };
+// Repeating gigs (a weekly residency) more than 90 days out stay in the data but are hidden everywhere:
+// you know about them. One-off gigs show as far ahead as they exist.
+let RECU = null;
+function recUids() { if (RECU) return RECU; const n = {}; D.gigs.forEach(g => { if (g.calKey) { const u = g.calKey.slice(0, g.calKey.lastIndexOf("|")); n[u] = (n[u] || 0) + 1; } }); RECU = new Set(Object.keys(n).filter(u => n[u] > 1)); return RECU; }
+const repeating = g => !!g.seriesId || !!g.calKey && recUids().has(g.calKey.slice(0, g.calKey.lastIndexOf("|")));
+const vis = g => !(g.date > addD(today(), 90) && repeating(g));
+const VG = () => D.gigs.filter(vis);
 const paidTotal = g => (g.payments || []).reduce((s, p) => s + (+p.amount || 0), 0);
 const dueDate = g => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, +g.invoice.terms || 0) : g.date;
 const isLate = g => g.status === "invoiced" && dueDate(g) < today();
@@ -459,7 +476,7 @@ const counts = g => ["booked", "invoiced", "paid"].includes(g.status);
 function gigTier(pay) { const c = D.settings.cut; pay = +pay || 0; return pay > c.gold ? "gold" : pay > c.silver ? "silver" : "bronze"; }
 function stats(cid) {
   const c = D.settings.cut, t = today(), from = addD(t, -365), cl = client(cid) || {};
-  const all = D.gigs.filter(g => g.clientId === cid && g.status !== "cancelled");
+  const all = VG().filter(g => g.clientId === cid && g.status !== "cancelled");
   const gs = all.filter(g => counts(g) && g.date >= from);
   const n = gs.length, total = gs.reduce((s, g) => s + takeHome(g), 0), avg = n ? total / n : 0;
   const past = gs.filter(g => g.date <= t).reduce((s, g) => s + takeHome(g), 0);
@@ -471,8 +488,13 @@ function stats(cid) {
   if (big || cl.diamond) tier = "diamond";
   const pastAll = all.filter(g => g.date < t && g.status !== "inquiry").map(g => g.date).sort();
   const nextAll = all.filter(g => g.date >= t).map(g => g.date).sort();
+  const yr = t.slice(0, 4), m30 = addD(t, -30);
+  const d30 = all.filter(g => counts(g) && g.date > m30 && g.date <= t).reduce((a, g) => a + (+g.pay || 0), 0);
+  const ytd = all.filter(g => counts(g) && g.date.slice(0, 4) === yr && g.date <= t).reduce((a, g) => a + (+g.pay || 0), 0);
+  const owe = all.reduce((a, g) => a + owed(g), 0), earned = all.filter(g => counts(g) && g.date <= t).reduce((a, g) => a + takeHome(g), 0);
+  const venues = new Set(all.map(g => g.venueId).filter(Boolean)).size;
   const played = gs.filter(g => g.date <= t).length, upcoming = all.filter(g => g.date > t && g.status !== "inquiry").length;
-  return { n, played, upcoming, total, avg, perMonth: past / 12, base, tier, steady, golds, big, manual: !!cl.diamond, last: pastAll[pastAll.length - 1], next: nextAll[0], countAll: all.length };
+  return { n, played, upcoming, d30, ytd, owe, earned, venues, total, avg, perMonth: past / 12, base, tier, steady, golds, big, manual: !!cl.diamond, last: pastAll[pastAll.length - 1], next: nextAll[0], countAll: all.length };
 }
 function whyText(s) {
   const c = D.settings.cut;
@@ -575,17 +597,19 @@ function gigRow(g, opts = {}) {
 
 // ---------- Navigation ----------
 let nav = { tab: "home", stack: [] };
-const ui = { open: {}, gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "all", gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "all", gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
 function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
 function tab(t) { nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; scrollTo(0, 0); render(); }
 function render() {
+  RECU = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v;
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs();
+  if (SEL.for) selCount();
   $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k ? "on" : ""}" data-t="${k}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
 }
 // ---------- Feel: taps, keyboard, scrolling ----------
@@ -719,7 +743,7 @@ VIEWS.home = () => {
     h += `<div class="metal-card r-${gigTier(th)}"><div><button style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left" onclick="go('gig','${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${esc(next.title)}</div>
       <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</div></div>
       <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:4px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
-    <div style="display:flex;gap:8px;margin:14px 0">${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
+    <div style="display:flex;gap:8px;margin:14px 0">${next.call ? `<div class="stat"><div class="k">Call</div><div class="v num" style="font-size:18px">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
     <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="go('gig','${next.id}')">Open gig</button></div></div></div>`;
   }
   h += sec("Money", MON[d.getMonth()]);
@@ -748,7 +772,7 @@ VIEWS.home = () => {
     }
   });
   if (CALQ && CALQ.length) add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${CALQ.length} calendar event${CALQ.length === 1 ? "" : "s"} to sort</div><div class="t2">Gig or not?</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`);
-  const ni = D.gigs.filter(g => g.needsInfo && !g.later).length;
+  const ni = VG().filter(g => g.needsInfo && !g.later).length;
   if (ni) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${ni} gig${ni === 1 ? "" : "s"} missing details</div><div class="t2">Client, pay, paid or not. In batches.</div></div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
   const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
   if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`);
@@ -761,7 +785,7 @@ VIEWS.home = () => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
     h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
-  const soon = D.gigs.filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 3);
+  const soon = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 3);
   if (soon.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs</button>`) + `<div class="card">${soon.map(g => gigRow(g)).join("")}</div>`;
   return h;
 };
@@ -769,7 +793,7 @@ VIEWS.home = () => {
 VIEWS.gigs = () => {
   const t = today();
   const f = ui.gf;
-  let list = D.gigs.filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t)
+  let list = VG().filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t)
     .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max));
   const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top"><h1>Gigs</h1><div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus alt" aria-label="Templates" onclick="go('templates')">${ICON.tpl}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
@@ -820,7 +844,7 @@ function calJump(ym) {
   if (!ym) { const box = $("#tlbox"), mid = box && [...box.querySelectorAll("[data-d]")].find(e => e.offsetTop + e.offsetHeight / 2 >= box.scrollTop + box.clientHeight / 2); ym = (mid ? mid.dataset.d : today()).slice(0, 7); }
   CJ = ym;
   const [y, m] = ym.split("-").map(Number), first = new Date(y, m - 1, 1, 12), days = new Date(y, m, 0).getDate(), pal = MPAL[m - 1], t = today();
-  const by = {}; D.gigs.filter(g => g.date.slice(0, 7) === ym && g.status !== "cancelled").forEach(g => (by[g.date] = by[g.date] || []).push(g));
+  const by = {}; VG().filter(g => g.date.slice(0, 7) === ym && g.status !== "cancelled").forEach(g => (by[g.date] = by[g.date] || []).push(g));
   const shift = n => { const d = new Date(y, m - 1 + n, 1, 12); return iso(d).slice(0, 7); };
   let cells = "";
   for (let i = 0; i < first.getDay(); i++) cells += `<span></span>`;
@@ -866,7 +890,7 @@ VIEWS.gig = id => {
   h += `<div class="metal-card r-${gigTier(th)}" style="margin-top:8px"><div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${stHTML(status(g))}${pencil(`gigForm('${g.id}')`, g.title)}</div>
    <h1 style="font-size:28px;margin:4px 0 6px">${esc(g.title)}</h1>
-   <div class="t2" style="font-size:15px">${fdate(g.date)} · ${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}</div>
+   <div class="t2" style="font-size:15px">${fdate(g.date)} · ${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}${g.call ? " · call " + ftime(g.call) : ""}</div>
    ${c ? `<button style="margin-top:10px;font-size:15px;text-align:left" onclick="go('client','${c.id}')">Client: <b>${cname(c)}</b> ›</button>` : ""}
    ${venue(g.venueId) ? `<button style="margin-top:6px;font-size:15px;text-align:left;display:block" onclick="go('venue','${g.venueId}')">Venue: <b>${esc(venueLabel(g))}</b> ›</button>${addressOf(g) ? `<a class="t2" style="font-size:15px;display:block;margin-top:4px" href="https://maps.apple.com/?q=${encodeURIComponent(addressOf(g))}" target="_blank" rel="noopener">${esc(addressOf(g))}</a>` : ""}` : ""}
    ${g.seriesId ? `<div class="t2" style="font-size:15px;margin-top:6px">↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs in the series</div>` : ""}
@@ -876,20 +900,21 @@ VIEWS.gig = id => {
   h += sec("Pay", `<button class="back" style="padding:0" onclick="payoutForm('${g.id}')">${(g.payouts || []).length ? "Edit split" : "+ Pay others"}</button>`);
   h += `<div class="card"><div class="row"><div class="grow"><div class="t1">Gig pays</div><div class="t2">What the client pays</div></div><b class="num" style="font-size:17px">${money(g.pay)}</b></div>
    ${(g.payouts || []).map(p => `<div class="row" style="min-height:48px">${ring(p.name)}<div class="grow"><div class="t1">${esc(p.name)}</div>${p.pct ? `<div class="t2">${p.pct}%</div>` : ""}</div><span class="num" style="color:var(--mute);font-weight:600">−${money(payoutAmt(g, p))}</span></div>`).join("")}
-   <div class="row"><div class="grow"><div class="t1" style="font-weight:800">Your cut</div>${payoutTotal(g) ? `<div class="t2">${Math.round(th / (g.pay || 1) * 100)}% of the gig</div>` : ""}</div>${pill(th, gigTier(th))}</div></div>`;
+   <button class="row" onclick="tipsForm('${g.id}')"><div class="grow"><div class="t1">Tips</div><div class="t2">${g.tips ? "Your share, added to your cut" : "Tap to add your share of the tip jar"}</div></div><span class="num" style="font-weight:600;color:${g.tips ? "var(--green)" : "var(--mute)"}">${g.tips ? "+" + money(g.tips) : "+ Add"}</span></button>
+   <div class="row"><div class="grow"><div class="t1" style="font-weight:800">Your cut</div>${payoutTotal(g) ? `<div class="t2">${Math.round((th - (+g.tips || 0)) / (g.pay || 1) * 100)}% of the gig${g.tips ? " + tips" : ""}</div>` : g.tips ? `<div class="t2">Gig pay + tips</div>` : ""}</div>${pill(th, gigTier(th))}</div></div>`;
   h += sec("Getting paid");
   // Invoiced: Yes / No, right on the gig. Auto-invoice clients are Yes on their own ("awaiting payment").
   const sent = !!(g.invoice && g.invoice.sentAt), inv = g.invoice || {};
   const invNote = !sent ? (c && c.autoInvoice ? "Auto invoice: turns Yes after the gig" : "Not yet") : inv.auto ? "Auto invoice (they pay without one) · awaiting payment" : inv.manual ? "Invoiced outside the app · awaiting payment" : `#${inv.number} sent ${fshort(inv.sentAt)} · due ${fshort(dueDate(g))}`;
   h += `<div class="card">
    ${g.status !== "cancelled" ? `<div class="row"><div class="grow"><div class="t1">Invoiced</div><div class="t2">${invNote}</div></div><div class="seg" style="flex:none;width:118px"><button class="${sent ? "on" : ""}" onclick="${sent ? "" : `alreadyInvoiced('${g.id}')`}">Yes</button><button class="${sent ? "" : "on"}" onclick="${sent ? `unInvoice('${g.id}')` : ""}">No</button></div></div>` : ""}
-   ${(g.payments || []).map((p, i) => `<div class="row"><span style="color:var(--green)">${ICON.check}</span><div class="grow"><div class="t1">${p.note ? esc(p.note) + " " : ""}${money(p.amount)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}</div></div><button class="hint" onclick="delPayment('${g.id}',${i})" aria-label="Remove payment">Remove</button></div>`).join("")}
-   ${g.status !== "cancelled" ? `<div class="row"><div class="grow"><div class="t1">${bal ? "Still to get" : "All paid"}</div></div><b class="num">${money(bal)}</b></div>` : ""}
+   ${(g.payments || []).map((p, i) => `<button class="row" onclick="payForm('${g.id}',${i})"><span style="color:var(--green)">${ICON.check}</span><div class="grow"><div class="t1">${money(p.amount)}${p.note ? ` <span class="t2">${esc(p.note)}</span>` : ""}</div><div class="t2">${esc(p.method)} · ${fdate(p.date)} · tap to edit</div></div>${ICON.chev}</button>`).join("")}
+   ${g.status !== "cancelled" ? bal ? `<div class="row"><div class="grow"><div class="t1">Still to get</div></div><b class="num">${money(bal)}</b></div>` : g.pay ? `<div class="row"><div class="grow t1" style="color:var(--green);font-weight:700">${ICON.check} Paid in full</div></div>` : "" : ""}
   </div>`;
   if (g.status !== "cancelled" && bal > 0) {
     // 2 × 2: invoice (or remind, once invoiced), record a payment, mark it paid, and the other of invoice/remind.
     h += `<div class="btns" style="margin-top:12px">${sent ? `<button class="btn" onclick="textReminder('${g.id}')">${ICON.msg} Payment reminder</button>` : `<button class="btn" onclick="quickInvoice('${g.id}')">Quick invoice</button>`}<button class="btn2" onclick="payForm('${g.id}')">Record payment</button></div>
-     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="markPaid('${g.id}')">${ICON.check} Mark as paid</button>${sent ? `<button class="btn2" onclick="quickInvoice('${g.id}')">Resend invoice</button>` : `<button class="btn2" onclick="textReminder('${g.id}')">${ICON.msg} Text a reminder</button>`}</div>`;
+     <div class="btns" style="margin-top:10px">${sent ? `<button class="btn2" onclick="quickInvoice('${g.id}')">Resend invoice</button>` : `<button class="btn2" onclick="textReminder('${g.id}')">${ICON.msg} Text a reminder</button>`}<button class="btn2" onclick="markPaid('${g.id}')">${ICON.check} Mark as paid</button></div>`;
   }
   if (lu) {
     h += sec("Who's playing", esc(lu.name));
@@ -910,16 +935,29 @@ VIEWS.people = () => {
   return h + PEOPLE[ui.people]();
 };
 const PEOPLE = {};
+// A client's second line: kind · contacts · venues · gigs. Sorted by Gigs or Earned, that number leads.
+function clientLine(c, s) {
+  const n = (k, one, many) => k + " " + (k === 1 ? one : many);
+  const bits = [c.kind, n(c.contacts.length, "contact", "contacts"), s.venues ? n(s.venues, "venue", "venues") : "", n(s.countAll, "gig", "gigs")].filter(Boolean);
+  // Sorted by Gigs or Earned: that number leads, then contacts and venues (the kind drops off to make room).
+  const rest = esc(bits.slice(1, -1).join(" · "));
+  if (ui.clientSort === "gigs") return `<b style="color:var(--ink)">${n(s.countAll, "gig", "gigs")}</b>${rest ? " · " + rest : ""}`;
+  if (ui.clientSort === "earned") return `<b style="color:var(--ink)">${money(Math.round(s.earned))}</b>${rest ? " · " + rest : ""}`;
+  return esc(bits.join(" · "));
+}
 PEOPLE.clients = () => {
   const t = today();
-  let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["gigs", "Gigs"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
+  let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["gigs", "Gigs"], ["earned", "Earned"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
   if (!D.clients.length) return h + `<div class="card" style="margin-top:16px">${empty("No clients yet. Tap + to add one.")}</div>`;
   const rows = D.clients.map(c => ({ c, s: stats(c.id) }));
   const row = ({ c, s }) => {
     const when = s.next ? `<div class="t2" style="text-align:right">Next<br><b style="color:var(--ink)">${fshort(s.next)}</b></div>` : s.last ? `<div class="t2" style="text-align:right">Last<br><b style="color:var(--ink)">${fshort(s.last)}</b></div>` : "";
-    return `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, s.tier)}<div class="grow"><div class="t1 ell">${cname(c, false)}</div><div class="t2">${esc(c.kind)} · ${s.countAll} gig${s.countAll === 1 ? "" : "s"}</div></div>${when}</button>`;
+    return `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, s.tier)}<div class="grow"><div class="t1 ell">${cname(c, false)}</div><div class="t2 ell">${clientLine(c, s)}</div></div>${when}</button>`;
   };
-  if (ui.clientSort === "az") {
+  if (ui.clientSort === "earned") {
+    rows.sort((a, b) => b.s.earned - a.s.earned || a.c.name.localeCompare(b.c.name));
+    h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div><p class="hint" style="margin:8px 6px">Your cut from each client, all time (gigs played, after paying others, plus tips).</p>`;
+  } else if (ui.clientSort === "az") {
     rows.sort((a, b) => a.c.name.replace(/^The /, "").localeCompare(b.c.name.replace(/^The /, "")));
     if (rows.length <= 15) h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div>`;
     else {
@@ -975,7 +1013,7 @@ function musList() {
 PEOPLE.venues = () => {
   if (!D.venues.length) return `<div class="card" style="margin-top:16px">${empty("No venues yet. Tap + to add one.")}</div>`;
   const vs = D.venues.slice().sort((a, b) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, "")));
-  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = D.gigs.filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-none"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
+  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = VG().filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-none"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
 };
 PEOPLE.bands = () => {
   if (!D.bands.length) return `<div class="card" style="margin-top:16px">${empty("No bands yet. Tap + to add one (a duo counts).")}</div>`;
@@ -995,17 +1033,22 @@ VIEWS.client = id => {
   let h = backBtn(nav.stack.length > 1 ? "Back" : "Clients");
   h += `<div class="metal-card r-${s.tier || "none"}" style="margin-top:8px"><div>
    <div style="display:flex;align-items:center;gap:14px">${ring(c.name, s.tier, 64)}<div class="grow"><h2>${esc(c.name)}</h2><div class="t2" style="font-size:14px">${esc([c.kind, c.city].filter(Boolean).join(" · "))}</div></div>${pencil(`clientForm('${c.id}')`, c.name)}</div>
-   <div style="display:flex;gap:8px;margin-top:14px"><div class="stat"><div class="k">Avg cut</div><div class="v num">${money(Math.round(s.avg))}</div></div><div class="stat"><div class="k">Per month</div><div class="v num">${money(Math.round(s.perMonth))}</div></div><div class="stat"><div class="k">Played, 12 mo</div><div class="v num">${s.played}</div></div></div>
+   <div style="display:flex;gap:8px;margin-top:14px">${statBtn("c30", "30 days", money(s.d30))}${statBtn("cytd", "This year", money(s.ytd))}${statBtn("cowe", "Owed", money(s.owe), s.owe ? "color:var(--red)" : "")}</div>${statHelp(["c30", "cytd", "cowe"])}
    <label class="check" style="padding:12px 2px 0;min-height:0;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" ${c.autoInvoice ? "checked" : ""} onchange="setAutoInv('${c.id}',this.checked)"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">Auto invoice</div><div class="t2">They pay without an invoice from me</div></div></label>
    <div class="btns" style="margin-top:14px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
   </div></div>`;
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`);
   h += `<div class="card">${capList("cc:" + id, c.contacts.map(k => contactRow(c.id, k)), empty("No contacts yet."))}</div>`;
-  const hist = D.gigs.filter(g => g.clientId === id).sort((a, b) => b.date.localeCompare(a.date));
-  h += sec("Gig history", hist.length + " gig" + (hist.length === 1 ? "" : "s") + (s.upcoming ? " · " + s.upcoming + " coming up" : ""));
-  h += `<div class="card">${capList("ch:" + id, hist.map(g => gigRow(g, { history: true })), empty("No gigs yet."))}</div>`;
-  // Down at the bottom, tucked away: the fun stuff. Your cut by month, and why they're the tier they are.
+  // Gigs: History (played) or Upcoming. Select lets you mark many paid / invoiced / a status at once.
+  const mine = VG().filter(g => g.clientId === id), hist = mine.filter(g => g.date < t).sort((a, b) => b.date.localeCompare(a.date)), up = mine.filter(g => g.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+  const seg = (ui.cseg[id] || "hist") === "up" && up.length ? "up" : "hist", rows = seg === "up" ? up : hist, selOn = SEL.for === "c:" + id;
+  h += sec("Gigs", selOn ? `<button class="back" style="padding:0" onclick="selEnd()">Done</button>` : rows.length > 1 ? `<button class="back" style="padding:0" onclick="selStart('c:${id}')">Select</button>` : "");
+  h += `<div class="seg" style="margin:0 0 10px">${[["hist", "History · " + hist.length], ["up", "Upcoming · " + up.length]].map(([k, l]) => `<button class="${seg === k ? "on" : ""}" ${k === "up" && !up.length ? "disabled" : ""} onclick="ui.cseg['${id}']='${k}';selEnd()">${l}</button>`).join("")}</div>`;
+  h += selOn ? selList(rows) : `<div class="card">${capList("ch:" + id + seg, rows.map(g => gigRow(g, { history: true })), empty(seg === "up" ? "Nothing coming up." : "No gigs played yet."))}</div>`;
+  // Down at the bottom, tucked away: the fun stuff. Averages, your cut by month, and why they're the tier they are.
   if (s.n) {
+    h += sec("Fun stats");
+    h += `<div style="display:flex;gap:8px">${statBtn("cavg", "Avg cut", money(Math.round(s.avg)), "", 1)}${statBtn("cpm", "Per month", money(Math.round(s.perMonth)), "", 1)}${statBtn("cp12", "Played, 12 mo", s.played, "", 1)}</div>${statHelp(["cavg", "cpm", "cp12"])}`;
     const months = []; const d0 = pd(t); d0.setDate(1);
     for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
     const per = months.map(m => hist.filter(g => counts(g) && g.date.slice(0, 7) === m).reduce((a, g) => a + takeHome(g), 0)), mx = Math.max(1, ...per);
@@ -1020,6 +1063,41 @@ VIEWS.client = id => {
   }
   return h;
 };
+// Short stat labels you can tap to see what they mean.
+const HELP = {
+  c30: "Gig pay for the gigs you played for them in the last 30 days, paid or not.",
+  cytd: "Gig pay for the gigs you've played for them since January 1.",
+  cowe: "What they still owe you: played gigs not paid in full yet.",
+  cavg: "Your average cut per gig with them over the last 12 months (gig pay minus what you paid others, plus tips). This sets their tier.",
+  cpm: "Your cut from them over the last 12 months, divided by 12.",
+  cp12: "How many gigs you've played for them in the last 12 months.",
+};
+const statBtn = (key, k, v, style = "", light) => `<button class="stat${light ? " lite" : ""}" style="text-align:left${ui.help === key ? ";box-shadow:inset 0 0 0 2px var(--blue)" : ""}" onclick="ui.help=ui.help==='${key}'?'':'${key}';render()" aria-expanded="${ui.help === key}"><div class="k">${k} <span style="opacity:.6" aria-hidden="true">ⓘ</span></div><div class="v num" style="${style}">${v}</div></button>`;
+const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin:8px 4px 0;color:var(--ink)">${HELP[ui.help]}</p>` : "";
+// Select several gigs, then act on them all at once.
+const SEL = { for: "", ids: new Set() };
+function selStart(k) { SEL.for = k; SEL.ids = new Set(); render(); }
+function selEnd() { SEL.for = ""; SEL.ids = new Set(); render(); }
+function selTog(id, on) { on ? SEL.ids.add(id) : SEL.ids.delete(id); selCount(); }
+function selCount() { const n = SEL.ids.size; document.querySelectorAll(".selbar button").forEach(b => b.disabled = !n); const e = $("#selN"); if (e) e.textContent = n ? n + " selected" : "Pick gigs"; }
+function selAll(on) { document.querySelectorAll(".selg input").forEach(i => { i.checked = on; selTog(i.value, on); }); }
+function selList(rows) {
+  return `<div class="card"><div class="capbox">${rows.map(g => `<label class="check selg"><input type="checkbox" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(g.title)}</div><div class="t2">${stHTML(status(g))}</div></div>${pill(takeHome(g), gigTier(takeHome(g)))}</label>`).join("")}</div></div>
+   <div class="sbar selbar"><div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px"><b id="selN" class="t2" style="color:var(--ink)">Pick gigs</b><span><button class="back" style="padding:0 8px" onclick="selAll(true)">All</button><button class="back" style="padding:0" onclick="selAll(false)">None</button></span></div>
+   <div class="btns"><button class="btn sm" disabled onclick="selPaid()">${ICON.check} Mark paid</button><button class="btn2 sm" disabled onclick="selInvoiced()">Invoiced</button><button class="btn2 sm" disabled onclick="selStatus()">Status…</button></div></div>`;
+}
+function selPaid() {
+  let n = 0; SEL.ids.forEach(id => { const g = gig(id), bal = Math.max(0, (+g.pay || 0) - paidTotal(g)); if (bal && g.status !== "cancelled") { g.payments = g.payments || []; g.payments.push({ amount: bal, method: "Other", date: today(), note: "Marked paid" }); g.status = "paid"; n++; } });
+  SEL.for = ""; save(); toast(n ? `Marked ${n} gig${n === 1 ? "" : "s"} paid` : "Those were already paid");
+}
+function selInvoiced() {
+  let n = 0; SEL.ids.forEach(id => { const g = gig(id); if (!(g.invoice && g.invoice.sentAt) && ["booked", "invoiced"].includes(g.status)) { g.invoice = { ...(g.invoice || {}), sentAt: g.date < today() ? g.date : today(), terms: +D.settings.terms || 0, manual: true }; g.status = "invoiced"; n++; } });
+  SEL.for = ""; save(); toast(n ? `Marked ${n} invoiced` : "Nothing to mark (already invoiced or paid)");
+}
+function selStatus() {
+  pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px 10px">For the ${SEL.ids.size} gig${SEL.ids.size === 1 ? "" : "s"} you picked.</p><div class="card">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
+}
+function selSetStatus(st) { SEL.ids.forEach(id => { const g = gig(id); if (st === "booked" && ["invoiced", "paid"].includes(g.status)) return; g.status = st; }); const n = SEL.ids.size; SEL.for = ""; closeSheet(); save(); toast(`Set ${n} to ${st === "hold" ? "On hold" : st[0].toUpperCase() + st.slice(1)}`); }
 const contactRow = (oid, k, type = "c") => `<button class="row" onclick="contactForm('${oid}','${k.id}'${type === "v" ? ",'v'" : ""})">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note, phonesOf(k)[0], phonesOf(k).length > 1 ? "+" + (phonesOf(k).length - 1) + " phone" : "", emailsOf(k).length ? emailsOf(k).length + " email" + (emailsOf(k).length === 1 ? "" : "s") : ""].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`;
 const phonesOf = k => (k.phones && k.phones.length ? k.phones : [k.phone]).filter(Boolean);
 const emailsOf = k => (k.emails && k.emails.length ? k.emails : [k.email]).filter(Boolean);
@@ -1030,7 +1108,7 @@ const billTo = c => c.contacts.find(k => (k.tags || []).includes("Accounts payab
 const YN = { yes: "Yes", no: "No", "": "Not sure" };
 VIEWS.venue = id => {
   const v = venue(id); if (!v) return backBtn("Back") + empty("This venue was deleted.");
-  const gs = D.gigs.filter(g => g.venueId === id).sort((a, b) => b.date.localeCompare(a.date));
+  const gs = VG().filter(g => g.venueId === id).sort((a, b) => b.date.localeCompare(a.date));
   const cls = [...new Set(gs.map(g => g.clientId).filter(Boolean))].map(client).filter(Boolean);
   const mark = x => x === "yes" ? `<span style="color:var(--green)">${ICON.check}</span>` : x === "no" ? `<b class="danger" aria-hidden="true">✕</b>` : `<b class="hint" aria-hidden="true">?</b>`;
   const info = [["House PA", v.pa, v.paNote], ["Power", v.power ? "yes" : "", v.power], ["Stage", v.stage ? "yes" : "", v.stage], ["Load-in + parking", v.loadIn ? "yes" : "", v.loadIn]];
@@ -1100,7 +1178,8 @@ VIEWS.band = id => {
   const lu = b.lineups.find(l => l.id === lid);
   const y = today().slice(0, 4), gs = D.gigs.filter(g => g.act === id && counts(g) && g.date.slice(0, 4) === y);
   let h = backBtn("Bands");
-  h += `<div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><h1 class="grow">${esc(b.name)}</h1>${pencil(`bandForm('${b.id}')`, b.name)}</div><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>`;
+  h += `<div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><h1 class="grow">${esc(b.name)}</h1>${pencil(`bandForm('${b.id}')`, b.name)}</div><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>
+   <button class="btn2" style="width:100%;margin-top:12px" onclick="seeGigs('act','${b.id}')">${ICON.calendar} See ${esc(b.name)} gigs</button>`;
   h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
   if (lu) {
     h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
@@ -1118,7 +1197,7 @@ VIEWS.band = id => {
 VIEWS.money = () => {
   const t = today(), y = t.slice(0, 4), act = ui.moneyAct;
   const inAct = g => act === "all" || g.act === act;
-  const gs = D.gigs.filter(inAct);
+  const gs = VG().filter(inAct);
   const pays = gs.flatMap(g => (g.payments || []).map(p => ({ ...p, g })));
   const yr = pays.filter(p => p.date.slice(0, 4) === y), earnedY = yr.reduce((a, p) => a + +p.amount, 0);
   const owing = gs.filter(g => owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), owedSum = owing.reduce((a, g) => a + owed(g), 0);
@@ -1209,8 +1288,10 @@ function filterForm() {
     `<button class="btn sbtn" onclick="ui.gf={client:val('f_client'),venue:val('f_venue'),act:val('f_act'),min:val('f_min'),max:val('f_max')};closeSheet();render()">Show gigs</button>
      <button class="btn2" style="width:100%;margin-top:10px" onclick="clearFilter('all');closeSheet()">Clear filters</button>`);
 }
+// Open the Gigs tab filtered to one band, client or venue: one list, never a second copy of it.
+function seeGigs(k, id) { clearFilter("all"); ui.gf[k] = id; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false; tab("gigs"); }
 function clearFilter(k) { if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }
-function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
+function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; closeSheet(); g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
 
 function gigForm(id, clientId) {
   REOPEN = () => gigForm(id, clientId);
@@ -1222,11 +1303,11 @@ function gigForm(id, clientId) {
     field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
     `<div class="f2">${field("Date", input("g_date", g.date, 'type="date"'))}${field("Pay", moneyIn("g_pay", g.pay, 'placeholder="300"'))}</div>` +
-    `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` +
+    `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` + callField(g.call) +
     `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
-    field("Status", select("g_status", [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]], g.status)) +
+    field("Status", select("g_status", STATUS_OPTS, g.status)) +
     field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
     (id ? "" : `<div class="f2">${field("Repeats", select("g_rep", REPEATS.map(r => [r[0], r[1]]), "none", `onchange="document.getElementById('g_untilw').style.display=this.value==='none'?'none':'block'"`))}<div id="g_untilw" style="display:none">${field("Until", input("g_until", addD(g.date, 91), 'type="date"'))}</div></div>`) +
     `<button class="btn sbtn" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>` +
@@ -1238,6 +1319,9 @@ function fillRooms(cur) {
   $("#g_newv").style.display = vid === "__new" ? "block" : "none";
   box.innerHTML = v && v.rooms.length ? field("Room", select("g_roomId", [["", "Whole venue"], ...v.rooms.map(r => [r.id, r.name])], cur || "")) : "";
 }
+// Call time: hidden unless a gig has one ("+ Call time" shows the box).
+const callField = v => v ? field("Call time", input("g_call", v, 'type="time"')) : `<div id="g_callw"><button class="lnk" type="button" onclick="this.parentNode.innerHTML=field('Call time',input('g_call','','type=&quot;time&quot;'))">+ Call time</button></div>`;
+const STATUS_OPTS = [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]];
 // [key, label, next date from a date]
 const REPEATS = [
   ["none", "Doesn't repeat"],
@@ -1264,7 +1348,8 @@ function saveGig(id) {
     const v = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(v); venueId = v.id;
   }
   const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
-  Object.assign(g, { title, date, clientId, pay: num(val("g_pay")) || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
+  Object.assign(g, { title, date, clientId, pay: num(val("g_pay")) || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes"), call: val("g_call") });
+  if (!g.call) delete g.call;
   if (!id) { const t = D.templates.find(x => x.id === val("g_tpl")); if (t) { g.payouts = JSON.parse(JSON.stringify(t.payouts || [])); g.tplId = t.id; } }
   if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
   if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
@@ -1281,20 +1366,24 @@ function saveGig(id) {
   if (!id) { go("gig", g.id); if (made > 1) toast(made + " gigs added: " + g.repeat); } else toast("Saved");
 }
 
-function payForm(id) {
-  const g = gig(id), bal = Math.max(0, g.pay - paidTotal(g));
-  openSheet(shead("Record payment") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}</p>` +
-    `<div class="f2">${field("Amount", moneyIn("p_amt", bal))}${field("Date", input("p_date", today(), 'type="date"'))}</div>` +
-    `<label class="f"><span>How</span></label><div class="seg" id="p_how">${["Cash", "Venmo", "Check", "Zelle", "Other"].map((m, i) => `<button class="${i === 1 ? "on" : ""}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${m}</button>`).join("")}</div>` +
-    field("Note (optional)", input("p_note", "", 'placeholder="Deposit, tips…"')) +
-    `<button class="btn sbtn" onclick="savePayment('${id}')">Save payment</button>`);
+// Record a payment, or (with i) edit one already logged, "Marked paid" ones included.
+function payForm(id, i) {
+  const g = gig(id), bal = Math.max(0, g.pay - paidTotal(g)), p = i != null ? g.payments[i] : { amount: bal, date: today(), method: "Venmo", note: "" };
+  const how = ["Cash", "Venmo", "Check", "Zelle", "Other"], cur = how.includes(p.method) ? p.method : "Other";
+  openSheet(shead(i != null ? "Edit payment" : "Record payment") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}</p>` +
+    `<div class="f2">${field("Amount", moneyIn("p_amt", p.amount))}${field("Date", input("p_date", p.date, 'type="date"'))}</div>` +
+    `<label class="f"><span>How</span></label><div class="seg" id="p_how">${how.map(m => `<button class="${m === cur ? "on" : ""}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${m}</button>`).join("")}</div>` +
+    field("Note (optional)", input("p_note", p.note === "Marked paid" ? "" : p.note || "", 'placeholder="Deposit, balance…"')) +
+    `<button class="btn sbtn" onclick="savePayment('${id}'${i != null ? "," + i : ""})">Save payment</button>` +
+    (i != null ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delPayment('${id}',${i})">Remove this payment</button>` : ""));
 }
-function savePayment(id) {
+function savePayment(id, i) {
   const g = gig(id), amt = num(val("p_amt"));
   if (!(amt > 0)) return toast("Enter an amount");
   g.payments = g.payments || [];
-  g.payments.push({ amount: amt, method: $("#p_how .on").textContent, date: val("p_date") || today(), note: val("p_note") });
-  if (paidTotal(g) >= g.pay) g.status = "paid";
+  const p = { amount: amt, method: $("#p_how .on").textContent, date: val("p_date") || today(), note: val("p_note") };
+  if (i != null) g.payments[i] = p; else g.payments.push(p);
+  if (paidTotal(g) >= g.pay) g.status = "paid"; else if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
   closeSheet(); save(); toast(g.status === "paid" ? "Paid in full ✓" : "Payment saved");
 }
 
@@ -2091,6 +2180,7 @@ function applyTemplate(g, t) {
   if (!g.venueId) g.venueId = t.venueId || "";
   if (g.venueId === t.venueId) g.roomId = t.roomId || "";
   if (!g.loadIn) g.loadIn = t.loadIn || "";
+  if (!g.call && t.call) g.call = t.call;
   if (!g.start) { g.start = t.start; g.end = t.end; }
   delete g.needsInfo;
 }
@@ -2137,8 +2227,8 @@ function tplForm(id) {
     `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], t.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", actOpts(), t.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
-    `<div class="f2">${field("Load-in", input("g_loadIn", t.loadIn, 'type="time"'))}${field("Start", input("g_start", t.start, 'type="time"'))}${field("End", input("g_end", t.end, 'type="time"'))}</div>` +
-    field("Pay", moneyIn("t_pay", t.pay || "", 'placeholder="300"')) +
+    `<div class="f2">${field("Load-in", input("g_loadIn", t.loadIn, 'type="time"'))}${field("Start", input("g_start", t.start, 'type="time"'))}${field("End", input("g_end", t.end, 'type="time"'))}</div>` + callField(t.call) +
+    `<div class="f2">${field("Pay", moneyIn("t_pay", t.pay || "", 'placeholder="300"'))}${field("Status", select("t_status", STATUS_OPTS.filter(x => !["invoiced", "paid"].includes(x[0])), t.status || "booked"))}</div>` +
     field("Notes", `<textarea id="g_notes" rows="2">${esc(t.notes)}</textarea>`) +
     `<button class="btn sbtn" onclick="tplSave(${id ? `'${id}'` : "null"})">Save template</button>` +
     (id ? `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="tplGig('${id}')">Make a gig</button><button class="btn2" onclick="tplDup('${id}')">Duplicate</button></div>
@@ -2151,7 +2241,7 @@ function tplSave(id) {
   const clientId = pickClient(); if (clientId === null) return toast("Name the new client");
   const venueId = pickVenue(); if (venueId === null) return toast("Name the new venue");
   const t = id ? D.templates.find(x => x.id === id) : newTpl();
-  Object.assign(t, { name, title, match: val("t_match") || title, clientId, venueId, roomId: venueId ? val("g_roomId") : "", act: val("g_act"), lineupId: val("g_lineup"), loadIn: val("g_loadIn"), start: val("g_start"), end: val("g_end"), pay: num(val("t_pay")) || 0, notes: val("g_notes") });
+  Object.assign(t, { name, title, match: val("t_match") || title, clientId, venueId, roomId: venueId ? val("g_roomId") : "", act: val("g_act"), lineupId: val("g_lineup"), loadIn: val("g_loadIn"), call: val("g_call"), status: val("t_status") || "booked", start: val("g_start"), end: val("g_end"), pay: num(val("t_pay")) || 0, notes: val("g_notes") });
   if (!id) D.templates.push(t);
   const n = fillFromTemplates();
   closeSheet(); save(); toast(n ? `Saved. ${n} imported gig${n === 1 ? "" : "s"} filled in from it` : "Template saved");
@@ -2166,18 +2256,18 @@ function tplFill(id) {
   const t = D.templates.find(x => x.id === id); if (!t) return;
   const sv = (k, v) => { const e = $("#" + k); if (e) e.value = v == null ? "" : v; };
   sv("g_title", t.title); sv("g_client", t.clientId); sv("g_venueId", t.venueId); fillRooms(t.roomId);
-  sv("g_act", t.act); fillLineups(t.lineupId); sv("g_loadIn", t.loadIn); sv("g_start", t.start); sv("g_end", t.end); sv("g_pay", t.pay || ""); if (!val("g_notes")) sv("g_notes", t.notes);
+  sv("g_act", t.act); fillLineups(t.lineupId); sv("g_loadIn", t.loadIn); if (t.call) { const w = $("#g_callw"); if (w) w.innerHTML = field("Call time", input("g_call", t.call, 'type="time"')); else sv("g_call", t.call); } if (t.status) sv("g_status", t.status); sv("g_start", t.start); sv("g_end", t.end); sv("g_pay", t.pay || ""); if (!val("g_notes")) sv("g_notes", t.notes);
 }
 function tplFromGig(gid) {
   const g = gig(gid);
-  const t = newTpl({ name: g.title, title: g.title, match: g.title, clientId: g.clientId, venueId: g.venueId, roomId: g.roomId, act: g.act, lineupId: g.lineupId, loadIn: g.loadIn, start: g.start, end: g.end, pay: g.pay, payouts: JSON.parse(JSON.stringify(g.payouts || [])) });
+  const t = newTpl({ name: g.title, title: g.title, match: g.title, clientId: g.clientId, venueId: g.venueId, roomId: g.roomId, act: g.act, lineupId: g.lineupId, loadIn: g.loadIn, call: g.call || "", status: ["inquiry", "hold", "booked"].includes(g.status) ? g.status : "booked", start: g.start, end: g.end, pay: g.pay, payouts: JSON.parse(JSON.stringify(g.payouts || [])) });
   D.templates.push(t); fillFromTemplates(); save(); tplForm(t.id); toast("Template saved. Rename it if you like.");
 }
 
 // ---------- Batcher: fill in imported gigs a group at a time ----------
 // Step 1 shows gigs that look alike, all checked: uncheck any that differ. Step 2 asks for the details once for the whole group.
 let BG = null, BSKIP = new Set(), BRUN = null;
-const bProgress = () => { const left = D.gigs.filter(g => g.needsInfo).length; if (!BRUN || BRUN.total < left) BRUN = { total: left }; const done = BRUN.total - left; return `<div class="kicker" style="margin:0 4px 6px">Filling in details · ${done} of ${BRUN.total} gigs done</div>`; };
+const bProgress = () => { const left = VG().filter(g => g.needsInfo).length; if (!BRUN || BRUN.total < left) BRUN = { total: left }; const done = BRUN.total - left; return `<div class="kicker" style="margin:0 4px 6px">Filling in details · ${done} of ${BRUN.total} gigs done</div>`; };
 const STOPW = new Set(["the", "and", "gig", "at", "with", "for", "show", "set", "live", "music", "night", "a", "an", "of", "in", "on"]);
 const tokens = g => { const own = new Set([...D.bands.map(b => b.name), D.settings.name || ""].flatMap(n => normTitle(n).split(" "))); return new Set(normTitle(g.title).split(" ").filter(w => w.length > 1 && !STOPW.has(w) && !own.has(w))); };
 const jac = (a, b) => { if (!a.size && !b.size) return 1; let n = 0; a.forEach(x => b.has(x) && n++); return n / (a.size + b.size - n); };
@@ -2189,7 +2279,7 @@ function alike(a, b, ta, tb) {
   return a.venueId && a.venueId === b.venueId ? j >= 0.25 : j >= 0.6;
 }
 function batchGroups() {
-  const gs = D.gigs.filter(g => g.needsInfo && !g.later && !BSKIP.has(g.id)), tk = gs.map(tokens), par = gs.map((_, i) => i);
+  const gs = VG().filter(g => g.needsInfo && !g.later && !BSKIP.has(g.id)), tk = gs.map(tokens), par = gs.map((_, i) => i);
   const root = i => par[i] === i ? i : (par[i] = root(par[i]));
   for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) if (root(i) !== root(j) && alike(gs[i], gs[j], tk[i], tk[j])) par[root(i)] = root(j);
   const m = {}; gs.forEach((g, i) => (m[root(i)] = m[root(i)] || []).push(g));

@@ -64,3 +64,12 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tier look: badges gone; names tinted `.c-bronze/.c-silver/.c-gold/.c-diamond` (icy blue + ◆). Gold = black + double ring (old diamond); Diamond = black with icy ring (`--g-diamond`, `--ice`); Silver circle = solid gray.
 - Clients sort "Gigs" (all-time count). Icons: single-cut guitar, P-bass, drum kit, stage mic.
 - Backup: backup/v0.11-before-v0.12.
+
+## v0.13: testing notes round 4 (Dec 21)
+- Repeating gigs more than 90 days out are hidden: `vis(g)` / `VG()` (repeating = `seriesId`, or a calendar uid that appears on 2+ gigs, `recUids()`, cache `RECU` reset in render()). Used by lists, calendar jump, stats, Needs you, batcher, Money "booked ahead". Data untouched.
+- Client page: hero stats `statBtn(key,…)` + `statHelp(keys)` (tap to explain; texts in `HELP`): 30 days / This year / Owed (from `stats()`: d30, ytd, owe). Fun stats (avg cut, per month, played 12 mo) at the bottom. Gigs: History | Upcoming (`ui.cseg[id]`), Select mode (`SEL`, `selList`, `selPaid/selInvoiced/selStatus`).
+- Gig page: tips (`g.tips`, `tipsForm`, counted in `takeHome`), payments tap to edit (`payForm(id, i)`), "Paid in full", buttons: reminder/invoice + record, resend/text + mark paid.
+- Call time `g.call` / `t.call` behind "+ Call time" (`callField`). Templates also keep a default status (`t.status`).
+- Clients sort "Earned" (`stats().earned`, all-time cut); `clientLine()` = kind · contacts · venues · gigs, or the sorted number first.
+- `seeGigs(k, id)` opens Gigs filtered (band page button).
+- Backup: backup/v0.12-before-v0.13.
