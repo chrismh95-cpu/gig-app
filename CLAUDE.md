@@ -109,3 +109,9 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Words: "cut" → "take-home" on screen (data keys like `settings.cut` unchanged).
 - Tip jar boxes wrapped in `.f` (they had no sizing). Venue "Gigs here" has More › (seeGigs).
 - Backup: backup/v0.16-before-v0.17.
+
+## v0.18: shiny tier look (dev toggle), payment terms pass down with locks (Dec 21)
+- Tier look "shine": `html.shine` CSS block gives bronze/silver/gold the diamond treatment (black center, metal gradient ring `--g-*`, `--mc` ring color, `--mg` glow) on rings, pills, `.tb-*` cards, `.metal-card`/`.tg`. Default on. Dev toggle in More › Tiers (`DEV`, localStorage `gig-app-dev`, not synced; `setTierLook`); a tiny script in `<html>` applies it before paint. "Ink weight" = no class.
+- Payment terms hierarchy: you (`settings.terms`) → client (`c.terms`, client page row under Auto invoice) → gig (`g.terms` = locked). `inhTerms(g)`, `termsOf(g)`, `lockedTerms(g)`, `termsTxt(n)`. Gig pay editor: terms select disabled until "Lock to this gig" (`#g_tlock`) is on. Sent invoices keep printed terms; auto/manual ones follow (`dueDate`). migrate (`settings.lockV`) drops gig terms equal to your usual.
+- Locks: `isLocked(g)` (terms only for now) → `lockI(g)` icon on gig rows and the gig hero; `ICON.lock`, `.lk`, `.lockrow`. Meant to grow to every field linked gigs pass down.
+- Backup: backup/v0.17-before-v0.18.
