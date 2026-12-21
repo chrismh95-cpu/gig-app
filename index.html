@@ -91,6 +91,7 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .btn.sm,.btn2.sm{min-height:36px;padding:7px 12px;font-size:14px;border-radius:11px}
 .btns{display:flex;gap:10px}.btns>*{flex:1}
 .danger{color:var(--red)}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid #D8D8DE;border-top-color:var(--ink);animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0;background:#EFEFF3;color:#4A4A52}
 .tag.primary{background:#E8F0FF;color:#1D57BE}
 .tag.ap{background:#E3F6E5;color:#1E7A2B}
@@ -146,7 +147,7 @@ nav.tabs svg{width:23px;height:23px}
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.7";
+const KEY = "gig-app-data", VERSION = "0.8";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -272,7 +273,8 @@ function migrate(d) {
   if (d.cal.feedAll === undefined) d.cal.feedAll = false;
   if (!d.templates) d.templates = [];
   if (!d.cal.aiGroups) d.cal.aiGroups = {};
-  (d.bands || []).forEach(b => { if (!b.invoiceAs) b.invoiceAs = b.name; });
+  if (!d.cal.gigWords) d.cal.gigWords = ["wedding", "ceremony", "reception", "retirement", "birthday", "banquet", "gala", "party"];
+  (d.bands || []).forEach(b => { if (!b.invoiceAs) b.invoiceAs = b.name; if (!b.rules) b.rules = []; });
   return d;
 }
 const newVenue = x => ({ id: "v_" + uid(), name: "", address: "", city: "", rooms: [], contacts: [], pa: "", paNote: "", power: "", stage: "", loadIn: "", notes: "", ...x });
@@ -460,7 +462,7 @@ VIEWS.home = () => {
       needs.push(`<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`);
     }
   });
-  if (CALQ && CALQ.length) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${CALQ.length} new calendar event${CALQ.length === 1 ? "" : "s"}</div><div class="t2">Gig or not? A few swipes.</div></div><button class="btn sm" onclick="calReview()">Sort</button></div>`);
+  if (CALQ && CALQ.length) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${CALQ.length} new calendar event${CALQ.length === 1 ? "" : "s"}</div><div class="t2">Gig or not? A few swipes.</div></div><button class="btn sm" onclick="calSort()">Sort</button></div>`);
   const ni = D.gigs.filter(g => g.needsInfo).length;
   if (ni) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${ni} imported gig${ni === 1 ? "" : "s"} need${ni === 1 ? "s" : ""} details</div><div class="t2">Client, pay, paid or not. Done in batches.</div></div><button class="btn sm" onclick="batchFill()">Fill in</button></div>`);
   h += sec("Needs you", needs.length ? needs.length : "");
@@ -726,7 +728,10 @@ VIEWS.band = id => {
   }
   h += sec("Backups", `<button class="back" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`);
   h += `<div class="card">${b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`).join("") || empty("No backups yet.")}</div>`;
-  h += `<p class="hint" style="margin:10px 6px 0">Pay splits come later as an extra you can switch on.</p>`;
+  h += sec("Pay split", `<button class="back" style="padding:0" onclick="ruleForm('${id}')">+ Rule</button>`);
+  const rules = b.rules && b.rules.length ? b.rules : [{ id: "", min: "", max: "", top: [], rest: "even" }];
+  h += `<div class="card">${rules.map(r => { const t = ruleText(b, r); return `<button class="row" onclick="ruleForm('${id}'${r.id ? `,'${r.id}'` : ""})"><div class="grow"><div class="t1">${esc(t.range)}</div><div class="t2">${esc(t.text)}</div></div>${ICON.chev}</button>`; }).join("")}</div>
+   <p class="hint" style="margin:8px 6px 0">New gigs for ${esc(b.name)} get paid out this way. You can still change any gig's split by hand.</p>`;
   h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="bandForm('${b.id}')">Edit</button><button class="btn2 danger" onclick="delBand('${b.id}')">Delete</button></div>`;
   return h;
 };
@@ -881,6 +886,7 @@ function saveGig(id) {
   const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
   Object.assign(g, { title, date, clientId, pay: +val("g_pay") || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
   if (!id) { const t = D.templates.find(x => x.id === val("g_tpl")); if (t) { g.payouts = JSON.parse(JSON.stringify(t.payouts || [])); g.tplId = t.id; } }
+  if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
   if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   if (!id) D.gigs.push(g);
   const rk = id ? "none" : val("g_rep"), R = REPEATS.find(r => r[0] === rk);
@@ -1235,7 +1241,7 @@ function payoutForm(id) {
   openSheet(shead("Pay out of this gig") + `<p class="hint" style="margin:0 4px">Gig pays <b>${money(g.pay)}</b>. Add who you pay: players, sound, an agent's cut. Type an amount or a percent, like 20%.</p>
     <datalist id="mlist">${D.musicians.filter(m => !m.me).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist>
     <div id="po_lines" style="margin-top:10px"></div>
-    <div class="btns" style="margin-top:6px"><button class="btn2 sm" onclick="poRead();PO.lines.push({name:'',v:''});poLines()">+ Add someone</button>${lu ? `<button class="btn2 sm" onclick="poSplit()">Split evenly with ${esc(lu.name)}</button>` : ""}</div>
+    <div class="btns" style="margin-top:6px"><button class="btn2 sm" onclick="poRead();PO.lines.push({name:'',v:''});poLines()">+ Add someone</button>${band(g.act) ? `<button class="btn2 sm" onclick="poRules()">Use ${esc(band(g.act).name)}'s split</button>` : lu ? `<button class="btn2 sm" onclick="poSplit()">Split evenly with ${esc(lu.name)}</button>` : ""}</div>
     <div class="card row" style="margin-top:14px"><div class="grow t1" style="font-weight:800">Your take-home</div><span id="po_th"></span></div>
     <button class="btn" style="width:100%;margin-top:16px" onclick="poSave()">Save</button>`);
   poLines();
@@ -1256,6 +1262,7 @@ function poSplit() {
   PO.lines = lu.members.filter(m => m !== "me").map(m => ({ name: (mus(m) || {}).name || "", v: String(each) }));
   poLines();
 }
+function poRules() { const g = gig(PO.gid); PO.lines = (rulePayouts(g) || []).map(p => ({ name: p.name, v: String(p.amount) })); poLines(); }
 function poSave() {
   poRead();
   const g = gig(PO.gid);
@@ -1345,8 +1352,8 @@ function importICS(f) {
     const linked = reconcile(evs);
     if (linked) save();
     const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));
-    IMP = { evs: evs.map(e => ({ ...e, have: have.has(e.key), pay: guessPay(e) })), q: "", range: "year", paid: true, act: "solo" };
-    IMP.sel = new Set(IMP.evs.filter(e => !e.have && (e.location || e.pay)).map(e => e.key)); // events with a place or a $ amount look like gigs
+    IMP = { evs: evs.map(e => ({ ...e, have: have.has(e.key), pay: guessPay(e) })), q: "", range: "year", filter: "all", qs: [] };
+    IMP.sel = new Set(IMP.evs.filter(e => !e.have && looksLikeGig(e)).map(e => e.key)); // events with a place or a $ amount look like gigs
     impSheet();
   };
   r.readAsText(f);
@@ -1355,24 +1362,78 @@ function impShown() {
   const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase();
   return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)));
 }
+// ---------- Sort assistant: gig or not, the big ones first ----------
+// Top: one next step at a time (AI's questions). Below: the full checklist, filterable.
+const gigWords = () => (D.cal.gigWords || []).map(w => w.toLowerCase()).filter(Boolean);
+const hasGigWord = e => gigWords().some(w => (e.title + " " + (e.desc || "")).toLowerCase().includes(w));
+const looksLikeGig = e => !!(e.location || e.pay || hasGigWord(e));
+function kindsOf(evs) {
+  const by = new Map();
+  evs.forEach(e => { const k = normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
+  return [...by.values()].map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
+}
+const kindWhen = l => { const d = l.map(e => DOW[pd(e.date).getDay()]), day = mode(d); return l.length > 1 ? `${d.filter(x => x === day).length > l.length * .7 ? "Every " + day + " · " : ""}${l.length} times · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}` : `${fdate(l[0].date)}`; };
 function impSheet() {
-  REOPEN = () => { impSheet(); if (IMP.fromCal) calBulkHint(); };
-  openSheet(shead("Import from calendar") +
-    `<p class="hint" style="margin:0 4px">${IMP.evs.length} events in the file. Events with a place or a "$300"-style amount are checked for you (the amount becomes the pay). Check or uncheck the rest.</p>
-    <div class="seg" style="margin-top:12px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';impList()">${l}</button>`).join("")}</div>
+  REOPEN = () => impSheet();
+  if (!IMP.filter) IMP.filter = "all";
+  openSheet(shead(IMP.fromCal ? "Gig or not?" : "Import from calendar", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+    `<div id="imp_next"></div>
+    <div class="seg" style="margin-top:14px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this));impList()">${l}</button>`).join("")}</div>
+    <div class="chips" id="imp_filters"></div>
     <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
-    <div class="f2">${field("Who played these", select("imp_act", actOpts(), IMP.act, 'onchange="actPick(this)||(IMP.act=this.value)"'))}<div></div></div>
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
     <button class="btn" id="imp_go" style="width:100%;margin-top:16px;position:sticky;bottom:8px" onclick="impDo()"></button>`);
   impList();
 }
-function impList() {
-  const shown = impShown();
-  $("#imp_list").innerHTML = `<div class="card">${shown.map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="this.checked?IMP.sel.add('${esc(e.key).replace(/'/g, "\\'")}'):IMP.sel.delete('${esc(e.key).replace(/'/g, "\\'")}');impCount()">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${aiTag(e)}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>`;
-  impCount();
+const impState = e => e.have ? "have" : e.later ? "later" : IMP.sel.has(e.key) ? "gig" : "no";
+const isUnsure = e => e.ai && (e.ai.gig === "maybe" || !e.ai.sure);
+function impShown() {
+  const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase(), f = IMP.filter;
+  return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)) &&
+    (f === "all" || (f === "unsure" ? isUnsure(e) && !e.have : impState(e) === f)));
 }
-function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Import ${n} gig${n === 1 ? "" : "s"}` : "Pick some events"; b.disabled = !n; } }
+function impList() {
+  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? isUnsure(e) : impState(e) === k)).length;
+  $("#imp_filters").innerHTML = [["all", "All"], ["gig", "Gigs"], ["no", "Not gigs"], ...(IMP.ai ? [["unsure", "AI not sure"]] : []), ["later", "Later"]]
+    .map(([k, l]) => `<button class="chip ${IMP.filter === k ? "on" : ""}" onclick="IMP.filter='${k}';impList()">${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
+  const shown = impShown(), K = k => esc(k).replace(/'/g, "\\'");
+  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="this.checked?IMP.sel.add('${K(e.key)}'):IMP.sel.delete('${K(e.key)}');delete IMP.evs.find(x=>x.key==='${K(e.key)}').later;impCount()">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  impCount(); impNext();
+}
+function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Import ${n} gig${n === 1 ? "" : "s"}, then the details` : "Nothing checked yet"; b.disabled = !n; } }
+// The next step card at the top.
+function impNext() {
+  const box = $("#imp_next"); if (!box) return;
+  const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length;
+  if (!IMP.ai) {
+    box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">${IMP.evs.filter(e => !e.have).length} events to sort</div>
+      <p class="hint" style="margin:4px 0 0">${SYNC.ai ? "Let AI take the first pass: it checks the gigs it's sure about and asks you about the rest, biggest first." : "Events with a place, a “$300”-style amount or one of your gig words are checked. Fix the rest, then import."}</p>${aiButton()}</div>`;
+    return;
+  }
+  const q = IMP.qs[0];
+  if (!q) {
+    const later = IMP.evs.filter(e => e.later).length;
+    box.innerHTML = `<div class="card pad"><div class="kicker" style="margin:0">Step 1 of 2 done</div><div class="t1" style="font-weight:800;font-size:18px">${nGig} gigs, ${IMP.evs.filter(e => !e.have && !IMP.sel.has(e.key) && !e.later).length} not gigs${later ? `, ${later} for later` : ""}</div>
+      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p></div>`;
+    return;
+  }
+  const l = q.evs, e = l[0], n = IMP.qs.length, sureN = IMP.evs.filter(x => !x.have && !isUnsure(x) && IMP.sel.has(x.key)).length;
+  const lead = q.ask === "no" ? "I'm pretty sure this isn't a gig. Double-check?" : q.ask === "yes" ? "I think this is a gig, but I'm not sure." : "Is this a gig?";
+  box.innerHTML = `<div class="card pad" style="box-shadow:0 0 0 2px var(--ink),var(--sh)"><div class="kicker" style="margin:0">${IMP.qDone ? "" : `I'm sure about ${sureN} gigs already. `}${n} question${n === 1 ? "" : "s"} left</div>
+    <div class="t2" style="margin-top:6px">${lead}</div>
+    <div class="t1" style="font-size:19px;font-weight:800;margin-top:2px">${esc(e.title)}</div>
+    <div class="t2">${esc(kindWhen(l))}${e.start ? " · " + ftime(e.start) : ""}</div>
+    ${e.location ? `<div class="t2">${esc(e.location.split("\n")[0])}</div>` : ""}
+    ${e.ai && e.ai.why ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(e.ai.why)}</span>` : ""}
+    <div class="btns" style="margin-top:12px"><button class="btn2" onclick="impAnswer('no')">✕ Not a gig</button><button class="btn" onclick="impAnswer('gig')">✓ Gig${l.length > 1 ? "s" : ""}</button></div>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="impAnswer('later')">Revisit later (it's complicated)</button></div>`;
+}
+function impAnswer(a) {
+  const q = IMP.qs.shift(); IMP.qDone = true;
+  q.evs.forEach(e => { delete e.later; if (a === "gig") IMP.sel.add(e.key); else { IMP.sel.delete(e.key); if (a === "later") e.later = true; } });
+  impList();
+}
 function addCalGig(e, act) {
   let venueId = "";
   if (e.location) {
@@ -1390,11 +1451,80 @@ function addCalGig(e, act) {
 }
 function impDo() {
   let n = 0;
-  IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, IMP.act); n++; });
-  if (IMP.fromCal) { IMP.evs.forEach(e => D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"); CALQ = []; }
+  IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
+  if (IMP.fromCal) { IMP.evs.forEach(e => { if (!e.later) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => e.later); }
   save(); toast(n + " gigs added");
+  BRUN = null;
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }
 }
+
+// ---------- Pay split rules (per group) ----------
+// band.rules: [{ id, min, max, top: [{ who, amount | pct }], rest: "even" | { musicianId: pct } }]
+// The first rule whose pay range fits the gig wins; a rule with no range is the catch-all. No rules = split evenly.
+const inRange = (r, pay) => (r.min === "" || r.min == null || pay >= +r.min) && (r.max === "" || r.max == null || pay < +r.max);
+const hasRange = r => !(r.min === "" || r.min == null) || !(r.max === "" || r.max == null);
+const ruleFor = (b, pay) => (b.rules || []).find(r => inRange(r, pay));
+function splitBy(b, pay, members) {
+  const r = ruleFor(b, pay) || { top: [], rest: "even" }, out = {};
+  let left = pay;
+  (r.top || []).forEach(t => { const a = t.pct ? pay * t.pct / 100 : +t.amount || 0; out[t.who] = (out[t.who] || 0) + a; left -= a; });
+  left = Math.max(0, left);
+  if (!r.rest || r.rest === "even") members.forEach(m => out[m] = (out[m] || 0) + left / members.length);
+  else Object.entries(r.rest).forEach(([m, p]) => out[m] = (out[m] || 0) + left * (+p || 0) / 100);
+  Object.keys(out).forEach(k => out[k] = Math.round(out[k] * 100) / 100);
+  return out;
+}
+// What you pay others on a group gig, from the group's rules. Your share is what's left (take-home).
+function rulePayouts(g) {
+  const b = band(g.act); if (!b || !(+g.pay)) return null;
+  const lu = lineup(g) || b.lineups[0], members = lu && lu.members.length ? lu.members : ["me"];
+  return Object.entries(splitBy(b, +g.pay, members)).filter(([m, a]) => !(mus(m) || {}).me && a > 0).map(([m, a]) => ({ name: (mus(m) || {}).name || "Someone", amount: a, rule: true }));
+}
+const nm = id => { const m = mus(id); return m ? (m.me ? m.name + " (you)" : m.name) : "?"; };
+function ruleText(b, r) {
+  const range = r.min && r.max ? `Gigs ${money(r.min)}–${money(r.max - 1)}` : r.max ? `Gigs under ${money(r.max)}` : r.min ? `Gigs ${money(r.min)} and up` : (b.rules || []).some(hasRange) ? "All other gigs" : "Every gig";
+  const top = (r.top || []).map(t => `${t.pct ? t.pct + "%" : money(t.amount)} to ${nm(t.who)} first`);
+  const rest = !r.rest || r.rest === "even" ? "the rest split evenly" : "the rest: " + Object.entries(r.rest).filter(([, p]) => +p).map(([m, p]) => `${nm(m)} ${p}%`).join(", ");
+  return { range, text: [...top, top.length ? rest : rest[0].toUpperCase() + rest.slice(1)].join(", then ") };
+}
+const bandPeople = b => [...new Set([...b.lineups.flatMap(l => l.members), ...b.backups.flatMap(x => x.ids)])].filter(mus);
+let RF = null;
+function ruleForm(bid, rid) {
+  const b = band(bid), r = rid ? b.rules.find(x => x.id === rid) : { min: "", max: "", top: [], rest: "even" };
+  RF = { bid, rid, top: JSON.parse(JSON.stringify(r.top || [])), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest } };
+  const kind = r.min && r.max ? "between" : r.max ? "under" : r.min ? "over" : "any";
+  openSheet(shead(rid ? "Edit split rule" : "New split rule") +
+    `<p class="hint" style="margin:0 4px">Example: under $500, $50 off the top to you for sound, the rest split evenly. Or $1,000 and up, Ainsley gets a flat $500 and the rest is yours.</p>` +
+    field("For gigs that pay", select("rf_kind", [["any", "Any amount"], ["under", "Under…"], ["over", "This much and up…"], ["between", "Between…"]], kind, 'onchange="rfKind()"')) +
+    `<div class="f2" id="rf_amts">${field("From $", input("rf_min", r.min || "", 'type="number" inputmode="decimal"'))}${field("Under $", input("rf_max", r.max || "", 'type="number" inputmode="decimal"'))}</div>` +
+    `<label class="f"><span>Off the top (fees, flat rates)</span></label><div id="rf_top"></div><button class="back" onclick="rfRead();RF.top.push({who:'me',amount:0});rfDraw()">+ Add one</button>` +
+    `<label class="f"><span>Then the rest</span></label><div class="seg" id="rf_seg"><button data-k="even" onclick="rfRest(this)">Split evenly</button><button data-k="pct" onclick="rfRest(this)">By percent</button></div><div id="rf_pct"></div>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="rfSave()">Save rule</button>` + (rid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="rfDel()">Delete rule</button>` : ""));
+  rfKind(); rfDraw();
+}
+function rfKind() { const k = val("rf_kind"); $("#rf_min").closest("label").style.display = k === "over" || k === "between" ? "" : "none"; $("#rf_max").closest("label").style.display = k === "under" || k === "between" ? "" : "none"; $("#rf_amts").style.display = k === "any" ? "none" : ""; }
+function rfDraw() {
+  const b = band(RF.bid), ppl = bandPeople(b).map(id => [id, nm(id)]);
+  $("#rf_top").innerHTML = RF.top.map((t, i) => `<div class="f2" style="align-items:flex-end;margin-bottom:6px">${field(i ? "" : "Who", select("rf_who_" + i, ppl, t.who))}<div style="flex:0 0 96px">${field(i ? "" : "Gets", `<input id="rf_amt_${i}" class="num" value="${t.pct ? t.pct + "%" : t.amount || ""}" inputmode="decimal" placeholder="$ or %">`)}</div><button class="btn2 sm danger" style="flex:0 0 auto;margin-bottom:4px" onclick="rfRead();RF.top.splice(${i},1);rfDraw()" aria-label="Remove">✕</button></div>`).join("");
+  [...$("#rf_seg").children].forEach(x => x.classList.toggle("on", x.dataset.k === (RF.rest === "even" ? "even" : "pct")));
+  const lu = b.lineups[0], mem = lu ? lu.members : [];
+  $("#rf_pct").innerHTML = RF.rest === "even" ? `<p class="hint" style="margin:6px 4px 0">Evenly among whoever plays the gig (its lineup).</p>` : `<div class="card" style="margin-top:8px">${[...new Set([...mem, ...Object.keys(RF.rest)])].filter(mus).map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div><input class="rf_p num" data-m="${m}" value="${RF.rest[m] ?? ""}" type="number" inputmode="decimal" style="width:80px" placeholder="0"> %</div>`).join("")}</div>`;
+}
+function rfRead() {
+  RF.top = RF.top.map((t, i) => { const v = val("rf_amt_" + i), w = val("rf_who_" + i) || t.who; return /%$/.test(v) ? { who: w, pct: +v.slice(0, -1) || 0 } : { who: w, amount: +v.replace(/[$,]/g, "") || 0 }; });
+  if (RF.rest !== "even") document.querySelectorAll(".rf_p").forEach(e => RF.rest[e.dataset.m] = +e.value || 0);
+}
+function rfRest(btn) { rfRead(); RF.rest = btn.dataset.k === "even" ? "even" : (() => { const b = band(RF.bid), mem = (b.lineups[0] || { members: [] }).members, o = {}; mem.forEach(m => o[m] = Math.round(100 / mem.length)); return o; })(); rfDraw(); }
+function rfSave() {
+  rfRead();
+  const k = val("rf_kind"), b = band(RF.bid);
+  if (RF.rest !== "even") { const sum = Object.values(RF.rest).reduce((a, p) => a + (+p || 0), 0); if (Math.round(sum) !== 100) return toast(`The percents add up to ${sum}%. Make them 100%.`); }
+  const r = { id: RF.rid || "r_" + uid(), min: k === "over" || k === "between" ? +val("rf_min") || "" : "", max: k === "under" || k === "between" ? +val("rf_max") || "" : "", top: RF.top.filter(t => t.amount || t.pct), rest: RF.rest };
+  b.rules = (b.rules || []).filter(x => x.id !== r.id).concat(r);
+  b.rules.sort((x, y) => hasRange(y) - hasRange(x)); // specific ranges before the catch-all
+  closeSheet(); save(); toast("Split rule saved");
+}
+function rfDel() { const b = band(RF.bid); b.rules = b.rules.filter(x => x.id !== RF.rid); closeSheet(); save(); }
 
 // ---------- Make something new without leaving what you're doing ----------
 // A sheet can open another sheet (say, a new group while sorting a gig) and come back with what you'd typed still there.
@@ -1419,7 +1549,7 @@ function groupWizard(selId) {
   GW = { selId, name: "", inv: "", lu: "", members: me ? [me.id] : [] };
   gwRender();
 }
-function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); }
+function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = +e.value || 0); }
 function gwRender() {
   openSheet(shead("New group", `<button class="back" onclick="gwCancel()">Back</button>`) +
     `<p class="hint" style="margin:0 4px">A band, or any group you play in. Change it any time in People › Bands.</p>` +
@@ -1427,6 +1557,9 @@ function gwRender() {
     `<label class="f"><span>Who's in it</span></label><div class="card" id="gw_mem">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${GW.members.includes(m.id) ? "checked" : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div></label>`).join("")}</div>
     <div id="gw_add"><button class="back" onclick="gwAddPerson()">+ Add a person</button></div>` +
     `<div class="f2">${field("Lineup name", input("gw_lu", GW.lu, 'placeholder="Duo, Trio…"'))}${field("Invoices go out as", input("gw_inv", GW.inv, 'placeholder="Same as the name"'))}</div>` +
+    `<label class="f"><span>How's the money split?</span></label><div class="seg" id="gw_seg"><button class="${GW.even !== false ? "on" : ""}" onclick="gwRead();GW.even=true;gwRender()">Evenly</button><button class="${GW.even === false ? "on" : ""}" onclick="gwRead();GW.even=false;gwRender()">By percent</button></div>` +
+    (GW.even === false ? `<div class="card" style="margin-top:8px">${GW.members.map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div><input class="gw_p num" data-m="${m}" value="${(GW.pct || {})[m] ?? Math.round(100 / GW.members.length)}" type="number" inputmode="decimal" style="width:80px"> %</div>`).join("")}</div>` : "") +
+    `<p class="hint" style="margin:6px 4px 0">Sound fees or flat rates for certain gigs? Add rules later in People › Bands › this group.</p>` +
     `<button class="btn" style="width:100%;margin-top:18px" onclick="gwSave()">Save group</button>`);
 }
 function gwAddPerson() {
@@ -1444,7 +1577,9 @@ function gwSavePerson() {
 }
 function gwSave() {
   gwRead(); if (!GW.name) return toast("Name the group");
-  const b = { id: "b_" + uid(), name: GW.name, invoiceAs: GW.inv || GW.name, lineups: [{ id: "l_" + uid(), name: GW.lu || LU_NAMES[GW.members.length] || GW.members.length + "-piece", members: GW.members }], backups: [] };
+  let rest = "even";
+  if (GW.even === false) { rest = {}; GW.members.forEach(m => rest[m] = GW.pct[m] ?? 0); const sum = Object.values(rest).reduce((a, p) => a + p, 0); if (Math.round(sum) !== 100) return toast(`The percents add up to ${sum}%. Make them 100%.`); }
+  const b = { id: "b_" + uid(), name: GW.name, invoiceAs: GW.inv || GW.name, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest }], lineups: [{ id: "l_" + uid(), name: GW.lu || LU_NAMES[GW.members.length] || GW.members.length + "-piece", members: GW.members }], backups: [] };
   D.bands.push(b); store(JSON.stringify(D)); schedulePush();
   const id = GW.selId; GW = null; toast(b.name + " saved");
   sheetPop({ [id]: b.id });
@@ -1577,7 +1712,8 @@ function tplFromGig(gid) {
 
 // ---------- Batcher: fill in imported gigs a group at a time ----------
 // Step 1 shows gigs that look alike, all checked: uncheck any that differ. Step 2 asks for the details once for the whole group.
-let BG = null, BSKIP = new Set();
+let BG = null, BSKIP = new Set(), BRUN = null;
+const bProgress = () => { const left = D.gigs.filter(g => g.needsInfo).length; if (!BRUN || BRUN.total < left) BRUN = { total: left }; const done = BRUN.total - left; return `<div class="kicker" style="margin:0 4px 6px">Step 2 of 2 · ${done} of ${BRUN.total} gigs done</div>`; };
 const STOPW = new Set(["the", "and", "gig", "at", "with", "for", "show", "set", "live", "music", "night", "a", "an", "of", "in", "on"]);
 const tokens = g => { const own = new Set([...D.bands.map(b => b.name), D.settings.name || ""].flatMap(n => normTitle(n).split(" "))); return new Set(normTitle(g.title).split(" ").filter(w => w.length > 1 && !STOPW.has(w) && !own.has(w))); };
 const jac = (a, b) => { if (!a.size && !b.size) return 1; let n = 0; a.forEach(x => b.has(x) && n++); return n / (a.size + b.size - n); };
@@ -1597,13 +1733,13 @@ function batchGroups() {
 }
 function batchFill() {
   const gr = batchGroups();
-  if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
+  if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
   BG = gr[0]; BG.left = gr.length;
   if (BG.length === 1) return batchDetails();
   const evRow = (g, i) => `<label class="check"><input type="checkbox" class="b_pick" data-i="${i}" checked>${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(g.title)}</div><div class="t2 ell">${esc([relDays(g.date), g.start && ftime(g.start), venueLabel(g)].filter(Boolean).join(" · "))}</div></div>${g.pay ? `<b class="num">${money(g.pay)}</b>` : ""}</label>`;
-  openSheet(shead("These look alike", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
-    `<p style="margin:0 4px;font-size:15px">I found <b>${BG.length} gigs</b> with similar names${BG[0].aiGroup ? ` (AI grouped them as “${esc(BG[0].aiGroup)}”)` : ""}. Let's do them all at once.</p>
-    <p class="hint" style="margin:6px 4px 0">Uncheck any with different details (pay, client, place). They'll come up again on their own.${BG.left > 1 ? ` ${BG.left - 1} more group${BG.left === 2 ? "" : "s"} after this.` : ""}</p>
+  openSheet(shead("These look alike", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
+    `<p style="margin:0 4px;font-size:15px"><b>${esc(BG[0].aiGroup || BG[0].title)}</b>: ${BG.length} gigs, ${fshort(BG[0].date)} – ${fshort(BG[BG.length - 1].date)}. Let's do them all at once.</p>
+    <p class="hint" style="margin:6px 4px 0">Any exceptions? Uncheck gigs with different details (pay, client, place). They'll come up again on their own.${BG.left > 1 ? ` ${BG.left - 1} more group${BG.left === 2 ? "" : "s"} after this.` : ""}</p>
     <div class="chips"><button class="chip" onclick="document.querySelectorAll('.b_pick').forEach(x=>x.checked=true);bCount()">Check all</button><button class="chip" onclick="document.querySelectorAll('.b_pick').forEach(x=>x.checked=false);bCount()">Uncheck all</button></div>
     <div class="card" style="margin-top:10px" onchange="bCount()">${BG.map(evRow).join("")}</div>
     <div class="btns" style="margin-top:16px;position:sticky;bottom:8px"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip</button><button class="btn" id="b_next" onclick="batchPick()">Next: details</button></div>`);
@@ -1627,19 +1763,19 @@ function batchDetails() {
   const clientId = prev ? prev.clientId : aiClient ? aiClient.id : ai.client ? "__new" : "";
   const venueId = f.venueId || (aiVenue ? aiVenue.id : "");
   const nOld = BG.filter(g => g.date < old).length, nRecent = BG.filter(g => g.date >= old && g.date < t).length, nUp = BG.filter(g => g.date >= t).length;
-  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  const clients = [["", "Don't know / no client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
-  openSheet(shead("The details", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+  openSheet(shead("The details", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
     `<div class="card pad"><div class="t1" style="font-size:19px;font-weight:800">${esc(f.title)}</div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}</div>
       ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
     field("Client", select("b_client", clients, clientId, `onchange="document.getElementById('b_newc').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", ai.client || ""))}</div>` +
-    field("Venue", select("b_venue", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="document.getElementById('b_newv').style.display=this.value==='__new'?'block':'none'"`)) +
+    field("Venue", select("b_venue", [["", "Don't know"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="document.getElementById('b_newv').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", ai.venue || ""))}</div>` +
     field("Who played", select("b_act", actOpts(), prev ? prev.act : f.act, 'onchange="actPick(this)"')) +
     (n > 1 ? `<label class="f"><span>Pay</span></label><div class="seg" id="b_seg"><button class="on" data-k="same" onclick="bMode(this)">Same for all</button><button data-k="diff" onclick="bMode(this)">Different</button></div>` : "") +
-    `<div id="b_same">${field(n > 1 ? "Pay for each gig $" : "Pay $", input("b_pay", pay, 'type="number" inputmode="decimal" placeholder="300"'))}</div>
+    `<div id="b_same">${field(n > 1 ? "Pay for each gig $" : "Pay $", input("b_pay", pay, 'type="number" inputmode="decimal" placeholder="Don\'t know"'))}</div>
     <div id="b_diff" class="card" style="display:none;margin-top:10px">${BG.map((g, i) => `<div class="row" style="min-height:52px"><div class="grow"><div class="t1">${fshort(g.date)}, ${g.date.slice(0, 4)}</div><div class="t2">${relDays(g.date)}</div></div><input id="b_p_${i}" value="${g.pay || pay || ""}" type="number" inputmode="decimal" style="width:110px" aria-label="Pay for ${fshort(g.date)}"></div>`).join("")}</div>` +
     `<div class="f2">${field("Usually starts", input("b_start", mode(BG.map(g => g.start)), 'type="time"'))}${field("Ends", input("b_end", mode(BG.map(g => g.end)), 'type="time"'))}</div>
     <p class="hint" style="margin:4px 4px 0">* Gigs keep the times from your calendar. This fills in any without a time and goes on the template. For past gigs it hardly matters.</p>` +
@@ -1647,7 +1783,8 @@ function batchDetails() {
     (nRecent ? ck("b_recent", false, `Paid: the ${nRecent} from the last 60 days`, "Leave unchecked if you're still waiting on any. You can mark them one by one later.") : "") +
     (nUp ? `<p class="hint" style="margin:10px 4px 0">${nUp} upcoming gig${nUp === 1 ? "" : "s"} stay Booked.</p>` : "") +
     (findTemplate(f) ? "" : ck("b_tpl", n >= 3, "Save as a gig template", "Next time this shows up in your calendar, it fills in by itself.")) +
-    `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
+    `<p class="hint" style="margin:12px 4px 0">* Don't know something? Leave it blank. It's not the end of the world, but your money reports will be less accurate without it.</p>
+    <div class="btns" style="margin-top:12px"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
 }
 function bMode(b) { [...b.parentNode.children].forEach(x => x.classList.toggle("on", x === b)); const d = b.dataset.k === "diff"; $("#b_same").style.display = d ? "none" : "block"; $("#b_diff").style.display = d ? "block" : "none"; }
 function batchSave() {
@@ -1655,12 +1792,12 @@ function batchSave() {
   if (clientId === "__new") { const name = val("b_newname"); if (!name) return toast("Name the new client"); clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" }); }
   if (venueId === "__new") { const name = val("b_newvname"); if (!name) return toast("Name the new venue"); const v = newVenue({ name }); D.venues.push(v); venueId = v.id; }
   const diffMode = !!$("#b_seg") && $("#b_seg .on").dataset.k === "diff", same = +val("b_pay") || 0;
-  if (!diffMode && !same) return toast("Add the pay, or tap Skip");
   const act = val("b_act"), st = val("b_start"), en = val("b_end"), t = today(), old = addD(t, -60), on = id => !!$("#" + id) && $("#" + id).checked, pOld = on("b_old"), pRec = on("b_recent");
   BG.forEach((g, i) => {
     if (g.act !== act) g.lineupId = "";
     if (g.venueId !== venueId) g.roomId = "";
     Object.assign(g, { clientId, act, venueId, pay: diffMode ? (+val("b_p_" + i) || 0) : same });
+    g.payouts = rulePayouts(g) || [];
     if (!g.start && st) { g.start = st; g.end = en; }
     delete g.needsInfo; delete g.bsplit;
     setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
@@ -1673,33 +1810,41 @@ function batchSave() {
 }
 
 // ---------- AI sorter (runs on the server, which holds the Claude API key and the monthly limit) ----------
+let AIBUSY = false;
+function busy(on, text) {
+  let el = $("#busy");
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) { document.body.insertAdjacentHTML("beforeend", `<div id="busy" role="alertdialog" aria-live="polite" style="position:fixed;inset:0;z-index:999;background:rgba(242,242,245,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center"><div class="spin"></div><div class="t1" style="font-weight:800;font-size:18px"></div><div class="t2">Hang tight, this takes up to a minute. Keep the app open.</div></div>`); el = $("#busy"); }
+  el.querySelector(".t1").textContent = text;
+}
 async function aiSort(evs) {
   // One line per kind of event, not per date, so a weekly residency counts once.
-  const by = new Map();
-  evs.forEach(e => { const k = normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
-  const kinds = [...by.values()], dayName = d => DOW[pd(d).getDay()];
+  const kinds = kindsOf(evs), dayName = d => DOW[pd(d).getDay()];
   const items = kinds.map((l, i) => ({ id: String(i), title: l[0].title, n: l.length, when: l.length > 1 ? `${l[0].date} to ${l[l.length - 1].date}, mostly ${mode(l.map(e => dayName(e.date)))}` : `${l[0].date} (${dayName(l[0].date)})`,
     time: l[0].start ? ftime(l[0].start) + (l[0].end ? "–" + ftime(l[0].end) : "") : "all day", place: (l[0].location || "").split("\n").join(", "), notes: (l[0].desc || "").slice(0, 200), pay: l[0].pay || 0 }));
-  toast("AI is sorting " + evs.length + " events…");
-  const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name) } });
+  const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name), gigWords: D.cal.gigWords || [], skipWords: D.cal.skipWords || [] } });
   D.cal.aiGroups = D.cal.aiGroups || {};
   (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, pay: g.pay, note: g.note });
-  (r.items || []).forEach(x => (kinds[+x.id] || []).forEach(e => e.ai = { gig: x.gig, group: x.gig === "no" ? "" : x.group }));
-  SYNC.aiLeft = r.left; syncSave();
-  return r;
+  (r.items || []).forEach(x => (kinds[+x.id] || []).forEach(e => e.ai = { gig: x.gig, sure: x.sure !== false, why: x.why || "", group: x.gig === "no" ? "" : x.group }));
+  SYNC.aiLeft = r.left; syncSave(); store(JSON.stringify(D));
+  return kinds;
 }
 async function aiSortQueue() {
+  if (AIBUSY) return; AIBUSY = true;
+  busy(true, "AI is reading your calendar…");
   try {
-    const list = IMP && IMP.fromCal && $("#imp_list") ? IMP.evs : CALQ;
-    await aiSort(list);
-    if (!(IMP && IMP.fromCal && $("#imp_list"))) calBulk();
-    IMP.sel = new Set(IMP.evs.filter(e => e.ai ? e.ai.gig === "yes" : (e.location || e.pay)).map(e => e.key));
-    IMP.ai = true; impSheet(); calBulkHint();
-    toast("Sorted. Check the list, then import.");
+    if (!(IMP && IMP.fromCal)) calBulk();
+    const kinds = await aiSort(IMP.evs.filter(e => !e.have));
+    IMP.evs.forEach(e => { if (!e.ai) return; if (e.ai.gig === "yes") IMP.sel.add(e.key); else IMP.sel.delete(e.key); });
+    // Questions: not sure first, then "probably not a gig" (so no real gig slips out), then "probably a gig". Biggest first in each.
+    const rank = l => { const a = l[0].ai; return !a ? 9 : a.gig === "maybe" ? 0 : !a.sure && a.gig === "no" ? 1 : !a.sure ? 2 : 9; };
+    IMP.qs = kinds.filter(l => rank(l) < 9).sort((a, b) => rank(a) - rank(b) || b.length - a.length).map(l => ({ evs: l, ask: l[0].ai.gig === "maybe" ? "maybe" : l[0].ai.gig }));
+    IMP.ai = true; IMP.filter = "all";
+    impSheet();
   } catch (e) { toast(e.message); }
+  finally { AIBUSY = false; busy(false); }
 }
-const aiTag = e => !e.ai ? "" : `<div class="t2" style="font-weight:700;color:${e.ai.gig === "yes" ? "var(--green)" : e.ai.gig === "no" ? "var(--mute)" : "#B07A00"}">AI: ${e.ai.gig === "yes" ? "gig" + (e.ai.group ? " · " + esc(e.ai.group) : "") : e.ai.gig === "no" ? "not a gig" : "not sure"}</div>`;
-const aiButton = () => SYNC.ai ? `<button class="btn2" style="width:100%;margin-top:10px" onclick="aiSortQueue()">✨ Let AI sort these${SYNC.aiLeft != null ? ` <span class="t2">(${SYNC.aiLeft} left this month)</span>` : ""}</button>` : "";
+const aiButton = () => SYNC.ai ? `<button class="btn" style="width:100%;margin-top:12px" ${AIBUSY ? "disabled" : ""} onclick="this.disabled=true;aiSortQueue()">✨ Sort with AI${SYNC.aiLeft != null ? ` <span style="opacity:.7;font-weight:500">· ${SYNC.aiLeft} left this month</span>` : ""}</button>` : "";
 
 // ---------- Calendar → app: deletions ----------
 const srcOf = u => { let h = 0; for (const ch of String(u)) h = (h * 31 + ch.charCodeAt(0)) | 0; return "c" + (h >>> 0).toString(36); };
@@ -1815,6 +1960,7 @@ function calHTML() {
     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>
     <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.skipAllDay ? "checked" : ""} onchange="D.cal.skipAllDay=this.checked;save()"><div class="grow"><div class="t1">Ignore all-day events</div><div class="t2">Birthdays, holidays, days off</div></div></label>
     ${field("Ignore events with these words", input("cal_words", c.skipWords.join(", "), 'onchange="D.cal.skipWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
+    ${field("Count as gigs when they have these words", input("cal_gwords", (c.gigWords || []).join(", "), 'onchange="D.cal.gigWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
   </div>
   <div class="card pad" style="margin-top:12px"><div class="t1">This app → your calendar</div>
     <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Holds show as "HOLD:". Inquiries and cancelled gigs stay out. Gigs that came from your calendar aren't sent back, so nothing shows up twice.</p>
@@ -1840,7 +1986,7 @@ function calCandidates(evs) {
   if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
   const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, words = c.skipWords.map(w => w.toLowerCase()), from = addD(today(), -365);
   const seenKeys = new Set();
-  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w)); })
+  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && (hasGigWord(e) || !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w))); })
     .map(e => ({ ...e, pay: guessPay(e), have: false }));
 }
 async function checkCalendars(manual) {
@@ -1856,14 +2002,14 @@ async function checkCalendars(manual) {
     // Events that match a template are clearly gigs: add them without asking.
     const auto = CALQ.filter(e => { const L = e.location ? splitLocation(e.location).name.toLowerCase() : "", v = L && D.venues.find(x => x.name.toLowerCase() === L); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
     if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added from your templates"); }
-    if (manual) { if (CALQ.length) calReview(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
+    if (manual) { if (CALQ.length) calSort(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
     if (!$("#sheet").innerHTML) render();
   } catch (e) { if (manual) toast(e.message); }
 }
 function calReview() {
   REOPEN = calReview;
   if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
-  const e = CALQ[0], likely = !!(e.location || e.pay), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
+  const e = CALQ[0], likely = looksLikeGig(e), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
   openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
     `<p class="hint" style="margin:0 4px">${CALQ.length} to go. Swipe right for a gig, left for not.</p>
     <div id="calcard" class="card pad" style="touch-action:pan-y;margin-top:12px;user-select:none">
@@ -1892,14 +2038,12 @@ function calNever(word) {
   CALQ = CALQ.filter(e => !(e.title + " " + e.location).toLowerCase().includes(w));
   store(JSON.stringify(D)); schedulePush(); calReview();
 }
+function calSort() { if (CALQ.length > 8) calBulk(); else calReview(); }
 function calBulk() {
-  IMP = { evs: CALQ.slice(), q: "", range: "all", paid: true, act: D.cal.lastAct || "solo", fromCal: true };
-  IMP.sel = new Set(IMP.evs.filter(e => e.location || e.pay).map(e => e.key));
-  impSheet(); calBulkHint();
-}
-function calBulkHint() {
-  $("#sheet .hint").textContent = IMP.ai ? "AI checked the ones it thinks are gigs. Look it over: checked ones become gigs, unchecked ones are marked “not a gig” and won't come back." : "Checked ones become gigs. Unchecked ones are marked “not a gig” and won't come back.";
-  if (!IMP.ai && SYNC.ai && !$("#imp_ai")) $("#imp_list").insertAdjacentHTML("beforebegin", `<div id="imp_ai">${aiButton()}</div>`);
+  IMP = { evs: CALQ.slice(), q: "", range: "all", fromCal: true, filter: "all", qs: [] };
+  IMP.evs.forEach(e => delete e.later);
+  IMP.sel = new Set(IMP.evs.filter(looksLikeGig).map(e => e.key));
+  impSheet();
 }
 function swipeCard(el) {
   let x0 = null, dx = 0;

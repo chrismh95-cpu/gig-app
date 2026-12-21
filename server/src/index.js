@@ -92,13 +92,15 @@ const SORT_PROMPT = `You help a working musician sort their calendar for a gig-t
 Each input line is one kind of calendar event (a repeating event appears once, with how many times it happens).
 
 For each line decide "gig": "yes" if it is paid music work (playing a show, wedding, party, residency, happy hour, sound/tech job, teaching a paid lesson counts as "no"), "no" if it is anything else (meetings, appointments, rehearsals, travel, personal plans, reminders, birthdays), or "maybe" if you can't tell.
+Set "sure" to true only when you're confident; when it could go either way (a jam night that's sometimes paid, a vague title), set "sure" false. Give a short "why" (under 10 words), e.g. "has a venue and a $ amount" or "sounds like a social jam".
+Words the musician says mean a gig are strong signs of a gig; words they ignore are strong signs of not a gig.
 Give every gig a short "group" name. Lines that are the same kind of gig for the same client or place get the SAME group name, even when titles differ a bit ("Corner Tap", "Lupine @ Corner Tap", "Happy hour - Corner Tap"). Different places or clients get different groups. Non-gigs get group "".
 Then for each group, guess the client (a business or person who pays; prefer a name from the known clients list; "" if unknown), the venue (prefer the known venues list or the event location; "" if unknown), the usual pay as a number (from "$" amounts in the title or notes; 0 if none), and a short note (under 12 words) saying why these belong together.
 Band names the musician plays in are not clients.`;
 const SORT_SCHEMA = {
   type: "object", additionalProperties: false, required: ["items", "groups"],
   properties: {
-    items: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "gig", "group"], properties: { id: { type: "string" }, gig: { type: "string", enum: ["yes", "no", "maybe"] }, group: { type: "string" } } } },
+    items: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "gig", "sure", "why", "group"], properties: { id: { type: "string" }, gig: { type: "string", enum: ["yes", "no", "maybe"] }, sure: { type: "boolean" }, why: { type: "string" }, group: { type: "string" } } } },
     groups: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "client", "venue", "pay", "note"], properties: { name: { type: "string" }, client: { type: "string" }, venue: { type: "string" }, pay: { type: "number" }, note: { type: "string" } } } },
   },
 };
@@ -114,7 +116,7 @@ async function aiSort(env, b) {
     fallbacks: "default",
     output_config: { effort: "low", format: { type: "json_schema", schema: SORT_SCHEMA } },
     system: SORT_PROMPT,
-    messages: [{ role: "user", content: `Bands I play in: ${list(b.bands)}\nKnown clients: ${list(b.clients)}\nKnown venues: ${list(b.venues)}\n\nEvents:\n${lines.join("\n")}` }],
+    messages: [{ role: "user", content: `Bands I play in: ${list(b.bands)}\nWords that mean a gig: ${list(b.gigWords)}\nWords I ignore: ${list(b.skipWords)}\nKnown clients: ${list(b.clients)}\nKnown venues: ${list(b.venues)}\n\nEvents:\n${lines.join("\n")}` }],
   });
   if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") throw new Error("ai-incomplete");
   return JSON.parse(r.content.filter(x => x.type === "text").map(x => x.text).join(""));
@@ -168,11 +170,16 @@ export default {
         if (used >= aiCap(env)) return E(`You've used this month's ${aiCap(env)} AI sorts. They reset on the 1st.`, 429);
         const b = await req.json();
         if (!Array.isArray(b.items) || !b.items.length) return E("Nothing to sort.");
+        // One sort at a time per person, so a double tap can't pay twice.
+        const lock = "ai:" + u.id, busy = await env.DB.prepare("SELECT since FROM attempts WHERE key = ?").bind(lock).first();
+        if (busy && Date.now() - busy.since < 180e3) return E("Already sorting. Give it a minute.", 409);
+        await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(lock, Date.now()).run();
+        const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(lock).run();
         // Count the try before calling, so retries can't run up the bill; give it back if the call fails.
         const bump = d => env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?, ?, ?) ON CONFLICT (user_id, month) DO UPDATE SET calls = calls + ?").bind(u.id, month, Math.max(d, 0), d).run();
         await bump(1);
-        try { const out = await aiSort(env, b); return R({ ...out, left: aiCap(env) - used - 1 }); }
-        catch (e) { await bump(-1); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself.", 502); }
+        try { const out = await aiSort(env, b); await unlock(); return R({ ...out, left: aiCap(env) - used - 1 }); }
+        catch (e) { await bump(-1); await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself.", 502); }
       }
       if (path === "/api/data" && req.method === "GET") return R({ data: u.data ? JSON.parse(u.data) : null, version: u.version, updated: u.updated });
       if (path === "/api/data" && req.method === "PUT") {
