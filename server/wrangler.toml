@@ -1,0 +1,14 @@
+# The gig app's online copy. Deployed by Cloudflare from this folder (server/) on every push to main.
+name = "gig-app-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+# Pages allowed to talk to this server, comma-separated.
+ALLOWED_ORIGINS = "https://chrismh95-cpu.github.io"
+# Optional secret SIGNUP_CODE (set in Cloudflare, never here): when set, new accounts need it.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gig-app"
+database_id = "PASTE_D1_DATABASE_ID_HERE"
