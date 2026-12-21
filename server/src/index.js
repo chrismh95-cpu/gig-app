@@ -62,6 +62,8 @@ function feed(data) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   for (const g of D.gigs || []) {
     if (!g.date || ["cancelled", "inquiry"].includes(g.status)) continue;
+    // Gigs that came from your calendar are already in it: sending them back would show them twice.
+    if (g.calKey && !(D.cal && D.cal.feedAll)) continue;
     const band = g.act === "solo" ? "Solo" : (find("bands", g.act) || {}).name || "";
     const v = find("venues", g.venueId), room = v && (v.rooms || []).find(r => r.id === g.roomId), c = find("clients", g.clientId);
     const where = v ? [v.name + (room ? " - " + room.name : ""), v.address].filter(Boolean).join(", ") : "";
@@ -136,6 +138,8 @@ export default {
       if (path === "/api/calendars" && req.method === "PUT") {
         const b = await req.json(), urls = (b.urls || []).map(x => calUrl(x, env));
         if (urls.some(x => !x)) return E("One of those links isn't a calendar link (it should start with webcal:// or https://).");
+        // Never read our own feed back in: that would loop gigs app -> calendar -> app.
+        if (urls.some(x => /\/feed\/[a-f0-9]{40}\.ics/.test(x) || new URL(x).host === url.host)) return E("That's this app's own gig feed. Paste your personal calendar's link instead.");
         await env.DB.prepare("UPDATE users SET cal_urls = ? WHERE id = ?").bind(JSON.stringify(urls.slice(0, 10)), u.id).run();
         return R({ urls });
       }

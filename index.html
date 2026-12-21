@@ -146,7 +146,7 @@ nav.tabs svg{width:23px;height:23px}
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.4";
+const KEY = "gig-app-data", VERSION = "0.5";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -269,6 +269,8 @@ function migrate(d) {
   d.gigs.forEach(g => { if (g.venueId === undefined) g.venueId = ""; if (g.roomId === undefined) g.roomId = ""; if (!g.payouts) g.payouts = []; });
   if (d.settings && d.settings.home === undefined) d.settings.home = "";
   if (!d.cal) d.cal = { seen: {}, skipWords: ["meeting", "zoom", "dentist", "doctor"], skipAllDay: true, lastAct: "solo" };
+  if (d.cal.feedAll === undefined) d.cal.feedAll = false;
+  if (!d.templates) d.templates = [];
   return d;
 }
 const newVenue = x => ({ id: "v_" + uid(), name: "", address: "", city: "", rooms: [], contacts: [], pa: "", paNote: "", power: "", stage: "", loadIn: "", notes: "", ...x });
@@ -457,6 +459,8 @@ VIEWS.home = () => {
     }
   });
   if (CALQ && CALQ.length) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${CALQ.length} new calendar event${CALQ.length === 1 ? "" : "s"}</div><div class="t2">Gig or not? A few swipes.</div></div><button class="btn sm" onclick="calReview()">Sort</button></div>`);
+  const ni = D.gigs.filter(g => g.needsInfo).length;
+  if (ni) needs.unshift(`<div class="row"><span class="ring r-none"><span>${ICON.doc}</span></span><div class="grow"><div class="t1">${ni} imported gig${ni === 1 ? "" : "s"} need${ni === 1 ? "s" : ""} details</div><div class="t2">Client, pay, paid or not. Done in batches.</div></div><button class="btn sm" onclick="batchFill()">Fill in</button></div>`);
   h += sec("Needs you", needs.length ? needs.length : "");
   h += `<div class="card">${needs.join("") || empty("Nothing needs you right now.")}</div>`;
   const soon = D.gigs.filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5);
@@ -472,7 +476,7 @@ VIEWS.gigs = () => {
   const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top"><h1>Gigs</h1><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div>`;
   h += `<div class="seg">${[["upcoming", "Upcoming"], ["past", "Past"], ["all", "All"]].map(([k, l]) => `<button class="${ui.gigSeg === k ? "on" : ""}" onclick="ui.gigSeg='${k}';render()">${l}</button>`).join("")}</div>`;
-  h += `<div class="chips"><span class="lbl">Sort</span>${[["date", "Date"], ["pay", "Pay"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="ui.gigSort='${k}';render()">${l}</button>`).join("")}<span style="flex:1"></span><button class="chip ${nf ? "on" : ""}" onclick="filterForm()">Filter${nf ? " · " + nf : ""}</button></div>`;
+  h += `<div class="chips"><span class="lbl">Sort</span>${[["date", "Date"], ["pay", "Pay"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="ui.gigSort='${k}';render()">${l}</button>`).join("")}<span style="flex:1"></span><button class="chip" onclick="go('templates')">Templates</button><button class="chip ${nf ? "on" : ""}" onclick="filterForm()">Filter${nf ? " · " + nf : ""}</button></div>`;
   if (nf) h += `<div class="chips">${[f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean).map(([k, l]) => `<button class="chip" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}</div>`;
   if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const dir = ui.gigSeg === "past" ? -1 : 1;
@@ -528,7 +532,9 @@ VIEWS.gig = id => {
   h += sec("Status");
   h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment.</p>`;
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="gigForm('${g.id}')">Edit gig</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete</button></div>`;
+  if (g.needsInfo) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
+  h += `<button class="btn2" style="width:100%;margin-top:20px" onclick="tplFromGig('${g.id}')">Save as a template</button>`;
+  h += `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="gigForm('${g.id}')">Edit gig</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete</button></div>`;
   return h;
 };
 
@@ -824,6 +830,7 @@ function gigForm(id, clientId) {
   const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
   const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   openSheet(shead(id ? "Edit gig" : "New gig") +
+    (!id && D.templates.length ? field("Start from a template", select("g_tpl", [["", "None"], ...D.templates.map(t => [t.id, t.name])], "", 'onchange="tplFill(this.value)"')) : "") +
     field("What", input("g_title", g.title, 'placeholder="Saturday night"')) +
     field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
@@ -870,6 +877,8 @@ function saveGig(id) {
   }
   const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
   Object.assign(g, { title, date, clientId, pay: +val("g_pay") || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
+  if (!id) { const t = D.templates.find(x => x.id === val("g_tpl")); if (t) { g.payouts = JSON.parse(JSON.stringify(t.payouts || [])); g.tplId = t.id; } }
+  if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   if (!id) D.gigs.push(g);
   const rk = id ? "none" : val("g_rep"), R = REPEATS.find(r => r[0] === rk);
   let made = 1;
@@ -1305,8 +1314,9 @@ function parseICS(text) {
   const to = addD(today(), 400), moved = new Set(evs.filter(e => e.recur).map(e => e.uid + "|" + e.recur.date)), out = [];
   for (const e of evs) {
     if (e.status === "CANCELLED") continue;
+    if (/@gig-app$/.test(e.uid || "")) continue; // this app's own feed: never import our gigs back
     const dates = e.rrule && !e.recur ? expandRule(e.start.date, e.rrule, to).filter(d => !e.ex.includes(d) && !moved.has(e.uid + "|" + d)) : [e.start.date];
-    dates.forEach(d => out.push({ key: (e.uid || e.title) + "|" + d, title: (e.title || "Untitled").trim(), date: d, start: e.start.time, end: e.end && e.end.time !== e.start.time ? e.end.time : "", location: (e.location || "").trim(), desc: (e.desc || "").trim() }));
+    dates.forEach(d => out.push({ key: (e.uid || e.title) + "|" + d, uid: e.uid || e.title, title: (e.title || "Untitled").trim(), date: d, start: e.start.time, end: e.end && e.end.time !== e.start.time ? e.end.time : "", location: (e.location || "").trim(), desc: (e.desc || "").trim() }));
   }
   return out.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 }
@@ -1324,6 +1334,8 @@ function importICS(f) {
   r.onload = () => {
     let evs; try { evs = parseICS(String(r.result)); } catch (e) { evs = []; }
     if (!evs.length) return alert("No events found in that file. Export it from Calendar on your Mac (File › Export › Export).");
+    const linked = reconcile(evs);
+    if (linked) save();
     const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));
     IMP = { evs: evs.map(e => ({ ...e, have: have.has(e.key), pay: guessPay(e) })), q: "", range: "year", paid: true, act: "solo" };
     IMP.sel = new Set(IMP.evs.filter(e => !e.have && (e.location || e.pay)).map(e => e.key)); // events with a place or a $ amount look like gigs
@@ -1340,7 +1352,7 @@ function impSheet() {
     `<p class="hint" style="margin:0 4px">${IMP.evs.length} events in the file. Events with a place or a "$300"-style amount are checked for you (the amount becomes the pay). Check or uncheck the rest.</p>
     <div class="seg" style="margin-top:12px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';impList()">${l}</button>`).join("")}</div>
     <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
-    <div class="f2">${field("Who played these", select("imp_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], IMP.act, 'onchange="IMP.act=this.value"'))}${field("Past ones", select("imp_paid", [["1", "Mark as paid"], ["0", "Leave unpaid"]], IMP.paid ? "1" : "0", 'onchange="IMP.paid=this.value===\'1\'"'))}</div>
+    <div class="f2">${field("Who played these", select("imp_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], IMP.act, 'onchange="IMP.act=this.value"'))}<div></div></div>
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
     <button class="btn" id="imp_go" style="width:100%;margin-top:16px;position:sticky;bottom:8px" onclick="impDo()"></button>`);
@@ -1352,7 +1364,7 @@ function impList() {
   impCount();
 }
 function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Import ${n} gig${n === 1 ? "" : "s"}` : "Pick some events"; b.disabled = !n; } }
-function addCalGig(e, act, paidPast) {
+function addCalGig(e, act) {
   let venueId = "";
   if (e.location) {
     const L = splitLocation(e.location);
@@ -1360,15 +1372,189 @@ function addCalGig(e, act, paidPast) {
     if (!v) { v = newVenue({ name: L.name, address: L.address }); D.venues.push(v); }
     venueId = v.id;
   }
-  const paid = e.date < today() && paidPast;
-  D.gigs.push({ id: uid(), calKey: e.key, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay, status: paid ? "paid" : "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: paid && e.pay ? [{ amount: e.pay, method: "Unknown", date: e.date, note: "Imported" }] : [], payouts: [], invoice: null });
+  const g = { id: uid(), calKey: e.key, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay || 0, status: "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: [], payouts: [], invoice: null };
+  const t = findTemplate(g);
+  if (t) { applyTemplate(g, t); setPaid(g, g.date < addD(today(), -60)); } else g.needsInfo = true;
+  D.gigs.push(g);
   if (D.settings.sample) D.settings.sample = false;
+  return g;
 }
 function impDo() {
   let n = 0;
-  IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, IMP.act, IMP.paid); n++; });
+  IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, IMP.act); n++; });
   if (IMP.fromCal) { IMP.evs.forEach(e => D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"); CALQ = []; }
-  closeSheet(); save(); tab("gigs"); toast(n + " gigs imported");
+  save(); toast(n + " gigs added");
+  if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }
+}
+
+// ---------- Calendar safety: no duplicates ----------
+const normTitle = s => String(s || "").toLowerCase().replace(/\$\s?\d[\d,.]*/g, " ").replace(/[^a-z]+/g, " ").replace(/\s+/g, " ").trim();
+const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 0;
+const groupKey = g => (g.venueId || "") + "|" + normTitle(g.title);
+const mode = a => { const c = {}; a.filter(x => x !== "" && x != null).forEach(x => c[x] = (c[x] || 0) + 1); return Object.keys(c).sort((x, y) => c[y] - c[x])[0] || ""; };
+// Ties calendar events to gigs already in the app, so nothing is added twice. Returns how many gigs it changed.
+function reconcile(evs) {
+  let n = 0;
+  const cur = new Set(evs.map(e => e.key)), have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));
+  for (const e of evs) {
+    if (have.has(e.key)) continue;
+    // 1. A gig you typed in yourself, same day and same start time or same place: link it.
+    const L = e.location ? splitLocation(e.location).name.toLowerCase() : "";
+    let g = D.gigs.find(x => !x.calKey && x.date === e.date && ((e.start && x.start === e.start) || (L && venue(x.venueId) && venue(x.venueId).name.toLowerCase() === L)));
+    // 2. An event you moved to another day in your calendar: move the gig instead of adding a second one.
+    if (!g) {
+      g = D.gigs.filter(x => x.calKey && x.calKey.slice(0, x.calKey.lastIndexOf("|")) === e.uid && !cur.has(x.calKey))
+        .sort((a, b) => Math.abs(diff(a.date, e.date)) - Math.abs(diff(b.date, e.date)))[0];
+      if (g) { g.date = e.date; if (e.start) { g.start = e.start; g.end = e.end; } }
+    }
+    if (g) { g.calKey = e.key; have.add(e.key); n++; }
+  }
+  return n;
+}
+
+// ---------- Templates ----------
+const newTpl = x => ({ id: "t_" + uid(), name: "", title: "", match: "", clientId: "", venueId: "", roomId: "", act: "solo", lineupId: "", loadIn: "", start: "19:00", end: "22:00", pay: 0, payouts: [], notes: "", ...x });
+// The template for a gig: same name (and same place, if the gig has one); the closest start time wins, so summer and winter versions sort themselves out.
+function findTemplate(g) {
+  const k = normTitle(g.title);
+  return D.templates.filter(t => normTitle(t.match || t.title) === k && (!g.venueId || (t.venueId || "") === g.venueId))
+    .sort((a, b) => Math.abs(mins(a.start) - mins(g.start)) - Math.abs(mins(b.start) - mins(g.start)))[0] || null;
+}
+function applyTemplate(g, t) {
+  Object.assign(g, { clientId: t.clientId || g.clientId, act: t.act || g.act, lineupId: t.lineupId || "", pay: +t.pay || g.pay, payouts: JSON.parse(JSON.stringify(t.payouts || [])), tplId: t.id });
+  if (!g.venueId) g.venueId = t.venueId || "";
+  if (g.venueId === t.venueId) g.roomId = t.roomId || "";
+  if (!g.loadIn) g.loadIn = t.loadIn || "";
+  if (!g.start) { g.start = t.start; g.end = t.end; }
+  delete g.needsInfo;
+}
+// Marks an imported gig paid (a payment dated the gig day) or not. Only touches payments the import made.
+function setPaid(g, paid) {
+  g.payments = (g.payments || []).filter(p => p.note !== "Imported");
+  if (paid && g.pay > 0 && g.date < today()) { g.payments.push({ amount: g.pay, method: "Unknown", date: g.date, note: "Imported" }); g.status = "paid"; }
+  else if (g.status === "paid" && paidTotal(g) < g.pay) g.status = "booked";
+}
+function fillFromTemplates() {
+  let n = 0;
+  D.gigs.filter(g => g.needsInfo).forEach(g => { const t = findTemplate(g); if (t) { applyTemplate(g, t); setPaid(g, g.date < addD(today(), -60)); n++; } });
+  return n;
+}
+VIEWS.templates = () => {
+  let h = backBtn("Gigs") + `<div class="top"><h1>Templates</h1><button class="plus" aria-label="Add template" onclick="tplForm()">${ICON.plus}</button></div>`;
+  h += `<p class="hint" style="margin:0 6px 12px">For gigs you play again and again. Calendar events with the same name (and place) fill in from a template by themselves. Hours change by season? Duplicate it and make a summer and a winter version.</p>`;
+  if (!D.templates.length) return h + `<div class="card">${empty("No templates yet. Tap + or open any gig › Save as a template.")}</div>`;
+  return h + `<div class="card">${D.templates.slice().sort((a, b) => a.name.localeCompare(b.name)).map(t => {
+    const c = client(t.clientId), v = venue(t.venueId), th = takeHome(t);
+    return `<button class="row" onclick="tplForm('${t.id}')"><div class="grow" style="min-width:0"><div class="t1 ell">${esc(t.name)}</div><div class="t2 ell">${esc([c && c.name, v && v.name, t.start && ftime(t.start) + (t.end ? "–" + ftime(t.end) : ""), t.act === "solo" ? "Solo" : (band(t.act) || {}).name].filter(Boolean).join(" · "))}</div></div>${t.pay ? pill(th, gigTier(th)) : ""}${ICON.chev}</button>`;
+  }).join("")}</div>`;
+};
+function pickClient() {
+  let id = val("g_client");
+  if (id === "__new") { const name = val("g_newname"); if (!name) return null; id = "c_" + uid(); D.clients.push({ id, name, kind: "", city: "", contacts: [], notes: "" }); }
+  return id;
+}
+function pickVenue() {
+  let id = val("g_venueId");
+  if (id === "__new") { const name = val("g_newvname"); if (!name) return null; const v = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(v); id = v.id; }
+  return id;
+}
+function tplForm(id) {
+  const t = id ? D.templates.find(x => x.id === id) : newTpl({ act: D.bands[0] ? D.bands[0].id : "solo" });
+  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  openSheet(shead(id ? "Edit template" : "New template") +
+    field("Template name", input("t_name", t.name, 'placeholder="Driftwood Fridays (summer)"')) +
+    field("Gig name", input("t_title", t.title, 'placeholder="Friday night"')) +
+    field("Fills in calendar events called", input("t_match", t.match || t.title, 'placeholder="Same as the gig name"')) +
+    field("Client", select("g_client", clients, t.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
+    `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
+    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], t.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
+    `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
+    `<div class="f2">${field("Who's playing", select("g_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], t.act, 'onchange="fillLineups()"'))}<div id="g_lu"></div></div>` +
+    `<div class="f2">${field("Load-in", input("g_loadIn", t.loadIn, 'type="time"'))}${field("Start", input("g_start", t.start, 'type="time"'))}${field("End", input("g_end", t.end, 'type="time"'))}</div>` +
+    field("Pay $", input("t_pay", t.pay || "", 'type="number" inputmode="decimal" placeholder="300"')) +
+    field("Notes", `<textarea id="g_notes" rows="2">${esc(t.notes)}</textarea>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="tplSave(${id ? `'${id}'` : "null"})">Save template</button>` +
+    (id ? `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="tplGig('${id}')">Make a gig</button><button class="btn2" onclick="tplDup('${id}')">Duplicate</button></div>
+      <button class="btn2 danger" style="width:100%;margin-top:10px" onclick="tplDel('${id}')">Delete template</button>${(t.payouts || []).length ? `<p class="hint" style="margin:10px 6px 0">Also copies its pay split (${t.payouts.length} payout${t.payouts.length === 1 ? "" : "s"}).</p>` : ""}` : ""));
+  fillLineups(t.lineupId); fillRooms(t.roomId);
+}
+function tplSave(id) {
+  const name = val("t_name") || val("t_title"), title = val("t_title") || val("t_name");
+  if (!name) return toast("Give the template a name");
+  const clientId = pickClient(); if (clientId === null) return toast("Name the new client");
+  const venueId = pickVenue(); if (venueId === null) return toast("Name the new venue");
+  const t = id ? D.templates.find(x => x.id === id) : newTpl();
+  Object.assign(t, { name, title, match: val("t_match") || title, clientId, venueId, roomId: venueId ? val("g_roomId") : "", act: val("g_act"), lineupId: val("g_lineup"), loadIn: val("g_loadIn"), start: val("g_start"), end: val("g_end"), pay: +val("t_pay") || 0, notes: val("g_notes") });
+  if (!id) D.templates.push(t);
+  const n = fillFromTemplates();
+  closeSheet(); save(); toast(n ? `Saved. ${n} imported gig${n === 1 ? "" : "s"} filled in from it` : "Template saved");
+}
+function tplDup(id) {
+  const c = { ...JSON.parse(JSON.stringify(D.templates.find(x => x.id === id))), id: "t_" + uid() };
+  c.name += " (copy)"; D.templates.push(c); save(); tplForm(c.id); toast("Copy made. Rename it and change the hours.");
+}
+function tplDel(id) { if (!confirm("Delete this template? Gigs made from it stay.")) return; D.templates = D.templates.filter(x => x.id !== id); closeSheet(); save(); }
+function tplGig(id) { closeSheet(); gigForm(); $("#g_tpl").value = id; tplFill(id); }
+function tplFill(id) {
+  const t = D.templates.find(x => x.id === id); if (!t) return;
+  const sv = (k, v) => { const e = $("#" + k); if (e) e.value = v == null ? "" : v; };
+  sv("g_title", t.title); sv("g_client", t.clientId); sv("g_venueId", t.venueId); fillRooms(t.roomId);
+  sv("g_act", t.act); fillLineups(t.lineupId); sv("g_loadIn", t.loadIn); sv("g_start", t.start); sv("g_end", t.end); sv("g_pay", t.pay || ""); if (!val("g_notes")) sv("g_notes", t.notes);
+}
+function tplFromGig(gid) {
+  const g = gig(gid);
+  const t = newTpl({ name: g.title, title: g.title, match: g.title, clientId: g.clientId, venueId: g.venueId, roomId: g.roomId, act: g.act, lineupId: g.lineupId, loadIn: g.loadIn, start: g.start, end: g.end, pay: g.pay, payouts: JSON.parse(JSON.stringify(g.payouts || [])) });
+  D.templates.push(t); fillFromTemplates(); save(); tplForm(t.id); toast("Template saved. Rename it if you like.");
+}
+
+// ---------- Batcher: fill in imported gigs a group at a time ----------
+let BG = null, BSKIP = new Set();
+function batchGroups() {
+  const m = {};
+  D.gigs.filter(g => g.needsInfo && !BSKIP.has(groupKey(g))).forEach(g => (m[groupKey(g)] = m[groupKey(g)] || []).push(g));
+  return Object.values(m).map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
+}
+function batchFill() {
+  const gr = batchGroups();
+  if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
+  BG = gr[0];
+  const n = BG.length, f = BG[0], t = today(), old = addD(t, -60), v = venue(f.venueId);
+  const prev = D.gigs.filter(g => !g.needsInfo && groupKey(g) === groupKey(f)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const pay = mode(BG.map(g => g.pay || "")) || (prev ? prev.pay : "");
+  const nOld = BG.filter(g => g.date < old).length, nRecent = BG.filter(g => g.date >= old && g.date < t).length, nUp = BG.filter(g => g.date >= t).length;
+  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
+  openSheet(shead("Fill in the details", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+    `<p class="hint" style="margin:0 4px">${gr.length > 1 ? `Group 1 of ${gr.length}. ` : ""}Gigs with the same name at the same place, all at once.</p>
+    <div class="card pad" style="margin-top:12px"><div class="t1" style="font-size:19px;font-weight:800">${esc(f.title)}</div>
+      <div class="t2">${n} gig${n === 1 ? "" : "s"}${v ? " · " + esc(v.name) : ""}</div>
+      <div class="t2">${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) : fdate(f.date)}${f.start ? " · " + ftime(f.start) : ""}</div>
+      ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ""}</div>` +
+    field("Client", select("b_client", clients, prev ? prev.clientId : "", `onchange="document.getElementById('b_newc').style.display=this.value==='__new'?'block':'none'"`)) +
+    `<div id="b_newc" style="display:none">${field("New client's name", input("b_newname", ""))}</div>` +
+    field("Who played", select("b_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], prev ? prev.act : f.act)) +
+    (n > 1 ? `<label class="f"><span>Pay</span></label><div class="seg" id="b_seg"><button class="on" data-k="same" onclick="bMode(this)">Same for all</button><button data-k="diff" onclick="bMode(this)">Different</button></div>` : "") +
+    `<div id="b_same">${field(n > 1 ? "Pay for each gig $" : "Pay $", input("b_pay", pay, 'type="number" inputmode="decimal" placeholder="300"'))}</div>
+    <div id="b_diff" class="card" style="display:none;margin-top:10px">${BG.map((g, i) => `<div class="row" style="min-height:52px"><div class="grow"><div class="t1">${fshort(g.date)}</div><div class="t2">${relDays(g.date)}</div></div><input id="b_p_${i}" value="${g.pay || pay || ""}" type="number" inputmode="decimal" style="width:110px" aria-label="Pay for ${fshort(g.date)}"></div>`).join("")}</div>` +
+    (nOld ? ck("b_old", true, `Paid: the ${nOld} older than 60 days`, "") : "") +
+    (nRecent ? ck("b_recent", false, `Paid: the ${nRecent} from the last 60 days`, "Leave unchecked if you're still waiting on any. You can mark them one by one later.") : "") +
+    (nUp ? `<p class="hint" style="margin:10px 4px 0">${nUp} upcoming gig${nUp === 1 ? "" : "s"} stay Booked.</p>` : "") +
+    (findTemplate(f) ? "" : ck("b_tpl", n >= 3, "Save as a template", "Next time this shows up in your calendar, it fills in by itself.")) +
+    `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="BSKIP.add(groupKey(BG[0]));batchFill()">Skip</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
+}
+function bMode(b) { [...b.parentNode.children].forEach(x => x.classList.toggle("on", x === b)); const d = b.dataset.k === "diff"; $("#b_same").style.display = d ? "none" : "block"; $("#b_diff").style.display = d ? "block" : "none"; }
+function batchSave() {
+  let clientId = val("b_client");
+  if (clientId === "__new") { const name = val("b_newname"); if (!name) return toast("Name the new client"); clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" }); }
+  const diffMode = !!$("#b_seg") && $("#b_seg .on").dataset.k === "diff", same = +val("b_pay") || 0;
+  if (!diffMode && !same) return toast("Add the pay, or tap Skip");
+  const act = val("b_act"), t = today(), old = addD(t, -60), on = id => !!$("#" + id) && $("#" + id).checked, pOld = on("b_old"), pRec = on("b_recent");
+  BG.forEach((g, i) => { Object.assign(g, { clientId, act, pay: diffMode ? (+val("b_p_" + i) || 0) : same }); if (g.act !== act) g.lineupId = ""; delete g.needsInfo; setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false); });
+  if (on("b_tpl")) {
+    const f = BG[0], tp = newTpl({ name: f.title, title: f.title, match: f.title, clientId, venueId: f.venueId, act, start: mode(BG.map(g => g.start)), end: mode(BG.map(g => g.end)), pay: diffMode ? +mode(BG.map(g => g.pay)) : same });
+    D.templates.push(tp); BG.forEach(g => g.tplId = tp.id);
+  }
+  const n = BG.length; save(); toast(n + " gig" + (n === 1 ? "" : "s") + " updated"); batchFill();
 }
 
 // ---------- Online copy: account and sync ----------
@@ -1468,8 +1654,9 @@ function calHTML() {
     ${field("Ignore events with these words", input("cal_words", c.skipWords.join(", "), 'onchange="D.cal.skipWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
   </div>
   <div class="card pad" style="margin-top:12px"><div class="t1">This app → your calendar</div>
-    <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Holds show as "HOLD:". Inquiries and cancelled gigs stay out.</p>
+    <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Holds show as "HOLD:". Inquiries and cancelled gigs stay out. Gigs that came from your calendar aren't sent back, so nothing shows up twice.</p>
     ${webcal ? `<div class="btns"><a class="btn" href="${esc(webcal)}">Add to Apple Calendar</a><button class="btn2" onclick="navigator.clipboard.writeText('${esc(SYNC.feed)}').then(()=>toast('Link copied'))">Copy link</button></div>
+    <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.feedAll ? "checked" : ""} onchange="D.cal.feedAll=this.checked;save()"><div class="grow"><div class="t1">Also send gigs that came from my calendar</div><div class="t2">Only if you hide that calendar. Otherwise you'll see those gigs twice.</div></div></label>
     <p class="hint" style="margin:10px 0 0">Keep this link to yourself: anyone with it can see your gigs. <button class="back" style="padding:0;font-size:13px" onclick="resetFeed()">Make a new link</button></p>` : `<p class="hint">Loading…</p>`}
   </div>`;
 }
@@ -1487,9 +1674,10 @@ async function resetFeed() {
   try { const r = await api("/api/feed/reset", { method: "POST" }); SYNC.feed = r.feed; syncSave(); render(); toast("New link made"); } catch (e) { toast(e.message); }
 }
 function calCandidates(evs) {
+  if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
   const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, words = c.skipWords.map(w => w.toLowerCase()), from = addD(today(), -365);
   const seenKeys = new Set();
-  return evs.filter(e => { if (seenKeys.has(e.key)) return false; seenKeys.add(e.key); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w)); })
+  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w)); })
     .map(e => ({ ...e, pay: guessPay(e), have: false }));
 }
 async function checkCalendars(manual) {
@@ -1497,12 +1685,15 @@ async function checkCalendars(manual) {
   try {
     const r = await api("/api/calendar-events"), bad = r.calendars.filter(x => !x.ok);
     CALQ = calCandidates(r.calendars.filter(x => x.ok).flatMap(x => { try { return parseICS(x.text); } catch (e) { return []; } }));
+    // Events that match a template are clearly gigs: add them without asking.
+    const auto = CALQ.filter(e => { const L = e.location ? splitLocation(e.location).name.toLowerCase() : "", v = L && D.venues.find(x => x.name.toLowerCase() === L); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
+    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added from your templates"); }
     if (manual) { if (CALQ.length) calReview(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
     if (!$("#sheet").innerHTML) render();
   } catch (e) { if (manual) toast(e.message); }
 }
 function calReview() {
-  if (!CALQ || !CALQ.length) { closeSheet(); render(); return toast("All caught up"); }
+  if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
   const e = CALQ[0], likely = !!(e.location || e.pay), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
   openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
     `<p class="hint" style="margin:0 4px">${CALQ.length} to go. Swipe right for a gig, left for not.</p>
@@ -1520,10 +1711,11 @@ function calReview() {
 function calDecide(isGig) {
   const e = CALQ.shift(), act = val("cr_act") || "solo";
   D.cal.seen[e.key] = isGig ? "gig" : "no";
-  if (isGig) { D.cal.lastAct = act; addCalGig(e, act, true); }
+  let g = null;
+  if (isGig) { D.cal.lastAct = act; g = addCalGig(e, act); }
   store(JSON.stringify(D)); schedulePush();
   calReview();
-  if (isGig) toast("Added: " + e.title);
+  if (g) toast(g.tplId ? "Added, filled in from “" + ((D.templates.find(t => t.id === g.tplId) || {}).name || "template") + "”" : "Added: " + e.title);
 }
 function calNever(word) {
   if (!confirm(`Hide every event with "${word}" in it, now and from now on? You can change this in More.`)) return;
