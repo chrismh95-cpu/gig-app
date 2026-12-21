@@ -102,6 +102,7 @@ body:has(.selfix) .toast{bottom:calc(env(safe-area-inset-bottom) + 200px)}
 .dl .v{flex:1;min-width:0;overflow-wrap:anywhere}
 .dchg{flex:none;font-size:13px;font-weight:600;color:var(--blue);padding:8px 2px}
 .dl:active{background:rgba(20,20,40,.04)}
+.dcard{padding-top:2px;padding-bottom:2px}.dcard>.drow:first-child{border-top:0}
 .backrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .opill{flex:0 1 auto;min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;color:var(--blue);background:#E8F0FF;border-radius:999px;padding:8px 14px}
 .pencil{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--field)}
@@ -268,7 +269,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.15";
+const KEY = "gig-app-data", VERSION = "0.16";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1110,6 +1111,9 @@ PEOPLE.bands = () => {
   }).join("")}</div>`;
 };
 
+// Tap-to-edit detail rows for People pages (venue, musician, band), same look as the gig page.
+const prow = (label, valueHTML, onclick) => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button></div>`;
+const ph = t => `<span class="t2">${t}</span>`;
 const PENCIL = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/></svg>`;
 const pencil = (fn, what) => `<button class="pencil" onclick="${fn}" aria-label="Edit ${esc(what)}">${PENCIL}</button>`;
 VIEWS.client = id => {
@@ -1210,10 +1214,19 @@ VIEWS.venue = id => {
   const mark = x => x === "yes" ? `<span style="color:var(--green)">${ICON.check}</span>` : x === "no" ? `<b class="danger" aria-hidden="true">✕</b>` : `<b class="hint" aria-hidden="true">?</b>`;
   const info = [["House PA", v.pa, v.paNote], ["Power", v.power ? "yes" : "", v.power], ["Stage", v.stage ? "yes" : "", v.stage], ["Load-in + parking", v.loadIn ? "yes" : "", v.loadIn]];
   let h = backBtn("Back");
-  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:flex-start"><h1 class="grow" style="font-size:28px">${esc(v.name)}</h1>${pencil(`venueForm('${id}')`, v.name)}</div>${v.address || v.city ? `<div class="t2" style="font-size:15px;margin-top:4px">${esc([v.address, v.city].filter(Boolean).join(", "))}</div>` : ""}
-   ${v.address ? `<div class="btns" style="margin-top:14px"><a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(v.address)}" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}</div>`;
-  h += sec("What's there", `<button class="back" style="padding:0" onclick="venueForm('${id}')">Edit</button>`);
-  h += `<div class="card">${info.map(([l, yn, note]) => `<div class="row"><span style="width:18px;text-align:center">${mark(yn)}</span><div class="grow"><div class="t1">${l}${l === "House PA" ? ": " + YN[yn || ""] : ""}</div>${note && l !== "House PA" || (l === "House PA" && note) ? `<div class="t2">${esc(note)}</div>` : ""}</div></div>`).join("")}${v.notes ? `<div class="row"><div class="grow"><div class="t1">Notes</div><div class="t2">${esc(v.notes)}</div></div></div>` : ""}</div>`;
+  // The venue page is its own source of truth: tap any detail to edit just that.
+  const addr = [v.address, v.city].filter(Boolean).join(", ");
+  h += `<div class="card pad" style="margin-top:8px"><button style="display:block;text-align:left;width:100%" onclick="venueEdit('${id}','name')"><h1 style="font-size:28px;margin:0 0 6px">${esc(v.name)}</h1></button>
+   ${prow("Address", addr ? esc(addr) : ph("Add the address (for directions)"), `venueEdit('${id}','address')`)}
+   ${addr ? `<div class="btns" style="margin-top:12px"><a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(addr)}" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}</div>`;
+  const yn = (x, note) => `${mark(x)} ${YN[x || ""]}${note ? `<br><span class="t2">${esc(note)}</span>` : ""}`;
+  h += sec("What's there");
+  h += `<div class="card pad dcard">
+   ${prow("House PA", yn(v.pa, v.paNote), `venueEdit('${id}','pa')`)}
+   ${prow("Power", v.power ? esc(v.power) : ph("Outlets, where"), `venueEdit('${id}','power')`)}
+   ${prow("Stage", v.stage ? esc(v.stage) : ph("Where you set up"), `venueEdit('${id}','stage')`)}
+   ${prow("Load-in", v.loadIn ? esc(v.loadIn) : ph("Doors, parking"), `venueEdit('${id}','loadIn')`)}
+   ${prow("Notes", v.notes ? esc(v.notes) : ph("Green room, food, Wi-Fi…"), `venueEdit('${id}','notes')`)}</div>`;
   h += sec("Rooms", `<button class="back" style="padding:0" onclick="roomForm('${id}')">+ Add</button>`);
   h += `<div class="card">${capList("vr:" + id, v.rooms.map(r => `<button class="row" onclick="roomForm('${id}','${r.id}')"><div class="grow"><div class="t1">${esc(r.name)}</div>${r.notes ? `<div class="t2">${esc(r.notes)}</div>` : ""}</div>${ICON.chev}</button>`)) || empty("One room. Add rooms if this place has more than one (a hotel's bar and restaurant).")}</div>`;
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`);
@@ -1221,8 +1234,70 @@ VIEWS.venue = id => {
   if (cls.length) h += sec("Clients who book here") + `<div class="card">${capList("vk:" + id, cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${cname(c, false)}</div>${ICON.chev}</button>`))}</div>`;
   h += sec("Gigs here", gs.length);
   h += `<div class="card">${capList("vg:" + id, gs.map(g => gigRow(g, { ctx: ["venue", id] })), empty("No gigs here yet."))}</div>`;
+  h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delVenue('${id}')">Delete venue</button>`;
   return h;
 };
+// Edit one piece of a venue, musician or band from its page (no pencil, no big form).
+const partSheet = (title, body, save) => pushSheet(shead(title) + body + `<button class="btn sbtn" onclick="${save}">Save</button>`);
+const has = k => !!document.getElementById(k);
+function venueEdit(id, part) {
+  const v = venue(id);
+  const P = {
+    name: ["Venue name", () => field("Name", input("v_name", v.name))],
+    address: ["Address", () => field("Address", input("v_address", [v.address, v.city].filter(Boolean).join(", "), 'placeholder="123 Lake Blvd, South Lake Tahoe"')) + `<p class="hint" style="margin:6px 4px 0">Used for Directions and drive time.</p>`],
+    pa: ["House PA", () => field("House PA?", select("v_pa", [["", "Not sure"], ["yes", "Yes"], ["no", "No, bring one"]], v.pa)) + field("PA details", input("v_paNote", v.paNote, 'placeholder="2 mains, 8-ch"'))],
+    power: ["Power", () => field("Power", input("v_power", v.power, 'placeholder="2 outlets stage left"'))],
+    stage: ["Stage", () => field("Stage", input("v_stage", v.stage, 'placeholder="Corner, fits a duo"'))],
+    loadIn: ["Load-in + parking", () => field("Load-in + parking", input("v_loadIn", v.loadIn, 'placeholder="Back door, park in the lot"'))],
+    notes: ["Notes", () => field("Notes", `<textarea id="v_notes" rows="5" placeholder="Green room, food, Wi-Fi, quiet hours…">${esc(v.notes)}</textarea>`)],
+  }[part];
+  partSheet(P[0], P[1](), `venueSavePart('${id}')`);
+}
+function venueSavePart(id) {
+  const v = venue(id);
+  if (has("v_name")) { const n = val("v_name"); if (!n) return toast("Add a name"); v.name = n; }
+  if (has("v_address")) { v.address = val("v_address"); v.city = ""; } // town now lives in the address line
+  ["pa", "paNote", "power", "stage", "loadIn", "notes"].forEach(k => { if (has("v_" + k)) v[k] = val("v_" + k); });
+  closeSheet(); save(); toast("Saved");
+}
+function musEdit(id, part) {
+  const m = mus(id);
+  const R = [["solo", "Solo", "can play a whole gig alone"], ["player", "Player", "plays in bands"], ["sound", "Sound", "runs sound"], ["other", "Other", "photo, video, crew…"]];
+  const P = {
+    name: ["Name", () => field("Name", input("m_name", m.name))],
+    inst: ["Plays", () => field("Instruments (tap, or type with commas)", input("m_inst", m.inst.join(", "), 'placeholder="Guitar, Vocals" oninput="instChips()"')) + `<div class="ichips" id="m_ichips"></div>`],
+    roles: ["Role", () => `<div class="card" id="m_roles">${R.map(([k, l, d]) => `<label class="check"><input type="checkbox" value="${k}" ${m.roles.includes(k) ? "checked" : ""}><div class="grow"><div class="t1">${l}</div><div class="t2">${d}</div></div></label>`).join("")}</div>`],
+    phone: ["Phone", () => field("Phone", input("m_phone", m.phone, 'type="tel" autocomplete="tel"'))],
+    email: ["Email", () => field("Email", input("m_email", m.email, 'type="email" autocapitalize="off"'))],
+    note: ["Notes", () => field("Notes", `<textarea id="m_note" rows="4" placeholder="Reads charts, has a van…">${esc(m.note)}</textarea>`)],
+  }[part];
+  partSheet(P[0], P[1](), `musSavePart('${id}')`);
+  if (part === "inst") instChips();
+}
+function musSavePart(id) {
+  const m = mus(id);
+  if (has("m_name")) { const n = val("m_name"); if (!n) return toast("Add a name"); m.name = n; }
+  if (has("m_inst")) m.inst = val("m_inst").split(",").map(x => nameCase(x.trim())).filter(Boolean);
+  if (has("m_roles")) m.roles = [...document.querySelectorAll("#m_roles input:checked")].map(i => i.value);
+  ["phone", "email", "note"].forEach(k => { if (has("m_" + k)) m[k] = val("m_" + k); });
+  closeSheet(); save(); toast("Saved");
+}
+function bandEdit(id, part) {
+  const b = band(id);
+  const P = {
+    name: ["Band name", () => field("Band name", input("b_name", b.name))],
+    short: ["Short name", () => field("Short name", input("b_short", b.short || "", `placeholder="${esc(initials(b.name, 4))}" autocapitalize="characters" maxlength="6"`)) + `<p class="hint" style="margin:6px 4px 0">Shows on gig rows so the client's name fits (Lupine Friday = LF).</p>`],
+    inv: ["Invoices go out as", () => field("Invoices go out as", input("b_inv", b.invoiceAs || "", `placeholder="${esc(b.name)}"`)) + `<p class="hint" style="margin:6px 4px 0">The name at the top of invoices for this band's gigs. Leave blank to use the band name.</p>`],
+  }[part];
+  partSheet(P[0], P[1](), `bandSavePart('${id}')`);
+}
+function bandSavePart(id) {
+  const b = band(id);
+  if (has("b_name")) { const n = val("b_name"); if (!n) return toast("Add a name"); if (!b.invoiceAs || b.invoiceAs === b.name) b.invoiceAs = n; b.name = n; }
+  if (has("b_short")) b.short = val("b_short").toUpperCase();
+  if (has("b_inv")) b.invoiceAs = val("b_inv") || b.name;
+  closeSheet(); save(); toast("Saved");
+}
 function venueForm(id) {
   const v = id ? venue(id) : newVenue({});
   openSheet(shead(id ? "Edit venue" : "New venue") + field("Name", input("v_name", v.name, 'placeholder="Lakeside Inn"')) + field("Address", input("v_address", v.address)) + field("Town", input("v_city", v.city)) +
@@ -1261,11 +1336,17 @@ VIEWS.musician = id => {
   const m = mus(id); if (!m) return backBtn("Back") + empty("Deleted.");
   const bs = D.bands.filter(b => b.lineups.some(l => l.members.includes(id)) || b.backups.some(x => x.ids.includes(id)));
   let h = backBtn("Back");
-  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;align-items:center;gap:14px">${ring(m.name, m.me ? "ink" : null, 64)}<div class="grow"><h2>${esc(m.name)}${m.me ? " (you)" : ""}</h2><div class="t2" style="font-size:14px">${instList(m.inst)}</div></div>${pencil(`musicianForm('${m.id}')`, m.name)}</div>
-   <div style="margin-top:8px">${m.roles.map(r => `<span class="tag">${{ solo: "Solo", player: "Player", sound: "Sound", other: "Other" }[r]}</span>`).join("")}</div>
-   ${m.note ? `<p style="margin:10px 0 0">${esc(m.note)}</p>` : ""}
-   ${m.phone || m.email ? `<div class="btns" style="margin-top:14px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
+  const RN = { solo: "Solo", player: "Player", sound: "Sound", other: "Other" };
+  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;align-items:center;gap:14px">${ring(m.name, m.me ? "ink" : null, 64)}<button class="grow" style="text-align:left;min-width:0" onclick="musEdit('${id}','name')"><h2>${esc(m.name)}${m.me ? " (you)" : ""}</h2><div class="t2" style="font-size:14px">${m.roles.length ? m.roles.map(r => RN[r]).join(" · ") : "Tap to rename"}</div></button></div>
+   <div style="margin-top:10px">
+   ${prow("Plays", m.inst.length ? instList(m.inst) : ph("Add instruments"), `musEdit('${id}','inst')`)}
+   ${prow("Role", m.roles.length ? m.roles.map(r => RN[r]).join(", ") : ph("Solo, player, sound…"), `musEdit('${id}','roles')`)}
+   ${prow("Phone", m.phone ? esc(m.phone) : ph("Add a phone"), `musEdit('${id}','phone')`)}
+   ${prow("Email", m.email ? esc(m.email) : ph("Add an email"), `musEdit('${id}','email')`)}
+   ${prow("Notes", m.note ? esc(m.note) : ph("Reads charts, has a van…"), `musEdit('${id}','note')`)}</div>
+   ${m.phone || m.email ? `<div class="btns" style="margin-top:12px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
   if (bs.length) h += sec("Bands") + `<div class="card">${capList("mb:" + id, bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`))}</div>`;
+  if (!m.me) h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delMusician('${id}')">Delete musician</button>`;
   return h;
 };
 
@@ -1275,8 +1356,10 @@ VIEWS.band = id => {
   const lu = b.lineups.find(l => l.id === lid);
   const y = today().slice(0, 4), gs = D.gigs.filter(g => g.act === id && counts(g) && g.date.slice(0, 4) === y);
   let h = backBtn("Bands");
-  h += `<div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><h1 class="grow">${esc(b.name)}</h1>${pencil(`bandForm('${b.id}')`, b.name)}</div><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>
-   <button class="btn2" style="width:100%;margin-top:12px" onclick="seeGigs('act','${b.id}')">${ICON.calendar} See ${esc(b.name)} gigs</button>`;
+  h += `<div class="card pad" style="margin-top:8px"><button style="display:block;text-align:left;width:100%" onclick="bandEdit('${id}','name')"><h1 style="font-size:28px;margin:0">${esc(b.name)}</h1></button><div class="t2" style="font-size:15px;margin:2px 0 8px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>
+   ${prow("Short", b.short ? `<b>${esc(b.short)}</b> <span class="t2">· on gig rows</span>` : `${ph(esc(initials(b.name, 4)) + " (automatic)")}`, `bandEdit('${id}','short')`)}
+   ${prow("Invoices", `as ${esc(b.invoiceAs || b.name)}`, `bandEdit('${id}','inv')`)}
+   <button class="btn2" style="width:100%;margin-top:12px" onclick="seeGigs('act','${b.id}')">${ICON.calendar} See ${esc(b.name)} gigs</button></div>`;
   h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
   if (lu) {
     h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
@@ -1288,6 +1371,7 @@ VIEWS.band = id => {
   const rules = b.rules && b.rules.length ? b.rules : [{ id: "", min: "", max: "", top: [], rest: "even" }];
   h += `<div class="card">${rules.map(r => { const t = ruleText(b, r); return `<button class="row" onclick="ruleForm('${id}'${r.id ? `,'${r.id}'` : ""})"><div class="grow"><div class="t1">${esc(t.range)}</div><div class="t2">${esc(t.text)}</div></div>${ICON.chev}</button>`; }).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">New gigs for ${esc(b.name)} get paid out this way. You can still change any gig's split by hand.</p>`;
+  h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delBand('${id}')">Delete band</button>`;
   return h;
 };
 

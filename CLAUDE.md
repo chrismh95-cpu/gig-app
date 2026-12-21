@@ -93,3 +93,9 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Band tip jar: `g.pool`, `g.poolN` (`jarN`, `jarShare`; share counted in `takeHome`), set in `tipsForm`.
 - Client page has no pencil: name and notes tap to edit in the hero (`clientEdit(id, part)`), Venues section (from gigs + `c.venueIds`, `clientVenueAdd`), Marketing & follow-up (Kind, Found via `c.lead`, Diamond by hand), Delete at the bottom. Town dropped from forms (old `c.city` kept in data). `KINDS`, `LEADS`.
 - Backup: backup/v0.14-before-v0.15.
+
+## v0.16: venue, musician and band pages tap-to-edit (Dec 21)
+- No pencils left. Venue, musician and band pages use `prow(label, value, onclick)` detail rows (same look as the gig page; `.dcard` drops the first row's border) and one-piece editors: `venueEdit/venueSavePart`, `musEdit/musSavePart`, `bandEdit/bandSavePart` (shared `partSheet`, global `has`). Delete buttons sit at the bottom of each page.
+- Venue address is one line (town included); editing it clears old `v.city`. Band rename also renames "invoices go out as" if it matched the old name.
+- `venueForm/musicianForm/bandForm` are now only used for New (the + button). `pencil()` is unused.
+- Backup: backup/v0.15-before-v0.16.
