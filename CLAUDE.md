@@ -99,3 +99,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Venue address is one line (town included); editing it clears old `v.city`. Band rename also renames "invoices go out as" if it matched the old name.
 - `venueForm/musicianForm/bandForm` are now only used for New (the + button). `pencil()` is unused.
 - Backup: backup/v0.15-before-v0.16.
+
+## v0.17: gig numbers, one home per page, swipe-to-close (Dec 21)
+- Gig numbers: `g.no`, permanent, also the invoice number (`invFor` uses `inv.number || g.no`). `numberGigs(d)` runs in migrate() and save(): old gigs numbered oldest first, new ones get `settings.nextNo`, duplicates (copied repeats) renumbered. More › "Next gig #" sets `nextNo` (old `nextInv` kept in data, unused). `gno(g)` = the monospace `#227` chip before titles (gig rows, Next gig, Needs you, Money, later pile, propPick); hero shows `Gig #227` top right; `gigLabel(g)` = "Gig #227" (back pill).
+- Navigation: one home per page kind. Gigs → Gigs tab (`openGig`), clients/venues/musicians/bands → People (`openPeople(view,id,ret)`, `PEOPLE_SEG`). `markOrigin()` sets the ↩ pill on every cross-tab jump (from a page, or a tab root like "↩ Home"); `ret` = coming back via the pill (no new pill). `seeGigs` keeps the pill.
+- Gig hero: Playing row opens the band (Change edits), like Client/Venue. Tappable rows get a CSS chevron (`.dl::after`, hidden when the row has `.dchg`); blanks are blue `.add` "+ Add …".
+- Needs you sheet: "Go to gig #N ›" + "Go to <client> ›". Wording "Open" → "Go to".
+- Sheets: drag the top bar (`.shtop`) down to close (`sd` touch handlers; >110px or a fling).
+- Words: "cut" → "take-home" on screen (data keys like `settings.cut` unchanged).
+- Tip jar boxes wrapped in `.f` (they had no sizing). Venue "Gigs here" has More › (seeGigs).
+- Backup: backup/v0.16-before-v0.17.
