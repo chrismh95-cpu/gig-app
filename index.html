@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gigger">
+<meta name="theme-color" content="#F2F2F5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>Gigger</title>
+<style>
+:root{--bg:#F2F2F5;--ink:#17171C;--mute:#6B6B73;--line:#ECECF0;--field:#F2F2F6;
+ --green:#2DB83A;--red:#E5342B;--yellow:#F2B705;--blue:#2F6FDE;--gray:#A1A1AA;
+ --sh:0 1px 2px rgba(20,20,40,.06),0 8px 20px rgba(20,20,40,.07);
+ --hf:'Bricolage Grotesque',-apple-system,system-ui,sans-serif;
+ --g-bronze:linear-gradient(135deg,#8A4F24 0%,#D99A6C 42%,#F6D3B4 52%,#A7652F 100%);
+ --g-silver:linear-gradient(135deg,#7D8894 0%,#CDD4DC 42%,#F7F9FB 52%,#8F9AA6 100%);
+ --g-gold:linear-gradient(135deg,#9C7417 0%,#E2BE52 42%,#FCEFB8 52%,#B3861B 100%);
+ --g-diamond:linear-gradient(135deg,#4F9CCB 0%,#B7E2F8 42%,#F4FCFF 52%,#6AAFDB 100%);
+ --g-none:linear-gradient(#D9D9DE,#D9D9DE)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+h1{font-family:var(--hf);font-weight:800;font-size:34px;letter-spacing:-.02em;margin:0;line-height:1.1}
+h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.15}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.kicker{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:24px 6px 8px}
+.sec span{font-weight:600;letter-spacing:0;text-transform:none}
+.card{background:#fff;border-radius:20px;box-shadow:var(--sh)}
+.pad{padding:16px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;width:100%;text-align:left;min-height:56px}
+.row+.row{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.t1{font-weight:600;font-size:16px;line-height:1.25}
+.t2{font-size:13px;color:var(--mute);line-height:1.3;margin-top:2px}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:#B4B4BC;flex:none}
+.back{color:var(--blue);font-weight:600;padding:8px 0;display:inline-flex;align-items:center;gap:2px}
+.plus{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);flex:none}
+.seg{display:flex;background:#E4E4EA;border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:14px;font-weight:600;color:#4A4A52;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.45}
+.chips{display:flex;gap:8px;align-items:center;margin:12px 2px 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips .lbl{font-size:13px;color:var(--mute);margin-right:2px}
+.chip{flex:none;padding:7px 14px;border-radius:999px;background:#fff;font-size:14px;font-weight:600;box-shadow:0 0 0 1px #E3E3E8}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.cal{flex:none;width:46px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #E3E3E8,0 2px 4px rgba(20,20,40,.06);text-align:center}
+.cal b{display:block;background:var(--ink);color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 0}
+.cal i{display:block;font-style:normal;font-size:18px;font-weight:800;padding:3px 0 4px}
+.pill{flex:none;font-size:15px;font-weight:700;border-radius:999px;padding:4px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8);border:1px solid;white-space:nowrap}
+.p-bronze{background:linear-gradient(180deg,#FCEDE0,#EDCBAE);color:#6B3510;border-color:#DDAA85}
+.p-silver{background:linear-gradient(180deg,#FAFBFC,#DAE0E7);color:#3B4652;border-color:#C3CBD4}
+.p-gold{background:linear-gradient(180deg,#FEF7DC,#EFD98C);color:#5A4300;border-color:#D9BB66}
+.p-diamond{background:linear-gradient(180deg,#F3FBFF,#CBE9F9);color:#154C6B;border-color:#A3D3EE}
+.p-none{background:#F4F4F6;color:#3A3A42;border-color:#E3E3E8}
+.c-bronze{color:#7E4217}.c-silver{color:#4A5663}.c-gold{color:#6E5300}.c-diamond{color:#1C5A85}.c-none{color:var(--mute)}
+.ring{flex:none;width:44px;height:44px;border-radius:50%;padding:3px;display:flex}
+.ring span{flex:1;border-radius:50%;background:#F4F4F6;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#3A3A42}
+.r-bronze{background:var(--g-bronze)}.r-silver{background:var(--g-silver)}.r-gold{background:var(--g-gold)}.r-diamond{background:var(--g-diamond)}.r-none{background:var(--g-none)}.r-ink{background:var(--ink)}
+.tg{border-radius:22px;padding:2px;box-shadow:var(--sh)}
+.tg>div{background:#fff;border-radius:20px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#3A3A42;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9) 0 16%,rgba(255,255,255,0) 50%),var(--c);box-shadow:inset 0 -1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.18)}
+.d-green{--c:var(--green)}.d-red{--c:var(--red)}.d-yellow{--c:var(--yellow)}.d-blue{--c:var(--blue)}.d-gray{--c:var(--gray)}
+.st.ink{color:var(--ink);font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;overflow:hidden;border-radius:20px;padding:14px 16px 16px;color:#fff;text-align:left;box-shadow:var(--sh),inset 0 -2px 6px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08);text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.tile::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:46%;border-radius:17px 17px 50% 50%/17px 17px 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.06));pointer-events:none}
+.tile .k{font-size:13px;font-weight:600;opacity:.95;position:relative}
+.tile .v{font-family:var(--hf);font-size:30px;font-weight:800;line-height:1.1;margin-top:2px;position:relative}
+.tile .s{font-size:12px;opacity:.95;margin-top:2px;position:relative}
+.gl-green{background:radial-gradient(120% 90% at 50% 110%,rgba(170,255,150,.45),rgba(0,0,0,0) 60%),linear-gradient(180deg,#7BDC6C 0%,#3DC23C 46%,#25A92A 54%,#1E9524 100%)}
+.gl-red{background:radial-gradient(120% 90% at 50% 110%,rgba(255,170,150,.45),rgba(0,0,0,0) 60%),linear-gradient(180deg,#FF8B82 0%,#F1463C 46%,#DA2C23 54%,#C3221B 100%)}
+.gl-gray{background:linear-gradient(180deg,#9A9AA3 0%,#7C7C86 50%,#6A6A74 100%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:14px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;box-shadow:0 0 0 1px #DADAE0;text-decoration:none;white-space:nowrap}
+.btn.sm,.btn2.sm{min-height:36px;padding:7px 12px;font-size:14px;border-radius:11px}
+.btns{display:flex;gap:10px}.btns>*{flex:1}
+.danger{color:var(--red)}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0;background:#EFEFF3;color:#4A4A52}
+.tag.primary{background:#E8F0FF;color:#1D57BE}
+.tag.ap{background:#E3F6E5;color:#1E7A2B}
+.stat{background:var(--field);border-radius:14px;padding:10px 12px;flex:1;min-width:0}
+.stat .k{font-size:12px;color:var(--mute);font-weight:600}
+.stat .v{font-family:var(--hf);font-size:22px;font-weight:800;line-height:1.2}
+.stat .s{font-size:12px;color:var(--mute)}
+.scale{position:relative;height:10px;border-radius:5px;display:flex;overflow:hidden;margin:14px 0 6px}
+.scale div{flex:1}
+.mark{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px #fff}
+.hint{font-size:13px;color:var(--mute)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+.ic{width:18px;height:18px;flex:none}
+.metal-card{border-radius:22px;padding:2px;box-shadow:var(--sh)}
+.metal-card>div{background:#fff;border-radius:20px;padding:18px}
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:calc(100% - 24px);max-width:496px;display:flex;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:22px;padding:8px 4px;box-shadow:var(--sh),0 0 0 1px rgba(0,0,0,.04);z-index:10}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#8A8A93;padding:4px 0}
+nav.tabs button.on{color:var(--ink)}
+nav.tabs svg{width:23px;height:23px}
+.ov{position:fixed;inset:0;background:rgba(20,20,28,.38);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 24px);-webkit-overflow-scrolling:touch}
+.grab{width:40px;height:5px;border-radius:3px;background:#CFCFD6;margin:0 auto 10px}
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.f{display:block;margin-top:12px}
+.f>span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 4px 5px}
+.f input,.f select,.f textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:0;background:#fff;box-shadow:0 0 0 1px #E3E3E8;outline:none;-webkit-appearance:none;appearance:none}
+.f select{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 20px) 52%,calc(100% - 15px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.f input:focus,.f select:focus,.f textarea:focus{box-shadow:0 0 0 2px var(--blue)}
+.f2{display:flex;gap:10px}.f2>*{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:52px}
+.check input{width:22px;height:22px;accent-color:var(--ink)}
+.check+.check{border-top:1px solid var(--line)}
+.paper{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 24px rgba(20,20,40,.1);padding:16px;font-size:12px;line-height:1.35}
+.paper .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.paper .tot{display:flex;justify-content:space-between;border-top:1px solid #E5E5EA;margin-top:8px;padding-top:6px;font-weight:800;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding:0 4px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
+.bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#D4D4DC;min-height:2px}
+.bars .now i{background:linear-gradient(180deg,#7BDC6C,#25A92A)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
+.banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
+.soon{opacity:.55}
+@media print{body>*:not(#print){display:none!important}#print{display:block!important}}
+#print{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<div id="sheet"></div>
+<div id="print"></div>
+<script>
+"use strict";
+// ---------- Storage ----------
+// One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
+const KEY = "gigger-data", VERSION = "0.1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+let mem = null;
+function store(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { if (v === undefined) return mem; mem = v; } }
+
+// ---------- Dates ----------
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const pd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+const today = () => iso(new Date());
+const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
+const diff = (a, b) => Math.round((pd(a) - pd(b)) / 864e5);
+const fdate = s => { const d = pd(s); return DOW[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); };
+const fshort = s => { const d = pd(s); return MON[d.getMonth()] + " " + d.getDate(); };
+function ftime(t) { if (!t) return ""; let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + (m ? ":" + String(m).padStart(2, "0") : "") + " " + ap; }
+const money = n => { n = +n || 0; return "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+const initials = n => String(n || "?").replace(/^the\s+/i, "").replace(/&/g, " ").split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w[0] || "")).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+
+// ---------- Sample data (relative to today, so it always looks current) ----------
+function sample() {
+  const A = n => addD(today(), n);
+  const M = (id, name, roles, inst, note, phone) => ({ id, name, roles, inst, note, phone: phone || "", email: "" });
+  const musicians = [
+    { ...M("me", "Christopher", ["solo", "player", "sound"], ["Vocals", "Guitar"], "Christopher Sings"), me: true },
+    M("m_ains", "Ainsley", ["player"], ["Vocals"], "Lupine Friday", "530-555-0101"),
+    M("m_ruth", "Ruth Haley", ["solo"], ["Vocals", "Keys"], "covers for Ainsley", "530-555-0102"),
+    M("m_marco", "Marco Bellini", ["player"], ["Guitar"], "$150 / 3 hr", "530-555-0103"),
+    M("m_sam", "Sam Oduya", ["player"], ["Guitar"], "reads charts", "530-555-0104"),
+    M("m_vic", "Victor Alvarez", ["player"], ["Bass"], "has a van", "530-555-0105"),
+    M("m_jess", "Jess Okafor", ["player"], ["Bass"], "weddings", "530-555-0106"),
+    M("m_dana", "Dana Reyes", ["player"], ["Drums"], "cajón too", "530-555-0107"),
+    M("m_pete", "Pete Tran", ["player"], ["Drums"], "", "530-555-0108"),
+    M("m_leo", "Leo Park", ["player"], ["Keys"], "", "530-555-0109"),
+    M("m_kai", "Kai Mendes", ["sound"], [], "owns a PA, 2 tops + sub", "530-555-0110"),
+    M("m_rosa", "Rosa Lin", ["other"], [], "photographer", "530-555-0111"),
+  ];
+  const bands = [
+    { id: "b_lf", name: "Lupine Friday", lineups: [{ id: "l_duo", name: "Duo", members: ["me", "m_ains"] }, { id: "l_full", name: "Full band", members: ["me", "m_ains", "m_vic", "m_dana"] }],
+      backups: [{ part: "Bass", ids: ["m_jess"] }, { part: "Drums", ids: ["m_pete", "m_dana"] }, { part: "Guitar", ids: ["m_marco", "m_sam"] }] },
+    { id: "b_vh", name: "Virginia Ham Band", lineups: [{ id: "l_5", name: "5-piece", members: ["me", "m_sam", "m_vic", "m_pete", "m_leo"] }], backups: [{ part: "Drums", ids: ["m_dana"] }] },
+  ];
+  const C = (id, name, kind, contacts) => ({ id, name, kind, city: "South Lake Tahoe", contacts: contacts.map(c => ({ id: uid(), ...c })), notes: "" });
+  const clients = [
+    C("c_drift", "The Driftwood Bar", "Bar", [{ name: "Jess Moreno", role: "Owner", phone: "530-555-0120", email: "", note: "prefers text", tags: ["Primary"] }, { name: "Dana Kerr", role: "Bookkeeper", phone: "", email: "books@example.com", tags: ["Accounts payable"] }, { name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }]),
+    C("c_harbor", "Harbor Lights Agency", "Agency", [{ name: "Marty Hendricks", role: "Booker", phone: "530-555-0130", email: "marty@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_alpine", "Alpine Events Co.", "Planner", [{ name: "Priya Shah", role: "Planner", phone: "530-555-0140", email: "priya@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_corner", "Corner Tap", "Bar", [{ name: "Rob Diaz", role: "Owner", phone: "530-555-0150", email: "", tags: ["Primary"] }]),
+    C("c_lake", "Lakeview Lodge", "Hotel", [{ name: "Amy Cho", role: "Events", phone: "530-555-0160", email: "events@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_blue", "Bluebird Café", "Restaurant", [{ name: "Nina Ross", role: "Owner", phone: "530-555-0170", email: "nina@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_emer", "Emerald Bay Weddings", "Planner", [{ name: "Gwen Ford", role: "Planner", phone: "530-555-0180", email: "gwen@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_reyes", "Reyes residence", "Private", [{ name: "Carla Reyes", role: "Host", phone: "530-555-0190", email: "", tags: ["Primary"] }]),
+    C("c_ml", "Morgan & Lee wedding", "Private", [{ name: "Sara Morgan", role: "Bride", phone: "530-555-0195", email: "sara@example.com", tags: ["Primary", "Accounts payable"] }]),
+  ];
+  const gigs = [];
+  let inv = 1001;
+  const G = (title, clientId, off, pay, status, act, lineupId, x = {}) => {
+    const g = { id: uid(), title, clientId, date: A(off), start: x.start || "19:00", end: x.end || "22:00", loadIn: x.loadIn || "", venue: x.venue || "", address: x.address || "", pay, status, act, lineupId: lineupId || "", notes: x.notes || "", payments: [], invoice: null };
+    if (status === "paid") g.payments.push({ amount: pay, method: x.method || "Venmo", date: A(off + (x.late || 0)) });
+    if (status === "invoiced") g.invoice = { number: inv++, sentAt: A(off + 1), terms: 14, items: null };
+    if (x.deposit) g.payments.push({ amount: x.deposit, method: "Venmo", date: A(-19), note: "Deposit" });
+    gigs.push(g);
+  };
+  const drift = { venue: "The Driftwood Bar", address: "Hwy 50, South Lake Tahoe", start: "20:00", end: "23:00", loadIn: "18:30" };
+  [-26, -40, -54, -68, -82, -110, -138, -166, -194, -222, -250, -306].forEach((o, i) => G("Saturday night", "c_drift", o, 300, "paid", i % 2 ? "solo" : "b_lf", i % 2 ? "" : "l_duo", { ...drift, method: i % 3 ? "Cash" : "Venmo" }));
+  G("Saturday night", "c_drift", -12, 300, "booked", "b_lf", "l_duo", drift);
+  G("Holiday show", "c_drift", 5, 300, "booked", "b_lf", "l_full", { ...drift, notes: "Full band. Tom has the stage key." });
+  [-20, -75, -130, -200, -280].forEach(o => G("Hotel lobby set", "c_harbor", o, 350, "paid", "solo", "", { venue: "Lakeside Inn", start: "17:00", end: "20:00", method: "Check" }));
+  G("Summer gala", "c_harbor", -330, 1200, "paid", "b_lf", "l_full", { venue: "Hendricks residence" });
+  G("Company holiday party", "c_harbor", 3, 1500, "booked", "b_lf", "l_full", { venue: "Hendricks residence", address: "Pioneer Trail, South Lake Tahoe", loadIn: "17:30", deposit: 500, notes: "Day-of: Marty. Dress: festive." });
+  G("New Year's gala", "c_alpine", 10, 2400, "booked", "b_vh", "l_5", { venue: "Edgewood ballroom", start: "21:00", end: "00:30", loadIn: "18:00" });
+  G("Summer wedding", "c_alpine", -175, 2400, "paid", "b_vh", "l_5", { venue: "Valhalla" });
+  G("Corporate retreat", "c_alpine", -300, 1800, "paid", "b_lf", "l_full", { venue: "Heavenly lodge" });
+  [-85, -120, -150, -180, -210, -240].forEach(o => G("Friday happy hour", "c_corner", o, 275, "paid", "solo", "", { venue: "Corner Tap", start: "17:00", end: "20:00", method: "Cash" }));
+  G("Lodge dinner set", "c_lake", 19, 550, "hold", "b_lf", "l_duo", { venue: "Lakeview Lodge" });
+  G("Lodge dinner set", "c_lake", -60, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
+  G("Lodge dinner set", "c_lake", -95, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
+  G("Sunday brunch", "c_blue", -40, 300, "invoiced", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
+  G("Sunday brunch", "c_blue", -150, 300, "paid", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
+  G("Sunday brunch", "c_blue", 33, 250, "cancelled", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
+  G("Ceremony + cocktail hour", "c_emer", -120, 1600, "paid", "b_lf", "l_duo", { venue: "Emerald Bay" });
+  G("Ceremony", "c_emer", -260, 1400, "paid", "b_lf", "l_duo", { venue: "Vikingsholm" });
+  G("40th birthday", "c_reyes", 26, 900, "inquiry", "b_lf", "l_full", {});
+  G("Wedding reception", "c_ml", -2, 2400, "invoiced", "b_lf", "l_full", { venue: "Camp Richardson", start: "17:00", end: "22:00" });
+  return {
+    v: 1, musicians, bands, clients, gigs,
+    settings: { name: "Christopher", business: "Lupine Friday", email: "booking@example.com", phone: "530-555-0100", venmo: "@lupinefriday-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
+      cut: { silver: 500, gold: 1000, diamondGig: 5000, diamondGolds: 3, steady: 13 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
+  };
+}
+function blank() {
+  const d = sample();
+  d.gigs = []; d.clients = []; d.bands = []; d.musicians = [d.musicians[0]];
+  Object.assign(d.settings, { business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
+  return d;
+}
+let D;
+try { D = JSON.parse(store()); } catch (e) {}
+if (!D || !D.gigs) D = sample();
+function save() { store(JSON.stringify(D)); render(); }
+
+// ---------- Lookups ----------
+const client = id => D.clients.find(c => c.id === id);
+const gig = id => D.gigs.find(g => g.id === id);
+const mus = id => D.musicians.find(m => m.id === id);
+const band = id => D.bands.find(b => b.id === id);
+const actName = g => g.act === "solo" ? "Solo" : (band(g.act) || {}).name || "";
+const lineup = g => { const b = band(g.act); return b && b.lineups.find(l => l.id === g.lineupId); };
+const paidTotal = g => (g.payments || []).reduce((s, p) => s + (+p.amount || 0), 0);
+const dueDate = g => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, +g.invoice.terms || 0) : g.date;
+const isLate = g => g.status === "invoiced" && dueDate(g) < today();
+function owed(g) {
+  if (!["booked", "invoiced"].includes(g.status)) return 0;
+  if (g.status === "booked" && g.date >= today()) return 0;
+  return Math.max(0, (+g.pay || 0) - paidTotal(g));
+}
+function status(g) {
+  if (g.status === "paid") return { c: "ink", w: "Paid" };
+  if (g.status === "invoiced") return isLate(g) ? { c: "red", w: "Late · " + diff(today(), dueDate(g)) + "d" } : { c: "blue", w: "Invoiced" };
+  if (g.status === "booked" && g.date < today()) return { c: "yellow", w: "Not paid yet" };
+  return { booked: { c: "green", w: "Booked" }, hold: { c: "yellow", w: "On hold" }, inquiry: { c: "gray", w: "Inquiry" }, cancelled: { c: "red", w: "Cancelled" } }[g.status] || { c: "gray", w: g.status };
+}
+const stHTML = s => s.c === "ink" ? `<span class="st ink">${ICON.check}${s.w}</span>` : `<span class="st"><span class="dot d-${s.c}"></span>${esc(s.w)}</span>`;
+
+// ---------- Tiers ----------
+const TIERS = ["bronze", "silver", "gold", "diamond"];
+const TNAME = { bronze: "Bronze", silver: "Silver", gold: "Gold", diamond: "Diamond" };
+const counts = g => ["booked", "invoiced", "paid"].includes(g.status);
+function gigTier(pay) { const c = D.settings.cut; pay = +pay || 0; return pay >= c.gold ? "gold" : pay >= c.silver ? "silver" : "bronze"; }
+function stats(cid) {
+  const c = D.settings.cut, t = today(), from = addD(t, -365), cl = client(cid) || {};
+  const all = D.gigs.filter(g => g.clientId === cid && g.status !== "cancelled");
+  const gs = all.filter(g => counts(g) && g.date >= from);
+  const n = gs.length, total = gs.reduce((s, g) => s + (+g.pay || 0), 0), avg = n ? total / n : 0;
+  const past = gs.filter(g => g.date <= t).reduce((s, g) => s + (+g.pay || 0), 0);
+  const base = n ? gigTier(avg) : null, steady = n >= c.steady;
+  let tier = base;
+  if (base && steady && base !== "gold") tier = TIERS[TIERS.indexOf(base) + 1];
+  const golds = gs.filter(g => +g.pay >= c.gold).length, big = gs.some(g => +g.pay > c.diamondGig);
+  if (golds >= c.diamondGolds || big || cl.diamond) tier = "diamond";
+  const pastAll = all.filter(g => g.date < t && g.status !== "inquiry").map(g => g.date).sort();
+  const nextAll = all.filter(g => g.date >= t).map(g => g.date).sort();
+  return { n, total, avg, perMonth: past / 12, base, tier, steady, golds, big, manual: !!cl.diamond, last: pastAll[pastAll.length - 1], next: nextAll[0], countAll: all.length };
+}
+function whyText(s) {
+  const c = D.settings.cut;
+  if (!s.tier) return "No booked gigs in the last 12 months yet.";
+  if (s.tier === "diamond") return s.manual ? "you picked them by hand." : s.big ? `they booked a gig over ${money(c.diamondGig)}.` : `<b>${s.golds} gigs of ${money(c.gold)}+</b> in the last 12 months.`;
+  let t = `an average gig of <b>${money(Math.round(s.avg))}</b> over ${s.n} gig${s.n === 1 ? "" : "s"} in 12 months`;
+  if (s.steady && s.base !== s.tier) return t + ` is ${TNAME[s.base]}, but they booked you <b>${s.n} times</b>, so they move up one tier.`;
+  return t + "." + (s.tier !== "gold" ? ` ${c.steady}+ gigs a year would move them up one tier.` : "");
+}
+const tierOf = cid => cid ? stats(cid).tier : null;
+
+// ---------- Icons ----------
+const sv = (p, w = 2) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>`,
+  chev: `<svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>`,
+  plus: sv('<path d="M12 5v14M5 12h14"/>', 2.4),
+  back: `<svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8.5 1.5L2 8.5l6.5 7"/></svg>`,
+  star: sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 1.8),
+  mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  guitar: sv('<path d="M19 2l3 3-6 6M14 10a4 4 0 0 0-5.5-.5L3.7 14.3a3.5 3.5 0 0 0 5 5l4.8-4.8A4 4 0 0 0 14 10z"/><circle cx="8.5" cy="15.5" r="1.3"/>'),
+  drums: sv('<ellipse cx="12" cy="9" rx="8" ry="3.5"/><path d="M4 9v6c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V9M8 2l3 5M16 2l-3 5"/>'),
+  keys: sv('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 6v7M12 6v7M17 6v7"/>'),
+  sound: sv('<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="6.5" r="1.5"/>'),
+  note: sv('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+  phone: sv('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
+  msg: sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>'),
+  mail: sv('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
+  doc: sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+  pin: sv('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),
+};
+const instIcon = i => ({ Vocals: ICON.mic, Guitar: ICON.guitar, Bass: ICON.guitar, Drums: ICON.drums, Keys: ICON.keys, Sound: ICON.sound })[i] || ICON.note;
+const TABS = [
+  ["home", "Home", '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+  ["gigs", "Gigs", '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>'],
+  ["people", "People", '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/>'],
+  ["money", "Money", '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
+  ["more", "More", '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'],
+];
+
+// ---------- Small building blocks ----------
+const cal = s => { const d = pd(s); return `<span class="cal" aria-hidden="true"><b>${MON[d.getMonth()]}</b><i class="num">${d.getDate()}</i></span>`; };
+const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` style="width:${size}px;height:${size}px"` : ""}><span${size ? ` style="font-size:${Math.round(size / 3)}px"` : ""}>${esc(initials(name))}</span></span>`;
+const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
+const sec = (l, r = "") => `<div class="sec">${l}<span>${r}</span></div>`;
+const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
+const backBtn = label => `<button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>`;
+const empty = t => `<div class="empty">${t}</div>`;
+function gigRow(g, opts = {}) {
+  const c = client(g.clientId), d = pd(g.date), ct = tierOf(g.clientId);
+  const sub = opts.history ? `<div class="t2">${stHTML(status(g))}</div>` : `<div class="t2 ell c-${ct || "none"}" style="font-weight:600">${esc(c ? c.name : "No client")}</div>`;
+  return `<button class="row" onclick="go('gig','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${esc(g.title)}</div>${sub}</div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(g.pay, opts.history ? gigTier(g.pay) : gigTier(g.pay))}${opts.history ? "" : stHTML(status(g))}</div></button>`;
+}
+// The pill is tinted by the gig's own tier everywhere; the client NAME carries the client's tier on lists.
+
+// ---------- Navigation ----------
+let nav = { tab: "home", stack: [] };
+const ui = { gigSeg: "upcoming", gigSort: "date", people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+function go(view, id) { nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
+function back() { if (nav.stack.length) history.back(); }
+addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
+function tab(t) { nav = { tab: t, stack: [] }; render(); scrollTo(0, 0); }
+function render() {
+  const top = nav.stack[nav.stack.length - 1];
+  const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
+  $("#app").innerHTML = v;
+  $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k ? "on" : ""}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
+}
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+// ---------- Sheets ----------
+function openSheet(html) {
+  $("#sheet").innerHTML = `<div class="ov" onclick="if(event.target===this)closeSheet()"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  document.body.style.overflow = "hidden";
+}
+function closeSheet() { $("#sheet").innerHTML = ""; document.body.style.overflow = ""; }
+const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeSheet()">Close</button>`}</div>`;
+const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
+const input = (id, v, attrs = "") => `<input id="${id}" value="${esc(v)}" ${attrs}>`;
+const select = (id, opts, cur, attrs = "") => `<select id="${id}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+
+// ======================================================================
+// VIEWS
+// ======================================================================
+const VIEWS = {};
+
+VIEWS.home = () => {
+  const t = today(), d = new Date(), s = D.settings;
+  const next = D.gigs.filter(g => g.date >= t && ["booked", "hold"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
+  const ym = t.slice(0, 7);
+  const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
+  const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
+  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><h1 style="margin-bottom:16px">Hey ${esc(s.name || "there")}</h1>`;
+  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Start fresh.</div>`;
+  if (next) {
+    const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
+    h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
+    h += `<div class="metal-card r-${gigTier(next.pay)}"><div><button style="display:flex;gap:12px;align-items:center;width:100%;text-align:left" onclick="go('gig','${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${esc(next.title)}</div><div class="t2 c-${ct || "none"}" style="font-weight:600">${esc(c ? c.name : "")}</div></div>${pill(next.pay, gigTier(next.pay))}</button>
+    <div style="display:flex;gap:8px;margin:14px 0">${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}${next.end ? "–" + ftime(next.end) : ""}</div></div>${lu ? `<div class="stat"><div class="k">Lineup</div><div class="v" style="font-size:18px">${esc(lu.name)}</div></div>` : ""}</div>
+    <div class="btns">${next.address || next.venue ? `<a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(next.address || next.venue)}" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="go('gig','${next.id}')">Open gig</button></div></div></div>`;
+  }
+  h += sec("Money", MON[d.getMonth()]);
+  h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
+  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
+  // Needs you
+  const needs = [];
+  D.gigs.filter(g => g.status === "booked" && g.date < t && owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)).forEach(g => {
+    const c = client(g.clientId);
+    needs.push(`<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">Get paid for ${esc(g.title)}</div><div class="t2">${esc(c ? c.name : "")} · ${fshort(g.date)} · ${money(owed(g))}</div></div><button class="btn sm" onclick="quickInvoice('${g.id}')">Quick invoice</button></div>`);
+  });
+  D.gigs.filter(isLate).forEach(g => {
+    const c = client(g.clientId);
+    needs.push(`<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">${esc(c ? c.name : "")} is late</div><div class="t2">${money(owed(g))} · due ${fshort(dueDate(g))}</div></div><button class="btn2 sm" onclick="textReminder('${g.id}')">Text</button></div>`);
+  });
+  D.clients.forEach(c => {
+    const s = stats(c.id);
+    if (s.n >= 5 && !s.next && s.last && diff(t, s.last) > 60) {
+      const p = primary(c);
+      needs.push(`<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`);
+    }
+  });
+  h += sec("Needs you", needs.length ? needs.length : "");
+  h += `<div class="card">${needs.join("") || empty("Nothing needs you right now.")}</div>`;
+  return h;
+};
+
+VIEWS.gigs = () => {
+  const t = today();
+  let list = D.gigs.filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t);
+  let h = `<div class="top"><h1>Gigs</h1><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div>`;
+  h += `<div class="seg">${[["upcoming", "Upcoming"], ["past", "Past"], ["all", "All"]].map(([k, l]) => `<button class="${ui.gigSeg === k ? "on" : ""}" onclick="ui.gigSeg='${k}';render()">${l}</button>`).join("")}</div>`;
+  h += `<div class="chips"><span class="lbl">Sort</span>${[["date", "Date"], ["pay", "Pay"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="ui.gigSort='${k}';render()">${l}</button>`).join("")}</div>`;
+  if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
+  const dir = ui.gigSeg === "past" ? -1 : 1;
+  if (ui.gigSort === "date") {
+    list.sort((a, b) => dir * (a.date + a.start).localeCompare(b.date + b.start));
+    const months = {};
+    list.forEach(g => (months[g.date.slice(0, 7)] = months[g.date.slice(0, 7)] || []).push(g));
+    for (const [m, gs] of Object.entries(months)) {
+      const [y, mm] = m.split("-");
+      h += sec(MON[+mm - 1] + (y !== t.slice(0, 4) ? " " + y : ""), money(gs.filter(g => g.status !== "cancelled").reduce((a, g) => a + +g.pay, 0)));
+      h += `<div class="card">${gs.map(g => gigRow(g)).join("")}</div>`;
+    }
+  } else if (ui.gigSort === "pay") {
+    list.sort((a, b) => b.pay - a.pay);
+    h += `<div class="card" style="margin-top:16px">${list.map(g => gigRow(g)).join("")}</div>`;
+  } else {
+    for (const tr of ["gold", "silver", "bronze"]) {
+      const gs = list.filter(g => gigTier(g.pay) === tr).sort((a, b) => dir * a.date.localeCompare(b.date));
+      if (!gs.length) continue;
+      h += `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${gs.length}</span></div>` + tgroup(tr, gs.map(g => gigRow(g)).join(""));
+    }
+  }
+  return h;
+};
+
+VIEWS.gig = id => {
+  const g = gig(id); if (!g) return backBtn("Back") + empty("This gig was deleted.");
+  const c = client(g.clientId), ct = tierOf(g.clientId), lu = lineup(g), paid = paidTotal(g), bal = Math.max(0, g.pay - paid);
+  let h = backBtn(nav.stack.length > 1 ? "Back" : "Gigs");
+  h += `<div class="metal-card r-${gigTier(g.pay)}" style="margin-top:8px"><div>
+   <div style="display:flex;justify-content:flex-end">${stHTML(status(g))}</div>
+   <h1 style="font-size:28px;margin:4px 0 6px">${esc(g.title)}</h1>
+   <div class="t2" style="font-size:15px">${fdate(g.date)} · ${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}</div>
+   ${c ? `<button style="margin-top:10px;font-size:15px;text-align:left" onclick="go('client','${c.id}')">Client: <b class="c-${ct || "none"}">${esc(c.name)}</b> ›</button>` : ""}
+   ${g.venue || g.address ? `<div class="t2" style="font-size:15px;margin-top:6px">${esc(g.venue)}${g.venue && g.address ? " · " : ""}${esc(g.address)}</div>` : ""}
+   <div class="t2" style="font-size:15px;margin-top:6px">${esc(actName(g))}${lu ? " · " + esc(lu.name) : ""}</div>
+   ${g.notes ? `<div style="margin-top:10px;font-size:15px;background:var(--field);border-radius:12px;padding:10px 12px">${esc(g.notes)}</div>` : ""}
+  </div></div>`;
+  h += sec("Pay");
+  h += `<div class="card"><div class="row"><div class="grow t1">Gig pay</div>${pill(g.pay, gigTier(g.pay))}</div>
+   ${(g.payments || []).map((p, i) => `<div class="row"><span style="color:var(--green)">${ICON.check}</span><div class="grow"><div class="t1">${p.note ? esc(p.note) + " " : ""}${money(p.amount)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}</div></div><button class="hint" onclick="delPayment('${g.id}',${i})" aria-label="Remove payment">Remove</button></div>`).join("")}
+   ${g.status !== "cancelled" ? `<div class="row"><div class="grow"><div class="t1">${bal ? "Still to get" : "All paid"}</div>${g.invoice && g.invoice.sentAt ? `<div class="t2">Invoice #${g.invoice.number} sent ${fshort(g.invoice.sentAt)} · due ${fshort(dueDate(g))}</div>` : ""}</div><b class="num">${money(bal)}</b></div>` : ""}
+  </div>`;
+  if (g.status !== "cancelled" && bal > 0) {
+    h += `<div class="btns" style="margin-top:12px"><button class="btn" onclick="quickInvoice('${g.id}')">${g.invoice && g.invoice.sentAt ? "Resend invoice" : "Quick invoice"}</button><button class="btn2" onclick="payForm('${g.id}')">Record payment</button></div>`;
+    if (g.status === "invoiced") h += `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="textReminder('${g.id}')">${ICON.msg} Text a reminder</button></div>`;
+  }
+  if (lu) {
+    h += sec("Who's playing", esc(lu.name));
+    h += `<div class="card">${lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div>${ICON.chev}</button>` : ""; }).join("")}</div>`;
+  }
+  h += sec("Status");
+  h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
+   <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment.</p>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="gigForm('${g.id}')">Edit gig</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete</button></div>`;
+  return h;
+};
+
+VIEWS.people = () => {
+  let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${ui.people === "clients" ? "clientForm()" : ui.people === "musicians" ? "musicianForm()" : "bandForm()"}">${ICON.plus}</button></div>`;
+  h += `<div class="seg">${[["clients", "Clients"], ["musicians", "Musicians"], ["bands", "Bands"]].map(([k, l]) => `<button class="${ui.people === k ? "on" : ""}" onclick="ui.people='${k}';render()">${l}</button>`).join("")}</div>`;
+  return h + PEOPLE[ui.people]();
+};
+const PEOPLE = {};
+PEOPLE.clients = () => {
+  const t = today();
+  let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["tier", "Tier"]].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
+  if (!D.clients.length) return h + `<div class="card" style="margin-top:16px">${empty("No clients yet. Tap + to add one.")}</div>`;
+  const rows = D.clients.map(c => ({ c, s: stats(c.id) }));
+  const row = ({ c, s }) => {
+    const when = s.next ? `<div class="t2" style="text-align:right">Next<br><b style="color:var(--ink)">${fshort(s.next)}</b></div>` : s.last ? `<div class="t2" style="text-align:right">Last<br><b style="color:var(--ink)">${fshort(s.last)}</b></div>` : "";
+    return `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, s.tier)}<div class="grow"><div class="t1 ell">${esc(c.name)}</div><div class="t2">${esc(c.kind)} · ${s.countAll} gig${s.countAll === 1 ? "" : "s"}</div></div>${when}</button>`;
+  };
+  if (ui.clientSort === "az") {
+    rows.sort((a, b) => a.c.name.replace(/^The /, "").localeCompare(b.c.name.replace(/^The /, "")));
+    if (rows.length <= 15) h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div>`;
+    else {
+      const groups = {};
+      rows.forEach(r => { const L = r.c.name.replace(/^The /, "")[0].toUpperCase(); (groups[L] = groups[L] || []).push(r); });
+      for (const [L, rs] of Object.entries(groups)) h += sec(L) + `<div class="card">${rs.map(row).join("")}</div>`;
+    }
+  } else if (ui.clientSort === "active") {
+    const near = s => Math.min(s.next ? diff(s.next, t) : 1e9, s.last ? diff(t, s.last) : 1e9);
+    rows.sort((a, b) => near(a.s) - near(b.s));
+    h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div><p class="hint" style="margin:8px 6px">Whoever's last or next gig is closest to today comes first.</p>`;
+  } else {
+    for (const tr of ["diamond", "gold", "silver", "bronze", null]) {
+      const rs = rows.filter(r => r.s.tier === tr);
+      if (!rs.length) continue;
+      h += tr ? `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${rs.length}</span></div>` + tgroup(tr, rs.map(row).join("")) : sec("No gigs in 12 months", rs.length) + `<div class="card">${rs.map(row).join("")}</div>`;
+    }
+  }
+  return h;
+};
+PEOPLE.musicians = () => {
+  let h = `<label class="f" style="margin-top:12px"><input id="musq" placeholder="Search name, instrument, notes" value="${esc(ui.musQ)}" oninput="ui.musQ=this.value;renderMusList()" aria-label="Search musicians"></label>`;
+  h += `<div class="chips"><span class="lbl">Sort</span>${[["role", "By role"], ["az", "A–Z"]].map(([k, l]) => `<button class="chip ${ui.musSort === k ? "on" : ""}" onclick="ui.musSort='${k}';render()">${l}</button>`).join("")}</div>`;
+  return h + `<div id="muslist">${musList()}</div>`;
+};
+function renderMusList() { const e = $("#muslist"); if (e) e.innerHTML = musList(); }
+function musList() {
+  const q = ui.musQ.toLowerCase();
+  const ms = D.musicians.filter(m => !q || [m.name, m.note, ...(m.inst || [])].join(" ").toLowerCase().includes(q));
+  const row = m => `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1 ell">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2 ell">${esc([m.inst.join(", "), m.note].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`;
+  if (!ms.length) return `<div class="card" style="margin-top:16px">${empty("Nobody matches.")}</div>`;
+  if (ui.musSort === "az") return `<div class="card" style="margin-top:16px">${ms.slice().sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</div>`;
+  let h = "";
+  const solo = ms.filter(m => m.roles.includes("solo"));
+  if (solo.length) h += sec("Solo", "can play a whole gig alone") + `<div class="card">${solo.map(row).join("")}</div>`;
+  const players = ms.filter(m => m.roles.includes("player"));
+  if (players.length) {
+    const byI = {};
+    players.forEach(m => (m.inst.length ? m.inst : ["Other"]).forEach(i => (byI[i] = byI[i] || []).push(m)));
+    const order = ["Vocals", "Guitar", "Bass", "Drums", "Keys"];
+    const keys = Object.keys(byI).sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
+    h += sec("Players", players.length) + `<div class="card">${keys.map(i => `<div style="display:flex;align-items:center;gap:6px;padding:12px 16px 2px;font-size:13px;font-weight:700;color:var(--mute)">${instIcon(i)}${esc(i)} <span style="font-weight:500">${byI[i].length}</span></div>${byI[i].map(row).join("")}`).join("")}</div>`;
+  }
+  const snd = ms.filter(m => m.roles.includes("sound"));
+  if (snd.length) h += sec("Sound", snd.length) + `<div class="card">${snd.map(row).join("")}</div>`;
+  const oth = ms.filter(m => m.roles.includes("other") || !m.roles.length);
+  if (oth.length) h += sec("Other", oth.length) + `<div class="card">${oth.map(row).join("")}</div>`;
+  return h;
+}
+PEOPLE.bands = () => {
+  if (!D.bands.length) return `<div class="card" style="margin-top:16px">${empty("No bands yet. Tap + to add one (a duo counts).")}</div>`;
+  const y = today().slice(0, 4);
+  return `<div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${D.bands.map(b => {
+    const gs = D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y);
+    return `<button class="card pad" style="text-align:left;width:100%" onclick="go('band','${b.id}')"><div style="display:flex;align-items:center;gap:10px"><div class="grow"><div style="font-family:var(--hf);font-size:22px;font-weight:800">${esc(b.name)}</div><div class="t2">${gs.length} gigs this year · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div></div>${ICON.chev}</div>
+    <div style="margin-top:6px">${b.lineups.map(l => `<span class="tag">${esc(l.name)} · ${l.members.length}</span>`).join("")}</div></button>`;
+  }).join("")}</div>`;
+};
+
+VIEWS.client = id => {
+  const c = client(id); if (!c) return backBtn("Back") + empty("This client was deleted.");
+  const s = stats(id), cut = D.settings.cut, p = primary(c);
+  const pos = Math.min(98, Math.max(1, (s.avg / (cut.gold * 1.5)) * 100));
+  let h = backBtn(nav.stack.length > 1 ? "Back" : "Clients");
+  h += `<div class="metal-card r-${s.tier || "none"}" style="margin-top:8px"><div>
+   <div style="display:flex;align-items:center;gap:14px">${ring(c.name, s.tier, 64)}<div class="grow"><h2>${esc(c.name)}</h2><div class="t2" style="font-size:14px">${esc([c.kind, c.city].filter(Boolean).join(" · "))}</div></div></div>
+   <div style="display:flex;gap:8px;margin-top:14px"><div class="stat"><div class="k">Avg gig</div><div class="v num">${money(Math.round(s.avg))}</div></div><div class="stat"><div class="k">Per month</div><div class="v num">${money(Math.round(s.perMonth))}</div></div><div class="stat"><div class="k">Gigs, 12 mo</div><div class="v num">${s.n}</div></div></div>
+   <div style="margin-top:14px;font-size:15px">${s.tier ? `<b>Why ${TNAME[s.tier]}:</b> ` : ""}${whyText(s)}</div>
+   ${s.n ? `<div class="scale"><div style="background:var(--g-bronze)"></div><div style="background:var(--g-silver)"></div><div style="background:var(--g-gold)"></div><span class="mark" style="left:calc(${pos}% - 2px)"></span></div><div style="display:flex;justify-content:space-between" class="hint num"><span>$0</span><span>${money(cut.silver)}</span><span>${money(cut.gold)}+</span></div>` : ""}
+   <div class="btns" style="margin-top:14px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
+  </div></div>`;
+  h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`);
+  h += `<div class="card">${c.contacts.map(k => `<button class="row" onclick="contactForm('${c.id}','${k.id}')">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note || (k.email && !k.phone ? "email only" : "")].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`).join("") || empty("No contacts yet.")}</div>`;
+  const hist = D.gigs.filter(g => g.clientId === id).sort((a, b) => b.date.localeCompare(a.date));
+  h += sec("Gig history", hist.length + " gig" + (hist.length === 1 ? "" : "s"));
+  h += `<div class="card">${hist.map(g => gigRow(g, { history: true })).join("") || empty("No gigs yet.")}</div>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="clientForm('${c.id}')">Edit client</button><button class="btn2 danger" onclick="delClient('${c.id}')">Delete</button></div>`;
+  return h;
+};
+const tagHTML = t => t === "Primary" ? `<span class="tag primary">★ Primary</span>` : t === "Accounts payable" ? `<span class="tag ap">$ Accounts payable</span>` : `<span class="tag">${esc(t)}</span>`;
+const primary = c => c.contacts.find(k => (k.tags || []).includes("Primary")) || c.contacts[0];
+const billTo = c => c.contacts.find(k => (k.tags || []).includes("Accounts payable")) || primary(c);
+
+VIEWS.musician = id => {
+  const m = mus(id); if (!m) return backBtn("Back") + empty("Deleted.");
+  const bs = D.bands.filter(b => b.lineups.some(l => l.members.includes(id)) || b.backups.some(x => x.ids.includes(id)));
+  let h = backBtn("Back");
+  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;align-items:center;gap:14px">${ring(m.name, m.me ? "ink" : null, 64)}<div class="grow"><h2>${esc(m.name)}${m.me ? " (you)" : ""}</h2><div class="t2" style="font-size:14px">${esc(m.inst.join(", ") || "")}</div></div></div>
+   <div style="margin-top:8px">${m.roles.map(r => `<span class="tag">${{ solo: "Solo", player: "Player", sound: "Sound", other: "Other" }[r]}</span>`).join("")}</div>
+   ${m.note ? `<p style="margin:10px 0 0">${esc(m.note)}</p>` : ""}
+   ${m.phone || m.email ? `<div class="btns" style="margin-top:14px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
+  if (bs.length) h += sec("Bands") + `<div class="card">${bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`).join("")}</div>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="musicianForm('${m.id}')">Edit</button>${m.me ? "" : `<button class="btn2 danger" onclick="delMusician('${m.id}')">Delete</button>`}</div>`;
+  return h;
+};
+
+VIEWS.band = id => {
+  const b = band(id); if (!b) return backBtn("Back") + empty("Deleted.");
+  const lid = ui.bandLineup[id] && b.lineups.find(l => l.id === ui.bandLineup[id]) ? ui.bandLineup[id] : (b.lineups[0] || {}).id;
+  const lu = b.lineups.find(l => l.id === lid);
+  const y = today().slice(0, 4), gs = D.gigs.filter(g => g.act === id && counts(g) && g.date.slice(0, 4) === y);
+  let h = backBtn("Bands");
+  h += `<h1 style="margin:8px 0 4px">${esc(b.name)}</h1><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>`;
+  h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
+  if (lu) {
+    h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
+    h += `<div class="card">${lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div><span class="tag" style="margin:0;background:var(--ink);color:#fff">Starting</span></button>` : ""; }).join("") || empty("Nobody in this lineup yet.")}</div>`;
+  }
+  h += sec("Backups", `<button class="back" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`);
+  h += `<div class="card">${b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`).join("") || empty("No backups yet.")}</div>`;
+  h += `<p class="hint" style="margin:10px 6px 0">Pay splits come later as an extra you can switch on.</p>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="bandForm('${b.id}')">Rename</button><button class="btn2 danger" onclick="delBand('${b.id}')">Delete</button></div>`;
+  return h;
+};
+
+VIEWS.money = () => {
+  const t = today(), y = t.slice(0, 4), act = ui.moneyAct;
+  const inAct = g => act === "all" || g.act === act;
+  const gs = D.gigs.filter(inAct);
+  const pays = gs.flatMap(g => (g.payments || []).map(p => ({ ...p, g })));
+  const yr = pays.filter(p => p.date.slice(0, 4) === y), earnedY = yr.reduce((a, p) => a + +p.amount, 0);
+  const owing = gs.filter(g => owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), owedSum = owing.reduce((a, g) => a + owed(g), 0);
+  const ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + (g.pay - paidTotal(g)), 0);
+  let h = `<div class="top"><h1>Money</h1></div>`;
+  h += `<div class="chips" style="margin-top:0">${[["all", "Everything"], ["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])].map(([k, l]) => `<button class="chip ${act === k ? "on" : ""}" onclick="ui.moneyAct='${k}';render()">${esc(l)}</button>`).join("")}</div>`;
+  h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
+  h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Avg gig, ${y}</div><div class="v num">${money(Math.round((() => { const x = gs.filter(g => counts(g) && g.date.slice(0, 4) === y); return x.length ? x.reduce((a, g) => a + +g.pay, 0) / x.length : 0; })()))}</div></div></div>`;
+  // last 12 months bars
+  const months = []; const d0 = pd(t); d0.setDate(1);
+  for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
+  const per = months.map(m => pays.filter(p => p.date.slice(0, 7) === m).reduce((a, p) => a + +p.amount, 0)), mx = Math.max(1, ...per);
+  h += sec("Last 12 months", "money in");
+  h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div class="${m === t.slice(0, 7) ? "now" : ""}"><i style="height:${Math.round(per[i] / mx * 86)}%" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
+  h += sec("Who owes you", money(owedSum));
+  h += `<div class="card">${owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="go('gig','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${esc(c ? c.name : g.title)}</div><div class="t2">${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }).join("") || empty("Nobody owes you anything. Nice.")}</div>`;
+  h += sec("Recent payments");
+  h += `<div class="card">${pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="go('gig','${p.g.id}')"><div class="grow"><div class="t1 ell">${esc(c ? c.name : p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }).join("") || empty("No payments yet.")}</div>`;
+  h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportCSV()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
+  return h;
+};
+
+VIEWS.more = () => {
+  const s = D.settings;
+  let h = `<div class="top"><h1>More</h1></div>`;
+  h += sec("How you work");
+  h += `<div class="card pad"><div class="seg">${[["lead", "Lead"], ["play", "Play"], ["both", "Both"]].map(([k, l]) => `<button class="${s.mode === k ? "on" : ""}" ${k === "lead" ? "" : "disabled"}>${l}</button>`).join("")}</div><p class="hint" style="margin:10px 2px 0"><b>Lead:</b> you book gigs and run bands. <b>Play</b> (for hired players: bands you play in, who owes you) and <b>Both</b> are coming.</p></div>`;
+  h += sec("You and your invoices");
+  h += `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Business name (top of invoices)", input("s_business", s.business, 'placeholder="Lupine Friday"'))}<div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
+   <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}
+   <div class="f2">${field("Next invoice #", input("s_nextInv", s.nextInv, 'type="number" inputmode="numeric"'))}${field("Usually due", select("s_terms", TERMS, s.terms))}</div>
+   <button class="btn" style="width:100%;margin-top:14px" onclick="saveSettings()">Save</button></div>`;
+  h += sec("Tiers");
+  const c = s.cut;
+  h += `<div class="card pad"><p class="hint" style="margin:0 2px">Gig pay cutoffs. Clients use their 12-month average gig.</p><div class="f2">${field("Silver from $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold from $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
+   <div class="f2">${field("Steady bump: gigs/yr", input("c_steady", c.steady, 'type="number" inputmode="numeric"'))}${field("Diamond: one gig over $", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}</div>
+   <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button></div>`;
+  h += sec("Your data");
+  h += `<div class="card"><button class="row" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">Your data lives only on this phone. Save a backup every week or two (Files or iCloud Drive).</div></div>${ICON.chev}</button>
+   <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything on this phone.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
+   <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
+   ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
+  h += sec("Coming next");
+  h += `<div class="card">${[["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Gear", "What you own, what's out on loan"], ["Pay splits", "An extra you switch on, per band"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
+  h += `<p class="hint" style="text-align:center;margin-top:20px">Gigger · draft ${VERSION}</p>`;
+  return h;
+};
+const TERMS = [[0, "On receipt"], [7, "In 7 days"], [14, "In 14 days"], [30, "In 30 days"]];
+
+// ======================================================================
+// ACTIONS + FORMS
+// ======================================================================
+function saveSettings() {
+  const s = D.settings;
+  ["name", "business", "email", "phone", "venmo", "zelle", "checkTo"].forEach(k => s[k] = val("s_" + k));
+  s.nextInv = +val("s_nextInv") || s.nextInv; s.terms = +val("s_terms");
+  save(); toast("Saved");
+}
+function saveTiers() {
+  const c = D.settings.cut, n = k => +val(k);
+  if (!(n("c_silver") > 0 && n("c_gold") > n("c_silver"))) return toast("Gold has to be more than Silver");
+  c.silver = n("c_silver"); c.gold = n("c_gold"); c.steady = n("c_steady") || c.steady; c.diamondGig = n("c_dg") || c.diamondGig;
+  save(); toast("Tiers saved");
+}
+function setStatus(id, s) { const g = gig(id); g.status = s; save(); }
+function delGig(id) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(g => g.id !== id); save(); back(); }
+function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
+
+function gigForm(id, clientId) {
+  const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
+  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  openSheet(shead(id ? "Edit gig" : "New gig") +
+    field("What", input("g_title", g.title, 'placeholder="Saturday night"')) +
+    field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
+    `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
+    `<div class="f2">${field("Date", input("g_date", g.date, 'type="date"'))}${field("Pay $", input("g_pay", g.pay, 'type="number" inputmode="decimal" placeholder="300"'))}</div>` +
+    `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` +
+    field("Venue", input("g_venue", g.venue)) + field("Address (for directions)", input("g_address", g.address)) +
+    `<div class="f2">${field("Who's playing", select("g_act", [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], g.act, 'onchange="fillLineups()"'))}<div id="g_lu"></div></div>` +
+    field("Status", select("g_status", [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]], g.status)) +
+    field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>`);
+  fillLineups(g.lineupId);
+}
+function fillLineups(cur) {
+  const b = band(val("g_act")), box = $("#g_lu");
+  box.innerHTML = b && b.lineups.length ? field("Lineup", select("g_lineup", b.lineups.map(l => [l.id, l.name]), cur)) : "";
+}
+function saveGig(id) {
+  const title = val("g_title"), date = val("g_date");
+  if (!title || !date) return toast("Add a name and a date");
+  let clientId = val("g_client");
+  if (clientId === "__new") {
+    const name = val("g_newname"); if (!name) return toast("Name the new client");
+    clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" });
+  }
+  const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
+  Object.assign(g, { title, date, clientId, pay: +val("g_pay") || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venue: val("g_venue"), address: val("g_address"), status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes") });
+  if (!id) D.gigs.push(g);
+  closeSheet(); save();
+  if (!id) go("gig", g.id); else toast("Saved");
+}
+
+function payForm(id) {
+  const g = gig(id), bal = Math.max(0, g.pay - paidTotal(g));
+  openSheet(shead("Record payment") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}</p>` +
+    `<div class="f2">${field("Amount $", input("p_amt", bal, 'type="number" inputmode="decimal"'))}${field("Date", input("p_date", today(), 'type="date"'))}</div>` +
+    `<label class="f"><span>How</span></label><div class="seg" id="p_how">${["Cash", "Venmo", "Check", "Zelle", "Other"].map((m, i) => `<button class="${i === 1 ? "on" : ""}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${m}</button>`).join("")}</div>` +
+    field("Note (optional)", input("p_note", "", 'placeholder="Deposit, tips…"')) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="savePayment('${id}')">Save payment</button>`);
+}
+function savePayment(id) {
+  const g = gig(id), amt = +val("p_amt");
+  if (!(amt > 0)) return toast("Enter an amount");
+  g.payments = g.payments || [];
+  g.payments.push({ amount: amt, method: $("#p_how .on").textContent, date: val("p_date") || today(), note: val("p_note") });
+  if (paidTotal(g) >= g.pay) g.status = "paid";
+  closeSheet(); save(); toast(g.status === "paid" ? "Paid in full ✓" : "Payment saved");
+}
+
+function clientForm(id) {
+  const c = id ? client(id) : { name: "", kind: "", city: "", diamond: false, notes: "" };
+  openSheet(shead(id ? "Edit client" : "New client") + field("Name", input("c_name", c.name, 'placeholder="The Driftwood Bar"')) +
+    `<div class="f2">${field("Kind", select("c_kind", [["", "—"], ...["Bar", "Restaurant", "Hotel", "Winery", "Agency", "Planner", "Private", "Corporate", "Festival", "Other"].map(k => [k, k])], c.kind))}${field("Town", input("c_city", c.city))}</div>` +
+    `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_dia" ${c.diamond ? "checked" : ""}><div class="grow"><div class="t1">Make them Diamond</div><div class="t2">Picked by hand, whatever the numbers say.</div></div></label>` +
+    field("Notes", `<textarea id="c_notes" rows="3">${esc(c.notes)}</textarea>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveClient(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add client"}</button>`);
+}
+function saveClient(id) {
+  const name = val("c_name"); if (!name) return toast("Add a name");
+  const c = id ? client(id) : { id: "c_" + uid(), contacts: [] };
+  Object.assign(c, { name, kind: val("c_kind"), city: val("c_city"), diamond: $("#c_dia").checked, notes: val("c_notes") });
+  if (!id) D.clients.push(c);
+  closeSheet(); save(); if (!id) go("client", c.id);
+}
+function delClient(id) {
+  const n = D.gigs.filter(g => g.clientId === id).length;
+  if (!confirm(n ? `Delete this client? Their ${n} gigs stay, with no client.` : "Delete this client?")) return;
+  D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); save(); back();
+}
+function contactForm(cid, kid) {
+  const c = client(cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", phone: "", email: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
+  const tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
+  openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name)) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
+    `<div class="f2">${field("Phone", input("k_phone", k.phone, 'type="tel"'))}${field("Email", input("k_email", k.email, 'type="email"'))}</div>` +
+    `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
+    field("New tag", input("k_newtag", "", 'placeholder="e.g. Sound contact"')) +
+    `<p class="hint" style="margin:6px 4px 0">One person can be Primary and Accounts payable. Invoices go to Accounts payable, or Primary if there isn't one.</p>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"})">${kid ? "Save" : "Add contact"}</button>` +
+    (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}')">Delete contact</button>` : ""));
+}
+function saveContact(cid, kid) {
+  const c = client(cid), name = val("k_name"); if (!name) return toast("Add a name");
+  const tags = [...document.querySelectorAll("#k_tags input:checked")].map(i => i.value), nt = val("k_newtag");
+  if (nt) { tags.push(nt); if (!D.settings.tags.includes(nt)) D.settings.tags.push(nt); }
+  // Only one Primary and one Accounts payable per client.
+  ["Primary", "Accounts payable"].forEach(t => { if (tags.includes(t)) c.contacts.forEach(x => { if (x.id !== kid) x.tags = (x.tags || []).filter(y => y !== t); }); });
+  const k = kid ? c.contacts.find(x => x.id === kid) : { id: uid() };
+  Object.assign(k, { name, role: val("k_role"), note: val("k_note"), phone: val("k_phone"), email: val("k_email"), tags });
+  if (!kid) c.contacts.push(k);
+  closeSheet(); save();
+}
+function delContact(cid, kid) { if (!confirm("Delete this contact?")) return; const c = client(cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
+
+function musicianForm(id) {
+  const m = id ? mus(id) : { name: "", roles: ["player"], inst: [], note: "", phone: "", email: "" };
+  const R = [["solo", "Solo", "can play a whole gig alone"], ["player", "Player", "plays in bands"], ["sound", "Sound", "runs sound"], ["other", "Other", "photo, video, crew…"]];
+  openSheet(shead(id ? "Edit musician" : "New musician") + field("Name", input("m_name", m.name)) +
+    `<label class="f"><span>Role</span></label><div class="card" id="m_roles">${R.map(([k, l, d]) => `<label class="check"><input type="checkbox" value="${k}" ${m.roles.includes(k) ? "checked" : ""}><div class="grow"><div class="t1">${l}</div><div class="t2">${d}</div></div></label>`).join("")}</div>` +
+    field("Instruments (comma between)", input("m_inst", m.inst.join(", "), 'placeholder="Guitar, Vocals"')) + field("Note", input("m_note", m.note, 'placeholder="reads charts, has a van"')) +
+    `<div class="f2">${field("Phone", input("m_phone", m.phone, 'type="tel"'))}${field("Email", input("m_email", m.email, 'type="email"'))}</div>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveMusician(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add musician"}</button>`);
+}
+function saveMusician(id) {
+  const name = val("m_name"); if (!name) return toast("Add a name");
+  const m = id ? mus(id) : { id: "m_" + uid() };
+  Object.assign(m, { name, roles: [...document.querySelectorAll("#m_roles input:checked")].map(i => i.value), inst: val("m_inst").split(",").map(s => s.trim()).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)), note: val("m_note"), phone: val("m_phone"), email: val("m_email") });
+  if (!id) D.musicians.push(m);
+  closeSheet(); save();
+}
+function delMusician(id) {
+  if (!confirm("Delete this musician? They come out of every lineup and backup list.")) return;
+  D.musicians = D.musicians.filter(m => m.id !== id);
+  D.bands.forEach(b => { b.lineups.forEach(l => l.members = l.members.filter(x => x !== id)); b.backups.forEach(x => x.ids = x.ids.filter(y => y !== id)); });
+  save(); back();
+}
+function bandForm(id) {
+  const b = id ? band(id) : { name: "" };
+  openSheet(shead(id ? "Rename band" : "New band") + field("Band name", input("b_name", b.name, 'placeholder="Lupine Friday"')) +
+    (id ? "" : field("First lineup", input("b_lu", "Duo", 'placeholder="Duo, Trio, Full band…"'))) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveBand(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add band"}</button>`);
+}
+function saveBand(id) {
+  const name = val("b_name"); if (!name) return toast("Add a name");
+  if (id) band(id).name = name;
+  else { const b = { id: "b_" + uid(), name, lineups: [{ id: "l_" + uid(), name: val("b_lu") || "Lineup", members: ["me"] }], backups: [] }; D.bands.push(b); closeSheet(); save(); go("band", b.id); return; }
+  closeSheet(); save();
+}
+function delBand(id) { if (!confirm("Delete this band? Its gigs stay, marked Solo.")) return; D.bands = D.bands.filter(b => b.id !== id); D.gigs.forEach(g => { if (g.act === id) { g.act = "solo"; g.lineupId = ""; } }); save(); back(); }
+const musChecks = (sel, ordered) => `<div class="card" id="pick">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${sel.includes(m.id) ? "checked" : ""} ${ordered ? 'onchange="pickOrder(this)"' : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div>${ordered ? `<b class="ord t2" style="color:var(--ink)">${sel.includes(m.id) ? ["1st", "2nd", "3rd", "4th", "5th"][sel.indexOf(m.id)] || "" : ""}</b>` : ""}</label>`).join("")}</div>`;
+let order = [];
+function pickOrder(el) {
+  if (el.checked) order.push(el.value); else order = order.filter(x => x !== el.value);
+  document.querySelectorAll("#pick label").forEach(l => { const v = l.querySelector("input").value, i = order.indexOf(v); l.querySelector(".ord").textContent = i < 0 ? "" : (["1st", "2nd", "3rd", "4th", "5th"][i] || i + 1 + "th") + " call"; });
+}
+function lineupForm(bid, lid) {
+  const b = band(bid), l = lid ? b.lineups.find(x => x.id === lid) : { name: "", members: [] };
+  openSheet(shead(lid ? "Edit lineup" : "New lineup") + field("Lineup name", input("l_name", l.name, 'placeholder="Duo, Trio, 5-piece…"')) + `<label class="f"><span>Who's in it</span></label>` + musChecks(l.members) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveLineup('${bid}',${lid ? `'${lid}'` : "null"})">Save lineup</button>` +
+    (lid && b.lineups.length > 1 ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delLineup('${bid}','${lid}')">Delete lineup</button>` : ""));
+}
+function saveLineup(bid, lid) {
+  const b = band(bid), name = val("l_name"); if (!name) return toast("Name the lineup");
+  const members = [...document.querySelectorAll("#pick input:checked")].map(i => i.value);
+  if (lid) Object.assign(b.lineups.find(x => x.id === lid), { name, members });
+  else { const id = "l_" + uid(); b.lineups.push({ id, name, members }); ui.bandLineup[bid] = id; }
+  closeSheet(); save();
+}
+function delLineup(bid, lid) { if (!confirm("Delete this lineup?")) return; const b = band(bid); b.lineups = b.lineups.filter(x => x.id !== lid); closeSheet(); save(); }
+function backupForm(bid, i) {
+  const b = band(bid), x = i != null ? b.backups[i] : { part: "", ids: [] };
+  order = x.ids.slice();
+  openSheet(shead(i != null ? "Edit backups" : "Add backups") + field("Part", input("x_part", x.part, 'placeholder="Drums"')) + `<label class="f"><span>Tap in the order you'd call them</span></label>` + musChecks(x.ids, true) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="saveBackup('${bid}',${i != null ? i : "null"})">Save</button>` +
+    (i != null ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delBackup('${bid}',${i})">Delete</button>` : ""));
+  pickOrder({ checked: false, value: "" });
+}
+function saveBackup(bid, i) {
+  const b = band(bid), part = val("x_part"); if (!part) return toast("Name the part");
+  const x = { part, ids: order.slice() };
+  if (i != null) b.backups[i] = x; else b.backups.push(x);
+  closeSheet(); save();
+}
+function delBackup(bid, i) { band(bid).backups.splice(i, 1); closeSheet(); save(); }
+
+// ---------- Texting ----------
+const smsHref = (phone, body) => `sms:${encodeURIComponent(phone)}${body ? "&body=" + encodeURIComponent(body) : ""}`;
+function payHow() { const s = D.settings; return [s.venmo && "Venmo " + s.venmo, s.zelle && "Zelle " + s.zelle, s.checkTo && "check to " + s.checkTo].filter(Boolean).join(", or "); }
+function textReminder(id) {
+  const g = gig(id), c = client(g.clientId), k = c && billTo(c);
+  if (!k || !k.phone) return toast("Add a phone number for this client's contact first");
+  const how = payHow();
+  location.href = smsHref(k.phone, `Hi ${k.name.split(" ")[0]}! Friendly reminder about the ${money(owed(g))} for ${g.title} on ${fshort(g.date)}.${how ? " " + how + " works great." : ""} Thanks so much!`);
+}
+
+// ---------- Invoices ----------
+function invFor(g) {
+  const c = client(g.clientId), k = c ? billTo(c) : null, s = D.settings, inv = g.invoice || {};
+  const where = g.venue ? " at " + g.venue : "";
+  return {
+    number: inv.number || s.nextInv, date: today(), terms: inv.terms != null ? +inv.terms : s.terms,
+    to: { name: c ? c.name : "", contact: k ? k.name : "", email: k ? k.email : "" },
+    items: inv.items && inv.items.length ? inv.items.map(x => ({ ...x })) : [{ desc: `Live music: ${g.title}, ${fdate(g.date)}${where}`, qty: 1, rate: +g.pay }],
+    paid: paidTotal(g), notes: inv.notes || "",
+  };
+}
+const invTotal = v => v.items.reduce((a, x) => a + (+x.qty || 0) * (+x.rate || 0), 0);
+let IV = null; // the invoice being edited: { gid, v }
+function paperHTML(v) {
+  const s = D.settings, tot = invTotal(v);
+  return `<div class="paper"><div class="ph"><div><div style="font-weight:800;font-size:15px">${esc(s.business || s.name)}</div><div class="hint" style="font-size:11px">${esc([s.email, s.phone].filter(Boolean).join(" · "))}</div></div><div style="text-align:right"><div style="font-weight:800;letter-spacing:.08em">INVOICE</div><div class="hint" style="font-size:11px">#${v.number} · due ${v.terms ? fshort(addD(v.date, v.terms)) : "on receipt"}</div></div></div>
+   <div style="margin-top:10px"><span class="hint" style="font-size:10px;font-weight:700;letter-spacing:.06em">BILL TO</span><div style="font-weight:700">${esc(v.to.name)}</div>${v.to.contact ? `<div class="hint" style="font-size:11px">${esc(v.to.contact)}${v.to.email ? " · " + esc(v.to.email) : ""}</div>` : ""}</div>
+   <div style="margin-top:8px">${v.items.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(x.desc)}${+x.qty !== 1 ? ` × ${x.qty}` : ""}</span><span class="num">${money((+x.qty || 0) * (+x.rate || 0))}</span></div>`).join("")}</div>
+   ${v.paid ? `<div style="display:flex;justify-content:space-between" class="hint"><span>Already paid</span><span class="num">−${money(v.paid)}</span></div>` : ""}
+   <div class="tot"><span>Total due</span><span class="num">${money(tot - v.paid)}</span></div>${payHow() ? `<div class="hint" style="font-size:11px;margin-top:6px">Pay by ${esc(payHow())}</div>` : ""}</div>`;
+}
+function quickInvoice(id) {
+  const g = gig(id); IV = { gid: id, v: invFor(g) };
+  const c = client(g.clientId), contacts = c ? c.contacts : [];
+  if (!D.settings.business && !D.settings.email) toast("Tip: add your business name and Venmo in More");
+  const v = IV.v;
+  openSheet(shead("Quick invoice") + `<div id="qi_paper">${paperHTML(v)}</div>` +
+    `<div class="f2">${field("Amount $", input("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `type="number" inputmode="decimal" ${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field("Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
+    (contacts.length ? field("Send to", select("qi_to", contacts.map(k => [k.id, k.name + (k.email ? "" : " (no email)")]), (billTo(c) || {}).id, 'onchange="qiUpdate()"')) : `<p class="hint" style="margin:10px 4px 0">This client has no contacts yet. Add one to fill in who it's for.</p>`) +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
+     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="sendInvoice('text')">${ICON.msg} Text a reminder</button></div>
+     <button class="back" style="width:100%;justify-content:center;margin-top:12px" onclick="invoiceBuilder()">Open full invoice builder ›</button>`);
+}
+function qiUpdate() {
+  const v = IV.v, g = gig(IV.gid), c = client(g.clientId);
+  if (v.items.length === 1 && $("#qi_amt") && !$("#qi_amt").disabled) v.items[0].rate = +val("qi_amt") || 0;
+  v.terms = +val("qi_terms");
+  if ($("#qi_to")) { const k = c.contacts.find(x => x.id === val("qi_to")); v.to.contact = k ? k.name : ""; v.to.email = k ? k.email : ""; v.to.phone = k ? k.phone : ""; }
+  $("#qi_paper").innerHTML = paperHTML(v);
+}
+function invoiceBuilder() {
+  const v = IV.v;
+  openSheet(shead("Invoice #" + v.number, `<button class="back" onclick="quickInvoice('${IV.gid}')">Quick</button>`) +
+    `<div class="f2">${field("Invoice #", input("ib_num", v.number, 'type="number" inputmode="numeric" oninput="ibRead()"'))}${field("Due", select("ib_terms", TERMS, v.terms, 'onchange="ibRead()"'))}</div>` +
+    `<div class="f2">${field("Bill to", input("ib_to", v.to.name, 'oninput="ibRead()"'))}${field("Attn.", input("ib_contact", v.to.contact, 'oninput="ibRead()"'))}</div>` +
+    field("Their email", input("ib_email", v.to.email, 'type="email" oninput="ibRead()"')) +
+    `<label class="f"><span>Lines</span></label><div id="ib_items"></div><button class="back" onclick="ibRead();IV.v.items.push({desc:'',qty:1,rate:0});ibItems()">+ Add a line</button>` +
+    field("Note on the invoice", `<textarea id="ib_notes" rows="2" oninput="ibRead()" placeholder="Thanks for having us!">${esc(v.notes)}</textarea>`) +
+    `<label class="f"><span>Preview</span></label><div id="ib_paper"></div>` +
+    `<button class="btn" style="width:100%;margin-top:18px" onclick="ibRead();sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
+     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="ibRead();sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="ibRead();saveDraft()">Save draft</button></div>`);
+  ibItems();
+}
+function ibItems() {
+  $("#ib_items").innerHTML = IV.v.items.map((x, i) => `<div class="card pad" style="margin-bottom:8px;padding:10px 12px">${field("What", `<input class="ib_d" value="${esc(x.desc)}" oninput="ibRead()">`)}<div class="f2" style="align-items:flex-end">${field("Qty", `<input class="ib_q" type="number" inputmode="decimal" value="${x.qty}" oninput="ibRead()">`)}${field("Rate $", `<input class="ib_r" type="number" inputmode="decimal" value="${x.rate}" oninput="ibRead()">`)}<button class="btn2 sm danger" style="flex:0 0 auto;margin-bottom:4px" onclick="ibRead();IV.v.items.splice(${i},1);ibItems()" aria-label="Remove line">Remove</button></div></div>`).join("");
+  ibRead();
+}
+function ibRead() {
+  const v = IV.v;
+  if (!$("#ib_num")) return;
+  v.number = +val("ib_num") || v.number; v.terms = +val("ib_terms"); v.to.name = val("ib_to"); v.to.contact = val("ib_contact"); v.to.email = val("ib_email"); v.notes = val("ib_notes");
+  const d = [...document.querySelectorAll(".ib_d")], q = [...document.querySelectorAll(".ib_q")], r = [...document.querySelectorAll(".ib_r")];
+  v.items = d.map((e, i) => ({ desc: e.value, qty: +q[i].value || 0, rate: +r[i].value || 0 }));
+  $("#ib_paper").innerHTML = paperHTML(v);
+}
+function saveDraft() { const g = gig(IV.gid); g.invoice = { ...(g.invoice || {}), number: IV.v.number, terms: IV.v.terms, items: IV.v.items, notes: IV.v.notes }; save(); closeSheet(); toast("Draft saved"); }
+function markSent(v) {
+  const g = gig(IV.gid), s = D.settings;
+  g.invoice = { number: v.number, sentAt: today(), terms: v.terms, items: v.items, notes: v.notes };
+  if (g.status !== "paid") g.status = "invoiced";
+  if (v.number >= s.nextInv) s.nextInv = v.number + 1;
+  save();
+}
+async function sendInvoice(how) {
+  const v = IV.v, g = gig(IV.gid);
+  if (how === "text") { closeSheet(); return textReminder(g.id); }
+  const s = D.settings, total = invTotal(v) - v.paid;
+  const file = new File([makePDF(v)], `Invoice-${v.number}-${(v.to.name || "client").replace(/[^A-Za-z0-9]+/g, "-")}.pdf`, { type: "application/pdf" });
+  const body = `Hi ${(v.to.contact || "").split(" ")[0] || "there"},\n\nHere's invoice #${v.number} for ${g.title} on ${fdate(g.date)}: ${money(total)}, due ${v.terms ? fshort(addD(v.date, v.terms)) : "on receipt"}.${payHow() ? "\n\nYou can pay by " + payHow() + "." : ""}\n\nThanks!\n${s.name}${s.business ? "\n" + s.business : ""}`;
+  const subject = `Invoice #${v.number} from ${s.business || s.name}`;
+  if (how === "email" && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: subject, text: body }); markSent(v); closeSheet(); toast("Marked as invoiced"); } catch (e) { /* cancelled */ }
+    return;
+  }
+  if (how === "email") {
+    download(file);
+    location.href = `mailto:${encodeURIComponent(v.to.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + "\n\n(PDF attached)")}`;
+    if (confirm("Did you send it? Tap OK to mark this gig as invoiced.\n\nThe PDF was saved: attach it to the email.")) { markSent(v); closeSheet(); }
+    return;
+  }
+  // Save / print PDF
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} }
+  else download(file);
+}
+function download(file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+
+// A tiny PDF writer: one Letter page, Helvetica, text and lines. No library needed.
+function makePDF(v) {
+  const s = D.settings;
+  const clean = t => String(t ?? "").replace(/[–—−]/g, "-").replace(/[·•]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, "x").replace(/[^\x20-\x7E]/g, "").replace(/([\\()])/g, "\\$1");
+  const W = { " ": .278, ",": .278, ".": .278, "$": .556, "-": .333, "#": .556, ":": .278, "/": .278, "@": 1.015 };
+  const width = (t, sz, bold) => [...String(t)].reduce((a, ch) => a + (W[ch] || (/[0-9]/.test(ch) ? .556 : /[A-Z]/.test(ch) ? (bold ? .72 : .67) : /[iljtf]/.test(ch) ? .28 : /[mw]/.test(ch) ? .83 : .53)), 0) * sz;
+  let c = "";
+  const T = (x, y, sz, t, o = {}) => { t = String(t); if (o.right) x -= width(t, sz, o.bold); c += `${o.gray ? "0.42 0.42 0.46 rg" : "0.09 0.09 0.11 rg"} BT /${o.bold ? "F2" : "F1"} ${sz} Tf ${x.toFixed(1)} ${y} Td (${clean(t)}) Tj ET\n`; };
+  const L = (y, g = 0.85, w = 0.8) => c += `${g} G ${w} w 54 ${y} m 558 ${y} l S\n`;
+  const due = v.terms ? fshort(addD(v.date, v.terms)) + ", " + addD(v.date, v.terms).slice(0, 4) : "On receipt";
+  T(54, 728, 22, s.business || s.name, { bold: true });
+  T(54, 710, 10, [s.email, s.phone].filter(Boolean).join("  -  "), { gray: true });
+  T(558, 728, 24, "INVOICE", { bold: true, right: true });
+  T(558, 708, 10, "Invoice #" + v.number, { right: true });
+  T(558, 694, 10, "Date: " + fshort(v.date) + ", " + v.date.slice(0, 4), { right: true, gray: true });
+  T(558, 680, 10, "Due: " + due, { right: true, gray: true });
+  T(54, 640, 9, "BILL TO", { gray: true, bold: true });
+  T(54, 624, 13, v.to.name, { bold: true });
+  let y = 609;
+  if (v.to.contact) { T(54, y, 10, "Attn: " + v.to.contact); y -= 14; }
+  if (v.to.email) { T(54, y, 10, v.to.email, { gray: true }); y -= 14; }
+  y = Math.min(y, 572) - 14;
+  T(54, y, 9, "DESCRIPTION", { gray: true, bold: true }); T(400, y, 9, "QTY", { gray: true, bold: true, right: true }); T(480, y, 9, "RATE", { gray: true, bold: true, right: true }); T(558, y, 9, "AMOUNT", { gray: true, bold: true, right: true });
+  y -= 8; L(y); y -= 18;
+  v.items.forEach(x => {
+    let d = String(x.desc || ""); while (d.length && width(d, 11) > 320) d = d.slice(0, -1);
+    T(54, y, 11, d + (d !== String(x.desc || "") ? "..." : "")); T(400, y, 11, x.qty, { right: true }); T(480, y, 11, money(x.rate), { right: true }); T(558, y, 11, money((+x.qty || 0) * (+x.rate || 0)), { right: true });
+    y -= 22;
+  });
+  L(y + 8); y -= 12;
+  const tot = invTotal(v);
+  if (v.paid) { T(480, y, 11, "Subtotal", { right: true, gray: true }); T(558, y, 11, money(tot), { right: true }); y -= 18; T(480, y, 11, "Already paid", { right: true, gray: true }); T(558, y, 11, "-" + money(v.paid), { right: true }); y -= 22; }
+  T(480, y, 14, "Total due", { right: true, bold: true }); T(558, y, 14, money(tot - v.paid), { right: true, bold: true });
+  y -= 44;
+  const ways = [s.venmo && "Venmo: " + s.venmo, s.zelle && "Zelle: " + s.zelle, s.checkTo && "Check payable to: " + s.checkTo].filter(Boolean);
+  if (ways.length) { T(54, y, 9, "HOW TO PAY", { gray: true, bold: true }); y -= 16; ways.forEach(w => { T(54, y, 11, w); y -= 15; }); y -= 10; }
+  if (v.notes) { T(54, y, 9, "NOTE", { gray: true, bold: true }); y -= 16; String(v.notes).split(/\n/).forEach(line => { T(54, y, 11, line); y -= 15; }); }
+  T(54, 60, 10, "Thank you!", { gray: true });
+  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+    `<< /Length ${c.length} >>\nstream\n${c}endstream`];
+  let out = "%PDF-1.4\n"; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(out);
+}
+
+// ---------- Backup, CSV, reset ----------
+function exportBackup() {
+  const file = new File([JSON.stringify({ app: "gigger", version: 1, exported: Date.now(), data: D }, null, 1)], `gigger-backup-${today()}.json`, { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
+}
+function importBackup(f) {
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a Gigger backup."); } };
+  r.readAsText(f);
+}
+function exportCSV() {
+  const y = today().slice(0, 4), rows = [["Date paid", "Amount", "Method", "Client", "Gig", "Gig date", "Act", "Note"]];
+  D.gigs.forEach(g => (g.payments || []).filter(p => p.date.slice(0, 4) === y).forEach(p => rows.push([p.date, p.amount, p.method, (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), p.note || ""])));
+  rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const file = new File([csv], `gigger-payments-${y}.csv`, { type: "text/csv" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
+}
+function startFresh() { if (!confirm("Delete everything and start with an empty app? Save a backup first if you want one.")) return; const name = D.settings.name; D = blank(); D.settings.name = name; save(); tab("home"); }
+function loadSample() { if (!confirm("Replace everything with sample data?")) return; D = sample(); save(); tab("home"); }
+
+render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
