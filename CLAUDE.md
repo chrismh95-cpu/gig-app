@@ -28,3 +28,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
   - Sort: priority, then urgency, then ease. Low level shows 3 rows, then "+ N more".
 - Later pile: `g.later` = "split" (unchecked "Paid out the usual split" in batch details) or "details" ("Later" button on a batch row). Excluded from batches. laterSheet() lists them; gig detail banner has Done (clearLater).
 - Backup: backup/v0.8-before-priorities.
+
+## v0.10: smoothness pass (Dec 21)
+- Sheets stack: `pushSheet(html)` opens one on top, `openSheet(html)` fills/redraws the top one (keeps scroll if the title is the same), `closeTop()` goes back one, `closeSheet()` closes all. `sheetPush()/sheetPop(patch)` now just stack; sheetPop adds a missing `<option>` for a new group/client/venue and selects it. `go()` closes sheets.
+- Feel: buttons matching `FAST` act on touchend (first tap counts mid-scroll / with the keyboard up). `.ov` has `touch-action:none` plus a touchmove guard, so nothing scrolls behind a sheet. `fitViewport()` sets `--vvh/--vvt` and `html.kb` while the keyboard is up; `#kbd` is the hide-keyboard button. `html{touch-action:manipulation}` = no double-tap zoom. Don't name a CSS class `in` (it's the input style).
+- `.sbtn` (single main button) and `.sbar` (button row) float at the bottom of a sheet.
+- `input()` adds `autocapitalize="words" data-name` for name-ish ids (`NAMEY`); `val()` Proper-Cases those. `moneyIn()` = $ box (read with `num(val(...))`). `unitT()/isPct()` = $/% switch.
+- Helper tips: `tip(key, html)`, closed for good in localStorage `gig-app-tips`; `slowTip(ms, key, html, boxId)` shows one if a screen takes too long.
+- Data added (all optional, old backups load): `D.dismissed{key:{at,reason}}`, `D.settings.dismissReasons`, `client.autoInvoice`, `gig.cx` (It's complicated: pay = gig pay, one "Everyone else" payout, take-home = your cut), `invoice.auto` / `invoice.manual` (shown as "Awaiting payment"). `autoInvoice(D)` runs in migrate() and save().
+- Gigs view: `ui.gigSeg` defaults to "all" (timeline, newest on top, centered on `[data-next]` via `ui.center`), `ui.gigRev` flips the sort. Middle-card lift uses a CSS scroll-driven animation (`animation-timeline: view()`), no JS; browsers without it just don't lift.
+- Split rules: `RF.kind` (any/over/under/between) from buttons; `rfClash()` blocks overlapping ranges.
+- Tier look C: `--g-*`, `.p-*`, `.c-*`, `.ring.r-*` in the CSS.
+- Backup: backup/v0.9-before-smoothness.
