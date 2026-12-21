@@ -53,3 +53,14 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Instrument icons: `INST_ICONS` keyword map → `ICON.*`; `instList()`; tap chips `INSTRUMENTS` on the musician form.
 - Unused things hidden from filters (clients, venues, bands with no gigs). Tab bar acts on touchstart (works mid-glide).
 - Backup: backup/v0.10-before-v0.11.
+
+## v0.12: testing notes round 3 (Dec 21)
+- Bands have `short` (initials; `bandShort(b)`), used on gig rows (`whoPlayed`).
+- Month palette `MPAL` = [color, text on it, text on the page]; Sep yellow, May golden, Jun orange, Jul red, Oct burnt orange. `.cal` shows the year (`<u>`). Slot reel no longer fades (no opacity in `@keyframes slot`).
+- Gigs top bar: calendar (`calJump(ym)` month sheet, `calGo(date)` scrolls `#tlbox` to the closest `[data-d]`), templates, +. Templates chip removed.
+- Our hide-keyboard button (#kbd) is gone; the phone's own one is enough.
+- Client hero: Auto invoice switch (`setAutoInv`; off undoes auto-invoiced unpaid gigs). `autoInvoice()` now also covers imported (`needsInfo`) gigs. Hero shows "Played, 12 mo" (`stats().played`); Gig history header adds "N coming up".
+- Gig page Getting paid: "Invoiced Yes/No" seg (`alreadyInvoiced` / `unInvoice`), 2×2 buttons incl. `markPaid` (records the balance, method Other, note "Marked paid").
+- Tier look: badges gone; names tinted `.c-bronze/.c-silver/.c-gold/.c-diamond` (icy blue + ◆). Gold = black + double ring (old diamond); Diamond = black with icy ring (`--g-diamond`, `--ice`); Silver circle = solid gray.
+- Clients sort "Gigs" (all-time count). Icons: single-cut guitar, P-bass, drum kit, stage mic.
+- Backup: backup/v0.11-before-v0.12.
