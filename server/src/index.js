@@ -1,12 +1,14 @@
 // Online copy for the gig app: accounts, each user's data, calendar links and a private calendar feed.
 // Runs as a Cloudflare Worker with one D1 (SQLite) database bound as DB.
 // Every user's data is one JSON document, the same shape the app keeps on the phone.
+import Anthropic from "@anthropic-ai/sdk";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL,
     data TEXT, version INTEGER NOT NULL DEFAULT 0, updated INTEGER, cal_urls TEXT NOT NULL DEFAULT '[]', feed_token TEXT UNIQUE)`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT NOT NULL, month TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month))`,
 ];
 let ready = null;
 const init = env => (ready = ready || env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
@@ -83,6 +85,43 @@ function feed(data) {
   return lines.join("\r\n") + "\r\n";
 }
 
+// ---------- AI sorter: gig or not, and which gigs belong together ----------
+// The Claude API key lives only here (Cloudflare secret ANTHROPIC_API_KEY). Each user gets AI_CALLS_PER_MONTH sorts a month;
+// set a monthly spend limit in the Claude Console as the backstop.
+const SORT_PROMPT = `You help a working musician sort their calendar for a gig-tracking app.
+Each input line is one kind of calendar event (a repeating event appears once, with how many times it happens).
+
+For each line decide "gig": "yes" if it is paid music work (playing a show, wedding, party, residency, happy hour, sound/tech job, teaching a paid lesson counts as "no"), "no" if it is anything else (meetings, appointments, rehearsals, travel, personal plans, reminders, birthdays), or "maybe" if you can't tell.
+Give every gig a short "group" name. Lines that are the same kind of gig for the same client or place get the SAME group name, even when titles differ a bit ("Corner Tap", "Lupine @ Corner Tap", "Happy hour - Corner Tap"). Different places or clients get different groups. Non-gigs get group "".
+Then for each group, guess the client (a business or person who pays; prefer a name from the known clients list; "" if unknown), the venue (prefer the known venues list or the event location; "" if unknown), the usual pay as a number (from "$" amounts in the title or notes; 0 if none), and a short note (under 12 words) saying why these belong together.
+Band names the musician plays in are not clients.`;
+const SORT_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["items", "groups"],
+  properties: {
+    items: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "gig", "group"], properties: { id: { type: "string" }, gig: { type: "string", enum: ["yes", "no", "maybe"] }, group: { type: "string" } } } },
+    groups: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "client", "venue", "pay", "note"], properties: { name: { type: "string" }, client: { type: "string" }, venue: { type: "string" }, pay: { type: "number" }, note: { type: "string" } } } },
+  },
+};
+const clip = (s, n) => String(s || "").slice(0, n);
+async function aiSort(env, b) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
+  const list = a => (Array.isArray(a) ? a : []).slice(0, 200).map(x => clip(x, 80)).join("; ") || "none";
+  const lines = (b.items || []).slice(0, 400).map(i => JSON.stringify({ id: clip(i.id, 8), title: clip(i.title, 120), times: +i.n || 1, when: clip(i.when, 80), time: clip(i.time, 30), place: clip(i.place, 120), notes: clip(i.notes, 200), pay: +i.pay || 0 }));
+  const r = await client.beta.messages.create({
+    model: env.AI_MODEL || "claude-opus-5-5",
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: { type: "json_schema", schema: SORT_SCHEMA } },
+    system: SORT_PROMPT,
+    messages: [{ role: "user", content: `Bands I play in: ${list(b.bands)}\nKnown clients: ${list(b.clients)}\nKnown venues: ${list(b.venues)}\n\nEvents:\n${lines.join("\n")}` }],
+  });
+  if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") throw new Error("ai-incomplete");
+  return JSON.parse(r.content.filter(x => x.type === "text").map(x => x.text).join(""));
+}
+const aiCap = env => +env.AI_CALLS_PER_MONTH || 20;
+async function aiUsed(env, uid) { const r = await env.DB.prepare("SELECT calls FROM ai_usage WHERE user_id = ? AND month = ?").bind(uid, new Date().toISOString().slice(0, 7)).first(); return r ? r.calls : 0; }
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req, env) });
@@ -121,7 +160,20 @@ export default {
         return R({ ok: true });
       }
       if (path === "/api/me" && req.method === "GET")
-        return R({ email: u.email, version: u.version, updated: u.updated, calendars: JSON.parse(u.cal_urls).length, feed: url.origin + "/feed/" + u.feed_token + ".ics" });
+        return R({ email: u.email, version: u.version, updated: u.updated, calendars: JSON.parse(u.cal_urls).length, feed: url.origin + "/feed/" + u.feed_token + ".ics",
+          ai: !!env.ANTHROPIC_API_KEY, aiLeft: env.ANTHROPIC_API_KEY ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
+      if (path === "/api/ai/sort" && req.method === "POST") {
+        if (!env.ANTHROPIC_API_KEY) return E("The AI sorter isn't switched on yet.", 503);
+        const month = new Date().toISOString().slice(0, 7), used = await aiUsed(env, u.id);
+        if (used >= aiCap(env)) return E(`You've used this month's ${aiCap(env)} AI sorts. They reset on the 1st.`, 429);
+        const b = await req.json();
+        if (!Array.isArray(b.items) || !b.items.length) return E("Nothing to sort.");
+        // Count the try before calling, so retries can't run up the bill; give it back if the call fails.
+        const bump = d => env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?, ?, ?) ON CONFLICT (user_id, month) DO UPDATE SET calls = calls + ?").bind(u.id, month, Math.max(d, 0), d).run();
+        await bump(1);
+        try { const out = await aiSort(env, b); return R({ ...out, left: aiCap(env) - used - 1 }); }
+        catch (e) { await bump(-1); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself.", 502); }
+      }
       if (path === "/api/data" && req.method === "GET") return R({ data: u.data ? JSON.parse(u.data) : null, version: u.version, updated: u.updated });
       if (path === "/api/data" && req.method === "PUT") {
         const b = await req.json();
