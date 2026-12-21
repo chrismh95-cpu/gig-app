@@ -11,4 +11,4 @@ ALLOWED_ORIGINS = "https://chrismh95-cpu.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "gig-app"
-database_id = "PASTE_D1_DATABASE_ID_HERE"
+database_id = "68a6f8da-36b3-4894-920f-9380bd059d85"
