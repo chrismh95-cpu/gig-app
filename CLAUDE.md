@@ -73,3 +73,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Clients sort "Earned" (`stats().earned`, all-time cut); `clientLine()` = kind · contacts · venues · gigs, or the sorted number first.
 - `seeGigs(k, id)` opens Gigs filtered (band page button).
 - Backup: backup/v0.12-before-v0.13.
+
+## v0.14: testing notes round 5 (Dec 21, overnight)
+- Gig pages live in the Gigs tab: every gig link calls `openGig(gid, k?, id?)` (switches to Gigs, optional client/venue filter, `ui.focus` so Back centers the reel on that gig in `fitGigs`). Client/venue pages only preview (rows carry `ctx`); client "More ›" = `seeGigs('client', id)`.
+- Batch Select moved to the Gigs tab (chip "Select"; `gigRow(g, {sel:true})`, fixed `selBar("selfix")`). Client-page select removed.
+- Per-gig terms `g.terms` (`termsOf(g)`; TERMS adds 45 and 60). Templates have `terms` too.
+- Edit propagation: `saveGig` diffs `PFIELDS` (never date/status; a casing-only name change doesn't count) and, if other gigs share the name (`normTitle`), asks via `propAsk()` → Only this / All N / `propPick()` (Upcoming only shortcut) → `propApply(ids)`.
+- No long-press text selection (body user-select none; inputs still selectable).
+- Tiers: steady bump removed; defaults silver > $225, gold > $500, diamond gig > $750 (migrate sets `cut.v = 3`).
+- Needs you sheet has "Open the gig ›" / "Open <client> ›".
+- Backup: backup/v0.13-before-v0.14.
