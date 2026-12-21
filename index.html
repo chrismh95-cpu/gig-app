@@ -62,7 +62,7 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .chip{flex:none;padding:7px 14px;border-radius:999px;background:#fff;font-size:14px;font-weight:600;box-shadow:0 0 0 1px #E3E3E8}
 .chip.on{background:var(--ink);color:#fff;box-shadow:none}
 .cal{flex:none;width:46px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #E3E3E8,0 2px 4px rgba(20,20,40,.06);text-align:center}
-.cal b{display:block;background:var(--ink);color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 0}
+.cal b{display:block;background:var(--mc,var(--ink));color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 0}
 .cal i{display:block;font-style:normal;font-size:18px;font-weight:800;padding:3px 0 4px}
 .pill{flex:none;font-size:15px;font-weight:700;border-radius:999px;padding:4px 11px;border:1.5px solid;white-space:nowrap}
 .p-bronze{background:#fff;color:var(--ink);border-color:#D4D4DA}
@@ -71,7 +71,20 @@ h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.1
 .p-diamond{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink);margin:0 2px}
 .p-diamond::before{content:"\25C6\00A0";font-size:.8em}
 .p-none{background:#F4F4F6;color:#3A3A42;border-color:#E3E3E8}
-.c-bronze{color:#8A8A93}.c-silver{color:#4A4A52}.c-gold{color:var(--ink);font-weight:800!important}.c-diamond{color:var(--ink);font-weight:800!important}.c-diamond::after{content:"\00A0\25C6";font-size:.75em}.c-none{color:var(--mute)}
+.c-bronze,.c-silver,.c-gold,.c-diamond{color:var(--ink)}.c-none{color:var(--mute)}
+/* Client tier badge: hollow = bronze, half = silver, solid = gold, diamond = diamond. Sits before the client name. */
+.medal{display:inline-block;width:.78em;height:.78em;vertical-align:-.04em;margin-right:.32em;flex:none}
+/* Gig cards wear their tier like the pill does. */
+.tb-bronze{border:1.5px solid #D4D4DA}.tb-silver{border:2px solid #A9A9B2}.tb-gold{border:2px solid var(--ink)}.tb-diamond{border:2px solid var(--ink);outline:1.5px solid var(--ink);outline-offset:2px}.tb-none{border:1.5px solid #E3E3E8}
+/* Capped lists: 3 rows, then "Show all"; opened, they scroll inside their own box. */
+.capbox+.row,.row+.capbox{border-top:1px solid var(--line)}
+.capbox{max-height:min(640px,62svh);overflow-y:auto;overscroll-behavior:contain}
+.more{justify-content:center;color:var(--blue);font-weight:600;font-size:14px;min-height:44px}
+.pencil{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--field)}
+.inst{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.inst .ic{width:15px;height:15px}
+.ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ichips .chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;font-size:13px}
+.em{display:flex;gap:8px;align-items:center;margin-top:8px}.em>input{flex:1;min-width:0}
+.invt{flex:none;height:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:700;background:#E4E4EA;color:#4A4A52}.invt.on{background:#E3F6E5;color:#1E7A2B;box-shadow:inset 0 0 0 1.5px #7CCB86}
 .ring{flex:none;width:44px;height:44px;border-radius:50%;padding:3px;display:flex}
 .ring span{flex:1;border-radius:50%;background:#F4F4F6;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#3A3A42}
 .r-bronze{background:var(--g-bronze)}.r-silver{background:var(--g-silver)}.r-gold{background:var(--g-gold)}.r-diamond{background:var(--g-diamond)}.r-none{background:var(--g-none)}.r-ink{background:var(--ink)}
@@ -181,11 +194,20 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
 /* Gigs timeline: one card per gig; the one in the middle of the screen lifts a little, like a slot-machine window. */
-.tl{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-.tl-i{border-radius:18px;transform-origin:50% 50%}
-.tl-i>.row{border-radius:18px}
+/* Gigs live in one tile that scrolls on its own (the page never becomes an endless scroll).
+   Cards roll through the middle like a slot-machine reel: tilted and small at the edges, popped up in the window. */
+.tlbox{position:relative;margin-top:14px;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10),inset 0 0 0 1px rgba(20,20,40,.04);padding:4px 12px;scroll-snap-type:y proximity;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%)}
+.tl{display:flex;flex-direction:column;gap:10px;padding:28px 0}
+.tl-i{position:relative;border-radius:18px;transform-origin:50% 50%;scroll-snap-align:center}
+.tl-i>.row{border-radius:16px}
 @supports (animation-timeline: view()){@media (prefers-reduced-motion:no-preference){.tl-i{animation:slot linear both;animation-timeline:view();animation-range:cover}}}
-@keyframes slot{0%,22%{transform:scale(.965)}50%{transform:scale(1.015);box-shadow:0 2px 4px rgba(20,20,40,.07),0 14px 30px rgba(20,20,40,.13)}78%,100%{transform:scale(.965)}}
+@keyframes slot{0%,12%{transform:perspective(700px) rotateX(24deg) scale(.88);opacity:.55}50%{transform:perspective(700px) rotateX(0) scale(1.045);opacity:1;box-shadow:0 3px 6px rgba(20,20,40,.08),0 18px 36px rgba(20,20,40,.18)}88%,100%{transform:perspective(700px) rotateX(-24deg) scale(.88);opacity:.55}}
+/* Up next / Last played: a colored frame and a label on the card. */
+.tl-i[data-call]{margin-top:10px;outline:2.5px solid var(--cc);outline-offset:3px}
+.tl-i[data-call]::before{content:attr(data-call);position:absolute;z-index:2;top:-13px;left:14px;background:var(--cc);color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;box-shadow:0 0 0 3px #E9E9EF}
+.call-next{--cc:var(--blue)}.call-last{--cc:#4A4A52}
+.mline{display:flex;align-items:center;gap:8px;margin:6px 4px 0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc)}
+.mline::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--mc);opacity:.35}
 .nowline{display:flex;align-items:center;gap:10px;margin:8px 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .nowline::before,.nowline::after{content:"";flex:1;height:1.5px;background:var(--ink);opacity:.25;border-radius:1px}
 /* Swipe a Needs you row left to reveal Dismiss: plain native scrolling with snap points, no gesture code. */
@@ -210,7 +232,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.10";
+const KEY = "gig-app-data", VERSION = "0.11";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -310,7 +332,7 @@ function sample() {
   return {
     v: 1, ...d,
     settings: { name: "Christopher", business: "Lupine Friday", email: "booking@example.com", phone: "530-555-0100", venmo: "@lupinefriday-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
-      cut: { silver: 500, gold: 1000, diamondGig: 5000, diamondGolds: 3, steady: 13 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
+      cut: { silver: 200, gold: 350, diamondGig: 1000, steady: 13, v: 2 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
   };
 }
 function blank() {
@@ -341,6 +363,14 @@ function migrate(d) {
   if (!d.dismissed) d.dismissed = {};
   if (d.settings && !d.settings.dismissReasons) d.settings.dismissReasons = ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"];
   (d.clients || []).forEach(c => { if (c.autoInvoice === undefined) c.autoInvoice = false; });
+  // v0.11: new tier cutoffs on your cut (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).
+  if (d.settings && d.settings.cut && !d.settings.cut.v) Object.assign(d.settings.cut, { silver: 200, gold: 350, diamondGig: 1000, v: 2 });
+  // v0.11: contacts can have several phones and emails; emails marked for invoices get every quick invoice.
+  [...(d.clients || []), ...(d.venues || [])].forEach(o => (o.contacts || []).forEach(k => {
+    if (!k.phones) k.phones = k.phone ? [k.phone] : [];
+    if (!k.emails) k.emails = k.email ? [k.email] : [];
+    if (!k.invEmails) k.invEmails = [];
+  }));
   autoInvoice(d);
   return d;
 }
@@ -397,7 +427,8 @@ const stHTML = s => s.c === "ink" ? `<span class="st ink">${ICON.check}${s.w}</s
 const TIERS = ["bronze", "silver", "gold", "diamond"];
 const TNAME = { bronze: "Bronze", silver: "Silver", gold: "Gold", diamond: "Diamond" };
 const counts = g => ["booked", "invoiced", "paid"].includes(g.status);
-function gigTier(pay) { const c = D.settings.cut; pay = +pay || 0; return pay >= c.gold ? "gold" : pay >= c.silver ? "silver" : "bronze"; }
+// On your cut: bronze up to $200, silver over $200 up to $350, gold over $350 (changeable in More).
+function gigTier(pay) { const c = D.settings.cut; pay = +pay || 0; return pay > c.gold ? "gold" : pay > c.silver ? "silver" : "bronze"; }
 function stats(cid) {
   const c = D.settings.cut, t = today(), from = addD(t, -365), cl = client(cid) || {};
   const all = D.gigs.filter(g => g.clientId === cid && g.status !== "cancelled");
@@ -407,8 +438,9 @@ function stats(cid) {
   const base = n ? gigTier(avg) : null, steady = n >= c.steady;
   let tier = base;
   if (base && steady && base !== "gold") tier = TIERS[TIERS.indexOf(base) + 1];
-  const golds = gs.filter(g => takeHome(g) >= c.gold).length, big = gs.some(g => takeHome(g) > c.diamondGig);
-  if (golds >= c.diamondGolds || big || cl.diamond) tier = "diamond";
+  // Diamond: any one gig over $1,000 of your cut (or picked by hand).
+  const golds = gs.filter(g => takeHome(g) > c.gold).length, big = gs.some(g => takeHome(g) > c.diamondGig);
+  if (big || cl.diamond) tier = "diamond";
   const pastAll = all.filter(g => g.date < t && g.status !== "inquiry").map(g => g.date).sort();
   const nextAll = all.filter(g => g.date >= t).map(g => g.date).sort();
   return { n, total, avg, perMonth: past / 12, base, tier, steady, golds, big, manual: !!cl.diamond, last: pastAll[pastAll.length - 1], next: nextAll[0], countAll: all.length };
@@ -416,7 +448,7 @@ function stats(cid) {
 function whyText(s) {
   const c = D.settings.cut;
   if (!s.tier) return "No booked gigs in the last 12 months yet.";
-  if (s.tier === "diamond") return s.manual ? "you picked them by hand." : s.big ? `they booked a gig over ${money(c.diamondGig)}.` : `<b>${s.golds} gigs of ${money(c.gold)}+</b> in the last 12 months.`;
+  if (s.tier === "diamond") return s.manual ? "you picked them by hand." : `a gig where your cut was over <b>${money(c.diamondGig)}</b>.`;
   let t = `an average cut of <b>${money(Math.round(s.avg))}</b> over ${s.n} gig${s.n === 1 ? "" : "s"} in 12 months`;
   if (s.steady && s.base !== s.tier) return t + ` is ${TNAME[s.base]}, but they booked you <b>${s.n} times</b>, so they move up one tier.`;
   return t + "." + (s.tier !== "gold" ? ` ${c.steady}+ gigs a year would move them up one tier.` : "");
@@ -432,7 +464,21 @@ const ICON = {
   back: `<svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8.5 1.5L2 8.5l6.5 7"/></svg>`,
   star: sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 1.8),
   mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-  guitar: sv('<path d="M19 2l3 3-6 6M14 10a4 4 0 0 0-5.5-.5L3.7 14.3a3.5 3.5 0 0 0 5 5l4.8-4.8A4 4 0 0 0 14 10z"/><circle cx="8.5" cy="15.5" r="1.3"/>'),
+  // Acoustic guitar: round body with a sound hole. Bass: long neck, pointed electric body, pickups (so they never look alike).
+  guitar: sv('<path d="M13.6 10.4l6.6-6.6"/><path d="M19 2.6l2.4 2.4-1.3 1.3-2.4-2.4z"/><path d="M13.6 10.4c-1.3-1.3-3.3-1.1-4.3.4-.5.8-.5 1.6-1.4 2-1 .4-2.2.1-3.2 1-1.9 1.6-1.9 4.6-.1 6.3 1.7 1.8 4.7 1.8 6.3-.1.9-1 .6-2.2 1-3.2.4-.9 1.2-.9 2-1.4 1.5-1 1.7-3 .4-4.3z"/><circle cx="9.3" cy="14.7" r="1.4"/>', 1.7),
+  bass: sv('<path d="M12.6 11.4L22 2"/><path d="M19.2 2.6l.9.9M20.5 1.3l.9.9M21.4 4.6l.9.9"/><path d="M12.6 11.4l-1.9-.8-2.2 1.4-1.7-.4-3.3 3.1.8 3.4 1.8 1.8 3.4.8 3.1-3.3-.4-1.7 1.4-2.2z"/><path d="M8.3 14.2l2 2M6.8 15.7l2 2"/>', 1.7),
+  piano: sv('<path d="M3 20.5V9a6 6 0 0 1 6-6h1.5c3 0 4.2 2.2 5 4 .8 1.6 2.3 2.7 4.5 2.7h1v10.8z"/><path d="M3 15.5h18M6.5 15.5v5M10 15.5v5M13.5 15.5v5M17 15.5v5"/>', 1.7),
+  synth: sv('<rect x="1.5" y="6" width="21" height="12.5" rx="2"/><path d="M1.5 11h21M6 11v7.5M10 11v7.5M14 11v7.5M18 11v7.5"/><circle cx="5" cy="8.5" r=".6"/><circle cx="8" cy="8.5" r=".6"/><path d="M13 8.5h6"/>', 1.6),
+  sax: sv('<path d="M9 2.5h3.5"/><path d="M11 2.5v2.5l-1.5 1.5v9a4.5 4.5 0 0 0 9 0V12"/><path d="M16.5 12h4l-1.5-3.5h-3.5z"/><circle cx="12" cy="9.5" r=".9"/><circle cx="12" cy="13" r=".9"/><circle cx="14.2" cy="16.6" r=".9"/>', 1.7),
+  trumpet: sv('<path d="M2 10.5h2.5M2 8.8v3.4M4.5 10.5h11l5.5-4.5v10l-5.5-4.5H9"/><path d="M8.5 6.5v4M11 6.5v4M13.5 6.5v4"/><path d="M8 12.5v2a2.5 2.5 0 0 0 2.5 2.5H13a2.5 2.5 0 0 0 2.5-2.5v-2.5"/>', 1.7),
+  trombone: sv('<path d="M2 8.5h2M2 7v3M4 8.5h12.5L21.5 5v9l-5-3.5H7"/><path d="M5 8.5v8.5h13a1.5 1.5 0 0 0 0-3H7"/>', 1.7),
+  violin: sv('<path d="M12 2v5"/><path d="M10.8 2.2h2.4"/><path d="M12 7c-2.4 0-3.6 1.4-3.6 3 0 1 .9 1.6.9 2.4S7 13.8 7 16.5C7 19.5 9.2 22 12 22s5-2.5 5-5.5c0-2.7-2.3-3.3-2.3-4.1s.9-1.4.9-2.4c0-1.6-1.2-3-3.6-3z"/><path d="M10.3 14.5v2.5M13.7 14.5v2.5M12 18.5v3"/>', 1.6),
+  banjo: sv('<path d="M13.5 10.5L21 3"/><path d="M19.5 2l2.5 2.5"/><circle cx="9" cy="15" r="6"/><circle cx="9" cy="15" r="3.3"/>', 1.7),
+  mandolin: sv('<path d="M13.2 10.8L21 3"/><path d="M19.6 1.8l2.6 2.6"/><path d="M13.2 10.8c-2.4-2.4-6.4-2-8.6.8-1.9 2.5-1.8 6 .3 8.2l-1.4 1.4 1.4-1.4c2.2 2.1 5.7 2.2 8.2.3 2.8-2.2 3.2-6.2.8-8.6z"/><circle cx="9.3" cy="14.7" r="1.3"/>', 1.7),
+  harmonica: sv('<rect x="2" y="8" width="20" height="8" rx="2"/><path d="M2 11h20"/><path d="M5.5 13.5h1M9 13.5h1M12.5 13.5h1M16 13.5h1"/>', 1.7),
+  perc: sv('<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M8 17h8"/>', 1.7),
+  flute: sv('<path d="M3.5 20.5L20.5 3.5"/><path d="M5.5 16.5l2 2M8.5 13.5l.01.01M11 11l.01.01M13.5 8.5l.01.01M16 6l.01.01"/>', 2),
+  dj: sv('<rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="11" cy="12" r="5"/><circle cx="11" cy="12" r="1"/><path d="M18.5 6.5v6.5l-2.5 2.5"/>', 1.6),
   drums: sv('<ellipse cx="12" cy="9" rx="8" ry="3.5"/><path d="M4 9v6c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V9M8 2l3 5M16 2l-3 5"/>'),
   keys: sv('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 6v7M12 6v7M17 6v7"/>'),
   sound: sv('<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="6.5" r="1.5"/>'),
@@ -443,7 +489,14 @@ const ICON = {
   doc: sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
   pin: sv('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),
 };
-const instIcon = i => ({ Vocals: ICON.mic, Guitar: ICON.guitar, Bass: ICON.guitar, Drums: ICON.drums, Keys: ICON.keys, Sound: ICON.sound })[i] || ICON.note;
+// Instrument → icon, by keyword, so "Tenor sax", "Electric guitar" or "Upright bass" all find theirs.
+const INST_ICONS = [[/vocal|sing|voice|vox/, "mic"], [/upright|double bass|cello|viol|fiddle/, "violin"], [/bass/, "bass"], [/banjo/, "banjo"], [/mandolin/, "mandolin"], [/guitar|uke|ukulele/, "guitar"],
+  [/piano/, "piano"], [/key|synth|organ|rhodes/, "synth"], [/drum/, "drums"], [/sax/, "sax"], [/trumpet|cornet|flugel/, "trumpet"], [/trombone|bone/, "trombone"], [/harmonica|harp/, "harmonica"],
+  [/perc|cajon|cajón|conga|bongo|shaker|tamb/, "perc"], [/flute|clarinet|piccolo|oboe/, "flute"], [/\bdj\b/, "dj"], [/sound|engineer|audio|mix/, "sound"]];
+const instIcon = i => { const x = String(i || "").toLowerCase(), m = INST_ICONS.find(([re]) => re.test(x)); return m ? ICON[m[1]] : ICON.note; };
+const instList = arr => (arr || []).map(i => `<span class="inst">${instIcon(i)}${esc(i)}</span>`).join(", ");
+// Tap-to-add on the musician form.
+const INSTRUMENTS = ["Vocals", "Guitar", "Bass", "Drums", "Keys", "Piano", "Alto sax", "Tenor sax", "Bari sax", "Trumpet", "Trombone", "Violin", "Cello", "Upright bass", "Banjo", "Mandolin", "Ukulele", "Harmonica", "Percussion", "Flute", "DJ"];
 const TABS = [
   ["home", "Home", '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
   ["gigs", "Gigs", '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>'],
@@ -453,41 +506,65 @@ const TABS = [
 ];
 
 // ---------- Small building blocks ----------
-const cal = s => { const d = pd(s); return `<span class="cal" aria-hidden="true"><b>${MON[d.getMonth()]}</b><i class="num">${d.getDate()}</i></span>`; };
+// Each month has its own color (Dec ≠ Jan, Jun ≠ Jul), so you can see a new month start while scrolling. All dark enough for white text.
+const MCOL = ["#2F5D8A", "#A63A68", "#2E7D4F", "#6A4FB0", "#B04E26", "#17767E", "#BF3A2C", "#85650F", "#4A5A8C", "#A94D0E", "#7A3E2E", "#1E6B45"];
+const mcol = s => MCOL[pd(s).getMonth()];
+const cal = s => { const d = pd(s); return `<span class="cal" aria-hidden="true"><b style="--mc:${MCOL[d.getMonth()]}">${MON[d.getMonth()]}</b><i class="num">${d.getDate()}</i></span>`; };
 const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` style="width:${size}px;height:${size}px"` : ""}><span${size ? ` style="font-size:${Math.round(size / 3)}px"` : ""}>${esc(initials(name))}</span></span>`;
 const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
 const sec = (l, r = "") => `<div class="sec">${l}<span>${r}</span></div>`;
 const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
 const backBtn = label => `<button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>`;
 const empty = t => `<div class="empty">${t}</div>`;
+// Client tier badge: hollow = bronze, half = silver, solid = gold, a diamond for diamond.
+const MEDAL = {
+  bronze: '<circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  silver: '<circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 1.5a4.5 4.5 0 0 0 0 9z" fill="currentColor"/>',
+  gold: '<circle cx="6" cy="6" r="5.3" fill="currentColor"/>',
+  diamond: '<path d="M6 .2L11.8 6 6 11.8.2 6z" fill="currentColor"/>',
+};
+const medal = t => MEDAL[t] ? `<svg class="medal" viewBox="0 0 12 12" role="img" aria-label="${TNAME[t]}">${MEDAL[t]}</svg>` : "";
+const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${medal(tierOf(c.id))}${esc(c.name)}</span>` : "";
+// Lists inside a page show 3 rows (4 if there are exactly 4), then "Show all". Opened, they scroll inside their own box.
+function capList(key, rows, emptyHtml = "") {
+  if (!rows.length) return emptyHtml;
+  if (rows.length <= 4) return rows.join("");
+  if (!ui.open[key]) return rows.slice(0, 3).join("") + `<button class="row more" onclick="ui.open['${key}']=1;render()">Show all ${rows.length}</button>`;
+  return `<div class="capbox">${rows.join("")}</div><button class="row more" onclick="ui.open['${key}']=0;render()">Show less</button>`;
+}
+const whoPlayed = g => actName(g); // the lineup shows on the gig itself; here it would push the client off the line
 function gigRow(g, opts = {}) {
-  const c = client(g.clientId), d = pd(g.date), ct = tierOf(g.clientId);
-  const sub = opts.history ? `<div class="t2">${stHTML(status(g))}</div>` : `<div class="t2 ell"><span style="color:var(--ink);font-weight:600">${relDays(g.date)}</span> · <span class="c-${ct || "none"}" style="font-weight:600">${esc(c ? c.name : actName(g))}</span></div>`;
+  const c = client(g.clientId);
+  // Second line: who played, then the client (the venue only when there's no client).
+  const who = `<span style="color:var(--ink);font-weight:600">${esc(whoPlayed(g))}</span>`;
+  const sub = opts.history ? `<div class="t2 ell">${who}</div>` : `<div class="t2 ell">${who}${c ? " · " + cname(c) : venueLabel(g) ? " · " + esc(venueLabel(g)) : ""}</div>`;
   const th = takeHome(g), split = payoutTotal(g) > 0;
   return `<button class="row" onclick="go('gig','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${esc(g.title)}</div>${sub}</div>
-  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(th, gigTier(th))}${split ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${opts.history ? "" : stHTML(status(g))}</div></button>`;
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(th, gigTier(th))}${split ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${stHTML(status(g))}</div></button>`;
 }
 // The pill is YOUR take-home, tinted by its tier; "of $X" shows the gig's total when you pay others. The client NAME carries the client's tier.
 
 // ---------- Navigation ----------
 let nav = { tab: "home", stack: [] };
-const ui = { gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "all", gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { open: {}, gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "all", gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
 function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
-function tab(t) { nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; render(); if (!ui.centered) scrollTo(0, 0); ui.centered = false; }
+function tab(t) { nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; scrollTo(0, 0); render(); }
 function render() {
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v;
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
-  if (ui.center) { ui.center = false; const el = $("#app [data-next]"); if (el) { el.scrollIntoView({ block: "center" }); ui.centered = true; } }
-  $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k ? "on" : ""}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
+  fitGigs();
+  $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k ? "on" : ""}" data-t="${k}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
 }
 // ---------- Feel: taps, keyboard, scrolling ----------
 // 1) Taps register the first time. iOS can swallow a tap that lands while a list is still gliding, or while the
 //    keyboard is closing (the button moves under your finger). Buttons act on the finger lifting instead.
-const FAST = ".btn,.btn2,.chip,.plus,.back,.lnk,.seg button,.unit button,nav.tabs button,#kbd,.tip button";
+const FAST = ".btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,#kbd,.tip button";
+// The tab bar acts the moment your finger lands, so it works even while a list is still gliding (Chrome waits for the glide to stop otherwise).
+$("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tab(b.dataset.t); }, { passive: false });
 let ft = null;
 addEventListener("touchstart", e => { const b = e.target.closest(FAST); ft = b && e.touches.length === 1 ? { b, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
 addEventListener("touchmove", e => { if (ft && Math.hypot(e.touches[0].clientX - ft.x, e.touches[0].clientY - ft.y) > 10) ft = null; }, { passive: true });
@@ -517,8 +594,8 @@ if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewpo
 addEventListener("focusin", () => setTimeout(fitViewport, 50));
 addEventListener("focusout", e => {
   setTimeout(fitViewport, 50);
-  const t = e.target; // Proper Case for names typed all lowercase ("corner tap" becomes "Corner Tap")
-  if (t.dataset && "name" in t.dataset && t.value && t.value === t.value.toLowerCase()) t.value = t.value.replace(/(^|[\s\-/&(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const t = e.target; // Proper Case for names, venues, roles, titles ("jess moreno" becomes "Jess Moreno")
+  if (t.dataset && "name" in t.dataset && t.value) t.value = nameCase(t.value);
 });
 $("#kbd").addEventListener("click", () => document.activeElement && document.activeElement.blur());
 
@@ -551,11 +628,14 @@ function closeTop() {
 }
 function closeSheet() { $("#sheet").innerHTML = ""; }
 const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeTop()">Close</button>`}</div>`;
-const nameCase = v => v && v === v.toLowerCase() ? v.replace(/(^|[\s\-/&(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : v;
+// Proper Case: every word starts with a capital ("christopher hall" → "Christopher Hall", "jess Moreno" → "Jess Moreno").
+// Never lowercases anything you typed (McDonald, DJ stay as they are). Small joining words stay small mid-name ("Bar of the Lake").
+const SMALLW = new Set(["of", "the", "and", "at", "on", "in", "for", "a", "an", "to", "by", "or", "de", "la", "del", "da", "van", "von", "der"]);
+const nameCase = v => !v || /@|:\/\/|www\./.test(v) ? v : v.replace(/(^|[\s\-/&(])([a-z])([^\s\-/&(]*)/g, (m, a, b, rest, at) => at > 0 && a === " " && SMALLW.has(b + rest) ? m : a + b.toUpperCase() + rest);
 const val = id => { const e = document.getElementById(id); if (!e) return ""; const v = e.value.trim(); return e.dataset && "name" in e.dataset ? nameCase(v) : v; };
 const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
 // Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
-const NAMEY = /(^|_)(name|newname|newvname|pname|lu|inv|city|title|room|newroom)$/;
+const NAMEY = /(^|_)(name|newname|newvname|pname|lu|inv|city|title|room|newroom|role|part|inst|pinst|kind|business|checkTo|address|newvaddr|newtag|from|to|contact)$/;
 const input = (id, v, attrs = "") => `<input id="${id}" value="${esc(v)}" ${NAMEY.test(id) && !/type=/.test(attrs) ? 'autocapitalize="words" data-name ' : ""}${attrs}>`;
 // A money box: "$" inside, number keypad, big numbers.
 const moneyIn = (id, v, attrs = "") => `<span class="mi"><b>$</b><input id="${id}" value="${esc(v === 0 ? "" : v ?? "")}" inputmode="decimal" autocomplete="off" ${attrs}></span>`;
@@ -609,7 +689,7 @@ VIEWS.home = () => {
     h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
     const th = takeHome(next), split = payoutTotal(next) > 0;
     h += `<div class="metal-card r-${gigTier(th)}"><div><button style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left" onclick="go('gig','${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${esc(next.title)}</div>
-      <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2 c-${ct || "none"}" style="font-weight:600">${esc(c ? c.name : venueLabel(next))}</div></div>
+      <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</div></div>
       <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:4px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
     <div style="display:flex;gap:8px;margin:14px 0">${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
     <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="go('gig','${next.id}')">Open gig</button></div></div></div>`;
@@ -651,10 +731,9 @@ VIEWS.home = () => {
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
   [3, 2, 1].forEach(pri => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
-    const cap = ui.needsAll ? 999 : pri === 1 ? 3 : 6;
-    h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${items.slice(0, cap).map(needRow).join("")}${items.length > cap ? `<button class="row" onclick="ui.needsAll=true;render()"><div class="grow t2">+ ${items.length - cap} more</div></button>` : ""}</div>`;
+    h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
-  const soon = D.gigs.filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5);
+  const soon = D.gigs.filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 3);
   if (soon.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs</button>`) + `<div class="card">${soon.map(g => gigRow(g)).join("")}</div>`;
   return h;
 };
@@ -674,28 +753,51 @@ VIEWS.gigs = () => {
   if (nf) h += `<div class="chips">${[f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean).map(([k, l]) => `<button class="chip" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}</div>`;
   if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const key = g => g.date + (g.start || "");
-  const next = list.filter(g => g.date >= t && g.status !== "cancelled").sort((a, b) => key(a).localeCompare(key(b)))[0];
-  const item = g => `<div class="card tl-i"${next && g.id === next.id ? " data-next" : ""}>${gigRow(g)}</div>`;
+  const live = g => g.status !== "cancelled";
+  const next = list.filter(g => g.date >= t && live(g)).sort((a, b) => key(a).localeCompare(key(b)))[0];
+  const last = list.filter(g => g.date < t && live(g) && g.status !== "inquiry").sort((a, b) => key(b).localeCompare(key(a)))[0];
+  const call = g => next && g.id === next.id ? ` data-next data-call="Up next · ${esc(relDays(g.date))}" class="card tl-i call-next tb-${gigTier(takeHome(g))}"`
+    : last && g.id === last.id ? ` data-last data-call="Last played" class="card tl-i call-last tb-${gigTier(takeHome(g))}"` : ` class="card tl-i tb-${gigTier(takeHome(g))}"`;
+  const item = g => `<div${call(g)}>${gigRow(g)}</div>`;
+  let out = "";
   if (ui.gigSort === "date") {
-    // No week or month groups on purpose: what matters is how many days until each gig. A "Today" line splits coming from played.
+    // A flat list in date order. A "Today" line splits coming from played; a thin colored line marks where each month starts.
     list.sort((a, b) => dir * key(a).localeCompare(key(b)));
     const now = `<div class="nowline" role="separator">Today · ${MON[pd(t).getMonth()]} ${pd(t).getDate()}</div>`;
-    let out = "", placed = false;
-    list.forEach(g => { if (!placed && (dir < 0 ? g.date < t : g.date >= t) && ui.gigSeg === "all") { out += now; placed = true; } out += item(g); });
+    let placed = false, prevM = "";
+    list.forEach(g => {
+      if (!placed && (dir < 0 ? g.date < t : g.date >= t) && ui.gigSeg === "all") { out += now; placed = true; }
+      const m = g.date.slice(0, 7);
+      if (prevM && m !== prevM) { const d = pd(g.date); out += `<div class="mline" style="--mc:${MCOL[d.getMonth()]}">${MON[d.getMonth()]} ${d.getFullYear()}</div>`; }
+      prevM = m; out += item(g);
+    });
     if (!placed && ui.gigSeg === "all") out = dir < 0 ? out + now : now + out;
-    h += `<div class="tl">${out}</div>`;
   } else if (ui.gigSort === "pay") {
     list.sort((a, b) => (ui.gigRev ? -1 : 1) * (takeHome(b) - takeHome(a)));
-    h += `<div class="tl">${list.map(item).join("")}</div>`;
+    out = list.map(item).join("");
   } else {
     for (const tr of ui.gigRev ? ["bronze", "silver", "gold"] : ["gold", "silver", "bronze"]) {
       const gs = list.filter(g => gigTier(takeHome(g)) === tr).sort((a, b) => dir * a.date.localeCompare(b.date));
       if (!gs.length) continue;
-      h += `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${gs.length}</span></div>` + tgroup(tr, gs.map(g => gigRow(g)).join(""));
+      out += `<div class="nowline"><span>${medal(tr)}${TNAME[tr]} · ${gs.length}</span></div>` + gs.map(item).join("");
     }
   }
+  // The whole list lives in one tile that scrolls on its own; it opens centered on your next gig.
+  h += `<div class="tlbox" id="tlbox" onscroll="ui.tlY=this.scrollTop"><div class="tl">${out}</div></div>`;
   return h;
 };
+// Fit the gigs tile to the screen (about 10 cards at most), then center it on the next gig, or put it back where you left it.
+function fitGigs() {
+  const box = $("#tlbox"); if (!box) return;
+  const top = box.getBoundingClientRect().top + scrollY, nav = $("#tabs").offsetHeight + 24;
+  box.style.height = Math.max(260, Math.min(10 * 86, innerHeight - top - nav)) + "px";
+  const el = ui.center && ui.gigSort === "date" ? box.querySelector("[data-next]") || box.querySelector("[data-last]") : null;
+  if (el) box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
+  else if (ui.center) box.scrollTop = 0;
+  else if (ui.tlY != null) box.scrollTop = ui.tlY;
+  ui.center = false; ui.tlY = box.scrollTop;
+}
+addEventListener("resize", () => { if ($("#tlbox")) { const y = $("#tlbox").scrollTop; ui.tlY = y; fitGigs(); } });
 
 VIEWS.gig = id => {
   const g = gig(id); if (!g) return backBtn("Back") + empty("This gig was deleted.");
@@ -703,10 +805,10 @@ VIEWS.gig = id => {
   let h = backBtn(nav.stack.length > 1 ? "Back" : "Gigs");
   const th = takeHome(g);
   h += `<div class="metal-card r-${gigTier(th)}" style="margin-top:8px"><div>
-   <div style="display:flex;justify-content:flex-end">${stHTML(status(g))}</div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${stHTML(status(g))}${pencil(`gigForm('${g.id}')`, g.title)}</div>
    <h1 style="font-size:28px;margin:4px 0 6px">${esc(g.title)}</h1>
    <div class="t2" style="font-size:15px">${fdate(g.date)} · ${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}</div>
-   ${c ? `<button style="margin-top:10px;font-size:15px;text-align:left" onclick="go('client','${c.id}')">Client: <b class="c-${ct || "none"}">${esc(c.name)}</b> ›</button>` : ""}
+   ${c ? `<button style="margin-top:10px;font-size:15px;text-align:left" onclick="go('client','${c.id}')">Client: <b>${cname(c)}</b> ›</button>` : ""}
    ${venue(g.venueId) ? `<button style="margin-top:6px;font-size:15px;text-align:left;display:block" onclick="go('venue','${g.venueId}')">Venue: <b>${esc(venueLabel(g))}</b> ›</button>${addressOf(g) ? `<a class="t2" style="font-size:15px;display:block;margin-top:4px" href="https://maps.apple.com/?q=${encodeURIComponent(addressOf(g))}" target="_blank" rel="noopener">${esc(addressOf(g))}</a>` : ""}` : ""}
    ${g.seriesId ? `<div class="t2" style="font-size:15px;margin-top:6px">↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs in the series</div>` : ""}
    <div class="t2" style="font-size:15px;margin-top:6px">${esc(actName(g))}${lu ? " · " + esc(lu.name) : ""}</div>
@@ -728,7 +830,7 @@ VIEWS.gig = id => {
   }
   if (lu) {
     h += sec("Who's playing", esc(lu.name));
-    h += `<div class="card">${lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div>${ICON.chev}</button>` : ""; }).join("")}</div>`;
+    h += `<div class="card">${capList("gw:" + g.id, lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${instList(m.inst)}</div></div>${ICON.chev}</button>` : ""; }).filter(Boolean))}</div>`;
   }
   h += sec("Status");
   h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
@@ -736,7 +838,6 @@ VIEWS.gig = id => {
   if (g.later) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="metal-card`);
   else if (g.needsInfo) h = h.replace('<div class="metal-card', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
   h += `<button class="btn2" style="width:100%;margin-top:20px" onclick="tplFromGig('${g.id}')">Save as a template</button>`;
-  h += `<div class="btns" style="margin-top:10px"><button class="btn2" onclick="gigForm('${g.id}')">Edit gig</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete</button></div>`;
   return h;
 };
 
@@ -785,7 +886,7 @@ function renderMusList() { const e = $("#muslist"); if (e) e.innerHTML = musList
 function musList() {
   const q = ui.musQ.toLowerCase();
   const ms = D.musicians.filter(m => !q || [m.name, m.note, ...(m.inst || [])].join(" ").toLowerCase().includes(q));
-  const row = m => `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1 ell">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2 ell">${esc([m.inst.join(", "), m.note].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`;
+  const row = m => `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1 ell">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2 ell">${instList(m.inst)}${m.inst.length && m.note ? " · " : ""}${esc(m.note)}</div></div>${ICON.chev}</button>`;
   if (!ms.length) return `<div class="card" style="margin-top:16px">${empty("Nobody matches.")}</div>`;
   if (ui.musSort === "az") return `<div class="card" style="margin-top:16px">${ms.slice().sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</div>`;
   let h = "";
@@ -795,7 +896,7 @@ function musList() {
   if (players.length) {
     const byI = {};
     players.forEach(m => (m.inst.length ? m.inst : ["Other"]).forEach(i => (byI[i] = byI[i] || []).push(m)));
-    const order = ["Vocals", "Guitar", "Bass", "Drums", "Keys"];
+    const order = ["Vocals", "Guitar", "Bass", "Drums", "Keys", "Piano"];
     const keys = Object.keys(byI).sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
     h += sec("Players", players.length) + `<div class="card">${keys.map(i => `<div style="display:flex;align-items:center;gap:6px;padding:12px 16px 2px;font-size:13px;font-weight:700;color:var(--mute)">${instIcon(i)}${esc(i)} <span style="font-weight:500">${byI[i].length}</span></div>${byI[i].map(row).join("")}`).join("")}</div>`;
   }
@@ -820,26 +921,41 @@ PEOPLE.bands = () => {
   }).join("")}</div>`;
 };
 
+const PENCIL = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/></svg>`;
+const pencil = (fn, what) => `<button class="pencil" onclick="${fn}" aria-label="Edit ${esc(what)}">${PENCIL}</button>`;
 VIEWS.client = id => {
   const c = client(id); if (!c) return backBtn("Back") + empty("This client was deleted.");
-  const s = stats(id), cut = D.settings.cut, p = primary(c);
-  const pos = Math.min(98, Math.max(1, (s.avg / (cut.gold * 1.5)) * 100));
+  const s = stats(id), cut = D.settings.cut, p = primary(c), t = today();
   let h = backBtn(nav.stack.length > 1 ? "Back" : "Clients");
   h += `<div class="metal-card r-${s.tier || "none"}" style="margin-top:8px"><div>
-   <div style="display:flex;align-items:center;gap:14px">${ring(c.name, s.tier, 64)}<div class="grow"><h2>${esc(c.name)}</h2><div class="t2" style="font-size:14px">${esc([c.kind, c.city].filter(Boolean).join(" · "))}</div></div></div>
-   <div style="display:flex;gap:8px;margin-top:14px"><div class="stat"><div class="k">Avg gig</div><div class="v num">${money(Math.round(s.avg))}</div></div><div class="stat"><div class="k">Per month</div><div class="v num">${money(Math.round(s.perMonth))}</div></div><div class="stat"><div class="k">Gigs, 12 mo</div><div class="v num">${s.n}</div></div></div>
-   <div style="margin-top:14px;font-size:15px">${s.tier ? `<b>Why ${TNAME[s.tier]}:</b> ` : ""}${whyText(s)}</div>
-   ${s.n ? `<div class="scale"><div style="background:var(--g-bronze)"></div><div style="background:var(--g-silver)"></div><div style="background:var(--g-gold)"></div><span class="mark" style="left:calc(${pos}% - 2px)"></span></div><div style="display:flex;justify-content:space-between" class="hint num"><span>$0</span><span>${money(cut.silver)}</span><span>${money(cut.gold)}+</span></div>` : ""}
+   <div style="display:flex;align-items:center;gap:14px">${ring(c.name, s.tier, 64)}<div class="grow"><h2>${esc(c.name)}</h2><div class="t2" style="font-size:14px">${esc([c.kind, c.city].filter(Boolean).join(" · "))}</div></div>${pencil(`clientForm('${c.id}')`, c.name)}</div>
+   <div style="display:flex;gap:8px;margin-top:14px"><div class="stat"><div class="k">Avg cut</div><div class="v num">${money(Math.round(s.avg))}</div></div><div class="stat"><div class="k">Per month</div><div class="v num">${money(Math.round(s.perMonth))}</div></div><div class="stat"><div class="k">Gigs, 12 mo</div><div class="v num">${s.n}</div></div></div>
    <div class="btns" style="margin-top:14px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
   </div></div>`;
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`);
-  h += `<div class="card">${c.contacts.map(k => `<button class="row" onclick="contactForm('${c.id}','${k.id}')">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note || (k.email && !k.phone ? "email only" : "")].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`).join("") || empty("No contacts yet.")}</div>`;
+  h += `<div class="card">${capList("cc:" + id, c.contacts.map(k => contactRow(c.id, k)), empty("No contacts yet."))}</div>`;
   const hist = D.gigs.filter(g => g.clientId === id).sort((a, b) => b.date.localeCompare(a.date));
   h += sec("Gig history", hist.length + " gig" + (hist.length === 1 ? "" : "s"));
-  h += `<div class="card">${hist.map(g => gigRow(g, { history: true })).join("") || empty("No gigs yet.")}</div>`;
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="clientForm('${c.id}')">Edit client</button><button class="btn2 danger" onclick="delClient('${c.id}')">Delete</button></div>`;
+  h += `<div class="card">${capList("ch:" + id, hist.map(g => gigRow(g, { history: true })), empty("No gigs yet."))}</div>`;
+  // Down at the bottom, tucked away: the fun stuff. Your cut by month, and why they're the tier they are.
+  if (s.n) {
+    const months = []; const d0 = pd(t); d0.setDate(1);
+    for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
+    const per = months.map(m => hist.filter(g => counts(g) && g.date.slice(0, 7) === m).reduce((a, g) => a + takeHome(g), 0)), mx = Math.max(1, ...per);
+    h += sec("Your cut by month", "last 12");
+    h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div><i style="height:${Math.round(per[i] / mx * 86)}%;background:${per[i] ? MCOL[+m.slice(5) - 1] : "#E4E4EA"};opacity:.85" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
+  }
+  if (s.tier) {
+    const pos = Math.min(98, Math.max(1, (s.avg / (cut.gold * 1.6)) * 100));
+    h += `<details class="card pad" style="margin-top:12px"><summary class="t1" style="cursor:pointer">${medal(s.tier)}Why ${TNAME[s.tier]}?</summary>
+      <div style="margin-top:10px;font-size:15px">${whyText(s)}</div>
+      <div class="scale"><div style="background:var(--g-bronze)"></div><div style="background:var(--g-silver)"></div><div style="background:var(--g-gold)"></div><span class="mark" style="left:calc(${pos}% - 2px)"></span></div><div style="display:flex;justify-content:space-between" class="hint num"><span>$0</span><span>${money(cut.silver)}</span><span>${money(cut.gold)}+</span></div></details>`;
+  }
   return h;
 };
+const contactRow = (oid, k, type = "c") => `<button class="row" onclick="contactForm('${oid}','${k.id}'${type === "v" ? ",'v'" : ""})">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note, phonesOf(k)[0], phonesOf(k).length > 1 ? "+" + (phonesOf(k).length - 1) + " phone" : "", emailsOf(k).length ? emailsOf(k).length + " email" + (emailsOf(k).length === 1 ? "" : "s") : ""].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`;
+const phonesOf = k => (k.phones && k.phones.length ? k.phones : [k.phone]).filter(Boolean);
+const emailsOf = k => (k.emails && k.emails.length ? k.emails : [k.email]).filter(Boolean);
 const tagHTML = t => t === "Primary" ? `<span class="tag primary">★ Primary</span>` : t === "Accounts payable" ? `<span class="tag ap">$ Accounts payable</span>` : `<span class="tag">${esc(t)}</span>`;
 const primary = c => c.contacts.find(k => (k.tags || []).includes("Primary")) || c.contacts[0];
 const billTo = c => c.contacts.find(k => (k.tags || []).includes("Accounts payable")) || primary(c);
@@ -852,18 +968,17 @@ VIEWS.venue = id => {
   const mark = x => x === "yes" ? `<span style="color:var(--green)">${ICON.check}</span>` : x === "no" ? `<b class="danger" aria-hidden="true">✕</b>` : `<b class="hint" aria-hidden="true">?</b>`;
   const info = [["House PA", v.pa, v.paNote], ["Power", v.power ? "yes" : "", v.power], ["Stage", v.stage ? "yes" : "", v.stage], ["Load-in + parking", v.loadIn ? "yes" : "", v.loadIn]];
   let h = backBtn("Back");
-  h += `<div class="card pad" style="margin-top:8px"><h1 style="font-size:28px">${esc(v.name)}</h1>${v.address || v.city ? `<div class="t2" style="font-size:15px;margin-top:4px">${esc([v.address, v.city].filter(Boolean).join(", "))}</div>` : ""}
+  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:flex-start"><h1 class="grow" style="font-size:28px">${esc(v.name)}</h1>${pencil(`venueForm('${id}')`, v.name)}</div>${v.address || v.city ? `<div class="t2" style="font-size:15px;margin-top:4px">${esc([v.address, v.city].filter(Boolean).join(", "))}</div>` : ""}
    ${v.address ? `<div class="btns" style="margin-top:14px"><a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(v.address)}" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}</div>`;
   h += sec("What's there", `<button class="back" style="padding:0" onclick="venueForm('${id}')">Edit</button>`);
   h += `<div class="card">${info.map(([l, yn, note]) => `<div class="row"><span style="width:18px;text-align:center">${mark(yn)}</span><div class="grow"><div class="t1">${l}${l === "House PA" ? ": " + YN[yn || ""] : ""}</div>${note && l !== "House PA" || (l === "House PA" && note) ? `<div class="t2">${esc(note)}</div>` : ""}</div></div>`).join("")}${v.notes ? `<div class="row"><div class="grow"><div class="t1">Notes</div><div class="t2">${esc(v.notes)}</div></div></div>` : ""}</div>`;
   h += sec("Rooms", `<button class="back" style="padding:0" onclick="roomForm('${id}')">+ Add</button>`);
-  h += `<div class="card">${v.rooms.map(r => `<button class="row" onclick="roomForm('${id}','${r.id}')"><div class="grow"><div class="t1">${esc(r.name)}</div>${r.notes ? `<div class="t2">${esc(r.notes)}</div>` : ""}</div>${ICON.chev}</button>`).join("") || empty("One room. Add rooms if this place has more than one (a hotel's bar and restaurant).")}</div>`;
+  h += `<div class="card">${capList("vr:" + id, v.rooms.map(r => `<button class="row" onclick="roomForm('${id}','${r.id}')"><div class="grow"><div class="t1">${esc(r.name)}</div>${r.notes ? `<div class="t2">${esc(r.notes)}</div>` : ""}</div>${ICON.chev}</button>`)) || empty("One room. Add rooms if this place has more than one (a hotel's bar and restaurant).")}</div>`;
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`);
-  h += `<div class="card">${v.contacts.map(k => `<button class="row" onclick="contactForm('${id}','${k.id}','v')">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.phone].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`).join("") || empty("No contacts yet.")}</div>`;
-  if (cls.length) h += sec("Clients who book here") + `<div class="card">${cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${esc(c.name)}</div>${ICON.chev}</button>`).join("")}</div>`;
+  h += `<div class="card">${capList("vc:" + id, v.contacts.map(k => contactRow(id, k, "v")), empty("No contacts yet."))}</div>`;
+  if (cls.length) h += sec("Clients who book here") + `<div class="card">${capList("vk:" + id, cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${cname(c, false)}</div>${ICON.chev}</button>`))}</div>`;
   h += sec("Gigs here", gs.length);
-  h += `<div class="card">${gs.slice(0, 20).map(g => gigRow(g)).join("") || empty("No gigs here yet.")}</div>`;
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="venueForm('${id}')">Edit venue</button><button class="btn2 danger" onclick="delVenue('${id}')">Delete</button></div>`;
+  h += `<div class="card">${capList("vg:" + id, gs.map(g => gigRow(g)), empty("No gigs here yet."))}</div>`;
   return h;
 };
 function venueForm(id) {
@@ -872,7 +987,8 @@ function venueForm(id) {
     `<div class="f2">${field("House PA?", select("v_pa", [["", "Not sure"], ["yes", "Yes"], ["no", "No, bring one"]], v.pa))}${field("PA details", input("v_paNote", v.paNote, 'placeholder="2 mains, 8-ch"'))}</div>` +
     field("Power", input("v_power", v.power, 'placeholder="2 outlets stage left"')) + field("Stage", input("v_stage", v.stage, 'placeholder="Corner, fits a duo"')) +
     field("Load-in + parking", input("v_loadIn", v.loadIn, 'placeholder="Back door, park in the lot"')) + field("Other notes", `<textarea id="v_notes" rows="3" placeholder="Green room, food, Wi-Fi, quiet hours…">${esc(v.notes)}</textarea>`) +
-    `<button class="btn sbtn" onclick="saveVenue(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add venue"}</button>`);
+    `<button class="btn sbtn" onclick="saveVenue(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add venue"}</button>` +
+    (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delVenue('${id}')">Delete venue</button>` : ""));
 }
 function saveVenue(id) {
   const name = val("v_name"); if (!name) return toast("Add a name");
@@ -884,7 +1000,7 @@ function saveVenue(id) {
 function delVenue(id) {
   const n = D.gigs.filter(g => g.venueId === id).length;
   if (!confirm(n ? `Delete this venue? Its ${n} gigs stay, with no venue.` : "Delete this venue?")) return;
-  D.venues = D.venues.filter(v => v.id !== id); D.gigs.forEach(g => { if (g.venueId === id) { g.venueId = ""; g.roomId = ""; } }); save(); back();
+  D.venues = D.venues.filter(v => v.id !== id); D.gigs.forEach(g => { if (g.venueId === id) { g.venueId = ""; g.roomId = ""; } }); closeSheet(); save(); back();
 }
 function roomForm(vid, rid) {
   const v = venue(vid), r = rid ? v.rooms.find(x => x.id === rid) : { name: "", notes: "" };
@@ -903,12 +1019,11 @@ VIEWS.musician = id => {
   const m = mus(id); if (!m) return backBtn("Back") + empty("Deleted.");
   const bs = D.bands.filter(b => b.lineups.some(l => l.members.includes(id)) || b.backups.some(x => x.ids.includes(id)));
   let h = backBtn("Back");
-  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;align-items:center;gap:14px">${ring(m.name, m.me ? "ink" : null, 64)}<div class="grow"><h2>${esc(m.name)}${m.me ? " (you)" : ""}</h2><div class="t2" style="font-size:14px">${esc(m.inst.join(", ") || "")}</div></div></div>
+  h += `<div class="card pad" style="margin-top:8px"><div style="display:flex;align-items:center;gap:14px">${ring(m.name, m.me ? "ink" : null, 64)}<div class="grow"><h2>${esc(m.name)}${m.me ? " (you)" : ""}</h2><div class="t2" style="font-size:14px">${instList(m.inst)}</div></div>${pencil(`musicianForm('${m.id}')`, m.name)}</div>
    <div style="margin-top:8px">${m.roles.map(r => `<span class="tag">${{ solo: "Solo", player: "Player", sound: "Sound", other: "Other" }[r]}</span>`).join("")}</div>
    ${m.note ? `<p style="margin:10px 0 0">${esc(m.note)}</p>` : ""}
    ${m.phone || m.email ? `<div class="btns" style="margin-top:14px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
-  if (bs.length) h += sec("Bands") + `<div class="card">${bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`).join("")}</div>`;
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="musicianForm('${m.id}')">Edit</button>${m.me ? "" : `<button class="btn2 danger" onclick="delMusician('${m.id}')">Delete</button>`}</div>`;
+  if (bs.length) h += sec("Bands") + `<div class="card">${capList("mb:" + id, bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`))}</div>`;
   return h;
 };
 
@@ -918,19 +1033,18 @@ VIEWS.band = id => {
   const lu = b.lineups.find(l => l.id === lid);
   const y = today().slice(0, 4), gs = D.gigs.filter(g => g.act === id && counts(g) && g.date.slice(0, 4) === y);
   let h = backBtn("Bands");
-  h += `<h1 style="margin:8px 0 4px">${esc(b.name)}</h1><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>`;
+  h += `<div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><h1 class="grow">${esc(b.name)}</h1>${pencil(`bandForm('${b.id}')`, b.name)}</div><div class="t2" style="font-size:15px">${gs.length} gigs in ${y} · ${money(gs.reduce((a, g) => a + +g.pay, 0))}</div>`;
   h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
   if (lu) {
     h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
-    h += `<div class="card">${lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div><span class="tag" style="margin:0;background:var(--ink);color:#fff">Starting</span></button>` : ""; }).join("") || empty("Nobody in this lineup yet.")}</div>`;
+    h += `<div class="card">${capList("bl:" + lu.id, lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${instList(m.inst)}</div></div><span class="tag" style="margin:0;background:var(--ink);color:#fff">Starting</span></button>` : ""; }).filter(Boolean), empty("Nobody in this lineup yet."))}</div>`;
   }
   h += sec("Backups", `<button class="back" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`);
-  h += `<div class="card">${b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`).join("") || empty("No backups yet.")}</div>`;
+  h += `<div class="card">${capList("bb:" + id, b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`), empty("No backups yet."))}</div>`;
   h += sec("Pay split", `<button class="back" style="padding:0" onclick="ruleForm('${id}')">+ Rule</button>`);
   const rules = b.rules && b.rules.length ? b.rules : [{ id: "", min: "", max: "", top: [], rest: "even" }];
   h += `<div class="card">${rules.map(r => { const t = ruleText(b, r); return `<button class="row" onclick="ruleForm('${id}'${r.id ? `,'${r.id}'` : ""})"><div class="grow"><div class="t1">${esc(t.range)}</div><div class="t2">${esc(t.text)}</div></div>${ICON.chev}</button>`; }).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">New gigs for ${esc(b.name)} get paid out this way. You can still change any gig's split by hand.</p>`;
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="bandForm('${b.id}')">Edit</button><button class="btn2 danger" onclick="delBand('${b.id}')">Delete</button></div>`;
   return h;
 };
 
@@ -943,7 +1057,7 @@ VIEWS.money = () => {
   const owing = gs.filter(g => owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), owedSum = owing.reduce((a, g) => a + owed(g), 0);
   const ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + (g.pay - paidTotal(g)), 0);
   let h = `<div class="top"><h1>Money</h1></div>`;
-  h += `<div class="chips" style="margin-top:0">${[["all", "Everything"], ["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])].map(([k, l]) => `<button class="chip ${act === k ? "on" : ""}" onclick="ui.moneyAct='${k}';render()">${esc(l)}</button>`).join("")}</div>`;
+  h += `<div class="chips" style="margin-top:0">${[["all", "Everything"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).map(b => [b.id, b.name])].map(([k, l]) => `<button class="chip ${act === k ? "on" : ""}" onclick="ui.moneyAct='${k}';render()">${esc(l)}</button>`).join("")}</div>`;
   h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Your cut, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
   // last 12 months bars
@@ -953,9 +1067,9 @@ VIEWS.money = () => {
   h += sec("Last 12 months", "money in");
   h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div class="${m === t.slice(0, 7) ? "now" : ""}"><i style="height:${Math.round(per[i] / mx * 86)}%" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
   h += sec("Who owes you", money(owedSum));
-  h += `<div class="card">${owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="go('gig','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${esc(c ? c.name : g.title)}</div><div class="t2">${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }).join("") || empty("Nobody owes you anything. Nice.")}</div>`;
+  h += `<div class="card">${capList("owe", owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="go('gig','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }), empty("Nobody owes you anything. Nice."))}</div>`;
   h += sec("Recent payments");
-  h += `<div class="card">${pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="go('gig','${p.g.id}')"><div class="grow"><div class="t1 ell">${esc(c ? c.name : p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }).join("") || empty("No payments yet.")}</div>`;
+  h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="go('gig','${p.g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }), empty("No payments yet."))}</div>`;
   h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportCSV()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
   return h;
 };
@@ -974,8 +1088,8 @@ VIEWS.more = () => {
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveSettings()">Save</button></div>`;
   h += sec("Tiers");
   const c = s.cut;
-  h += `<div class="card pad"><p class="hint" style="margin:0 2px">Cutoffs are on <b>your cut</b> (gig pay minus what you pay out). Clients use their 12-month average take-home.</p><div class="f2">${field("Silver from $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold from $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
-   <div class="f2">${field("Steady bump: gigs/yr", input("c_steady", c.steady, 'type="number" inputmode="numeric"'))}${field("Diamond: one gig over $", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}</div>
+  h += `<div class="card pad"><p class="hint" style="margin:0 2px">Cutoffs are on <b>your cut</b> (gig pay minus what you pay out). Clients use their 12-month average cut. ${medal("bronze")}Bronze, ${medal("silver")}Silver, ${medal("gold")}Gold, ${medal("diamond")}Diamond.</p><div class="f2">${field("Silver: over $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold: over $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
+   <div class="f2">${field("Steady bump: gigs/yr", input("c_steady", c.steady, 'type="number" inputmode="numeric"'))}${field("Diamond: a cut over $", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}</div>
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button></div>`;
   h += sec("Your data");
   h += `<div class="card"><label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Import from Apple Calendar</div><div class="t2">Pick a calendar file (.ics). How to get one: on your Mac, open Calendar, click your gigs calendar, then File › Export › Export.</div></div>${ICON.chev}<input type="file" accept=".ics,text/calendar" style="display:none" onchange="importICS(this.files[0]);this.value=''"></label><button class="row" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">A file copy of everything, for safekeeping. Signed in? Your data is also saved online.</div></div>${ICON.chev}</button>
@@ -983,7 +1097,7 @@ VIEWS.more = () => {
    <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
   h += sec("Coming next");
-  h += `<div class="card">${[["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Gear", "What you own, what's out on loan"], ["Pay splits", "An extra you switch on, per band"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
+  h += `<div class="card">${[["Venue perks, access notes, venue people", "Free beers, the back door, the bartender who hooks it up"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
   return h;
 };
@@ -1007,7 +1121,7 @@ function saveTiers() {
 function setStatus(id, s) { const g = gig(id); g.status = s; save(); }
 function delGig(id) {
   const g = gig(id);
-  if (!g.seriesId) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(x => x.id !== id); save(); back(); return; }
+  if (!g.seriesId) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(x => x.id !== id); closeSheet(); save(); back(); return; }
   const later = D.gigs.filter(x => x.seriesId === g.seriesId && x.date > g.date).length;
   openSheet(shead("Delete gig") + `<p style="margin:0 4px 14px">This gig repeats (${esc(g.repeat || "a series")}).</p>
     <button class="btn" style="width:100%" onclick="delSeries('${id}',false)">Delete this gig only</button>
@@ -1021,9 +1135,9 @@ function delSeries(id, andLater) {
 function filterForm() {
   const f = ui.gf;
   openSheet(shead("Filter gigs") +
-    field("Client", select("f_client", [["", "Any client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name])], f.client)) +
-    field("Venue", select("f_venue", [["", "Any venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], f.venue)) +
-    field("Band or solo", select("f_act", [["", "Anyone"], ["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], f.act)) +
+    field("Client", select("f_client", [["", "Any client"], ...D.clients.filter(c => D.gigs.some(g => g.clientId === c.id)).sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name])], f.client)) +
+    field("Venue", select("f_venue", [["", "Any venue"], ...D.venues.filter(v => D.gigs.some(g => g.venueId === v.id)).sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], f.venue)) +
+    field("Band or solo", select("f_act", [["", "Anyone"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).map(b => [b.id, b.name])], f.act)) +
     `<div class="f2">${field("Your cut from $", input("f_min", f.min, 'type="number" inputmode="numeric" placeholder="0"'))}${field("Pay up to $", input("f_max", f.max, 'type="number" inputmode="numeric" placeholder="any"'))}</div>` +
     `<button class="btn sbtn" onclick="ui.gf={client:val('f_client'),venue:val('f_venue'),act:val('f_act'),min:val('f_min'),max:val('f_max')};closeSheet();render()">Show gigs</button>
      <button class="btn2" style="width:100%;margin-top:10px" onclick="clearFilter('all');closeSheet()">Clear filters</button>`);
@@ -1048,7 +1162,8 @@ function gigForm(id, clientId) {
     field("Status", select("g_status", [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]], g.status)) +
     field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
     (id ? "" : `<div class="f2">${field("Repeats", select("g_rep", REPEATS.map(r => [r[0], r[1]]), "none", `onchange="document.getElementById('g_untilw').style.display=this.value==='none'?'none':'block'"`))}<div id="g_untilw" style="display:none">${field("Until", input("g_until", addD(g.date, 91), 'type="date"'))}</div></div>`) +
-    `<button class="btn sbtn" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>`);
+    `<button class="btn sbtn" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>` +
+    (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delGig('${id}')">Delete gig</button>` : ""));
   fillLineups(g.lineupId); fillRooms(g.roomId);
 }
 function fillRooms(cur) {
@@ -1123,7 +1238,8 @@ function clientForm(id) {
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_auto" ${c.autoInvoice ? "checked" : ""}><div class="grow"><div class="t1">They pay without an invoice from me</div><div class="t2">For clients with their own system (auto-invoices, payroll). After each gig it shows as awaiting payment, and they're never in your "Invoice" to-dos.</div></div></label>` +
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_dia" ${c.diamond ? "checked" : ""}><div class="grow"><div class="t1">Make them Diamond</div><div class="t2">Picked by hand, whatever the numbers say.</div></div></label>` +
     field("Notes", `<textarea id="c_notes" rows="3">${esc(c.notes)}</textarea>`) +
-    `<button class="btn sbtn" onclick="saveClient(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add client"}</button>`);
+    `<button class="btn sbtn" onclick="saveClient(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add client"}</button>` +
+    (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delClient('${id}')">Delete client</button>` : ""));
 }
 function saveClient(id) {
   const name = val("c_name"); if (!name) return toast("Add a name");
@@ -1135,30 +1251,54 @@ function saveClient(id) {
 function delClient(id) {
   const n = D.gigs.filter(g => g.clientId === id).length;
   if (!confirm(n ? `Delete this client? Their ${n} gigs stay, with no client.` : "Delete this client?")) return;
-  D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); save(); back();
+  D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); closeSheet(); save(); back();
 }
 const ownerOf = (type, id) => type === "v" ? venue(id) : client(id);
+// A contact can have several phones and emails. On a client, an email marked "Invoices" gets every quick invoice
+// (e.g. a "Casino Accounts Payable" contact with the two addresses they want invoices sent to).
+let KF = null;
 function contactForm(cid, kid, type = "c") {
-  const c = ownerOf(type, cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", phone: "", email: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
+  const c = ownerOf(type, cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
+  KF = { type, phones: phonesOf(k).slice(), emails: emailsOf(k).map(e => ({ v: e, inv: (k.invEmails || []).includes(e) })) };
+  if (!KF.phones.length) KF.phones.push("");
+  if (!KF.emails.length) KF.emails.push({ v: "", inv: false });
   const tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
-  openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name)) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
-    `<div class="f2">${field("Phone", input("k_phone", k.phone, 'type="tel"'))}${field("Email", input("k_email", k.email, 'type="email"'))}</div>` +
+  openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name, 'placeholder="Jess Moreno, or Casino Accounts Payable"')) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
+    `<label class="f"><span>Phone</span></label><div id="k_phones"></div><button class="lnk" onclick="kfRead();KF.phones.push('');kfDraw()">+ Another phone</button>` +
+    `<label class="f"><span>Email</span></label><div id="k_emails"></div><button class="lnk" onclick="kfRead();KF.emails.push({v:'',inv:false});kfDraw()">+ Another email</button>` +
+    (type === "c" ? `<p class="hint" style="margin:6px 4px 0">Tap <b>Invoices</b> on an email and every quick invoice for this client goes there. Mark as many as they want.</p>` : "") +
     `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
     field("New tag", input("k_newtag", "", 'placeholder="e.g. Sound contact"')) +
-    `<p class="hint" style="margin:6px 4px 0">One person can be Primary and Accounts payable. Invoices go to Accounts payable, or Primary if there isn't one.</p>` +
+    `<p class="hint" style="margin:6px 4px 0">One person can be Primary and Accounts payable. Invoices go to the emails marked Invoices; if none are, to Accounts payable, or Primary if there isn't one.</p>` +
     `<button class="btn sbtn" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"},'${type}')">${kid ? "Save" : "Add contact"}</button>` +
     (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}','${type}')">Delete contact</button>` : ""));
+  kfDraw();
 }
+function kfDraw() {
+  const x = (i, list) => KF[list].length > 1 ? `<button class="btn2 sm danger" style="flex:none" onclick="kfRead();KF.${list}.splice(${i},1);kfDraw()" aria-label="Remove">✕</button>` : "";
+  $("#k_phones").innerHTML = KF.phones.map((p, i) => `<div class="em"><input class="in kf_p" type="tel" autocomplete="tel" value="${esc(p)}" placeholder="530-555-0100" aria-label="Phone ${i + 1}">${x(i, "phones")}</div>`).join("");
+  $("#k_emails").innerHTML = KF.emails.map((e, i) => `<div class="em"><input class="in kf_e" type="email" autocapitalize="off" autocomplete="email" value="${esc(e.v)}" placeholder="name@example.com" aria-label="Email ${i + 1}">${KF.type === "c" ? `<button type="button" class="invt ${e.inv ? "on" : ""}" aria-pressed="${e.inv}" onclick="kfRead();KF.emails[${i}].inv=!KF.emails[${i}].inv;kfDraw()">${e.inv ? "✓ " : ""}Invoices</button>` : ""}${x(i, "emails")}</div>`).join("");
+}
+function kfRead() { document.querySelectorAll(".kf_p").forEach((e, i) => KF.phones[i] = e.value.trim()); document.querySelectorAll(".kf_e").forEach((e, i) => KF.emails[i].v = e.value.trim()); }
 function saveContact(cid, kid, type = "c") {
   const c = ownerOf(type, cid), name = val("k_name"); if (!name) return toast("Add a name");
+  kfRead();
   const tags = [...document.querySelectorAll("#k_tags input:checked")].map(i => i.value), nt = val("k_newtag");
   if (nt) { tags.push(nt); if (!D.settings.tags.includes(nt)) D.settings.tags.push(nt); }
   // Only one Primary and one Accounts payable per client.
   ["Primary", "Accounts payable"].forEach(t => { if (tags.includes(t)) c.contacts.forEach(x => { if (x.id !== kid) x.tags = (x.tags || []).filter(y => y !== t); }); });
+  const phones = [...new Set(KF.phones.filter(Boolean))], emails = KF.emails.filter(e => e.v);
   const k = kid ? c.contacts.find(x => x.id === kid) : { id: uid() };
-  Object.assign(k, { name, role: val("k_role"), note: val("k_note"), phone: val("k_phone"), email: val("k_email"), tags });
+  Object.assign(k, { name, role: val("k_role"), note: val("k_note"), phones, emails: [...new Set(emails.map(e => e.v))], invEmails: [...new Set(emails.filter(e => e.inv).map(e => e.v))], phone: phones[0] || "", email: (emails[0] || {}).v || "", tags });
   if (!kid) c.contacts.push(k);
   closeSheet(); save();
+}
+// Where a client's invoices go: every email marked Invoices; if none, the Accounts payable (or Primary) contact's first email.
+function invEmailsFor(c) {
+  if (!c) return [];
+  const marked = [...new Set(c.contacts.flatMap(k => (k.invEmails || []).filter(e => emailsOf(k).includes(e))))];
+  if (marked.length) return marked;
+  const k = billTo(c); return k ? emailsOf(k).slice(0, 1) : [];
 }
 function delContact(cid, kid, type = "c") { if (!confirm("Delete this contact?")) return; const c = ownerOf(type, cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
 
@@ -1167,14 +1307,26 @@ function musicianForm(id) {
   const R = [["solo", "Solo", "can play a whole gig alone"], ["player", "Player", "plays in bands"], ["sound", "Sound", "runs sound"], ["other", "Other", "photo, video, crew…"]];
   openSheet(shead(id ? "Edit musician" : "New musician") + field("Name", input("m_name", m.name)) +
     `<label class="f"><span>Role</span></label><div class="card" id="m_roles">${R.map(([k, l, d]) => `<label class="check"><input type="checkbox" value="${k}" ${m.roles.includes(k) ? "checked" : ""}><div class="grow"><div class="t1">${l}</div><div class="t2">${d}</div></div></label>`).join("")}</div>` +
-    field("Instruments (comma between)", input("m_inst", m.inst.join(", "), 'placeholder="Guitar, Vocals"')) + field("Note", input("m_note", m.note, 'placeholder="reads charts, has a van"')) +
+    field("Instruments (tap, or type with commas)", input("m_inst", m.inst.join(", "), 'placeholder="Guitar, Vocals" oninput="instChips()"')) + `<div class="ichips" id="m_ichips"></div>` + field("Note", input("m_note", m.note, 'placeholder="reads charts, has a van"')) +
     `<div class="f2">${field("Phone", input("m_phone", m.phone, 'type="tel"'))}${field("Email", input("m_email", m.email, 'type="email"'))}</div>` +
-    `<button class="btn sbtn" onclick="saveMusician(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add musician"}</button>`);
+    `<button class="btn sbtn" onclick="saveMusician(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add musician"}</button>` +
+    (id && !m.me ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delMusician('${id}')">Delete musician</button>` : ""));
+  instChips();
+}
+function instChips() {
+  const box = $("#m_ichips"); if (!box) return;
+  const have = val("m_inst").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  box.innerHTML = INSTRUMENTS.map(i => `<button type="button" class="chip ${have.includes(i.toLowerCase()) ? "on" : ""}" aria-pressed="${have.includes(i.toLowerCase())}" onclick="instTap('${i}')">${instIcon(i)}${i}</button>`).join("");
+}
+function instTap(i) {
+  const e = $("#m_inst"), list = e.value.split(",").map(x => x.trim()).filter(Boolean), at = list.findIndex(x => x.toLowerCase() === i.toLowerCase());
+  if (at >= 0) list.splice(at, 1); else list.push(i);
+  e.value = list.join(", "); instChips();
 }
 function saveMusician(id) {
   const name = val("m_name"); if (!name) return toast("Add a name");
   const m = id ? mus(id) : { id: "m_" + uid() };
-  Object.assign(m, { name, roles: [...document.querySelectorAll("#m_roles input:checked")].map(i => i.value), inst: val("m_inst").split(",").map(s => s.trim()).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)), note: val("m_note"), phone: val("m_phone"), email: val("m_email") });
+  Object.assign(m, { name, roles: [...document.querySelectorAll("#m_roles input:checked")].map(i => i.value), inst: val("m_inst").split(",").map(s => nameCase(s.trim())).filter(Boolean), note: val("m_note"), phone: val("m_phone"), email: val("m_email") });
   if (!id) D.musicians.push(m);
   closeSheet(); save();
 }
@@ -1182,14 +1334,15 @@ function delMusician(id) {
   if (!confirm("Delete this musician? They come out of every lineup and backup list.")) return;
   D.musicians = D.musicians.filter(m => m.id !== id);
   D.bands.forEach(b => { b.lineups.forEach(l => l.members = l.members.filter(x => x !== id)); b.backups.forEach(x => x.ids = x.ids.filter(y => y !== id)); });
-  save(); back();
+  closeSheet(); save(); back();
 }
 function bandForm(id) {
   const b = id ? band(id) : { name: "" };
   openSheet(shead(id ? "Edit band" : "New band") + field("Band name", input("b_name", b.name, 'placeholder="Lupine Friday"')) +
     field("Invoices go out as", input("b_inv", b.invoiceAs || "", 'placeholder="Same as the band name"')) +
     (id ? "" : field("First lineup", input("b_lu", "Duo", 'placeholder="Duo, Trio, Full band…"'))) +
-    `<button class="btn sbtn" onclick="saveBand(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add band"}</button>`);
+    `<button class="btn sbtn" onclick="saveBand(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add band"}</button>` +
+    (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delBand('${id}')">Delete band</button>` : ""));
 }
 function saveBand(id) {
   const name = val("b_name"); if (!name) return toast("Add a name");
@@ -1197,7 +1350,7 @@ function saveBand(id) {
   else { const b = { id: "b_" + uid(), name, invoiceAs: val("b_inv") || name, lineups: [{ id: "l_" + uid(), name: val("b_lu") || "Lineup", members: ["me"] }], backups: [] }; D.bands.push(b); closeSheet(); save(); go("band", b.id); return; }
   closeSheet(); save();
 }
-function delBand(id) { if (!confirm("Delete this band? Its gigs stay, marked Solo.")) return; D.bands = D.bands.filter(b => b.id !== id); D.gigs.forEach(g => { if (g.act === id) { g.act = "solo"; g.lineupId = ""; } }); save(); back(); }
+function delBand(id) { if (!confirm("Delete this band? Its gigs stay, marked Solo.")) return; D.bands = D.bands.filter(b => b.id !== id); D.gigs.forEach(g => { if (g.act === id) { g.act = "solo"; g.lineupId = ""; } }); closeSheet(); save(); back(); }
 const musChecks = (sel, ordered) => `<div class="card" id="pick">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${sel.includes(m.id) ? "checked" : ""} ${ordered ? 'onchange="pickOrder(this)"' : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div>${ordered ? `<b class="ord t2" style="color:var(--ink)">${sel.includes(m.id) ? ["1st", "2nd", "3rd", "4th", "5th"][sel.indexOf(m.id)] || "" : ""}</b>` : ""}</label>`).join("")}</div>`;
 let order = [];
 function pickOrder(el) {
@@ -1253,7 +1406,7 @@ function invFor(g) {
   const where = venueLabel(g) ? " at " + venueLabel(g) : "";
   return {
     number: inv.number || s.nextInv, date: today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : s.terms,
-    to: { name: c ? c.name : "", contact: k ? k.name : "", email: k ? k.email : "" },
+    to: (() => { const em = invEmailsFor(c), who = c && c.contacts.find(x => em.some(e => emailsOf(x).includes(e))) || k; return { name: c ? c.name : "", contact: who ? who.name : "", emails: em, email: em.join(", ") }; })(),
     items: inv.items && inv.items.length ? inv.items.map(x => ({ ...x })) : [{ desc: `Live music: ${g.title}, ${fdate(g.date)}${where}`, qty: 1, rate: +g.pay }],
     paid: paidTotal(g), notes: inv.notes || "",
   };
@@ -1275,7 +1428,7 @@ function quickInvoice(id) {
   const v = IV.v;
   openSheet(shead("Quick invoice") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
     `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field("Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
-    (contacts.length ? field("Send to", select("qi_to", contacts.map(k => [k.id, k.name + (k.email ? "" : " (no email)")]), (billTo(c) || {}).id, 'onchange="qiUpdate()"')) : `<p class="hint" style="margin:10px 4px 0">This client has no contacts yet. Add one to fill in who it's for.</p>`) +
+    (() => { const all = contacts.flatMap(k => emailsOf(k).map(e => ({ e, k }))); return all.length ? `<label class="f"><span>Send to</span></label><div class="card" id="qi_to">${all.map(({ e, k }) => `<label class="check"><input type="checkbox" value="${esc(e)}" data-k="${k.id}" ${v.to.emails.includes(e) ? "checked" : ""} onchange="qiUpdate()"><div class="grow" style="min-width:0"><div class="t1 ell">${esc(e)}</div><div class="t2">${esc(k.name)}${(k.invEmails || []).includes(e) ? " · gets invoices" : ""}</div></div></label>`).join("")}</div>` : `<p class="hint" style="margin:10px 4px 0">${contacts.length ? "No emails for this client yet. Add one to a contact." : "This client has no contacts yet. Add one to fill in who it's for."}</p>`; })() +
     `<button class="btn sbtn" onclick="sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
      <div class="btns" style="margin-top:10px"><button class="btn2" onclick="sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="sendInvoice('text')">${ICON.msg} Text a reminder</button></div>
      <button class="back" style="width:100%;justify-content:center;margin-top:12px" onclick="invoiceBuilder()">Open full invoice builder ›</button>`);
@@ -1284,7 +1437,7 @@ function qiUpdate() {
   const v = IV.v, g = gig(IV.gid), c = client(g.clientId);
   if (v.items.length === 1 && $("#qi_amt") && !$("#qi_amt").disabled) v.items[0].rate = num(val("qi_amt")) || 0;
   v.terms = +val("qi_terms"); if ($("#qi_from")) v.from = val("qi_from");
-  if ($("#qi_to")) { const k = c.contacts.find(x => x.id === val("qi_to")); v.to.contact = k ? k.name : ""; v.to.email = k ? k.email : ""; v.to.phone = k ? k.phone : ""; }
+  if ($("#qi_to")) { const on = [...document.querySelectorAll("#qi_to input:checked")], k = on[0] && c.contacts.find(x => x.id === on[0].dataset.k); v.to.emails = on.map(i => i.value); v.to.email = v.to.emails.join(", "); if (k) v.to.contact = k.name; }
   $("#qi_paper").innerHTML = paperHTML(v);
 }
 function invoiceBuilder() {
@@ -1293,7 +1446,7 @@ function invoiceBuilder() {
     field("From", select("ib_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="ibRead()"')) +
     `<div class="f2">${field("Invoice #", input("ib_num", v.number, 'type="number" inputmode="numeric" oninput="ibRead()"'))}${field("Due", select("ib_terms", TERMS, v.terms, 'onchange="ibRead()"'))}</div>` +
     `<div class="f2">${field("Bill to", input("ib_to", v.to.name, 'oninput="ibRead()"'))}${field("Attn.", input("ib_contact", v.to.contact, 'oninput="ibRead()"'))}</div>` +
-    field("Their email", input("ib_email", v.to.email, 'type="email" oninput="ibRead()"')) +
+    field("Their email", input("ib_email", v.to.email, 'type="email" multiple oninput="ibRead()"')) +
     `<label class="f"><span>Lines</span></label><div id="ib_items"></div><button class="back" onclick="ibRead();IV.v.items.push({desc:'',qty:1,rate:0});ibItems()">+ Add a line</button>` +
     field("Note on the invoice", `<textarea id="ib_notes" rows="2" oninput="ibRead()" placeholder="Thanks for having us!">${esc(v.notes)}</textarea>`) +
     `<label class="f"><span>Preview</span></label><div id="ib_paper"></div>` +
@@ -1308,7 +1461,7 @@ function ibItems() {
 function ibRead() {
   const v = IV.v;
   if (!$("#ib_num")) return;
-  v.from = val("ib_from") || v.from; v.number = +val("ib_num") || v.number; v.terms = +val("ib_terms"); v.to.name = val("ib_to"); v.to.contact = val("ib_contact"); v.to.email = val("ib_email"); v.notes = val("ib_notes");
+  v.from = val("ib_from") || v.from; v.number = +val("ib_num") || v.number; v.terms = +val("ib_terms"); v.to.name = val("ib_to"); v.to.contact = val("ib_contact"); v.to.email = val("ib_email"); v.to.emails = v.to.email.split(/[,;\s]+/).filter(Boolean); v.notes = val("ib_notes");
   const d = [...document.querySelectorAll(".ib_d")], q = [...document.querySelectorAll(".ib_q")], r = [...document.querySelectorAll(".ib_r")];
   v.items = d.map((e, i) => ({ desc: e.value, qty: +q[i].value || 0, rate: +r[i].value || 0 }));
   $("#ib_paper").innerHTML = paperHTML(v);
@@ -1328,13 +1481,16 @@ async function sendInvoice(how) {
   const file = new File([makePDF(v)], `Invoice-${v.number}-${(v.to.name || "client").replace(/[^A-Za-z0-9]+/g, "-")}.pdf`, { type: "application/pdf" });
   const body = `Hi ${(v.to.contact || "").split(" ")[0] || "there"},\n\nHere's invoice #${v.number} for ${g.title} on ${fdate(g.date)}: ${money(total)}, due ${v.terms ? fshort(addD(v.date, v.terms)) : "on receipt"}.${payHow() ? "\n\nYou can pay by " + payHow() + "." : ""}\n\nThanks!\n${s.name}${v.from && v.from !== s.name ? "\n" + v.from : ""}`;
   const subject = `Invoice #${v.number} from ${v.from || s.name}`;
+  const to = (v.to.emails && v.to.emails.length ? v.to.emails : [v.to.email]).filter(Boolean);
   if (how === "email" && navigator.canShare && navigator.canShare({ files: [file] })) {
+    // The share sheet can't fill in who it's to, so the addresses go on the clipboard: paste them into To.
+    if (to.length && navigator.clipboard) { navigator.clipboard.writeText(to.join(", ")).then(() => toast(`Copied ${to.length === 1 ? "their email" : to.length + " emails"}: paste into To`), () => {}); }
     try { await navigator.share({ files: [file], title: subject, text: body }); markSent(v); closeSheet(); toast("Marked as invoiced"); } catch (e) { /* cancelled */ }
     return;
   }
   if (how === "email") {
     download(file);
-    location.href = `mailto:${encodeURIComponent(v.to.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + "\n\n(PDF attached)")}`;
+    location.href = `mailto:${to.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + "\n\n(PDF attached)")}`;
     if (confirm("Did you send it? Tap OK to mark this gig as invoiced.\n\nThe PDF was saved: attach it to the email.")) { markSent(v); closeSheet(); }
     return;
   }
@@ -1446,7 +1602,7 @@ function payoutForm(id) {
   poLines();
 }
 function poLines() {
-  $("#po_lines").innerHTML = PO.lines.map((l, i) => { const pct = /%$/.test(l.v); return `<div class="card pad" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><input class="po_n in" list="mlist" value="${esc(l.name)}" oninput="poRead()" placeholder="Who" autocapitalize="words" style="flex:1;min-width:0"><button class="btn2 sm danger" style="flex:none" onclick="poRead();PO.lines.splice(${i},1);poLines()" aria-label="Remove">✕</button></div>
+  $("#po_lines").innerHTML = PO.lines.map((l, i) => { const pct = /%$/.test(l.v); return `<div class="card pad" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><input class="po_n in" list="mlist" value="${esc(l.name)}" oninput="poRead()" placeholder="Who" autocapitalize="words" data-name style="flex:1;min-width:0"><button class="btn2 sm danger" style="flex:none" onclick="poRead();PO.lines.splice(${i},1);poLines()" aria-label="Remove">✕</button></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mi" style="flex:1"><b id="po_sym_${i}">${pct ? "%" : "$"}</b><input class="po_v in num" value="${esc(String(l.v).replace(/%$/, ""))}" inputmode="decimal" oninput="poRead()" placeholder="0" aria-label="Amount"></span>${unitT("po_u_" + i, pct)}</div></div>`; }).join("") || `<p class="hint" style="margin:6px 4px">Nobody yet: it's all yours.</p>`;
   poRead();
 }

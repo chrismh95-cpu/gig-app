@@ -40,3 +40,16 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Split rules: `RF.kind` (any/over/under/between) from buttons; `rfClash()` blocks overlapping ranges.
 - Tier look C: `--g-*`, `.p-*`, `.c-*`, `.ring.r-*` in the CSS.
 - Backup: backup/v0.9-before-smoothness.
+
+## v0.11: testing notes round 2 (Dec 21)
+- Tiers on your cut: `gigTier()` uses strict `>` (bronze ≤ $200, silver ≤ $350, gold above); Diamond = any gig with a cut over `cut.diamondGig` ($1,000) or picked by hand. Old "3 golds" rule gone. migrate() sets the new cutoffs once (`cut.v = 2`).
+- Tiers are formatting, not content: `medal(t)` badge before client names (`cname(c)`), gig cards get `.tb-<tier>` borders, the "Why" block is a `<details>` at the bottom of the client page under a "Your cut by month" chart.
+- `capList(key, rows, empty)`: every list inside a page shows 3 rows (4 if exactly 4), then "Show all"; opened it scrolls in `.capbox`. Open state in `ui.open[key]`.
+- Pencil (`pencil(fn, what)`) top right of client/venue/musician/band/gig heroes; Delete lives in each edit sheet.
+- Gigs list is one self-scrolling tile `#tlbox` (`fitGigs()` sizes it, centers on `[data-next]`, remembers `ui.tlY`). Slot reel = `@keyframes slot` (rotateX + scale) on `view()`. `data-call` labels Up next / Last played. `.mline` month lines; `MCOL` month colors also on `.cal b`.
+- Gig rows: who played (`whoPlayed`) · client (or venue). No relative days; countdown is on the Up next label.
+- Contacts: `phones[]`, `emails[]`, `invEmails[]` (k.phone / k.email kept = first, for old code). `invEmailsFor(c)` = where invoices go; quick invoice has checkboxes; the share sheet path copies the emails to the clipboard.
+- `nameCase()` capitalizes every word (small words mid-name stay small, never lowercases); applied on blur and in `val()` for `NAMEY` ids (now includes role, part, inst, title, address…).
+- Instrument icons: `INST_ICONS` keyword map → `ICON.*`; `instList()`; tap chips `INSTRUMENTS` on the musician form.
+- Unused things hidden from filters (clients, venues, bands with no gigs). Tab bar acts on touchstart (works mid-glide).
+- Backup: backup/v0.10-before-v0.11.
