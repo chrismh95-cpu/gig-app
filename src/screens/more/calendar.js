@@ -25,7 +25,6 @@ function calHTML() {
     ${field("Paste a calendar link", input("cal_new", "", 'placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>
     <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.skipAllDay ? "checked" : ""} onchange="D.cal.skipAllDay=this.checked;save()"><div class="grow"><div class="t1">Ignore all-day events</div><div class="t2">Birthdays, holidays, days off</div></div></label>
-    ${field("Ignore events with these words", input("cal_words", c.skipWords.join(", "), 'onchange="D.cal.skipWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
     ${field("Count as gigs when they have these words", input("cal_gwords", (c.gigWords || []).join(", "), 'onchange="D.cal.gigWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
   </div>
   <div class="card pad" style="margin-top:12px"><div class="t1">This app → your calendar</div>
@@ -50,9 +49,9 @@ async function resetFeed() {
 }
 function calCandidates(evs) {
   if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
-  const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, words = c.skipWords.map(w => w.toLowerCase()), from = addD(today(), -365);
+  const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365);
   const seenKeys = new Set();
-  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && (hasGigWord(e) || !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w))); })
+  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start); })
     .map(e => ({ ...e, pay: guessPay(e), have: false }));
 }
 async function checkCalendars(manual) {
@@ -75,7 +74,7 @@ async function checkCalendars(manual) {
 function calReview() {
   REOPEN = calReview;
   if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
-  const e = CALQ[0], likely = looksLikeGig(e), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
+  const e = CALQ[0], likely = looksLikeGig(e);
   openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
     `<p class="hint" style="margin:0 4px">${CALQ.length} to go. Swipe right for a gig, left for not.</p>
     <div id="calcard" class="card pad" style="touch-action:pan-y;margin-top:12px;user-select:none">
@@ -85,7 +84,6 @@ function calReview() {
     </div>
     ${field("If it's a gig, who's playing", select("cr_act", actOpts(), D.cal.lastAct || "solo", 'onchange="actPick(this)"'))}
     <div class="btns" style="margin-top:14px"><button class="btn2" onclick="calDecide(false)">✕ Not a gig</button><button class="btn" onclick="calDecide(true)">✓ Gig</button></div>
-    ${word ? `<button class="back" style="width:100%;justify-content:center;margin-top:8px" onclick="calNever('${esc(word).replace(/'/g, "\\'")}')">Never show events with “${esc(word)}”</button>` : ""}
     <button class="back" style="width:100%;justify-content:center" onclick="calBulk()">See all ${CALQ.length} as a list</button>${aiButton()}`);
   swipeCard($("#calcard"));
 }
@@ -97,12 +95,6 @@ function calDecide(isGig) {
   store(JSON.stringify(D)); schedulePush();
   calReview();
   if (g) toast(g.tplId ? "Added, filled in from “" + ((D.templates.find(t => t.id === g.tplId) || {}).name || "template") + "”" : "Added: " + e.title);
-}
-function calNever(word) {
-  if (!confirm(`Hide every event with "${word}" in it, now and from now on? You can change this in More.`)) return;
-  D.cal.skipWords.push(word); const w = word.toLowerCase();
-  CALQ = CALQ.filter(e => !(e.title + " " + e.location).toLowerCase().includes(w));
-  store(JSON.stringify(D)); schedulePush(); calReview();
 }
 function calSort() { if (CALQ.length > 8) calBulk(); else calReview(); }
 function calBulk() {

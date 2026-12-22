@@ -11,7 +11,7 @@ async function aiSort(evs) {
   const kinds = kindsOf(evs), dayName = d => DOW[pd(d).getDay()];
   const items = kinds.map((l, i) => ({ id: String(i), title: l[0].title, n: l.length, when: l.length > 1 ? `${l[0].date} to ${l[l.length - 1].date}, mostly ${mode(l.map(e => dayName(e.date)))}` : `${l[0].date} (${dayName(l[0].date)})`,
     time: l[0].start ? ftime(l[0].start) + (l[0].end ? "–" + ftime(l[0].end) : "") : "all day", place: (l[0].location || "").split("\n").join(", "), notes: (l[0].desc || "").slice(0, 200), pay: l[0].pay || 0 }));
-  const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name), gigWords: D.cal.gigWords || [], skipWords: D.cal.skipWords || [] } });
+  const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name), gigWords: D.cal.gigWords || [] } });
   D.cal.aiGroups = D.cal.aiGroups || {};
   (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, pay: g.pay, note: g.note });
   (r.items || []).forEach(x => (kinds[+x.id] || []).forEach(e => e.ai = { gig: x.gig, sure: x.sure !== false, why: x.why || "", group: x.gig === "no" ? "" : x.group }));
@@ -25,7 +25,7 @@ async function aiSortQueue() {
     if (!(IMP && IMP.fromCal)) calBulk();
     const kinds = await aiSort(IMP.evs.filter(e => !e.have));
     IMP.evs.forEach(e => { if (!e.ai) return; if (e.ai.gig === "yes") IMP.sel.add(e.key); else IMP.sel.delete(e.key); });
-    // Questions: not sure first, then "probably not a gig" (so no real gig slips out), then "probably a gig". Biggest first in each.
+    // Questions: only what both AI passes were unsure about (the server sends those as "maybe"). Biggest first.
     const rank = l => { const a = l[0].ai; return !a ? 9 : a.gig === "maybe" ? 0 : !a.sure && a.gig === "no" ? 1 : !a.sure ? 2 : 9; };
     IMP.qs = kinds.filter(l => rank(l) < 9).sort((a, b) => rank(a) - rank(b) || b.length - a.length).map(l => ({ evs: l, ask: l[0].ai.gig === "maybe" ? "maybe" : l[0].ai.gig }));
     IMP.ai = true; IMP.filter = "all";

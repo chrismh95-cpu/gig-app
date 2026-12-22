@@ -17,6 +17,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - The app still works fully offline / signed out; signing in just adds sync.
 - Never commit `.dev.vars`, D1 IDs are fine (not secret). Optional secret `SIGNUP_CODE` limits who can make accounts.
 - Deploy: Cloudflare › Workers › Import repository, root directory `server`.
+- (The AI sorter below changed in v0.29: two models, see that section.)
 - Calendar rules (v0.5): never import our own feed (UID `@gig-app`, server refuses the feed link); gigs with a `calKey` are left out of the feed unless `D.cal.feedAll`; `reconcile()` links calendar events to hand-entered gigs and moves gigs whose event moved. Imported gigs without a matching template get `needsInfo` and go through the batcher (`batchFill`). Templates live in `D.templates`.
 - Backup before v0.5: branch `backup/v0.4-before-batcher`.
 - v0.6: AI sorter at `POST /api/ai/sort` (Claude API via `@anthropic-ai/sdk`, key in Cloudflare secret `ANTHROPIC_API_KEY`, model `AI_MODEL` default claude-opus-5-5, `AI_CALLS_PER_MONTH` default 20, counted in D1 `ai_usage`). The app sends one line per kind of event, not per date. Batcher is two steps (pick alike gigs, then details). Calendar deletions: upcoming/last-30-day gigs whose event vanished get marked Cancelled (never-filled ones are removed); the app never edits or deletes calendar events. Invoices have a From name (solo name in More, each band's "invoices go out as").
@@ -157,6 +158,16 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Templates → links: `linkInit()` (on load and after pull) converts `D.templates` once (kept in `D.templatesOld`); `findTemplate()` now returns a link-shaped template so calendar events with a link's name are added and linked on their own; batch import has "Link these gigs" (`b_link`). Home suggests "Link N “X” gigs?" for 3+ unlinked gigs with the same name and client (`linkGroup`, dismissable).
 - Tips: `g.tips` set = verified (even 0); unset on a played gig = estimate `tipEst(g)` (link tip rule → link `tipFloor` → `settings.tipFloor`); `tipsOf(g)` feeds `takeHome`. "est." on the gig; Home "N tip estimates to check" → `tipVerify()`. Tax export asks (`exportAsk`): verified tips / all tips / none.
 - Backup: backup/v0.22-before-v0.23.
+
+## v0.29: two-model calendar sorter, ignore words gone (Dec 22; on branch `claude/two-model-sorter` until Christopher has seen the test table)
+- Why: cheaper API use. Haiku reads everything; Opus only sees what Haiku wasn't sure about; what's still unsure is asked.
+- `server/src/sort.js` (no Anthropic code, so tests can fake the AI): `AI_TASKS` = the one place that says which model does which AI job (`sort`: claude-haiku-5-5, `second_look`: claude-opus-5-6; override per task with a Cloudflare variable `AI_MODEL_<TASK>`; the old `AI_MODEL` is no longer read). New AI features add a line there. `sortEvents(call, body)` runs the two steps; `server/src/index.js` › `aiCaller(env)` is the part that talks to Claude.
+- The rule (`RULE` / `RULE_END`, top and bottom of both prompts): when in doubt, "not_sure". "not_gig" needs clear positive evidence in the event; a bare name or place is always "not_sure". Haiku is told to use "not_sure" freely; Opus gets more judgment but stays cautious. Never loosen this to save questions or money.
+- Safe failures: an event the first pass skipped or answered strangely, a failed or unreadable second look = "not sure" (asked), never "not a gig". A failed first pass fails the whole sort (nothing marked, the try is given back).
+- The app still gets `gig: yes / no / maybe` (+ `sure`, `why`, `group`, `by`), so the sort assistant is unchanged: only "maybe" becomes a question (Gig / Not a gig / Revisit later). Rows the AI skipped show "AI skipped it: <why>" in the list (Not gigs filter); check the box to make it a gig. Grouping and details (client, venue, pay) still come from the first pass. One sort = one of the monthly `AI_CALLS_PER_MONTH`, however many model calls it makes. Still one line per kind of event.
+- "Ignore events with these words" and "Never show events with …" are removed (Christopher: archaic, the AI sorts well). `D.cal.skipWords` stays in old data, unused. "Ignore all-day events" and gig words stay.
+- Tests: `tests/sorter.test.ts` (10, pretend AI). The gesture tests hang instead of failing if the app doesn't boot (found the hard way).
+- Backup: backup/v0.28-before-two-model-sorter.
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
