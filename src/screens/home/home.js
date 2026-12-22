@@ -7,7 +7,7 @@ function needOpen(key) {
   pushSheet(shead(esc(x.title)) + `<div class="card">${x.html}</div>` +
     (() => {
       const [kind, ref] = key.split(":"), B = (fn, l, main) => `<button class="${main ? "btn" : "btn2"}" style="width:100%;margin-top:${main ? 12 : 8}px" onclick="${fn}">${l}</button>`;
-      if (["lock", "inv", "late"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : ""); }
+      if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : ""); }
       return kind === "check" && client(ref) ? B(`openPeople('client','${ref}')`, `Go to ${esc(client(ref).name)} ›`, 1) : "";
     })() +
     `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until there's a new gig with them" : ""}.</p>` +
@@ -72,8 +72,14 @@ VIEWS.home = () => {
     }
   });
   if (CALQ && CALQ.length) add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${CALQ.length} calendar event${CALQ.length === 1 ? "" : "s"} to sort</div><div class="t2">Gig or not?</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`);
-  const ni = VG().filter(g => g.needsInfo && !g.later).length;
-  if (ni) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${ni} gig${ni === 1 ? "" : "s"} missing details</div><div class="t2">Client, pay, paid or not. In batches.</div></div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
+  // Imported gigs waiting for details: said by what they need, most important first (client, then who played and the pay, then paid or not, then venue and time).
+  const nt = needsText(VG().filter(g => g.needsInfo && !g.later), t);
+  if (nt.t1) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${nt.t1}</div>${nt.t2 ? `<div class="t2">${nt.t2}</div>` : ""}</div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
+  // A booked gig in the next 30 days with no start time or venue: you have to show up, so it's Soon, not admin.
+  VG().forEach(g => {
+    const what = showUpNeeds(g, t); if (!what) return; const c = client(g.clientId);
+    add(2, 40 - diff(g.date, t), 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">${gno(g)}${esc(g.title)} needs ${what}</div><div class="t2">${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "info:" + g.id + ":" + g.date, (g.no ? "#" + g.no + " " : "") + g.title + " needs " + what);
+  });
   const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
   if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`);
   // Same name, same client, three or more times: probably one gig over and over. Offer to link them.

@@ -202,6 +202,14 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 87 rule tests, 37 gesture tests (new: the filter chips and both step 2 buttons, new client/venue focus, the rename pencil, New band dismissed by drag and by Back). Before running the gesture tests, check the build boots (a syntax error in a script part makes them hang).
 - Backup: backup/v0.31-before-v0.32.
 
+## v0.33: Needs you says what gigs need, in order (Dec 22)
+- `src/logic/needs.ts`: `missingOf(g)` (for imported gigs: who played is always on the list, paid or not only once played), `NEED_LEVELS` = client · who played and the pay · paid or not · venue and start time, `needLevel(g)`, `needsSummary(gs)`, `needsText(gs)` → `{ t1, t2 }` (things on one level joined with "and", levels with "then"; a count is repeated only when it differs from the headline's), `showUpNeeds(g)`.
+- Home: the old "N gigs missing details" row is now e.g. "14 gigs need a client" / "Then who played and the pay, then paid or not, then 3 need a venue" (still When you have time, still opens the batcher). Only gigs with `needsInfo` count: a gig you filled in and left blank on purpose is never nagged about ("Don't know is always OK").
+- New Soon rows (`info:<gid>:<date>`, dismissable, Go to): a booked gig in the next 30 days with no start time or no venue, soonest first.
+- Batcher sets are ordered by what they're missing (`lvl`: no client first), then biggest.
+- Tests: 91 rule tests (`tests/needs.test.ts`), 37 gesture tests.
+- Backup: backup/v0.32-before-v0.33.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

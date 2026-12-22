@@ -13,12 +13,13 @@ function alike(a, b, ta, tb) {
   const j = jac(ta, tb);
   return a.venueId && a.venueId === b.venueId ? j >= 0.25 : j >= 0.6;
 }
+const lvl = l => Math.min(...l.map(g => needLevel(g)));
 function batchGroups() {
   const gs = VG().filter(g => g.needsInfo && !g.later && !BSKIP.has(g.id)), tk = gs.map(tokens), par = gs.map((_, i) => i);
   const root = i => par[i] === i ? i : (par[i] = root(par[i]));
   for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) if (root(i) !== root(j) && alike(gs[i], gs[j], tk[i], tk[j])) par[root(i)] = root(j);
   const m = {}; gs.forEach((g, i) => (m[root(i)] = m[root(i)] || []).push(g));
-  return Object.values(m).map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
+  return Object.values(m).map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => lvl(a) - lvl(b) || b.length - a.length);   // sets missing the most important thing first (no client), then the biggest
 }
 function batchFill() {
   const gr = batchGroups();
