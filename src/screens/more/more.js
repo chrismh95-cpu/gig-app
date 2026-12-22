@@ -106,9 +106,13 @@ function importBackup(f) {
 // Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
 async function startFresh() {
   if (!await ask("Delete everything?", "Gigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar.\nYour sign-in and calendar link stay, so your calendar's events will show up to sort again.\nSave a backup first if you want one.", { yes: "Delete it all", danger: true })) return;
-  const name = D.settings.name; D = blank(); D.settings.name = name; suMe().name = name || "Me";
+  wipePhone(); checkCalendars();
+}
+// An empty app with the startup questions up. Asks nothing: whoever calls it already has.
+function wipePhone(keepName = true) {
+  const name = keepName ? D.settings.name : ""; D = blank(); D.settings.name = name; suMe().name = name || "Me";
   CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
-  try { localStorage.removeItem(TIPS_KEY); } catch (e) {}
-  closeSheet(); save(); tab("home"); setupOpen(true); checkCalendars();
+  try { localStorage.removeItem(TIPS_KEY); if (!keepName) localStorage.removeItem(KEY + "-unreadable"); } catch (e) {}
+  closeSheet(); save(); tab("home"); setupOpen(true);
 }
 async function loadSample() { if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }

@@ -1,7 +1,9 @@
 // Online copy for the gig app: accounts, each user's data, calendar links and a private calendar feed.
 // Runs as a Cloudflare Worker with one D1 (SQLite) database bound as DB.
+// Accounts and passwords are in accounts.js.
 // Every user's data is one JSON document, the same shape the app keeps on the phone.
 import Anthropic from "@anthropic-ai/sdk";
+import { ACCOUNT_SCHEMA, isOwner, myAccount, openAccounts, rand, userFrom } from "./accounts.js";
 import { aiTask, sortEvents } from "./sort.js";
 
 const SCHEMA = [
@@ -10,21 +12,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT NOT NULL, month TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month))`,
+  ...ACCOUNT_SCHEMA,
 ];
 let ready = null;
 const init = env => (ready = ready || env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
-
-const enc = new TextEncoder();
-const b64 = u8 => btoa(String.fromCharCode(...u8));
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, "0")).join("");
-const rand = n => hex(crypto.getRandomValues(new Uint8Array(n)));
-const sha = async s => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
-async function pbkdf2(pw, salt) {
-  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256));
-}
-const same = (a, b) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
 
 function corsHeaders(req, env) {
   const origin = req.headers.get("origin") || "", ok = String(env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -34,25 +25,6 @@ function corsHeaders(req, env) {
 const json = (req, env, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...corsHeaders(req, env) } });
 const fail = (req, env, msg, status = 400) => json(req, env, { error: msg }, status);
 
-async function userFrom(req, env) {
-  const m = (req.headers.get("authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
-  if (!m) return null;
-  const s = await env.DB.prepare("SELECT user_id FROM sessions WHERE token_hash = ?").bind(await sha(m[1])).first();
-  return s ? env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(s.user_id).first() : null;
-}
-async function newSession(env, userId) {
-  const token = rand(32);
-  await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, created) VALUES (?, ?, ?)").bind(await sha(token), userId, Date.now()).run();
-  return token;
-}
-// Slows down password guessing: 10 tries per email per 15 minutes.
-async function tooMany(env, key) {
-  const now = Date.now(), row = await env.DB.prepare("SELECT n, since FROM attempts WHERE key = ?").bind(key).first();
-  if (!row || now - row.since > 15 * 60e3) { await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(key, now).run(); return false; }
-  await env.DB.prepare("UPDATE attempts SET n = n + 1 WHERE key = ?").bind(key).run();
-  return row.n >= 10;
-}
-const cleanEmail = e => String(e || "").trim().toLowerCase();
 const calUrl = (u, env) => { u = String(u || "").trim().replace(/^webcals?:\/\//i, "https://"); try { const x = new URL(u); return x.protocol === "https:" || (env.DEV === "1" && x.protocol === "http:") ? x.href : null; } catch (e) { return null; } };
 
 // ---------- Calendar feed (app -> Apple Calendar) ----------
@@ -118,33 +90,13 @@ export default {
         if (!u) return new Response("Not found", { status: 404 });
         return new Response(feed(u.data ? JSON.parse(u.data) : {}), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "no-store" } });
       }
-      if (path === "/api/signup" && req.method === "POST") {
-        const b = await req.json(), email = cleanEmail(b.email), pw = String(b.password || "");
-        if (env.SIGNUP_CODE && b.code !== env.SIGNUP_CODE) return E("That invite code isn't right.", 403);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return E("That email doesn't look right.");
-        if (pw.length < 8) return E("Use at least 8 characters for the password.");
-        if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) return E("There's already an account with that email. Sign in instead.", 409);
-        const salt = crypto.getRandomValues(new Uint8Array(16)), id = rand(12);
-        await env.DB.prepare("INSERT INTO users (id, email, salt, hash, created, feed_token) VALUES (?, ?, ?, ?, ?, ?)").bind(id, email, b64(salt), b64(await pbkdf2(pw, salt)), Date.now(), rand(20)).run();
-        return R({ token: await newSession(env, id), email });
-      }
-      if (path === "/api/login" && req.method === "POST") {
-        const b = await req.json(), email = cleanEmail(b.email);
-        if (await tooMany(env, "login:" + email)) return E("Too many tries. Wait 15 minutes.", 429);
-        const u = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-        if (!u || !same(b64(await pbkdf2(String(b.password || ""), unb64(u.salt))), u.hash)) return E("Wrong email or password.", 401);
-        await env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind("login:" + email).run();
-        return R({ token: await newSession(env, u.id), email });
-      }
+      const open = await openAccounts(path, req, env, R, E); if (open) return open;
       const u = await userFrom(req, env);
       if (!u) return E("Please sign in.", 401);
-      if (path === "/api/logout" && req.method === "POST") {
-        await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha(req.headers.get("authorization").slice(7))).run();
-        return R({ ok: true });
-      }
+      const mine = await myAccount(path, req, env, u, R, E); if (mine) return mine;
       if (path === "/api/me" && req.method === "GET")
         return R({ email: u.email, version: u.version, updated: u.updated, calendars: JSON.parse(u.cal_urls).length, feed: url.origin + "/feed/" + u.feed_token + ".ics",
-          ai: !!env.ANTHROPIC_API_KEY, aiLeft: env.ANTHROPIC_API_KEY ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
+          owner: isOwner(env, u), ai: !!env.ANTHROPIC_API_KEY, aiLeft: env.ANTHROPIC_API_KEY ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
       if (path === "/api/ai/sort" && req.method === "POST") {
         if (!env.ANTHROPIC_API_KEY) return E("The AI sorter isn't switched on yet.", 503);
         const month = new Date().toISOString().slice(0, 7), used = await aiUsed(env, u.id);

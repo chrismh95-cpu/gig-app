@@ -7,6 +7,7 @@ compatibility_date = "2025-06-01"
 # Pages allowed to talk to this server, comma-separated.
 ALLOWED_ORIGINS = "https://chrismh95-cpu.github.io"
 # Optional secret SIGNUP_CODE (set in Cloudflare, never here): when set, new accounts need it.
+# Optional secret OWNER_EMAIL (same place): the account that can hand out password reset codes. Not set = no codes.
 
 [[d1_databases]]
 binding = "DB"
