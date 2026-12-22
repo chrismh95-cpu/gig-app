@@ -4,6 +4,7 @@
 // Sort & filter. History is really a client and money thing.
 VIEWS.gigs = () => {
   const t = today(), f = ui.gf;
+  if (ui.gigSort === "tier" && !tiersOn()) ui.gigSort = "date";
   if (f.link && !link(f.link)) { f.link = ""; f.sub = ""; }
   const match = g => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub);
   const all = VG().filter(match), up = all.filter(g => g.date >= t), past = all.filter(g => g.date < t), list = ui.gigPast ? all : up;
@@ -102,7 +103,7 @@ function filterForm() {
   // Sort lives here too: tap the one that's on to flip it (soonest ⇄ furthest, highest ⇄ lowest).
   const so = (k, l) => `<button data-k="${k}" data-l="${l}" class="${ui.gigSort === k ? "on" : ""}" onclick="gSort(this)">${l}${ui.gigSort === k ? (ui.gigRev ? " ↑" : " ↓") : ""}</button>`;
   openSheet(shead("Sort & filter") +
-    `<label class="f"><span>Sort by</span></label><div class="seg">${so("date", "Date")}${so("pay", "Pay")}${so("tier", "Tier")}</div>` +
+    `<label class="f"><span>Sort by</span></label><div class="seg">${so("date", "Date")}${so("pay", "Pay")}${tiersOn() ? so("tier", "Tier") : ""}</div>` +
     field("Client", select("f_client", [["", "Any client"], ...D.clients.filter(c => D.gigs.some(g => g.clientId === c.id)).sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name])], f.client)) +
     field("Venue", select("f_venue", [["", "Any venue"], ...D.venues.filter(v => D.gigs.some(g => g.venueId === v.id)).sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], f.venue)) +
     field("Band or solo", select("f_act", [["", "Anyone"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).map(b => [b.id, b.name])], f.act)) +

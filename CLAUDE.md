@@ -231,6 +231,17 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 92 rule tests, 36 gesture tests (the two Past · All · Upcoming swipe tests went with the bar; new: Gigs opens on upcoming only, Show past gigs adds them below, only the page scrolls).
 - Backup: backup/v0.34-before-v0.35.
 
+## v0.36: More tabs (Admin, Profile, Settings), tiers on/off, ink-weight look dropped (Dec 22, round 17)
+- **More tabs** = tabs without a spot on the tab bar: `MORETABS = ["admin", "profile", "settings"]` in `nav.js`. They are real tabs (`tab('admin')`, `VIEWS.admin/profile/settings` in `more.js`, names in `TABNAME`, so ↩ pills say "↩ Admin"); the More button stays lit in them and tapping it goes back to More. `moreTop(title)` draws "‹ More" + any ↩ pill + the title. `tab2(t)` = `tab(t)` that keeps the ↩ pill (cross-tab jumps: `markOrigin();tab2('admin')`).
+- **More** itself: the three `.mtab` tiles (Admin shows a red count), Coming next, the version.
+- **Admin** = the home of Home's "When you have time": `needsYou()` (the old Needs you builder, lifted out of `VIEWS.home`; pri 3 Do first, 2 Soon, 1 admin) filtered to pri 1, as a full list (no window). Home's When you have time header has "Go to Admin ›". The calendar row reads "Resume sorting" with a count (`.cnt`) only when open AI questions are queued, otherwise "N calendar events to sort"; "Reopen the whole calendar sort" (`calResume`) sits at the bottom when a calendar is linked.
+- **Profile** = You and your invoices (name, invoice name, email, phone, Venmo, Zelle, checks, home address; `saveProfile`). The drive tile's "Add home" goes there.
+- **Settings** = How you work, Online copy, Calendar, Your usuals (next gig #, usually due, slow-night tips, load-in, pack-out; `saveUsuals`), Tiers, Your data, Testing. `saveSettings` is gone (split in two so one page can't blank the other's fields). `account.js` redraws on `nav.tab === "settings"`.
+- **Tiers:** the ink-weight look and its toggle are gone; `<html class="shine">` is fixed in `index.html` (the `html.shine` CSS stays as it is). **Show tiers** switch (`D.settings.tiersOff`, `tiersOn()` in `logic/tiers.ts`): off → `gigTier()` returns "none", `stats().tier` and `venueTier()` return null, so every ring, border, pill and name is neutral, and the Tier sorts (Clients, Gigs) and the client's "Why" block hide. Cutoffs stay saved.
+- **Testing switch (this phone only, `DEV.tilt`, `html.notilt`):** Settings › Testing › Reel tilt on / off, to find out whether the tilt is why a reel is slow to start scrolling on the iPhone. Remove once answered.
+- Tests: 92 rule tests, 39 gesture tests (More tabs open and keep More lit, Go to Admin + ↩ Home, tiers off and on).
+- Backup: backup/v0.35-before-v0.36.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

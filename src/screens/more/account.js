@@ -1,6 +1,6 @@
 // Your account: sign in, sign out, the sync line. (The sync itself is in src/sync.)
 // The sync code lives in src/sync; this is what it calls when it has news for the screens.
-syncHooks({ render, afterPush() { if (nav.tab === "more" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; } });
+syncHooks({ render, afterPush() { if (nav.tab === "settings" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; } });
 function accountSheet(mode) {
   const up = mode === "up";
   openSheet(shead(up ? "Create an account" : "Sign in") + `<p class="hint" style="margin:0 4px">${up ? "Your gigs get saved online as well as on this phone, so a lost phone doesn't lose them. Only you can see them." : "Welcome back."}</p>` +
@@ -29,7 +29,7 @@ async function signOut() {
 }
 async function loadMe() {
   if (!signedIn()) return;
-  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, ai: !!r.ai, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "more" && !$("#sheet").innerHTML) render(); } catch (e) {}
+  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, ai: !!r.ai, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "settings" && !$("#sheet").innerHTML) render(); } catch (e) {}
 }
 function syncLine() {
   if (!signedIn()) return "";

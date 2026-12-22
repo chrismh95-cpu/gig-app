@@ -32,7 +32,7 @@ const fmtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " hr" + (m % 60 ?
 const minus = (t, m) => { const [h, mm] = t.split(":").map(Number); let x = h * 60 + mm - m; x = (x + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
 function driveStat(g) {
   const to = addressOf(g), s = D.settings; if (!to) return "";
-  if (!s.home) return `<button class="stat" style="text-align:left" onclick="tab('more')"><div class="k">Drive</div><div class="v" style="font-size:15px">Add home</div><div class="s">in More</div></button>`;
+  if (!s.home) return `<button class="stat" style="text-align:left" onclick="markOrigin();tab2('profile')"><div class="k">Drive</div><div class="v" style="font-size:15px">Add home</div><div class="s">in Profile</div></button>`;
   const d = driveFor(to), href = `https://maps.apple.com/?saddr=${encodeURIComponent(s.home)}&daddr=${encodeURIComponent(to)}&dirflg=d`;
   const v = d.min != null ? fmtMin(d.min) : d.busy ? "…" : "Maps ›";
   const leave = d.min != null && (g.loadIn || g.start) ? `<div class="s">leave by ${ftime(minus(g.loadIn || g.start, d.min + 10))}</div>` : "";

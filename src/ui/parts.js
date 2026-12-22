@@ -102,7 +102,7 @@ const HELP = {
   chr: "Your take-home from their gigs in the last 12 months, divided by all the hours they took: playing, load-in (or call time), pack-out and the drive there and back when it's known. Usual load-in and pack-out are set in More.",
   chrs: "All the hours their gigs took in the last 12 months, door to door.",
   ghr: "Your take-home from this gig divided by the hours it took, door to door.",
-  ghrs: "Playing, plus load-in (or call time), pack-out and the drive there and back. Usual load-in and pack-out are set in More; a load-in or call time on this gig is used instead.",
+  ghrs: "Playing, plus load-in (or call time), pack-out and the drive there and back. Usual load-in and pack-out are set in More › Settings; a load-in or call time on this gig is used instead.",
 };
 const statBtn = (key, k, v, style = "", light) => `<button class="stat${light ? " lite" : ""}" style="text-align:left${ui.help === key ? ";box-shadow:inset 0 0 0 2px var(--blue)" : ""}" onclick="ui.help=ui.help==='${key}'?'':'${key}';render()" aria-expanded="${ui.help === key}"><div class="k">${k} <span style="opacity:.6" aria-hidden="true">ⓘ</span></div><div class="v num" style="${style}">${v}</div></button>`;
 const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin:8px 4px 0;color:var(--ink)">${HELP[ui.help]}</p>` : "";

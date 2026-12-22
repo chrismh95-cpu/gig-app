@@ -82,7 +82,7 @@ VIEWS.gig = id => {
   // Down at the bottom, tucked away: what this gig pays per hour once you count everything around it.
   const to = addressOf(g), dv = to && D.settings.home ? driveFor(to, true) : null, gm = gigMinutes(g, dv && dv.min != null ? dv.min : null);
   if (gm && g.status !== "cancelled") {
-    const parts = [`playing ${fmtMin(gm.play)}`, `${gm.ownBefore ? (g.loadIn ? "load-in" : "call") : "usual load-in"} ${fmtMin(gm.before)}`, `pack-out ${fmtMin(gm.after)}`, gm.drive ? `driving ${fmtMin(gm.drive)} there and back` : dv && dv.busy ? "drive time on its way (shows next time you open this)" : !D.settings.home ? "no drive time (add your home address in More)" : "no drive time (no address for the venue)"];
+    const parts = [`playing ${fmtMin(gm.play)}`, `${gm.ownBefore ? (g.loadIn ? "load-in" : "call") : "usual load-in"} ${fmtMin(gm.before)}`, `pack-out ${fmtMin(gm.after)}`, gm.drive ? `driving ${fmtMin(gm.drive)} there and back` : dv && dv.busy ? "drive time on its way (shows next time you open this)" : !D.settings.home ? "no drive time (add your home address in More › Profile)" : "no drive time (no address for the venue)"];
     h += sec("Fun stats") + `<div style="display:flex;gap:8px">${statBtn("ghr", "Per hour", money(Math.round(takeHome(g) / (gm.total / 60))), "", 1)}${statBtn("ghrs", "Hours, door to door", fmtMin(gm.total), "font-size:18px", 1)}</div>${statHelp(["ghr", "ghrs"])}<p class="hint" style="margin:8px 4px 0">${esc(parts.join(" · "))}</p>`;
   }
   h += `<div class="btns" style="margin-top:20px"><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;

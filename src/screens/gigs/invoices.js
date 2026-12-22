@@ -29,7 +29,7 @@ function paperHTML(v) {
 function quickInvoice(id) {
   const g = gig(id); IV = { gid: id, v: invFor(g) };
   const c = client(g.clientId), contacts = c ? c.contacts : [];
-  if (!D.settings.business && !D.settings.email) toast("Tip: add your business name and Venmo in More");
+  if (!D.settings.business && !D.settings.email) toast("Tip: add your business name and Venmo in More › Profile");
   const v = IV.v;
   openSheet(shead("Quick invoice") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
     `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field("Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +

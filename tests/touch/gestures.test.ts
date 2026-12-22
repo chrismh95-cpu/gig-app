@@ -334,6 +334,36 @@ describe("Needs you: one row per need, in order; money lives in Money", () => {
   });
 });
 
+describe("More tabs: Admin, Profile, Settings", () => {
+  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
+  test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
+    await ph.run(() => tab("more")); await ph.wait(200);
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Admin", "Profile", "Settings"]);
+    for (const [i, name] of [[1, "Admin"], [2, "Profile"], [3, "Settings"]] as const) {
+      await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
+      expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
+    }
+    await tapOn('#tabs [data-t="more"]'); expect(await title()).toBe("More");
+  });
+  test("Home's Go to Admin lands on Admin with a ↩ Home pill; Admin lists the fill-ins and nothing about money", async () => {
+    await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 4).forEach((g: any) => { g.needsInfo = true; g.clientId = ""; delete g.skip; }); tab("home"); }); await ph.wait(200);
+    await ph.run(() => (document.querySelector(".kicker .back") as HTMLElement).scrollIntoView({ block: "center" })); await ph.wait(200); await tapOn(".kicker .back");
+    expect(await title()).toBe("Admin"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toBe("↩ Home");
+    const rows = await ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!));
+    expect(rows.some(x => /need a client/.test(x))).toBe(true); expect(rows.some(x => /hasn't paid|^Invoice |Lock in/.test(x))).toBe(false);
+    await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
+  });
+  test("tiers can be switched off: no tier borders, rings or Tier sorts anywhere, and back on again", async () => {
+    const tiered = () => ph.run(() => document.querySelectorAll("#app :is(.tb-bronze,.tb-silver,.tb-gold,.r-bronze,.r-silver,.r-gold,.r-diamond,.c-gold,.c-silver,.c-bronze,.c-diamond)").length);
+    await ph.run(() => tab("gigs")); expect(await tiered()).toBeGreaterThan(0);
+    await ph.run(() => { D.settings.tiersOff = true; tab("gigs"); }); expect(await tiered()).toBe(0);
+    await ph.run(() => { ui.people = "clients"; ui.clientSort = "tier"; tab("people"); }); expect(await tiered()).toBe(0);
+    expect(await ph.run(() => [...document.querySelectorAll(".chips .chip")].some(c => c.textContent === "Tier"))).toBe(false); await fine();
+    await ph.run(() => { D.settings.tiersOff = false; tab("people"); }); expect(await tiered()).toBeGreaterThan(0);
+  });
+});
+
 describe("tab bar and page width", () => {
   test("a tab switches the moment it's touched", async () => {
     const b = await ph.box('#tabs button[data-t="money"]');

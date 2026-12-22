@@ -30,27 +30,10 @@ function dismissIt(key, i) {
   D.dismissed[key] = { at: today(), reason: i >= 0 ? D.settings.dismissReasons[i] : "" };
   closeSheet(); save(); toast("Dismissed" + (i >= 0 ? ": " + D.settings.dismissReasons[i] : ""));
 }
-VIEWS.home = () => {
-  const t = today(), d = new Date(), s = D.settings;
-  const next = D.gigs.filter(g => g.date >= t && ["booked", "hold"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
-  const ym = t.slice(0, 7);
-  const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
-  const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
-  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button></div>`;
-  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Start fresh.</div>`;
-  if (next) {
-    const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
-    h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
-    const th = takeHome(next), split = payoutTotal(next) > 0;
-    h += `<div class="metal-card r-${gigTier(th)}"><div><button style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left" onclick="openGig('${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${gno(next)}${esc(next.title)}</div>
-      <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</div></div>
-      <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:8px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
-    <div style="display:flex;gap:8px;margin:14px 0">${next.call ? `<div class="stat"><div class="k">Call</div><div class="v num" style="font-size:18px">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
-    <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${next.id}')">Go to gig</button></div></div></div>`;
-  }
-  h += sec("Money", MON[d.getMonth()]);
-  h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
-  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
+// Everything that needs you, sorted: 3 = Do first, 2 = Soon, 1 = When you have time (the admin: filling in and tidying up).
+// Home shows all three levels; the Admin tab (More › Admin) is the home of level 1.
+function needsYou() {
+  const t = today();
   // Needs you, by priority: getting booked first, then getting paid, then admin.
   // Within a level: most urgent first, then quickest. Volume alone never makes something important.
   const N = [], add = (pri, urg, ease, html, key, title) => { if (!key || !D.dismissed[key]) N.push({ pri, urg, ease, html, key, title }); }, doc = `<span class="ring r-none"><span>${ICON.doc}</span></span>`;
@@ -70,7 +53,7 @@ VIEWS.home = () => {
   });
   // Calendar events still waiting for "gig or not": the ones the AI couldn't call are named first.
   if (CALQ && CALQ.length) { const un = CALQ.filter(isUnsure).length, n = CALQ.length;
-    add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">Gig or not?${un && n > un ? ` · ${n - un} more to sort` : ""}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`); }
+    add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `Resume sorting <span class="cnt">${un}</span>` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about. Gig or not?${n > un ? ` · ${n - un} more to sort` : ""}` : "Gig or not?"}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`); }
   // What gigs still need, one row per need, most important first: a client, who played, the pay, paid or not, a venue.
   // Swipe left (or open the row) to stop being asked: for gigs that really have no client, were free, or had no venue.
   needRows(VG(), t).forEach((r, i) => { const can = NEED_SKIPS.includes(r.k), title = needTitle(r.n, r.what);
@@ -88,13 +71,37 @@ VIEWS.home = () => {
   const te = VG().filter(g => g.tips == null && tipEst(g) > 0).length;
   if (te) add(1, -2, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${te} tip estimate${te === 1 ? "" : "s"} to check</div><div class="t2">Filled in from your usual. Verify, fix, or leave them</div></div><button class="btn2 sm" onclick="tipVerify()">Check</button></div>`);
   N.sort((a, b) => b.pri - a.pri || b.urg - a.urg || a.ease - b.ease);
+  return N;
+}
+VIEWS.home = () => {
+  const t = today(), d = new Date(), s = D.settings;
+  const next = D.gigs.filter(g => g.date >= t && ["booked", "hold"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
+  const ym = t.slice(0, 7);
+  const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
+  const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
+  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button></div>`;
+  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Settings › Start fresh.</div>`;
+  if (next) {
+    const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
+    h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
+    const th = takeHome(next), split = payoutTotal(next) > 0;
+    h += `<div class="metal-card r-${gigTier(th)}"><div><button style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left" onclick="openGig('${next.id}')">${cal(next.date)}<div class="grow"><div class="t1" style="font-family:var(--hf);font-size:20px;font-weight:800">${gno(next)}${esc(next.title)}</div>
+      <div class="t2" style="font-weight:700;color:var(--ink)">${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</div><div class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</div></div>
+      <div style="text-align:right;flex:none">${pill(th, gigTier(th))}<div class="t2" style="margin-top:8px">${split ? `yours of <b class="num" style="color:var(--ink)">${money(next.pay)}</b>` : "all yours"}</div></div></button>
+    <div style="display:flex;gap:8px;margin:14px 0">${next.call ? `<div class="stat"><div class="k">Call</div><div class="v num" style="font-size:18px">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
+    <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${next.id}')">Go to gig</button></div></div></div>`;
+  }
+  h += sec("Money", MON[d.getMonth()]);
+  h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
+  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
+  const N = needsYou();
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
   h += sec("Needs you", N.length ? N.length : "");
   if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
   [3, 2, 1].forEach(pri => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
-    h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
+    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="markOrigin();tab2('admin')">Go to Admin ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
   const up = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 12);
   if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + gigReel(up);
