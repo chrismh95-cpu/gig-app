@@ -1,0 +1,116 @@
+import { describe, expect, test } from "vitest";
+import { gigOf, setup } from "./fixture";
+import { jarN, jarShare, owed, paidTotal, payoutTotal, rulePayouts, splitBy, syncSplits, takeHome, tipEst, tipsOf, vis, VG } from "../src/logic";
+
+describe("take-home", () => {
+  test("gig pay minus what you pay others", () => {
+    setup();
+    expect(takeHome(gigOf({ pay: 600, payouts: [{ name: "Ainsley", amount: 250 }, { name: "Sound", pct: 10 }] }))).toBe(290);
+    expect(payoutTotal(gigOf({ pay: 600, payouts: [{ name: "Sound", pct: 10 }] }))).toBe(60);
+  });
+  test("never goes below zero before tips", () => {
+    setup();
+    expect(takeHome(gigOf({ pay: 100, payouts: [{ name: "A", amount: 150 }], tips: 20 }))).toBe(20);
+  });
+  test("your tips and your share of the band tip jar are added", () => {
+    setup();
+    expect(takeHome(gigOf({ pay: 300, tips: 40 }))).toBe(340);
+    const g = gigOf({ pay: 600, act: "b1", lineupId: "trio", pool: 100, tips: 0 });
+    expect(jarN(g)).toBe(3); expect(jarShare(g)).toBe(33.33); expect(takeHome(g)).toBe(633.33);
+    expect(jarN(gigOf({ pool: 100, poolN: 5 }))).toBe(5);
+    expect(jarN(gigOf({ payouts: [{ name: "A", amount: 1 }, { name: "B", amount: 1 }] }))).toBe(3);
+  });
+});
+
+describe("tip estimates", () => {
+  const link = { id: "L", name: "Sat", d: {}, rules: [], tipFloor: 15, tipRules: [{ id: "t", name: "Summer", months: [6, 7, 8], amount: 60 }] };
+  test("a number you saved is verified, even zero", () => {
+    setup({ settings: { cut: { silver: 225, gold: 500, diamondGig: 750 }, tipFloor: 8 } });
+    expect(tipsOf(gigOf({ tips: 0 }))).toBe(0); expect(tipsOf(gigOf({ tips: 33.5 }))).toBe(33.5);
+  });
+  test("a played gig with none: link's busy-season tips, then the link's slow-night number, then yours", () => {
+    setup({ links: [link], settings: { cut: { silver: 225, gold: 500, diamondGig: 750 }, tipFloor: 8 } });
+    expect(tipEst(gigOf({ date: "2026-07-04", linkId: "L" }))).toBe(60);
+    expect(tipEst(gigOf({ date: "2026-11-07", linkId: "L" }))).toBe(15);
+    expect(tipEst(gigOf({ date: "2026-11-07" }))).toBe(8);
+  });
+  test("no estimate for gigs that haven't happened, or that don't count", () => {
+    setup({ settings: { cut: { silver: 225, gold: 500, diamondGig: 750 }, tipFloor: 8 } });
+    expect(tipEst(gigOf({ date: "2026-12-22" }))).toBe(0);
+    expect(tipEst(gigOf({ date: "2027-01-05" }))).toBe(0);
+    expect(tipEst(gigOf({ date: "2026-11-07", status: "cancelled" }))).toBe(0);
+    expect(tipEst(gigOf({ date: "2026-11-07", status: "inquiry" }))).toBe(0);
+  });
+});
+
+describe("owed", () => {
+  test("what's left after payments, for played or invoiced gigs", () => {
+    setup();
+    expect(owed(gigOf({ pay: 300, date: "2026-12-01", payments: [{ amount: 100, date: "2026-12-02" }] }))).toBe(200);
+    expect(paidTotal(gigOf({ payments: [{ amount: "100", date: "x" }, { amount: 50.5, date: "x" }] }))).toBe(150.5);
+    expect(owed(gigOf({ pay: 300, status: "invoiced", date: "2027-02-01" }))).toBe(300);
+  });
+  test("nothing owed for upcoming booked gigs, paid, holds, inquiries or cancelled", () => {
+    setup();
+    expect(owed(gigOf({ date: "2026-12-22" }))).toBe(0);
+    for (const status of ["paid", "hold", "inquiry", "cancelled"]) expect(owed(gigOf({ status }))).toBe(0);
+  });
+});
+
+describe("band splits", () => {
+  const band = (rules: any[]) => ({ id: "b1", name: "LF", rules, lineups: [{ id: "duo", members: ["me", "m2"] }, { id: "trio", members: ["me", "m2", "m3"] }] });
+  test("no rules: split evenly", () => {
+    setup();
+    expect(splitBy(band([]), 300, ["me", "m2", "m3"])).toEqual({ me: 100, m2: 100, m3: 100 });
+    expect(splitBy(band([]), 100, ["me", "m2", "m3"])).toEqual({ me: 33.33, m2: 33.33, m3: 33.33 });
+  });
+  test("the first rule whose pay range fits wins; the top end of a range is not included", () => {
+    setup();
+    const b = band([{ id: "low", min: "", max: 300, top: [], rest: "even" }, { id: "high", min: 300, max: "", top: [{ who: "me", amount: 50 }], rest: "even" }]);
+    expect(splitBy(b, 299, ["me", "m2"])).toEqual({ me: 149.5, m2: 149.5 });
+    expect(splitBy(b, 300, ["me", "m2"])).toEqual({ me: 175, m2: 125 });
+  });
+  test("off-the-top amounts ($ or %) come out first, then the rest by percent", () => {
+    setup();
+    const b = band([{ id: "r", top: [{ who: "me", amount: 50 }, { who: "m3", pct: 10 }], rest: { me: 60, m2: 40 } }]);
+    expect(splitBy(b, 1000, ["me", "m2", "m3"])).toEqual({ me: 560, m3: 100, m2: 340 });
+  });
+  test("payouts list everyone but you", () => {
+    setup();
+    expect(rulePayouts(gigOf({ act: "b1", lineupId: "trio", pay: 600 }))).toEqual([{ name: "Ainsley", amount: 200, rule: true }, { name: "Derek", amount: 200, rule: true }]);
+    expect(rulePayouts(gigOf({ act: "solo", pay: 600 }))).toBe(null);
+    expect(rulePayouts(gigOf({ act: "b1", pay: 0 }))).toBe(null);
+  });
+  test("a gig with no lineup picked uses the band's first lineup", () => {
+    setup();
+    expect(rulePayouts(gigOf({ act: "b1", lineupId: "", pay: 300 }))).toEqual([{ name: "Ainsley", amount: 150, rule: true }]);
+  });
+  test("band gigs follow the band's split unless locked, complicated, or waiting in the later pile", () => {
+    const mine = [{ name: "Sub", amount: 5 }];
+    const d = setup({ gigs: [
+      gigOf({ id: "follow", act: "b1", lineupId: "duo", pay: 400, payouts: mine }),
+      gigOf({ id: "locked", act: "b1", lineupId: "duo", pay: 400, payouts: mine, splitLock: true }),
+      gigOf({ id: "cx", act: "b1", lineupId: "duo", pay: 400, payouts: mine, cx: true }),
+      gigOf({ id: "later", act: "b1", lineupId: "duo", pay: 400, payouts: mine, later: "split" }),
+      gigOf({ id: "solo", act: "solo", pay: 400, payouts: mine }),
+    ] });
+    syncSplits();
+    const po = Object.fromEntries(d.gigs.map(g => [g.id, g.payouts]));
+    expect(po.follow).toEqual([{ name: "Ainsley", amount: 200, rule: true }]);
+    expect(po.locked).toBe(mine); expect(po.cx).toBe(mine); expect(po.later).toBe(mine); expect(po.solo).toBe(mine);
+  });
+});
+
+describe("hidden repeating gigs", () => {
+  test("repeating gigs more than 90 days out are hidden; one-offs never are", () => {
+    setup({ gigs: [
+      gigOf({ id: "near", date: "2027-03-22", seriesId: "s" }),
+      gigOf({ id: "far", date: "2027-03-23", seriesId: "s" }),
+      gigOf({ id: "oneoff", date: "2027-09-01" }),
+      gigOf({ id: "cal1", date: "2027-06-01", calKey: "u1|2027-06-01" }), gigOf({ id: "cal2", date: "2027-06-08", calKey: "u1|2027-06-08" }),
+      gigOf({ id: "calsolo", date: "2027-06-01", calKey: "u2|2027-06-01" }),
+    ] });
+    expect(VG().map(g => g.id)).toEqual(["near", "oneoff", "calsolo"]);
+    expect(vis(gigOf({ date: "2027-03-23", seriesId: "s" }))).toBe(false);
+  });
+});

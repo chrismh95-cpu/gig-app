@@ -26,27 +26,14 @@
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.25";
+const KEY = "gig-app-data", VERSION = "0.26";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const uid = () => Math.random().toString(36).slice(2, 9);
 let mem = null;
 function store(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { if (v === undefined) return mem; mem = v; } }
 
 // ---------- Dates ----------
-const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-const pd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
-const today = () => iso(new Date());
-const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
-const diff = (a, b) => Math.round((pd(a) - pd(b)) / 864e5);
-const fdate = s => { const d = pd(s); return DOW[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); };
-const fshort = s => { const d = pd(s); return MON[d.getMonth()] + " " + d.getDate(); };
-function ftime(t) { if (!t) return ""; let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + (m ? ":" + String(m).padStart(2, "0") : "") + " " + ap; }
-const money = n => { n = +n || 0; return "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-const initials = (n, max = 2) => String(n || "?").replace(/^the\s+/i, "").replace(/&/g, " ").split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w[0] || "")).slice(0, max).map(w => w[0].toUpperCase()).join("") || "?";
 
 // ---------- Sample data (relative to today, so it always looks current) ----------
 function sample() {
@@ -173,27 +160,10 @@ function migrate(d) {
   autoInvoice(d);
   return d;
 }
-// Every gig gets a permanent number (it's also its invoice number). Old gigs are numbered oldest first; new ones get
-// the next number when they're saved. A copied number (a repeat, a duplicate) is replaced so no two gigs share one.
-function numberGigs(d) {
-  const s = d.settings || (d.settings = {}), seen = new Set();
-  d.gigs.forEach(g => { if (g.no && seen.has(g.no)) delete g.no; else if (g.no) seen.add(g.no); });
-  let n = Math.max(+s.nextNo || 1, ...d.gigs.map(g => (+g.no || 0) + 1));
-  d.gigs.filter(g => !g.no).sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || ""))).forEach(g => g.no = n++);
-  s.nextNo = n;
-}
 const gno = (g, cls = "") => g && g.no ? `<span class="gno ${cls}">#${g.no}</span>` : "";
 const gigLabel = g => g.no ? "Gig #" + g.no : g.title;
-// Clients who pay without an invoice from you (they run their own system): after the gig it's "awaiting payment".
-function autoInvoice(d) {
-  const t = today();
-  d.gigs.forEach(g => {
-    const c = (d.clients || []).find(x => x.id === g.clientId);
-    if (c && c.autoInvoice && g.status === "booked" && g.date < t && !(g.invoice && g.invoice.sentAt)) { g.invoice = { ...(g.invoice || {}), sentAt: g.date, terms: g.terms != null && g.terms !== "" ? +g.terms : c.terms != null && c.terms !== "" ? +c.terms : +d.settings.terms || 0, auto: true }; g.status = "invoiced"; }
-  });
-}
 const newVenue = x => ({ id: "v_" + uid(), name: "", address: "", city: "", rooms: [], contacts: [], pa: "", paNote: "", power: "", stage: "", loadIn: "", notes: "", ...x });
-let D;
+// D (the saved data) and the rules that read it live in src/logic; the build puts them in ahead of this script.
 try { if (!store()) { const old = localStorage.getItem(OLD_KEY); if (old) { store(old); localStorage.removeItem(OLD_KEY); } } } catch (e) {}
 try { D = JSON.parse(store()); } catch (e) {}
 if (!D || !D.gigs) D = sample();
@@ -240,49 +210,6 @@ function markPaid(id) {
 function alreadyInvoiced(id) { const g = gig(id); g.invoice = { ...(g.invoice || {}), sentAt: g.date < today() ? g.date : today(), terms: termsOf(g), manual: true }; g.status = "invoiced"; save(); toast("Marked invoiced. Waiting on payment."); }
 
 // ---------- Lookups ----------
-const client = id => D.clients.find(c => c.id === id);
-const gig = id => D.gigs.find(g => g.id === id);
-const mus = id => D.musicians.find(m => m.id === id);
-const band = id => D.bands.find(b => b.id === id);
-const venue = id => D.venues.find(v => v.id === id);
-const room = g => { const v = venue(g.venueId); return v && v.rooms.find(r => r.id === g.roomId); };
-const venueLabel = g => { const v = venue(g.venueId), r = room(g); return v ? v.name + (r ? " · " + r.name : "") : (g.venue || ""); };
-const addressOf = g => (venue(g.venueId) || {}).address || g.address || "";
-const actName = g => g.act === "solo" ? "Solo" : (band(g.act) || {}).name || "";
-const lineup = g => { const b = band(g.act); return b && b.lineups.find(l => l.id === g.lineupId); };
-const payoutAmt = (g, p) => p.pct ? Math.round((+g.pay || 0) * p.pct) / 100 : (+p.amount || 0);
-const payoutTotal = g => (g.payouts || []).reduce((a, p) => a + payoutAmt(g, p), 0);
-// Your take-home = gig pay minus what you pay others, plus your share of the tips.
-// Band tip jar: the whole pool, split evenly between everyone who played (you included).
-const jarN = g => +g.poolN || (lineup(g) ? lineup(g).members.length : (g.payouts || []).length + 1) || 1;
-const jarShare = g => g.pool ? Math.round((+g.pool / jarN(g)) * 100) / 100 : 0;
-// Tips you wrote down count as verified. A played gig with none written down gets an estimate, if you set one:
-// its linked gigs' busy-season tips or slow-night floor, else the slow-night number in More.
-function tipEst(g) {
-  if (g.tips != null || g.date >= today() || !counts(g)) return 0;
-  const l = linkOf(g), m = +g.date.slice(5, 7);
-  if (l) { const r = (l.tipRules || []).find(x => x.months.includes(m)); if (r) return +r.amount || 0; if (+l.tipFloor) return +l.tipFloor; }
-  return +D.settings.tipFloor || 0;
-}
-const tipsOf = g => g.tips != null ? +g.tips || 0 : tipEst(g);
-const takeHome = g => Math.max(0, (+g.pay || 0) - payoutTotal(g)) + tipsOf(g) + jarShare(g);
-const relDays = s => { const n = diff(s, today()); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : n > 0 ? "In " + n + " days" : -n + " days ago"; };
-// Repeating gigs (a weekly residency) more than 90 days out stay in the data but are hidden everywhere:
-// you know about them. One-off gigs show as far ahead as they exist.
-let RECU = null;
-function recUids() { if (RECU) return RECU; const n = {}; D.gigs.forEach(g => { if (g.calKey) { const u = g.calKey.slice(0, g.calKey.lastIndexOf("|")); n[u] = (n[u] || 0) + 1; } }); RECU = new Set(Object.keys(n).filter(u => n[u] > 1)); return RECU; }
-const repeating = g => !!g.seriesId || !!g.calKey && recUids().has(g.calKey.slice(0, g.calKey.lastIndexOf("|")));
-const vis = g => !(g.date > addD(today(), 90) && repeating(g));
-const VG = () => D.gigs.filter(vis);
-const paidTotal = g => (g.payments || []).reduce((s, p) => s + (+p.amount || 0), 0);
-// A sent invoice keeps the terms printed on it; auto / outside-the-app ones follow the gig's current terms.
-const dueDate = g => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, g.invoice.auto || g.invoice.manual ? termsOf(g) : +g.invoice.terms || 0) : g.date;
-const isLate = g => g.status === "invoiced" && dueDate(g) < today();
-function owed(g) {
-  if (!["booked", "invoiced"].includes(g.status)) return 0;
-  if (g.status === "booked" && g.date >= today()) return 0;
-  return Math.max(0, (+g.pay || 0) - paidTotal(g));
-}
 function status(g) {
   if (g.status === "paid") return { c: "ink", w: "Paid" };
   if (g.status === "invoiced") return isLate(g) ? { c: "red", w: "Late · " + diff(today(), dueDate(g)) + "d" } : { c: "blue", w: g.invoice && (g.invoice.auto || g.invoice.manual) ? "Awaiting payment" : "Invoiced" };
@@ -292,46 +219,12 @@ function status(g) {
 const stHTML = s => s.c === "ink" ? `<span class="st ink">${ICON.check}${s.w}</span>` : `<span class="st"><span class="dot d-${s.c}"></span>${esc(s.w)}</span>`;
 
 // ---------- Tiers ----------
-const TIERS = ["bronze", "silver", "gold", "diamond"];
-const TNAME = { bronze: "Bronze", silver: "Silver", gold: "Gold", diamond: "Diamond" };
-const counts = g => ["booked", "invoiced", "paid"].includes(g.status);
-// On your take-home: bronze up to $200, silver over $200 up to $350, gold over $350 (changeable in More).
-function gigTier(pay) { const c = D.settings.cut; pay = +pay || 0; return pay > c.gold ? "gold" : pay > c.silver ? "silver" : "bronze"; }
-function stats(cid) {
-  const c = D.settings.cut, t = today(), from = addD(t, -365), cl = client(cid) || {};
-  const all = VG().filter(g => g.clientId === cid && g.status !== "cancelled");
-  const gs = all.filter(g => counts(g) && g.date >= from);
-  const n = gs.length, total = gs.reduce((s, g) => s + takeHome(g), 0), avg = n ? total / n : 0;
-  const past = gs.filter(g => g.date <= t).reduce((s, g) => s + takeHome(g), 0);
-  const base = n ? gigTier(avg) : null, steady = false; // steady bump removed Dec 21 (v0.14)
-  let tier = base;
-  if (base && steady && base !== "gold") tier = TIERS[TIERS.indexOf(base) + 1];
-  // Diamond: any one gig over $1,000 of your take-home (or picked by hand).
-  const golds = gs.filter(g => takeHome(g) > c.gold).length, big = gs.some(g => takeHome(g) > c.diamondGig);
-  if (big || cl.diamond) tier = "diamond";
-  const pastAll = all.filter(g => g.date < t && g.status !== "inquiry").map(g => g.date).sort();
-  const nextAll = all.filter(g => g.date >= t).map(g => g.date).sort();
-  const yr = t.slice(0, 4), m30 = addD(t, -30);
-  const d30 = all.filter(g => counts(g) && g.date > m30 && g.date <= t).reduce((a, g) => a + (+g.pay || 0), 0);
-  const ytd = all.filter(g => counts(g) && g.date.slice(0, 4) === yr && g.date <= t).reduce((a, g) => a + (+g.pay || 0), 0);
-  const owe = all.reduce((a, g) => a + owed(g), 0), earned = all.filter(g => counts(g) && g.date <= t).reduce((a, g) => a + takeHome(g), 0);
-  const venues = new Set(all.map(g => g.venueId).filter(Boolean)).size;
-  const played = gs.filter(g => g.date <= t).length, upcoming = all.filter(g => g.date > t && g.status !== "inquiry").length;
-  return { n, played, upcoming, d30, ytd, owe, earned, venues, total, avg, perMonth: past / 12, base, tier, steady, golds, big, manual: !!cl.diamond, last: pastAll[pastAll.length - 1], next: nextAll[0], countAll: all.length };
-}
 function whyText(s) {
   const c = D.settings.cut;
   if (!s.tier) return "No booked gigs in the last 12 months yet.";
   if (s.tier === "diamond") return s.manual ? "you picked them by hand." : `a gig where your take-home was over <b>${money(c.diamondGig)}</b>.`;
   let t = `an average take-home of <b>${money(Math.round(s.avg))}</b> over ${s.n} gig${s.n === 1 ? "" : "s"} in 12 months`;
   return t + ".";
-}
-const tierOf = cid => cid ? stats(cid).tier : null;
-function venueTier(vid) {
-  const c = D.settings.cut, from = addD(today(), -365), gs = VG().filter(g => g.venueId === vid && counts(g) && g.date >= from);
-  if (!gs.length) return null;
-  if (gs.some(g => takeHome(g) > c.diamondGig)) return "diamond";
-  return gigTier(gs.reduce((a, g) => a + takeHome(g), 0) / gs.length);
 }
 
 // ---------- Icons ----------
@@ -473,7 +366,7 @@ function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
 function tab(t) { SEL.for = ""; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; scrollTo(0, 0); render(); }
 function render() {
-  RECU = null; SW = null;
+  resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v;
@@ -1380,15 +1273,6 @@ VIEWS.more = () => {
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
   return h;
 };
-const TERMS = [[0, "On receipt"], [7, "In 7 days"], [14, "In 14 days"], [30, "In 30 days"], [45, "In 45 days"], [60, "In 60 days"]];
-// Payment terms: the gig's own if set, otherwise your usual (More).
-const lockedTerms = g => g.terms != null && g.terms !== "";
-// What a gig would follow if it didn't lock its own: the client's terms, else your usual.
-const inhTerms = g => { const l = linkOf(g); if (l && l.d.terms != null && l.d.terms !== "") return { n: +l.d.terms, from: "its linked gigs" }; const c = client(g.clientId); return c && c.terms != null && c.terms !== "" ? { n: +c.terms, from: c.name } : { n: +D.settings.terms || 0, from: "your usual" }; };
-const termsOf = g => lockedTerms(g) ? +g.terms : inhTerms(g).n;
-const termsTxt = n => n ? "in " + n + " days" : "on receipt";
-// A gig with anything locked to it (its own value, not the client's) shows a small lock wherever it's listed.
-const isLocked = g => lockedTerms(g) || !!g.splitLock || !!(g.locks && Object.keys(g.locks).length);
 const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, locked to this gig" aria-label="Locked">${ICON.lock}</span>` : "";
 
 // ======================================================================
@@ -1836,9 +1720,6 @@ function textReminder(id) {
 }
 
 // ---------- Invoices ----------
-// Names you invoice as: solo name from More, plus each band's "invoices go out as".
-const fromNames = () => [...new Set([D.settings.business, ...D.bands.map(b => b.invoiceAs || b.name), D.settings.name].filter(Boolean))];
-const defaultFrom = g => { const b = band(g.act); return b ? (b.invoiceAs || b.name) : (D.settings.business || D.settings.name); };
 function invFor(g) {
   const c = client(g.clientId), k = c ? billTo(c) : null, s = D.settings, inv = g.invoice || {};
   const where = venueLabel(g) ? " at " + venueLabel(g) : "";
@@ -1849,7 +1730,6 @@ function invFor(g) {
     paid: paidTotal(g), notes: inv.notes || "",
   };
 }
-const invTotal = v => v.items.reduce((a, x) => a + (+x.qty || 0) * (+x.rate || 0), 0);
 let IV = null; // the invoice being edited: { gid, v }
 function paperHTML(v) {
   const s = D.settings, tot = invTotal(v);
@@ -2068,77 +1948,6 @@ function poSave() {
 }
 
 // ---------- Import from Apple Calendar (.ics file) ----------
-const icsVal = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
-function icsDT(v) {
-  const m = String(v).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z)?)?/); if (!m) return null;
-  if (!m[4]) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: "" };
-  if (m[6]) { const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])); return { date: iso(d), time: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") }; }
-  return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
-}
-const DAYS2 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
-function nthWeekday(y, mo, dw, nth) {
-  if (nth > 0) { const f = new Date(y, mo, 1, 12), r = new Date(y, mo, 1 + ((dw - f.getDay() + 7) % 7) + (nth - 1) * 7, 12); return r.getMonth() === f.getMonth() ? iso(r) : null; }
-  const l = new Date(y, mo + 1, 0, 12); return iso(new Date(y, mo, l.getDate() - ((l.getDay() - dw + 7) % 7), 12));
-}
-function expandRule(start, r, to) {
-  const out = [], iv = +(r.INTERVAL || 1), until = r.UNTIL ? icsDT(r.UNTIL).date : "9999-12-31", count = r.COUNT ? +r.COUNT : 1e9;
-  let n = 0, guard = 0;
-  const push = x => { if (x && x >= start && x <= until && n < count) { n++; out.push(x); } };
-  if (r.FREQ === "WEEKLY" && r.BYDAY) {
-    const days = r.BYDAY.split(",").map(x => DAYS2.indexOf(x.slice(-2))).sort();
-    for (let wk = addD(start, -pd(start).getDay()); wk <= to && wk <= until && n < count && guard++ < 1500; wk = addD(wk, 7 * iv)) days.forEach(dw => push(addD(wk, dw)));
-    return out;
-  }
-  if (r.FREQ === "MONTHLY") {
-    const s0 = pd(start);
-    for (let k = 0; guard++ < 600; k++) {
-      const first = new Date(s0.getFullYear(), s0.getMonth() + k * iv, 1, 12); if (iso(first) > to || iso(first) > until || n >= count) break;
-      let x;
-      if (r.BYDAY) { const m = r.BYDAY.match(/^([+-]?\d)?([A-Z]{2})/); x = nthWeekday(first.getFullYear(), first.getMonth(), DAYS2.indexOf(m[2]), m[1] ? +m[1] : Math.ceil(s0.getDate() / 7)); }
-      else { const dd = new Date(first.getFullYear(), first.getMonth(), s0.getDate(), 12); x = dd.getMonth() === first.getMonth() ? iso(dd) : null; }
-      push(x);
-    }
-    return out;
-  }
-  for (let d = start; d <= to && d <= until && n < count && guard++ < 1500;) {
-    push(d);
-    if (r.FREQ === "DAILY") d = addD(d, iv); else if (r.FREQ === "WEEKLY") d = addD(d, 7 * iv);
-    else if (r.FREQ === "YEARLY") { const x = pd(d); d = iso(new Date(x.getFullYear() + iv, x.getMonth(), x.getDate(), 12)); } else break;
-  }
-  return out;
-}
-function parseICS(text) {
-  const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n"), evs = [];
-  let cur = null, depth = 0;
-  for (const line of lines) {
-    if (line === "BEGIN:VEVENT") { cur = { ex: [] }; depth = 0; continue; }
-    if (line === "END:VEVENT") { if (cur && cur.start) evs.push(cur); cur = null; continue; }
-    if (!cur) continue;
-    if (/^BEGIN:/.test(line)) { depth++; continue; } if (/^END:/.test(line)) { depth--; continue; } if (depth) continue;
-    const i = line.indexOf(":"); if (i < 0) continue;
-    const name = line.slice(0, i).split(";")[0].toUpperCase(), v = line.slice(i + 1);
-    if (name === "UID") cur.uid = v; else if (name === "SUMMARY") cur.title = icsVal(v); else if (name === "LOCATION") cur.location = icsVal(v);
-    else if (name === "DESCRIPTION") cur.desc = icsVal(v); else if (name === "DTSTART") cur.start = icsDT(v); else if (name === "DTEND") cur.end = icsDT(v);
-    else if (name === "RRULE") cur.rrule = Object.fromEntries(v.split(";").map(x => x.split("=")));
-    else if (name === "EXDATE") v.split(",").forEach(x => { const d = icsDT(x); if (d) cur.ex.push(d.date); });
-    else if (name === "RECURRENCE-ID") cur.recur = icsDT(v); else if (name === "STATUS") cur.status = v.trim();
-  }
-  const to = addD(today(), 400), moved = new Set(evs.filter(e => e.recur).map(e => e.uid + "|" + e.recur.date)), out = [];
-  for (const e of evs) {
-    if (e.status === "CANCELLED") continue;
-    if (/@gig-app$/.test(e.uid || "")) continue; // this app's own feed: never import our gigs back
-    const dates = e.rrule && !e.recur ? expandRule(e.start.date, e.rrule, to).filter(d => !e.ex.includes(d) && !moved.has(e.uid + "|" + d)) : [e.start.date];
-    dates.forEach(d => out.push({ key: (e.uid || e.title) + "|" + d, uid: e.uid || e.title, title: (e.title || "Untitled").trim(), date: d, start: e.start.time, end: e.end && e.end.time !== e.start.time ? e.end.time : "", location: (e.location || "").trim(), desc: (e.desc || "").trim() }));
-  }
-  return out.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-}
-const guessPay = e => { const m = (e.title + " " + e.desc).match(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)/); return m ? +m[1].replace(/,/g, "") : 0; };
-function splitLocation(loc) {
-  const parts = loc.split("\n").map(x => x.trim()).filter(Boolean);
-  if (parts.length > 1) return { name: parts[0], address: parts.slice(1).join(", ") };
-  if (/^\d/.test(loc)) return { name: loc.split(",")[0], address: loc };
-  return { name: loc.split(",")[0].trim(), address: loc.includes(",") ? loc : "" };
-}
 let IMP = null;
 function importICS(f) {
   if (!f) return;
@@ -2266,30 +2075,6 @@ function impDo() {
 }
 
 // ---------- Pay split rules (per group) ----------
-// band.rules: [{ id, min, max, top: [{ who, amount | pct }], rest: "even" | { musicianId: pct } }]
-// The first rule whose pay range fits the gig wins; a rule with no range is the catch-all. No rules = split evenly.
-const inRange = (r, pay) => (r.min === "" || r.min == null || pay >= +r.min) && (r.max === "" || r.max == null || pay < +r.max);
-const hasRange = r => !(r.min === "" || r.min == null) || !(r.max === "" || r.max == null);
-const ruleFor = (b, pay) => (b.rules || []).find(r => inRange(r, pay));
-function splitBy(b, pay, members) {
-  const r = ruleFor(b, pay) || { top: [], rest: "even" }, out = {};
-  let left = pay;
-  (r.top || []).forEach(t => { const a = t.pct ? pay * t.pct / 100 : +t.amount || 0; out[t.who] = (out[t.who] || 0) + a; left -= a; });
-  left = Math.max(0, left);
-  if (!r.rest || r.rest === "even") members.forEach(m => out[m] = (out[m] || 0) + left / members.length);
-  else Object.entries(r.rest).forEach(([m, p]) => out[m] = (out[m] || 0) + left * (+p || 0) / 100);
-  Object.keys(out).forEach(k => out[k] = Math.round(out[k] * 100) / 100);
-  return out;
-}
-// Every gig with a band follows the band's split rules (pay, lineup or rules change → payouts follow), unless you saved
-// a different split on that gig (locked), it's "It's complicated", or it's waiting in the later pile for its split.
-function syncSplits() { D.gigs.forEach(g => { if (band(g.act) && !g.splitLock && !g.cx && g.later !== "split") g.payouts = rulePayouts(g) || []; }); }
-// What you pay others on a group gig, from the group's rules. Your share is what's left (take-home).
-function rulePayouts(g) {
-  const b = band(g.act); if (!b || !(+g.pay)) return null;
-  const lu = lineup(g) || b.lineups[0], members = lu && lu.members.length ? lu.members : ["me"];
-  return Object.entries(splitBy(b, +g.pay, members)).filter(([m, a]) => !(mus(m) || {}).me && a > 0).map(([m, a]) => ({ name: (mus(m) || {}).name || "Someone", amount: a, rule: true }));
-}
 const nm = id => { const m = mus(id); return m ? (m.me ? m.name + " (you)" : m.name) : "?"; };
 function ruleText(b, r) {
   const range = r.min && r.max ? `Gigs ${money(r.min)}–${money(r.max - 1)}` : r.max ? `Gigs below ${money(r.max)}` : r.min ? `Gigs ${money(r.min)} and above` : (b.rules || []).some(hasRange) ? "All other gigs" : "Every gig";
@@ -2425,89 +2210,10 @@ function gwSave() {
 function gwCancel() { const id = GW.selId; GW = null; sheetPop({ [id]: D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo" }); }
 
 // ---------- Calendar safety: no duplicates ----------
-const normTitle = s => String(s || "").toLowerCase().replace(/\$\s?\d[\d,.]*/g, " ").replace(/[^a-z]+/g, " ").replace(/\s+/g, " ").trim();
-const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 0;
-const groupKey = g => (g.venueId || "") + "|" + normTitle(g.title);
-const mode = a => { const c = {}; a.filter(x => x !== "" && x != null).forEach(x => c[x] = (c[x] || 0) + 1); return Object.keys(c).sort((x, y) => c[y] - c[x])[0] || ""; };
-// Ties calendar events to gigs already in the app, so nothing is added twice. Returns how many gigs it changed.
-function reconcile(evs) {
-  let n = 0;
-  const cur = new Set(evs.map(e => e.key)), have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));
-  for (const e of evs) {
-    if (have.has(e.key)) continue;
-    // 1. A gig you typed in yourself, same day and same start time or same place: link it.
-    const L = e.location ? splitLocation(e.location).name.toLowerCase() : "";
-    let g = D.gigs.find(x => !x.calKey && x.date === e.date && ((e.start && x.start === e.start) || (L && venue(x.venueId) && venue(x.venueId).name.toLowerCase() === L)));
-    // 2. An event you moved to another day in your calendar: move the gig instead of adding a second one.
-    if (!g) {
-      g = D.gigs.filter(x => x.calKey && x.calKey.slice(0, x.calKey.lastIndexOf("|")) === e.uid && !cur.has(x.calKey))
-        .sort((a, b) => Math.abs(diff(a.date, e.date)) - Math.abs(diff(b.date, e.date)))[0];
-      if (g) { g.date = e.date; if (e.start) { g.start = e.start; g.end = e.end; } }
-    }
-    if (g) { g.calKey = e.key; if (!g.calSrc || g.calSrc === "file") g.calSrc = e.src || "file"; have.add(e.key); n++; }
-  }
-  // Your calendar is the boss of dates and times: if you change a time there, the gig follows.
-  const byKey = new Map(evs.map(e => [e.key, e]));
-  D.gigs.forEach(g => { const e = g.calKey && byKey.get(g.calKey); if (e && e.start && (g.start !== e.start || (g.end || "") !== (e.end || ""))) { g.start = e.start; g.end = e.end; n++; } });
-  return n;
-}
 
 // ---------- Linked gigs ----------
-// Gigs that are the same gig over and over are linked. D.links: [{ id, name, match, d: {clientId, venueId, roomId, act,
-// lineupId, start, end, loadIn, call, pay, terms?}, rules: [{id, name, months, set}], tipFloor, tipRules: [{id, name,
-// months, amount}], notes }]. A gig has linkId, and locks {field: true} for what was changed on that gig alone.
-// Who wins: your usual (More) → the client → linked → the gig. Nothing is pushed onto gigs when they get linked;
-// a change to "all linked gigs" (or to the link itself) is pushed to every gig that hasn't locked that field.
-const LFIELDS = ["title", "clientId", "venueId", "roomId", "act", "lineupId", "start", "end", "loadIn", "call", "pay"];
-const LNAME = { title: "name", clientId: "client", venueId: "venue", roomId: "room", act: "who's playing", lineupId: "lineup", start: "start time", end: "end time", loadIn: "load-in", call: "call time", pay: "pay" };
-const link = id => (D.links || []).find(l => l.id === id);
-const linkOf = g => g && g.linkId ? link(g.linkId) : null;
-const linked = lid => D.gigs.filter(g => g.linkId === lid);
-const ruleOf = (l, g) => l && (l.rules || []).find(r => r.months.includes(+g.date.slice(5, 7)));
-const subKey = g => { const r = ruleOf(linkOf(g), g); return r ? r.id : "default"; };
-const subName = g => { const l = linkOf(g); if (!l || !(l.rules || []).length) return ""; const r = ruleOf(l, g); return r ? r.name : "Default"; };
 const monthsTxt = ms => { const a = ms.slice().sort((x, y) => x - y), run = a.every((m, i) => !i || m === a[i - 1] + 1); return run && a.length > 2 ? MON[a[0] - 1] + "–" + MON[a.at(-1) - 1] : a.map(m => MON[m - 1]).join(", "); };
 const ruleWhat = r => [r.set.pay != null && money(r.set.pay), (r.set.start || r.set.end) && [r.set.start && ftime(r.set.start), r.set.end && ftime(r.set.end)].filter(Boolean).join("–"), r.set.act && (r.set.act === "solo" ? "Solo" : (band(r.set.act) || {}).name)].filter(Boolean).join(" · ");
-// What the link says a field should be for this gig: its busy-season rule if that sets it, else the default.
-function linkVal(l, g, k) { if (k === "title") return l.name; const r = ruleOf(l, g); return r && r.set[k] != null && r.set[k] !== "" ? r.set[k] : l.d[k]; }
-// Push fields from the link onto its gigs (all, or the ones `only` picks), skipping what a gig locked.
-function linkPush(l, fields, only) {
-  linked(l.id).forEach(g => {
-    if (only && !only(g)) return; const lk = g.locks || {};
-    fields.forEach(k => {
-      if (lk[k]) return; const v = linkVal(l, g, k); if (v == null) return;
-      if (k === "pay") { g.pay = +v || 0; if (g.status === "paid" && paidTotal(g) < g.pay) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; }
-      else if (k === "venueId") { if (g.venueId !== v) { g.venueId = v; if (!lk.roomId) g.roomId = v === l.d.venueId ? l.d.roomId || "" : ""; } }
-      else if (k === "roomId") { if (g.venueId === l.d.venueId) g.roomId = v || ""; }
-      else if (k === "act") { if (g.act !== v) { g.act = v; if (!lk.lineupId) g.lineupId = v === l.d.act ? l.d.lineupId || "" : ""; } }
-      else if (k === "lineupId") { if (g.act === l.d.act) g.lineupId = v || ""; }
-      else if (k === "call") { if (v) g.call = v; else delete g.call; }
-      else g[k] = v;
-    });
-  });
-}
-// Link some gigs. Their details stay exactly as they are (no locks); the link remembers the most common ones.
-function makeLink(gs, name) {
-  const d = {}; LFIELDS.filter(k => k !== "title").forEach(k => d[k] = k === "pay" ? +mode(gs.map(g => g.pay)) || 0 : mode(gs.map(g => g[k] || "")));
-  const l = { id: "lk_" + uid(), name: name || gs[0].title, match: gs[0].title, d, rules: [], tipRules: [], tipFloor: 0, notes: "" };
-  D.links.push(l); gs.forEach(g => { g.linkId = l.id; delete g.locks; delete g.tplId; }); return l;
-}
-// One gig joins a link and takes on its details.
-function joinLink(g, l) { g.linkId = l.id; delete g.locks; delete g.tplId; linkPush(l, LFIELDS, x => x === g); }
-// Old templates become links (once); gigs made from them, or with the same name and place, get linked.
-function linkInit() {
-  if (!D.links) D.links = [];
-  (D.templates || []).forEach(t => {
-    const k = normTitle(t.match || t.title); if (!k) return;
-    let l = D.links.find(x => normTitle(x.match || x.name) === k && (x.d.venueId || "") === (t.venueId || ""));
-    if (!l) {
-      l = { id: "lk_" + uid(), name: t.title || t.name, match: t.match || t.title, d: { clientId: t.clientId || "", venueId: t.venueId || "", roomId: t.roomId || "", act: t.act || "solo", lineupId: t.lineupId || "", start: t.start || "", end: t.end || "", loadIn: t.loadIn || "", call: t.call || "", pay: +t.pay || 0 }, rules: [], tipRules: [], tipFloor: 0, notes: t.notes || "" };
-      if (t.terms != null) l.d.terms = t.terms; D.links.push(l);
-    }
-    D.gigs.forEach(g => { if (!g.linkId && (g.tplId === t.id || (normTitle(g.title) === k && (!t.venueId || g.venueId === t.venueId) && (!t.clientId || g.clientId === t.clientId)))) g.linkId = l.id; });
-  });
-  if ((D.templates || []).length) { D.templatesOld = D.templates; D.templates = []; }
-}
 // --- the Linked row on a gig, and linking / unlinking one gig
 function linkRow(g) {
   const l = linkOf(g);
@@ -2649,11 +2355,6 @@ function tipVerifySave() { let n = 0; document.querySelectorAll(".tv").forEach(i
 
 // ---------- Templates (old; links took over. Kept so old data still loads) ----------
 const newTpl = x => ({ id: "t_" + uid(), name: "", title: "", match: "", clientId: "", venueId: "", roomId: "", act: "solo", lineupId: "", loadIn: "", start: "19:00", end: "22:00", pay: 0, payouts: [], notes: "", ...x });
-// The template for a gig: same name (and same place, if the gig has one); the closest start time wins, so summer and winter versions sort themselves out.
-function findTemplate(g) {
-  const k = normTitle(g.title), l = (D.links || []).find(x => normTitle(x.match || x.name) === k && (!g.venueId || !x.d.venueId || x.d.venueId === g.venueId));
-  return l ? { isLink: true, id: l.id, title: l.name, ...l.d, payouts: [] } : null;
-}
 function applyTemplate(g, t) {
   Object.assign(g, { clientId: t.clientId || g.clientId, act: t.act || g.act, lineupId: t.lineupId || "", pay: +t.pay || g.pay, payouts: JSON.parse(JSON.stringify(t.payouts || [])), tplId: t.id });
   if (!g.venueId) g.venueId = t.venueId || "";
@@ -2947,7 +2648,6 @@ async function aiSortQueue() {
 const aiButton = () => SYNC.ai ? `<button class="btn" style="width:100%;margin-top:12px" ${AIBUSY ? "disabled" : ""} onclick="this.disabled=true;aiSortQueue()">✨ Sort with AI${SYNC.aiLeft != null ? ` <span style="opacity:.7;font-weight:500">· ${SYNC.aiLeft} left this month</span>` : ""}</button>` : "";
 
 // ---------- Calendar → app: deletions ----------
-const srcOf = u => { let h = 0; for (const ch of String(u)) h = (h * 31 + ch.charCodeAt(0)) | 0; return "c" + (h >>> 0).toString(36); };
 // A gig whose event was deleted from your calendar: upcoming or recent ones only (old history stays put).
 // Never touches the calendar itself: the app can't edit or delete your calendar events.
 function calPrune(loaded) {
