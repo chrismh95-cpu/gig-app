@@ -11,6 +11,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Never commit real gigs, money or contacts. Sample data only.
 - **Proper Case everywhere a proper noun can be typed** (names, places, titles, roles, addresses): in the app, the importer, the batch sheets, and anything added later. `input(id, …)` gives every box Proper Case unless its id is in `PLAIN` (sentences, codes, links, word lists); a hand-written `<input>` needs `data-name autocapitalize="words"`. It shows as you type (`input` listener in `ui/feel.js`), on leaving the box, and in `val()`. Prefilled names go through `nameCase()` too.
 - Professional / Fable review: when Christopher asks for one, or says the app is pretty much done, use the `pro-review` skill (`.claude/skills/pro-review/SKILL.md`). Report only. This repo is public, so findings go in the private Builds repo, never here.
+- When Remote Control is active, send me a push notification whenever you finish a long-running task or need my input or a decision.
 
 ## Online copy (v0.4+)
 - `server/` is a Cloudflare Worker + D1 database (`gig-app-api`). Accounts (email + password), sync of the whole data doc with a version number, stored calendar links (fetched by the server), and a private `.ics` feed at `/feed/<token>.ics`.
