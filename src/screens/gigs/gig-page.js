@@ -6,7 +6,7 @@ function gigHero(g) {
   const drow = (label, valueHTML, onclick, extra = "") => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button>${extra}</div>`;
   const lnk = linkOf(g), nl = lnk ? linked(lnk.id).length : 0;
   const chg = fn => `<button class="dchg" onclick="${fn}">${lnk ? "Linked" : "Change"}</button>`;
-  const lki = (...ks) => ks.some(k => g.locks && g.locks[k]) ? ` <span class="lk" style="margin:0 0 0 4px" title="Changed on this gig only">${ICON.lock}</span>` : "";
+  const lki = (...ks) => ks.some(k => fieldLock(g, k)) ? ` <span class="lk" style="margin:0 0 0 4px" title="Changed on this gig only">${ICON.lock}</span>` : "";
   return `<div class="metal-card r-${gigTier(th)}"><div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${stHTML(status(g))}<span style="display:flex;gap:6px;align-items:center">${inv0.number && inv0.sentAt && inv0.number !== g.no ? `<span class="t2">Invoice #${inv0.number}</span>` : ""}${lockI(g)}<span class="gno big" title="Gig number (also its invoice number)">Gig #${g.no || "–"}</span></span></div>
    <button style="display:flex;align-items:center;gap:10px;text-align:left;width:100%" onclick="gigEdit('${g.id}','title')" aria-label="Rename ${esc(g.title)}"><h1 style="font-size:28px;margin:4px 0 8px;min-width:0">${esc(g.title)}${lki("title")}</h1><span class="tpen" aria-hidden="true">${PENCIL}</span></button>
@@ -15,7 +15,7 @@ function gigHero(g) {
    ${drow("Client", c ? `<b>${cname(c)}</b> ›${lki("clientId")}` : `<span class="add">+ Add a client</span>`, c ? `openPeople('client','${c.id}')` : `gigEdit('${g.id}','client')`, c ? chg(`gigEdit('${g.id}','client')`) : "")}
    ${drow("Venue", v ? `<b>${esc(venueLabel(g))}</b> ›${lki("venueId", "roomId")}${addressOf(g) ? `<br><span class="t2">${esc(addressOf(g))}</span>` : ""}` : `<span class="add">+ Add a venue</span>`, v ? `openPeople('venue','${v.id}')` : `gigEdit('${g.id}','venue')`, v ? chg(`gigEdit('${g.id}','venue')`) : "")}
    ${drow("Playing", b0 ? `<b>${esc(b0.name)}</b> ›${lki("act", "lineupId")}${lu ? `<br><span class="t2">${esc(lu.name)}</span>` : ""}` : esc(actName(g)) + lki("act"), b0 ? `openPeople('band','${b0.id}')` : `gigEdit('${g.id}','who')`, b0 ? chg(`gigEdit('${g.id}','who')`) : "")}
-   ${drow("Pay", `<b class="num">${money(g.pay)}</b>${lki("pay")} <span class="t2">· due ${termsTxt(termsOf(g))}</span>${lockedTerms(g) ? ` <span class="lk" style="margin:0 0 0 4px">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
+   ${drow("Pay", `<b class="num">${money(g.pay)}</b>${lki("pay")} <span class="t2">· due ${termsTxt(termsOf(g))}</span>${termsLock(g) ? ` <span class="lk" style="margin:0 0 0 4px" title="Its own payment terms">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
    ${g.seriesId ? drow("Repeats", `↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs`, `toast('Delete one or the rest from Delete below')`) : ""}
    ${lnk ? drow("Linked notes", lnk.notes ? esc(lnk.notes) : `<span class="add">+ Notes for all ${nl} linked gigs</span>`, `linkNotes('${lnk.id}')`) : ""}
    ${drow(lnk ? "This gig's notes" : "Notes", g.notes ? esc(g.notes) : `<span class="add">+ Add notes${lnk ? " for this gig only" : ""}</span>`, `gigEdit('${g.id}','notes')`)}

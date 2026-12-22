@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { gigOf, setup, data } from "./fixture";
-import { autoInvoice, defaultFrom, dueDate, fromNames, inhTerms, invTotal, isLate, isLocked, numberGigs, termsOf } from "../src/logic";
+import { autoInvoice, defaultFrom, dueDate, fromNames, inhTerms, invTotal, isLate, isLocked, numberGigs, termsOf, termsLock, fieldLock, tidyLocks } from "../src/logic";
 
 describe("gig numbers", () => {
   test("old gigs are numbered oldest first, starting from the next number", () => {
@@ -25,18 +25,48 @@ describe("payment terms: you → client → linked gigs → the gig", () => {
   test("each level overrides the one above", () => {
     setup({ links: [{ id: "L", name: "x", d: { terms: 30 } }, { id: "L0", name: "y", d: {} }] });
     expect(termsOf(gigOf({ clientId: "c1" }))).toBe(14);
-    expect(inhTerms(gigOf({ clientId: "c1" }))).toEqual({ n: 14, from: "your usual" });
-    expect(inhTerms(gigOf({ clientId: "c2" }))).toEqual({ n: 45, from: "Big Hotel" });
-    expect(inhTerms(gigOf({ clientId: "c2", linkId: "L" }))).toEqual({ n: 30, from: "its linked gigs" });
+    expect(inhTerms(gigOf({ clientId: "c1" }))).toEqual({ n: 14, from: "your usual", level: "you" });
+    expect(inhTerms(gigOf({ clientId: "c2" }))).toEqual({ n: 45, from: "Big Hotel", level: "client" });
+    expect(inhTerms(gigOf({ clientId: "c2", linkId: "L" }))).toEqual({ n: 30, from: "its linked gigs", level: "link" });
     expect(termsOf(gigOf({ clientId: "c2", linkId: "L0" }))).toBe(45);
     expect(termsOf(gigOf({ clientId: "c2", linkId: "L", terms: 7 }))).toBe(7);
     expect(termsOf(gigOf({ clientId: "c2", terms: 0 }))).toBe(0);
     expect(termsOf(gigOf({ clientId: "c2", terms: "" }))).toBe(45);
   });
-  test("a gig with its own terms, split or changed fields is locked", () => {
+  // Locks only show where a gig goes against a rule from its linked gigs or its client. Never against your app-wide usual.
+  test("no lock for going against your app-wide usual", () => {
     setup();
     expect(isLocked(gigOf())).toBe(false); expect(isLocked(gigOf({ locks: {} }))).toBe(false);
-    expect(isLocked(gigOf({ terms: 7 }))).toBe(true); expect(isLocked(gigOf({ splitLock: true }))).toBe(true); expect(isLocked(gigOf({ locks: { pay: true } }))).toBe(true);
+    const g = gigOf({ clientId: "c1", terms: 7 });          // c1 has no terms of its own
+    expect(termsOf(g)).toBe(7); expect(termsLock(g)).toBe(false); expect(isLocked(g)).toBe(false);
+  });
+  test("a lock when the gig goes against its client's or its link's payment terms", () => {
+    setup({ links: [{ id: "L", name: "x", d: { terms: 30 } }] });
+    expect(termsLock(gigOf({ clientId: "c2", terms: 7 }))).toBe(true);
+    expect(termsLock(gigOf({ clientId: "c2", terms: 45 }))).toBe(false);          // same as the client: nothing to lock
+    expect(termsLock(gigOf({ clientId: "c1", linkId: "L", terms: 7 }))).toBe(true);
+    expect(termsLock(gigOf({ clientId: "c2", linkId: "L", terms: 30 }))).toBe(false);
+  });
+  test("a linked detail is locked only while it differs from the link", () => {
+    setup({ links: [{ id: "L", name: "Gig", d: { pay: 300, start: "19:00" } }] });
+    expect(fieldLock(gigOf({ linkId: "L", pay: 400, locks: { pay: true } }), "pay")).toBe(true);
+    expect(isLocked(gigOf({ linkId: "L", pay: 400, locks: { pay: true } }))).toBe(true);
+    expect(isLocked(gigOf({ linkId: "L", pay: 300, locks: { pay: true } }))).toBe(false);   // matches the link
+    expect(isLocked(gigOf({ linkId: "L", pay: 400 }))).toBe(false);                         // differs, but never changed on its own
+    expect(isLocked(gigOf({ pay: 400, locks: { pay: true } }))).toBe(false);                // not linked
+    expect(isLocked(gigOf({ linkId: "L", notes: "bring the big PA", locks: { notes: true } as any }))).toBe(false); // this gig's notes never lock
+    expect(isLocked(gigOf({ splitLock: true }))).toBe(true);
+  });
+  test("tidying drops what isn't really a lock, and keeps what is", () => {
+    const d = setup({ links: [{ id: "L", name: "Gig", d: { pay: 300 } }] });
+    const a = gigOf({ clientId: "c1", terms: 14 }), b = gigOf({ clientId: "c2", terms: 45 }), c = gigOf({ clientId: "c2", terms: 7 }), e = gigOf({ clientId: "c1", terms: 30 });
+    const f = gigOf({ linkId: "L", pay: 300, start: "20:00", locks: { pay: true, start: true } }), h = gigOf({ pay: 500, locks: { pay: true } });
+    d.gigs.push(a, b, c, e, f, h); tidyLocks();
+    expect(a.terms).toBeUndefined(); expect(b.terms).toBeUndefined();   // equal to your usual / the client's: they just follow
+    expect(c.terms).toBe(7); expect(e.terms).toBe(30);                  // really different: kept (e shows no lock, c does)
+    expect(f.locks).toEqual({ start: true });                           // the link sets no start time, so 20:00 differs
+    expect(h.locks).toBeUndefined(); expect(h.pay).toBe(500);
+    d.clients[1].terms = 7; tidyLocks(); expect(c.terms).toBeUndefined(); // the client moved to the gig's value: lock gone
   });
 });
 

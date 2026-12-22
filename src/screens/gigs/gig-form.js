@@ -80,7 +80,7 @@ function saveGig(id) {
   const sibs = changed.length ? D.gigs.filter(x => x.id !== id && normTitle(x.title) === normTitle(oldTitle)).sort((a, b) => a.date.localeCompare(b.date)) : [];
   if (!sibs.length) return toast("Saved");
   PROP = { from: id, fields: changed, ids: sibs.map(x => x.id) };
-  pushSheet(propAsk());
+  pushSheet(propAsk()).dismiss = () => { PROP = null; toast("Saved: only this gig"); };
 }
 // Edit one piece of a gig from its page (no separate edit form). Same "change the others too?" afterwards.
 function gigEdit(id, part) {
@@ -92,9 +92,9 @@ function gigEdit(id, part) {
     client: ["Client", () => field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) + `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>`],
     venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
     who: ["Who's playing", () => `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>`],
-    pay: ["Pay", () => { const ih = inhTerms(g), lk = lockedTerms(g); return field("Gig pays", moneyIn("g_pay", g.pay)) +
-      field("Payment due", select("g_terms", TERMS, termsOf(g), lk ? "" : "disabled")) +
-      `<label class="check lockrow"><span class="switch"><input type="checkbox" id="g_tlock" role="switch" ${lk ? "checked" : ""} onchange="const t=$('#g_terms');t.disabled=!this.checked;if(!this.checked)t.value='${ih.n}'"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">${ICON.lock} Lock to this gig</div><div class="t2">Off: follows ${esc(ih.from)} (${termsTxt(ih.n)}) and changes when that does. On: this gig keeps its own.</div></div></label>`; }],
+    pay: ["Pay", () => { const ih = inhTerms(g); return field("Gig pays", moneyIn("g_pay", g.pay)) +
+      field("Payment due", select("g_terms", TERMS, termsOf(g))) +
+      `<p class="hint" style="margin:6px 4px 0">${ih.level === "you" ? `Your usual is ${termsTxt(ih.n)}.` : `Follows ${esc(ih.from)} (${termsTxt(ih.n)}). Pick something else and this gig keeps its own ${ICON.lock}.`}</p>`; }],
     notes: ["Notes", () => field("Notes", `<textarea id="g_notes" rows="5">${esc(g.notes)}</textarea>`)],
   }[part];
   REOPEN = () => gigEdit(id, part);
@@ -120,8 +120,8 @@ function saveGigPart(id) {
   }
   if (has("g_act")) { g.act = val("g_act"); g.lineupId = val("g_lineup"); }
   if (has("g_pay")) g.pay = num(val("g_pay")) || 0;
-  if (has("g_tlock")) { if ($("#g_tlock").checked) g.terms = +val("g_terms"); else delete g.terms; }
-  else if (has("g_terms")) { const tv = val("g_terms"); if (tv === "") delete g.terms; else g.terms = +tv; }
+  // Picking what the gig would follow anyway isn't a change: it just keeps following.
+  if (has("g_terms")) { const tv = val("g_terms"); delete g.terms; if (tv !== "" && +tv !== inhTerms(g).n) g.terms = +tv; }
   if (has("g_notes")) g.notes = val("g_notes");
   if (g.invoice && g.invoice.sentAt && has("g_terms")) g.invoice.terms = termsOf(g);
   if (g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
@@ -131,11 +131,16 @@ function saveGigPart(id) {
   const lch = linkOf(g) ? changed.filter(k => LFIELDS.includes(k)) : [];
   if (lch.length) { g.locks = g.locks || {}; lch.forEach(k => g.locks[k] = true); }   // safe default: only this gig
   closeSheet(); save();
-  if (linkOf(g)) { if (!lch.length) return toast("Saved"); LK = { gid: id, fields: lch }; return pushSheet(linkAsk()); }
+  if (linkOf(g)) {
+    if (!lch.length) return toast("Saved");
+    const diff = lch.filter(k => fieldLock(g, k));   // put back to what the link says: nothing to ask
+    if (!diff.length) return toast("Saved: matches its linked gigs again");
+    LK = { gid: id, fields: diff }; pushSheet(linkAsk()).dismiss = () => { LK = null; toast("Saved: only this gig"); }; return;
+  }
   const sibs = changed.length ? D.gigs.filter(x => x.id !== id && !x.linkId && normTitle(x.title) === normTitle(oldTitle)) : [];
   if (!sibs.length) return toast("Saved");
   PROP = { from: id, fields: changed, ids: sibs.sort((a, b) => a.date.localeCompare(b.date)).map(x => x.id) };
-  pushSheet(propAsk());
+  pushSheet(propAsk()).dismiss = () => { PROP = null; toast("Saved: only this gig"); };
 }
 // The details that can be copied to other gigs with the same name (never the date or status).
 const PFIELDS = ["title", "clientId", "pay", "terms", "start", "end", "loadIn", "call", "venueId", "roomId", "act", "lineupId", "notes"];

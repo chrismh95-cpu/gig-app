@@ -2,6 +2,7 @@
 // The app still works from the phone's own copy; when signed in, every save also goes to the server.
 import { D, setData } from "../logic/state";
 import { syncSplits } from "../logic/money";
+import { tidyLocks } from "../logic/invoices";
 import { linkInit } from "../logic/links";
 import { migrate } from "../data/migrate";
 import { store } from "../data/storage";
@@ -50,7 +51,7 @@ export async function pull() {
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
     if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
     if (SYNC.dirty && !confirm("This phone has changes that aren't online yet, and the online copy changed too (another phone?).\n\nOK: keep the online copy (this phone's newest changes are dropped).\nCancel: keep this phone's copy (it replaces the online one).")) { SYNC.version = r.version; syncSave(); return push(true); }
-    setData(migrate(r.data)); linkInit(); syncSplits(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); hooks.render();
+    setData(migrate(r.data)); linkInit(); syncSplits(); tidyLocks(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); hooks.render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }
 export function signOutLocal() { ls(TOKEN_KEY, null); SYNC = {}; syncSave(); hooks.signedOut(); }

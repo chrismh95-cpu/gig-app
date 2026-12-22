@@ -21,9 +21,11 @@ function openSheet(html) {
   s.innerHTML = `<div class="shtop"><div class="grab"></div>${m ? m[0] : ""}</div>${m ? html.slice(m[0].length) : html}`;
   s.scrollTop = same ? y : 0;
 }
+// A sheet can say what leaving it means (o.dismiss): Close, a tap outside and a drag down all end up here.
 function closeTop() {
-  const ls = layers(); if (ls.length <= 1) return closeSheet();
-  ls[ls.length - 1].remove(); ls[ls.length - 2].classList.remove("under");
+  const ls = layers(), top = ls[ls.length - 1], d = top && top.dismiss; if (d) top.dismiss = null;
+  if (ls.length <= 1) closeSheet(); else { top.remove(); ls[ls.length - 2].classList.remove("under"); }
+  if (d) d();
 }
 function closeSheet() { $("#sheet").innerHTML = ""; }
 // Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Close and tapping outside still work.

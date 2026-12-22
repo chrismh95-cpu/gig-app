@@ -91,7 +91,7 @@ VIEWS.home = () => {
     h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
   const up = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 12);
-  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + `<div class="tlbox" style="margin-top:0;height:${REELH()}px"><div class="tl">${up.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g)}</div>`).join("")}</div></div>`;
+  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + `<div class="tlbox" style="margin-top:0;height:${REELH()}px"><div class="tl">${up.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, { reel: true })}</div>`).join("")}</div></div>`;
   const nUp = VG().filter(g => g.date >= t && g.status !== "cancelled").length;
   h += `<button class="pageend" style="width:calc(100% - 12px)" onclick="tab('gigs')">${nUp} gig${nUp === 1 ? "" : "s"} coming up · All gigs ›</button>`;
   return h;

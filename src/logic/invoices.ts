@@ -2,7 +2,7 @@
 import type { Data, Gig } from "./types";
 import { D, band, client } from "./state";
 import { addD, today } from "./dates";
-import { linkOf } from "./links";
+import { LFIELDS, linkOf, linkVal } from "./links";
 
 // Every gig gets a permanent number (it's also its invoice number). Old gigs are numbered oldest first; new ones get
 // the next number when they're saved. A copied number (a repeat, a duplicate) is replaced so no two gigs share one.
@@ -22,17 +22,33 @@ export function autoInvoice(d: Data) {
   });
 }
 export const TERMS = [[0, "On receipt"], [7, "In 7 days"], [14, "In 14 days"], [30, "In 30 days"], [45, "In 45 days"], [60, "In 60 days"]];
-// Payment terms: the gig's own if set, otherwise your usual (More).
+// Payment terms: the gig's own if set, otherwise what it follows (linked gigs, then the client, then your usual in More).
 export const lockedTerms = (g: Gig) => g.terms != null && g.terms !== "";
 // What a gig would follow if it didn't lock its own: the client's terms, else your usual.
-export const inhTerms = (g: Gig) => { const l = linkOf(g); if (l && l.d.terms != null && l.d.terms !== "") return { n: +l.d.terms, from: "its linked gigs" }; const c = client(g.clientId); return c && c.terms != null && c.terms !== "" ? { n: +c.terms, from: c.name } : { n: +D.settings.terms || 0, from: "your usual" }; };
+export const inhTerms = (g: Gig) => { const l = linkOf(g); if (l && l.d.terms != null && l.d.terms !== "") return { n: +l.d.terms, from: "its linked gigs", level: "link" }; const c = client(g.clientId); return c && c.terms != null && c.terms !== "" ? { n: +c.terms, from: c.name, level: "client" } : { n: +D.settings.terms || 0, from: "your usual", level: "you" }; };
 export const termsOf = (g: Gig) => lockedTerms(g) ? +g.terms : inhTerms(g).n;
 export const termsTxt = n => n ? "in " + n + " days" : "on receipt";
 // A sent invoice keeps the terms printed on it; auto / outside-the-app ones follow the gig's current terms.
 export const dueDate = (g: Gig) => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, g.invoice.auto || g.invoice.manual ? termsOf(g) : +g.invoice.terms || 0) : g.date;
 export const isLate = (g: Gig) => g.status === "invoiced" && dueDate(g) < today();
-// A gig with anything locked to it (its own value, not the client's) shows a small lock wherever it's listed.
-export const isLocked = (g: Gig) => lockedTerms(g) || !!g.splitLock || !!(g.locks && Object.keys(g.locks).length);
+// Locks. A lock only shows where a gig goes against a rule from above it: its linked gigs (any linked detail; never
+// this gig's own notes) or its client (payment terms). Going against your app-wide usual needs no lock, and a value
+// that matches what the gig would follow anyway is never locked.
+const sameVal = (a, b) => String(a ?? "") === String(b ?? "");
+export const fieldLock = (g: Gig, k: string) => { const l = linkOf(g); return !!(l && g.locks && g.locks[k] && !sameVal(g[k], linkVal(l, g, k))); };
+export const termsLock = (g: Gig) => { if (!lockedTerms(g)) return false; const ih = inhTerms(g); return ih.level !== "you" && +g.terms !== ih.n; };
+export const isLocked = (g: Gig) => termsLock(g) || !!g.splitLock || LFIELDS.some(k => fieldLock(g, k));
+// Drops what isn't really a lock: payment terms equal to what the gig would follow, and linked details that match the
+// link again (or belong to a gig that's no longer linked). Runs on load, on every save and after a pull.
+export function tidyLocks() {
+  D.gigs.forEach(g => {
+    if (lockedTerms(g) && +g.terms === inhTerms(g).n) delete g.terms;
+    if (!g.locks) return;
+    const l = linkOf(g);
+    Object.keys(g.locks).forEach(k => { if (!l || sameVal(g[k], linkVal(l, g, k))) delete g.locks[k]; });
+    if (!Object.keys(g.locks).length) delete g.locks;
+  });
+}
 // Names you invoice as: solo name from More, plus each band's "invoices go out as".
 export const fromNames = () => [...new Set([D.settings.business, ...D.bands.map(b => b.invoiceAs || b.name), D.settings.name].filter(Boolean))];
 export const defaultFrom = (g: Gig) => { const b = band(g.act); return b ? (b.invoiceAs || b.name) : (D.settings.business || D.settings.name); };

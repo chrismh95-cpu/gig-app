@@ -26,7 +26,7 @@ VIEWS.gigs = () => {
   const call = g => next && g.id === next.id ? ` data-next data-call="Up next · ${esc(relDays(g.date))}" class="card tl-i call-next tb-${gigTier(takeHome(g))}"`
     : last && g.id === last.id ? ` data-last data-call="Last played" class="card tl-i call-last tb-${gigTier(takeHome(g))}"` : ` class="card tl-i tb-${gigTier(takeHome(g))}"`;
   const picking = SEL.for === "gigs";
-  const item = g => `<div data-id="${g.id}" data-d="${g.date}"${call(g)}>${gigRow(g, picking ? { sel: true } : {})}</div>`;
+  const item = g => `<div data-id="${g.id}" data-d="${g.date}"${call(g)}>${gigRow(g, picking ? { sel: true } : { reel: true })}</div>`;
   let out = "";
   if (ui.gigSort === "date") {
     // A flat list in date order. A "Today" line splits coming from played; a thin colored line marks where each month starts.
@@ -89,6 +89,30 @@ function calGo(ds) {
   box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   if (el.dataset.d !== ds) toast(`Nothing on ${fshort(ds)}: here's the closest, ${fshort(el.dataset.d)}`);
 }
+// A reel card, opened up: when, where, the notes (this gig's own first in weight), and how to go on.
+function gigMore(g) {
+  const l = linkOf(g), ln = l && (l.notes || "").trim(), n = (g.notes || "").trim(), v = venueLabel(g);
+  const time = g.start ? ftime(g.start) + (g.end ? "–" + ftime(g.end) : "") + (g.loadIn ? " · load-in " + ftime(g.loadIn) : "") + (g.call ? " · call " + ftime(g.call) : "") : "";
+  const line = (k, v, cls = "") => `<div class="tx-r"><span class="tx-k">${k}</span><span class="tx-v ${cls}">${v}</span></div>`;
+  return (time ? line("When", esc(time)) : "") + (v ? line("Where", esc(v)) : "") + (ln ? line("Linked notes", esc(ln), "tx-n") : "") +
+    line("Notes", n ? esc(n) : `<span class="t2">None for this gig</span>`, n ? "tx-n tx-own" : "") + `<div class="tx-go">Tap again to open ›</div>`;
+}
+// First tap on a reel card opens it up (and closes any other); a tap on an opened card goes to the gig.
+function reelTap(btn, id) {
+  const card = btn.closest(".tl-i"), g = gig(id); if (!card || !g) return;
+  if (card.classList.contains("open")) return openGig(id);
+  card.closest(".tl").querySelectorAll(".tl-i.open").forEach(c => { c.classList.remove("open"); c.querySelector(".row").setAttribute("aria-expanded", "false"); });
+  card.querySelector(".tl-x>div").innerHTML = gigMore(g);
+  card.offsetHeight; card.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+  // Opened near the bottom of the reel: once it has grown, nudge the reel up just enough to show all of it.
+  // (Your finger is already off the screen; a card that fits doesn't move at all.)
+  const box = card.closest(".tlbox");
+  setTimeout(() => {
+    if (!card.isConnected || !card.classList.contains("open")) return;
+    const over = card.offsetTop + card.offsetHeight + 34 - (box.scrollTop + box.clientHeight);
+    if (over > 0) box.scrollBy({ top: Math.min(over, card.offsetTop - box.scrollTop - 30), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, 240);
+}
 // Fit the gigs tile to the screen (about 10 cards at most), then center it on the next gig, or put it back where you left it.
 const REELH = () => (screen.height >= 740 ? 400 : 340);
 function fitGigs() {
@@ -116,7 +140,13 @@ function filterForm() {
      <button class="btn2" style="width:100%;margin-top:10px" onclick="clearFilter('all');closeSheet()">Clear filters</button>`);
 }
 // Open the Gigs tab filtered to one band, client or venue: one list, never a second copy of it.
-function seeGigs(k, id) { const back = nav.tab !== "gigs"; if (back) markOrigin(); const o = ui.origin; clearFilter("all"); ui.gf[k] = id; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false; tab("gigs"); if (back) { ui.origin = o; render(); } }
+// Opens Gigs filtered. Coming from a page (a gig included), the ↩ pill goes back to it, and from a gig the reel opens on that gig.
+function seeGigs(k, id) {
+  const top = nav.stack[nav.stack.length - 1], back = nav.tab !== "gigs" || !!top; if (back) markOrigin(); const o = ui.origin;
+  closeSheet(); clearFilter("all"); ui.gf[k] = id; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false;
+  if (top && top.view === "gig") ui.focus = top.id;
+  tab("gigs"); if (back) { ui.origin = o; render(); }
+}
 // The first active filter's name, shown in the Filter chip itself (no extra row above the reel).
 function fname() { const f = ui.gf; return f.client ? (client(f.client) || {}).name : f.venue ? (venue(f.venue) || {}).name : f.act ? (f.act === "solo" ? "Solo" : (band(f.act) || {}).name) : (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+"); }
 function clearFilter(k) { if (k === "link") ui.gf.sub = ""; if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }

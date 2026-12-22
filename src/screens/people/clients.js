@@ -110,7 +110,7 @@ function clientSavePart(id) {
   if (has("c_notes")) c.notes = val("c_notes");
   if (has("c_kind")) c.kind = val("c_kind");
   if (has("c_lead")) c.lead = val("c_lead");
-  if (has("c_terms")) { const tv = val("c_terms"); if (tv === "") delete c.terms; else c.terms = +tv; const gs = D.gigs.filter(g => g.clientId === id), lk = gs.filter(lockedTerms).length; closeSheet(); save(); return toast(`${gs.length - lk} gigs follow${lk ? `, ${lk} locked keep their own` : ""}`); }
+  if (has("c_terms")) { const tv = val("c_terms"); if (tv === "") delete c.terms; else c.terms = +tv; closeSheet(); save(); const gs = D.gigs.filter(g => g.clientId === id), lk = gs.filter(lockedTerms).length; return toast(`${gs.length - lk} gigs follow${lk ? `, ${lk} keep their own` : ""}`); }
   closeSheet(); save(); toast("Saved");
 }
 function clientVenueAdd(id) {

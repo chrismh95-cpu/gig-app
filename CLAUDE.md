@@ -169,6 +169,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: `tests/sorter.test.ts` (10, pretend AI). The gesture tests hang instead of failing if the app doesn't boot (found the hard way).
 - Backup: backup/v0.28-before-two-model-sorter.
 
+## v0.30: locks only where a gig breaks a rule, tap a reel card to open it up, ↩ from a link's gigs (Dec 22)
+- **Locks are worked out, not just stored.** `fieldLock(g, k)` = linked gig, `g.locks[k]` set AND the value differs from `linkVal`; `termsLock(g)` = the gig has its own terms, they differ from what it would follow, and that comes from its link or client (`inhTerms(g).level` = "link" | "client" | "you"; "you" never locks). `isLocked(g)` = either of those or `splitLock`. This gig's notes never lock (not in `LFIELDS`). `tidyLocks()` (in `save()`, on load, after a pull, next to `syncSplits`) deletes `g.terms` equal to what the gig would follow and `g.locks` entries that match the link again or sit on an unlinked gig.
+- The pay editor's "Lock to this gig" switch is gone: Payment due is a plain picker with a line saying what the gig follows; picking that same value just keeps following. `lockedTerms(g)` still means "has its own terms" (not "shows a lock").
+- "This gig is linked" / "Change the others too?": leaving the sheet any way (Close, tap outside, drag down) = only this gig, with the toast "Saved: only this gig". How: a sheet layer can carry `dismiss` (`pushSheet(html).dismiss = fn`), run once by `closeTop()`; `closeSheet()` doesn't run it. Putting a linked detail back to the link's value skips the question ("Saved: matches its linked gigs again").
+- `seeGigs(k, id)` from any page (a gig included) leaves the ↩ pill back to it; from a gig the reel opens on that gig (`ui.focus`).
+- Reel cards (Gigs tab and Home's Coming up; not in Select mode): `gigRow(g, { reel: true })` → first tap `reelTap(btn, id)` opens the card in place (`.tl-i.open`, `.tl-x` grid-rows slide, filled by `gigMore(g)`: when, where, linked notes, this gig's notes), closing any other; a tap on the opened card or its extra rows goes to the gig. A card that doesn't fit is nudged up after it has grown (240ms later, finger already off); one that fits never moves. Not kept across a redraw.
+- Tests: 83 rule tests (lock rules in `tests/invoices.test.ts`), 30 gesture tests (reel taps, the linked sheet's drag-to-dismiss toast, the ↩ pill).
+- Backup: backup/v0.29-before-v0.30.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

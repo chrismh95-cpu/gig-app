@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
+declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
@@ -158,6 +159,79 @@ describe("sheets", () => {
     const y0 = await ph.run(() => scrollY), b = await ph.box("#sheet .ov");
     await ph.swipe(200, b.y + 40, 200, b.y + 5, 4, 10); await ph.swipe(200, b.y + 20, 200, b.y + 140, 6, 10);
     await ph.wait(300); expect(await ph.run(() => scrollY)).toBe(y0);
+  });
+});
+
+describe("reel cards: tap to open up, tap again to go", () => {
+  const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
+  const cards = () => ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(); return [...document.querySelectorAll("#tlbox .tl-i")].map(e => { const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: (e as HTMLElement).dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2, open: e.classList.contains("open"), h: e.getBoundingClientRect().height, vis: r.top + r.height / 2 > b.top + 12 && r.top + r.height / 2 < b.bottom - 12 }; }).filter(c => c.vis); });   // cards whose middle is in the reel window
+  const page = () => ph.run(() => nav.stack.length ? nav.stack[nav.stack.length - 1].view + ":" + nav.stack[nav.stack.length - 1].id : "list");
+  test("first tap opens the card in place, second tap goes to the gig", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const c = (await cards())[0];
+    await tapAt(c.x, c.y);
+    const after = (await cards()).find(x => x.id === c.id)!;
+    expect(after.open).toBe(true); expect(after.h).toBeGreaterThan(c.h + 30); expect(await page()).toBe("list");
+    expect(Math.abs(after.y - c.y)).toBeLessThan(2);          // the card you tapped doesn't jump
+    await fine();
+    await tapAt(after.x, after.y); expect(await page()).toBe("gig:" + c.id); await fine();
+  });
+  test("tapping the opened-up part goes to the gig too", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const c = (await cards())[0]; await tapAt(c.x, c.y);
+    const b = await ph.run((id: string) => { const r = document.querySelector(`#tlbox .tl-i[data-id="${id}"] .tl-x`)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, c.id);
+    await tapAt(b.x, b.y); expect(await page()).toBe("gig:" + c.id);
+  });
+  test("opening another card closes the first", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const a = (await cards())[0]; await tapAt(a.x, a.y); await ph.wait(500);
+    const b = (await cards()).find(x => x.id !== a.id)!; await tapAt(b.x, b.y);   // any other card in view
+    const now = await ph.run(() => [...document.querySelectorAll("#tlbox .tl-i.open")].map(e => (e as HTMLElement).dataset.id));
+    expect(now).toEqual([b.id]); expect(await page()).toBe("list"); await fine();
+  });
+  test("a card opened at the bottom of the reel is nudged up until all of it shows", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const cs = await cards(), c = cs[cs.length - 1]; await tapAt(c.x, c.y); await ph.wait(700);
+    const r = await ph.run((id: string) => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), e = document.querySelector(`#tlbox .tl-i[data-id="${id}"]`)!.getBoundingClientRect(); return { top: e.top - b.top, gap: b.bottom - e.bottom }; }, c.id);
+    expect(r.gap).toBeGreaterThanOrEqual(0); expect(r.top).toBeGreaterThanOrEqual(0); expect(await page()).toBe("list"); await fine();
+  });
+  test("scrolling the reel never opens a card", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const c = (await cards())[1]; await ph.swipe(c.x, c.y, c.x, c.y - 120, 8, 10); await ph.wait(400);
+    expect(await ph.run(() => document.querySelectorAll("#tlbox .tl-i.open").length)).toBe(0); expect(await page()).toBe("list");
+  });
+  test("Home's Coming up reel works the same", async () => {
+    const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await ph.wait(200); await tapAt(c.x, c.y);
+    expect(await ph.run(() => document.querySelectorAll(".tlbox .tl-i.open").length)).toBe(1); expect(await page()).toBe("list"); await fine();
+  });
+});
+
+describe("linked gigs", () => {
+  // A gig that's linked with others, opened on its page.
+  const openLinked = () => ph.run(() => {
+    const by: Record<string, any[]> = {}; gigSeq().forEach((g: any) => (by[g.title] = by[g.title] || []).push(g));
+    const gs = Object.values(by).sort((x, y) => y.length - x.length)[0]; makeLink(gs, gs[0].title);
+    const g = gs[Math.floor(gs.length / 2)]; openGig(g.id); return g.id as string;
+  });
+  const toastText = () => ph.run(() => (document.querySelector(".toast") || {}).textContent || "");
+  test("leaving the 'This gig is linked' sheet by dragging it down says it was saved to this gig only", async () => {
+    const id = await openLinked(); await ph.wait(300);
+    await ph.run((gid: string) => { gigEdit(gid, "pay"); (document.querySelector("#g_pay") as HTMLInputElement).value = "999"; saveGigPart(gid); }, id); await ph.wait(400);
+    expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("This gig is linked");
+    const b = await ph.box("#sheet .shtop"); await ph.swipe(b.x + b.w / 2, b.y + 20, b.x + b.w / 2, b.y + 260, 8, 12); await ph.wait(400);
+    expect(await ph.run(() => document.querySelector("#sheet")!.children.length)).toBe(0);
+    expect(await toastText()).toBe("Saved: only this gig");
+    expect(await ph.run((gid: string) => gig(gid).pay, id)).toBe(999);
+  });
+  test("the Linked row opens Gigs filtered, with a ↩ pill back to the gig you were on", async () => {
+    const id = await openLinked(); await ph.wait(300);
+    await ph.run((gid: string) => seeGigs("link", gig(gid).linkId), id); await ph.wait(400);
+    const pill = await ph.box(".opill"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toMatch(/^↩ Gig #/);
+    // The reel opens on the gig you came from.
+    expect(await ph.run((gid: string) => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), r = document.querySelector(`#tlbox [data-id="${gid}"]`)!.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }, id)).toBe(true);
+    await ph.down([pill.x + pill.w / 2, pill.y + pill.h / 2]); await ph.up(); await ph.wait(400);
+    expect(await ph.run(() => nav.stack[nav.stack.length - 1].id)).toBe(id); await fine();
   });
 });
 
