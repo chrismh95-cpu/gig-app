@@ -2,7 +2,7 @@
 <html lang="en"><script>try{if((JSON.parse(localStorage.getItem("gig-app-dev")||"{}").tierLook||"shine")==="shine")document.documentElement.classList.add("shine")}catch(e){}</script>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -54,7 +54,7 @@ html.shine :is(.metal-card,.tg):is(.r-bronze,.r-silver,.r-gold){padding:3px;box-
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 /* No double-tap zoom anywhere, and no 300 ms wait on taps. */
-html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:hidden}
 /* Feels like an app: a long press doesn't highlight text or pop a callout. Typing boxes still work normally. */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -135,25 +135,28 @@ body:has(.selfix) .toast{bottom:calc(env(safe-area-inset-bottom) + 200px)}
 .gno{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8em;font-weight:700;letter-spacing:.02em;color:var(--ink);background:var(--field);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px;font-variant-numeric:tabular-nums}
 .lk{display:inline-flex;vertical-align:1px;margin-right:5px;color:var(--mute)}
 .lockrow{padding:10px 2px 0;min-height:0;cursor:pointer;align-items:flex-start}
-/* Gig page wheel: Previous · date · Next, like a little dial. */
-.wheel{display:flex;align-items:stretch;gap:6px;margin:8px 0 10px;padding:4px;border-radius:18px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10);perspective:500px;touch-action:pan-y}
-.w-mid{flex:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border-radius:14px;padding:6px 4px;box-shadow:0 1px 2px rgba(20,20,40,.08)}
-.w-mid small,.w-side small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.w-mid b{font-family:var(--hf);font-size:20px;font-weight:800;line-height:1.1}
-.w-side{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;padding:6px 4px;color:var(--ink);min-width:0}
-.w-side b{display:block;font-size:14px;font-weight:700}.w-side span{display:flex;flex-direction:column;min-width:0}
-.w-p{transform:rotateY(22deg);transform-origin:right}.w-n{transform:rotateY(-22deg);transform-origin:left}.w-n span{align-items:flex-end}
-.w-side i{font-style:normal;font-size:26px;font-weight:600;color:var(--blue);line-height:1}
-.w-side:disabled{opacity:.35}
+/* Wheels: the selected thing in the middle window, its neighbors either side. Swipe it, or tap a side.
+   Used for a gig's dates (Previous · this gig · Next) and for every switch (Past · All · Upcoming, Clients · Venues…). */
+.wheel{position:relative;height:60px;margin:8px 0 10px;border-radius:18px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10);overflow:hidden;touch-action:pan-y;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+.wheel.sm{height:48px;margin:0 0 4px}
+.w-win{position:absolute;top:4px;bottom:4px;left:calc(33.333% + 2px);width:calc(33.333% - 4px);background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,40,.08)}
+.w-track{position:absolute;inset:0;will-change:transform}
+.w-s{position:absolute;top:0;bottom:0;width:33.333%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);padding:0 6px;white-space:nowrap;overflow:hidden}
+.w-s small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.w-s b{font-size:14px;font-weight:700;color:#4A4A52}.w-s.c b{font-family:var(--hf);font-size:20px;font-weight:800;color:var(--ink)}
+.wheel.sm .w-s b{font-size:14px}.wheel.sm .w-s.c b{font-size:16px}
+.w-s .r2{display:flex;align-items:center;gap:6px;min-width:0}.w-s .r2 b{overflow:hidden;text-overflow:ellipsis}
+.w-s i{font-style:normal;font-size:24px;font-weight:600;color:var(--blue);line-height:.9}
+/* The hero card follows your finger; the cards before and after wait just off each side (clipped right here,
+   so the page itself can never get wider than the screen). */
+.hclip{overflow:hidden;margin:0 -16px;padding:4px 16px 14px}
 /* The hero card follows your finger; the next and previous cards wait just off each side. */
-.hsw{position:relative;margin-top:4px;touch-action:pan-y;will-change:transform}
-.hsw-x{position:absolute;top:0;width:100%;pointer-events:none}.hsw-p{right:calc(100% + 16px)}.hsw-n{left:calc(100% + 16px)}
-#app{overflow-x:clip}
-#hsw~*{opacity:var(--swf,1);transition:opacity .15s}
+.hsw{position:relative;touch-action:pan-y;will-change:transform}
+.hsw-x{position:absolute;top:0;width:100%;pointer-events:none}.hsw-p{right:calc(100% + 28px)}.hsw-n{left:calc(100% + 28px)}
+#app{touch-action:pan-y}
+.hclip~*{opacity:var(--swf,1);transition:opacity .15s}
 body.swiping{user-select:none}
-@media (prefers-reduced-motion:no-preference){#app.sl-l{animation:sll .24s ease-out}#app.sl-r{animation:slr .24s ease-out}}
-@keyframes sll{from{transform:translateX(36px);opacity:.4}}@keyframes slr{from{transform:translateX(-36px);opacity:.4}}
-.fchip{max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.clr{background:var(--red);color:#fff;box-shadow:none}.cdiv{flex:none;width:1px;height:22px;background:#D6D6DC}
 .gchips{gap:6px}.gchips .chip{padding-left:11px;padding-right:11px}
 .top .opill{max-width:100%}
 .gno.big{font-size:14px;padding:4px 9px;margin:0;border-radius:8px}.dcard>.drow:first-child{border-top:0}
@@ -278,9 +281,9 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 /* Gigs timeline: one card per gig; the one in the middle of the screen lifts a little, like a slot-machine window. */
 /* Gigs live in one tile that scrolls on its own (the page never becomes an endless scroll).
    Cards roll through the middle like a slot-machine reel: tilted and small at the edges, popped up in the window. */
-.tlbox{position:relative;margin-top:14px;overflow-y:auto;overscroll-behavior-y:auto;border-radius:24px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10),inset 0 0 0 1px rgba(20,20,40,.04);padding:4px 12px;scroll-snap-type:y proximity;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%)}
+.tlbox{position:relative;margin-top:14px;overflow-y:auto;overscroll-behavior-y:auto;border-radius:24px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10),inset 0 0 0 1px rgba(20,20,40,.04);padding:4px 12px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%)}
 .tl{display:flex;flex-direction:column;gap:10px;padding:28px 0}
-.tl-i{position:relative;border-radius:18px;transform-origin:50% 50%;scroll-snap-align:center}
+.tl-i{position:relative;border-radius:18px;transform-origin:50% 50%}
 .tl-i>.row{border-radius:16px}
 @supports (animation-timeline: view()){@media (prefers-reduced-motion:no-preference){.tl-i{animation:slot linear both;animation-timeline:view();animation-range:cover}}}
 @keyframes slot{0%,12%{transform:perspective(700px) rotateX(24deg) scale(.88)}50%{transform:perspective(700px) rotateX(0) scale(1.045);box-shadow:0 3px 6px rgba(20,20,40,.08),0 18px 36px rgba(20,20,40,.18)}88%,100%{transform:perspective(700px) rotateX(-24deg) scale(.88)}}
@@ -323,7 +326,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.20";
+const KEY = "gig-app-data", VERSION = "0.21";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -771,7 +774,7 @@ function render() {
 // ---------- Feel: taps, keyboard, scrolling ----------
 // 1) Taps register the first time. iOS can swallow a tap that lands while a list is still gliding, or while the
 //    keyboard is closing (the button moves under your finger). Buttons act on the finger lifting instead.
-const FAST = ".w-side,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button";
+const FAST = ".w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button";
 // The tab bar acts the moment your finger lands, so it works even while a list is still gliding (Chrome waits for the glide to stop otherwise).
 $("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tab(b.dataset.t); }, { passive: false });
 let ft = null;
@@ -784,7 +787,8 @@ addEventListener("touchend", e => {
   b.click();
 }, { passive: false });
 // 2) Nothing scrolls behind a sheet: a drag on a sheet that has nothing to scroll is ignored.
-addEventListener("touchmove", e => {
+// (Listens on the sheet layer only, so ordinary page and reel scrolling never waits on it.)
+$("#sheet").addEventListener("touchmove", e => {
   const ov = e.target.closest && e.target.closest(".ov"); if (!ov) return;
   let el = e.target;
   for (; el && el !== ov; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) return; }
@@ -971,11 +975,12 @@ VIEWS.gigs = () => {
     .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max));
   const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus alt" aria-label="Templates" onclick="go('templates')">${ICON.tpl}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
-  h += `<div class="seg">${[["all", "All"], ["upcoming", "Upcoming"], ["past", "Past"]].map(([k, l]) => `<button class="${ui.gigSeg === k ? "on" : ""}" onclick="ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()">${l}</button>`).join("")}</div>`;
+  h += segWheel("w-gigs", [["past", "Past"], ["all", "All"], ["upcoming", "Upcoming"]], ui.gigSeg, k => `ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()`);
   // Tap the active sort again to flip it (newest first ⇄ oldest first, highest ⇄ lowest).
   const flip = (k, l, down) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="if(ui.gigSort==='${k}')ui.gigRev=!ui.gigRev;else{ui.gigSort='${k}';ui.gigRev=false}ui.center=true;render()" aria-label="Sort by ${l}${ui.gigSort === k ? (down ? ", newest or highest first" : ", oldest or lowest first") : ""}">${l}${ui.gigSort === k ? (down ? " ↓" : " ↑") : ""}</button>`;
   const base = ui.gigSeg === "upcoming" ? 1 : -1, dir = ui.gigRev ? -base : base;
-  h += `<div class="chips gchips">${flip("date", "Date", dir < 0)}${flip("pay", "Pay", !ui.gigRev)}${flip("tier", "Tier", !ui.gigRev)}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button>${nf ? `<button class="chip on fchip" onclick="filterForm()" aria-label="Filters: ${esc(fname())}. Tap to change or clear">${esc(fname())}${nf > 1 ? " +" + (nf - 1) : ""}</button>` : `<button class="chip" onclick="filterForm()">Filter</button>`}</div>`;
+  const fl = [f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
+  h += `<div class="chips gchips">${nf ? `<button class="chip clr" onclick="clearFilter('all')">✕ Clear${nf > 1 ? " all" : ""}</button>${fl.map(([k, l]) => `<button class="chip on" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}<span class="cdiv"></span>` : ""}${flip("date", "Date", dir < 0)}${flip("pay", "Pay", !ui.gigRev)}${flip("tier", "Tier", !ui.gigRev)}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button><button class="chip" onclick="filterForm()">Filter${nf ? " ›" : ""}</button></div>`;
   if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const key = g => g.date + (g.start || "");
   const live = g => g.status !== "cancelled";
@@ -1088,48 +1093,74 @@ function gigSeq() {
   const f = ui.gf, k = g => g.date + (g.start || "");
   return VG().filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max)).sort((a, b) => k(a).localeCompare(k(b)));
 }
-function gigStep(d, swiped) {
+// Step to an earlier / later gig. dx = where the dragged card was (0 for a tap): the new card slides in from there.
+function gigStep(d, dx = 0) {
   const top = nav.stack[nav.stack.length - 1]; if (!top || top.view !== "gig") return;
   const seq = gigSeq(), i = seq.findIndex(g => g.id === top.id), to = seq[i + d]; if (i < 0 || !to) return toast(d > 0 ? "No later gig" : "No earlier gig");
+  const W = ($("#hsw") ? $("#hsw").offsetWidth : innerWidth - 32) + 28, sw = $("#gwheel") ? $("#gwheel").offsetWidth / 3 : 0;
   top.id = to.id; ui.focus = to.id; $("#app").style.removeProperty("--swf"); render();
-  if (!swiped) { scrollTo(0, 0); const a = $("#app"); a.classList.remove("sl-l", "sl-r"); void a.offsetWidth; a.classList.add(d > 0 ? "sl-l" : "sl-r"); }
+  slideIn($("#hsw"), d * W + dx); slideIn($("#gwheel .w-track"), d * sw + dx * (sw / W));
 }
 const sdate = g => g ? `${MON[pd(g.date).getMonth()]} ${pd(g.date).getDate()}` : "";
-// The wheel at the top of a gig page: Previous (date) · this gig's date · Next (date). Tap a side, or swipe the wheel
-// or the card itself.
-function gigStrip(id) {
-  const seq = gigSeq(), i = seq.findIndex(g => g.id === id), pv = seq[i - 1], nx = seq[i + 1], g = gig(id);
-  if (i < 0) return "";
-  const d = pd(g.date);
-  return `<div class="wheel" id="gwheel"><button class="w-side w-p" ${pv ? "" : "disabled"} onclick="gigStep(-1)" aria-label="Previous gig"><i aria-hidden="true">‹</i><span><small>Previous</small><b>${pv ? sdate(pv) : "None"}</b></span></button>
-   <div class="w-mid"><small>${DOW[d.getDay()]} · ${d.getFullYear()}</small><b style="color:${MTXT[d.getMonth()]}">${sdate(g)}</b></div>
-   <button class="w-side w-n" ${nx ? "" : "disabled"} onclick="gigStep(1)" aria-label="Next gig"><span><small>Next</small><b>${nx ? sdate(nx) : "None"}</b></span><i aria-hidden="true">›</i></button></div>`;
+// Wheels. slots: [{p (position, -2…2), top, main, color, on (tap)}]. The middle one (p 0) sits in the white window.
+function wheel(id, kind, slots, sm) {
+  return `<div class="wheel${sm ? " sm" : ""}" id="${id}" data-sw="${kind}"><div class="w-win"></div><div class="w-track">${slots.map(x => `<button class="w-s${x.p ? "" : " c"}" data-p="${x.p}" style="left:${(x.p + 1) * 33.3333}%" ${x.p && x.on ? `onclick="${x.on}"` : 'tabindex="-1"'}>${x.top ? `<small>${x.top}</small>` : ""}<span class="r2">${x.p === -1 ? "<i>‹</i>" : ""}<b${x.color ? ` style="color:${x.color}"` : ""}>${x.main}</b>${x.p === 1 ? "<i>›</i>" : ""}</span></button>`).join("")}</div></div>`;
 }
-let gsw = null;
+// A switch as a wheel: the picked one in the middle, the others either side. pick(k) = the JS that picks k.
+function segWheel(id, items, cur, pick) {
+  const i = Math.max(0, items.findIndex(x => x[0] === cur));
+  return wheel(id, "seg", [-2, -1, 0, 1, 2].map(p => items[i + p] && { p, main: esc(items[i + p][1]), on: pick(items[i + p][0]) }).filter(Boolean), 1);
+}
+// The gig page's wheel: Previous · this gig's date (in its month's color) · Next.
+function gigStrip(id) {
+  const seq = gigSeq(), i = seq.findIndex(g => g.id === id); if (i < 0) return "";
+  return wheel("gwheel", "gig", [-2, -1, 0, 1, 2].map(p => { const g = seq[i + p]; if (!g) return null; const d = pd(g.date);
+    return { p, top: p === -1 ? "Previous" : p === 1 ? "Next" : `${DOW[d.getDay()]} · ${d.getFullYear()}`, main: sdate(g), color: p ? "" : MTXT[d.getMonth()], on: `gigStep(${p})` }; }).filter(Boolean));
+}
+// ---------- Swipes: one engine for gig cards, wheels and tabs ----------
+// The page only redraws after your finger lifts (never under it), and the new card / wheel slides in from wherever
+// the old one was, so fast swipes chain smoothly. Nothing that way: it gives a little, then springs back.
+const TABORDER = ["home", "gigs", "people", "money", "more"];
+const txOf = el => { if (!el) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0; };
+function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.transition = "none"; el.style.transform = `translateX(${from}px)`; void el.offsetWidth; el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.3,1)`; el.style.transform = ""; }
+let SW = null;
+const swSlot = S => S.wh ? S.wh.offsetWidth / 3 : 0;
+const swW = S => S.kind === "gig" ? $("#hsw").offsetWidth + 28 : S.kind === "seg" ? swSlot(S) : innerWidth;
+const swCan = (S, d) => S.kind === "gig" ? !!$(d > 0 ? ".hsw-n" : ".hsw-p") : S.kind === "seg" ? !!S.wh.querySelector(`.w-s[data-p="${d}"]`) : !!TABORDER[TABORDER.indexOf(nav.tab) + d];
 addEventListener("touchstart", e => {
-  const top = nav.stack[nav.stack.length - 1], t = e.touches[0];
-  const zone = e.target.closest && e.target.closest("#hsw,#gwheel");
-  gsw = top && top.view === "gig" && zone && e.touches.length === 1 && t.clientX > 20 && !document.querySelector("#sheet .ov") ? { x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "" } : null;
+  SW = null; const el = e.target; if (e.touches.length !== 1 || !el.closest) return;
+  const t = e.touches[0]; if (t.clientX < 20 || t.clientX > innerWidth - 12 || el.closest(".ov,#tabs")) return;
+  const z = el.closest("[data-sw]"); let kind = z ? z.dataset.sw : "";
+  if (!z) { if (nav.stack.length || el.closest("input,textarea,select,.chips,.swipe,.capbox")) return; kind = "tab"; }
+  const wh = kind === "gig" ? $("#gwheel") : kind === "seg" ? z : null, card = kind === "gig" ? $("#hsw") : kind === "tab" ? $("#app") : null, track = wh && wh.querySelector(".w-track");
+  SW = { kind, x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "", wh, card, track, cb: txOf(card), tb: txOf(track) };
 }, { passive: true });
 addEventListener("touchmove", e => {
-  if (!gsw) return; const t = e.touches[0], dx = t.clientX - gsw.x, dy = t.clientY - gsw.y;
-  if (!gsw.axis && Math.hypot(dx, dy) > 8) { gsw.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (gsw.axis === "x") { ft = null; document.body.classList.add("swiping"); } }
-  if (gsw.axis !== "x") return;
-  const has = $(dx < 0 ? ".hsw-n" : ".hsw-p"), w = $("#hsw").offsetWidth;
-  gsw.dx = has ? dx : dx / 3; // nothing that way: it gives a little, then springs back
-  $("#hsw").style.transition = "none"; $("#hsw").style.transform = `translateX(${gsw.dx}px)`;
-  const r = Math.min(1, Math.abs(gsw.dx) / w); $("#app").style.setProperty("--swf", 1 - r * .6);
+  const S = SW; if (!S) return; const t = e.touches[0], dx = t.clientX - S.x, dy = t.clientY - S.y;
+  if (!S.axis && Math.hypot(dx, dy) > 8) { S.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y"; if (S.axis === "x") { ft = null; [S.card, S.track].forEach(x => x && (x.style.transition = "none")); } }
+  if (S.axis !== "x") return;
+  S.dx = swCan(S, dx < 0 ? 1 : -1) ? dx : dx / 3;
+  const W = swW(S), r = S.kind === "gig" && S.wh ? swSlot(S) / W : 1;
+  if (S.card) S.card.style.transform = `translateX(${S.cb + S.dx}px)`;
+  if (S.track) S.track.style.transform = `translateX(${S.tb + S.dx * r}px)`;
+  if (S.kind === "gig") $("#app").style.setProperty("--swf", 1 - Math.min(1, Math.abs(S.dx) / W) * .6);
+  if (S.kind === "tab") S.card.style.opacity = 1 - Math.min(.6, Math.abs(S.dx) / W);
 }, { passive: true });
-addEventListener("touchend", () => {
-  if (!gsw) return; const { dx, at, axis } = gsw; gsw = null; document.body.classList.remove("swiping");
-  if (axis !== "x") return;
-  const box = $("#hsw"), w = box.offsetWidth + 16, d = dx < 0 ? 1 : -1, fast = Math.abs(dx) / Math.max(1, Date.now() - at) > .5;
-  box.style.transition = "transform .22s cubic-bezier(.2,.8,.3,1)";
-  if ($(d > 0 ? ".hsw-n" : ".hsw-p") && (Math.abs(dx) > w / 3 || (fast && Math.abs(dx) > 40))) {
-    box.style.transform = `translateX(${-d * w}px)`;
-    setTimeout(() => gigStep(d, 1), 200);
-  } else { box.style.transform = ""; $("#app").style.removeProperty("--swf"); }
-});
+function swEnd(cancel) {
+  const S = SW; SW = null; if (!S || S.axis !== "x") return;
+  const d = S.dx < 0 ? 1 : -1, W = swW(S), dx = S.dx + (S.kind === "seg" ? 0 : S.cb), fast = Math.abs(S.dx) / Math.max(1, Date.now() - S.at) > .5;
+  const ease = "transform .24s cubic-bezier(.2,.8,.3,1)";
+  if (cancel || !swCan(S, d) || !(Math.abs(S.dx) > W / 3 || (fast && Math.abs(S.dx) > 30))) {
+    [S.card, S.track].forEach(x => { if (x) { x.style.transition = ease + ",opacity .2s"; x.style.transform = ""; x.style.opacity = ""; } });
+    $("#app").style.removeProperty("--swf"); return;
+  }
+  if (S.kind === "gig") return gigStep(d, dx);
+  if (S.kind === "tab") { S.card.style.transition = "none"; S.card.style.transform = ""; S.card.style.opacity = ""; tab(TABORDER[TABORDER.indexOf(nav.tab) + d]); slideIn($("#app"), d * Math.min(140, W * .35)); return; }
+  const id = S.wh.id, b = S.wh.querySelector(`.w-s[data-p="${d}"]`), sw = swSlot(S); b.click();
+  slideIn($("#" + id + " .w-track"), d * sw + S.dx + S.tb);
+}
+addEventListener("touchend", () => swEnd());
+addEventListener("touchcancel", () => swEnd(true));
 VIEWS.gig = id => {
   const g = gig(id); if (!g) return backBtn("Back") + empty("This gig was deleted.");
   const c = client(g.clientId), ct = tierOf(g.clientId), lu = lineup(g), paid = paidTotal(g), bal = Math.max(0, g.pay - paid);
@@ -1137,7 +1168,7 @@ VIEWS.gig = id => {
   const th = takeHome(g);
   // The gig page is the one source of truth: every detail shows here, and a tap edits just that piece.
   // Client and venue open their own pages in People (with a way back here).
-  h += `<div class="hsw" id="hsw">${gigHero(g)}${[-1, 1].map(d => { const x = gigSeq()[gigSeq().findIndex(y => y.id === g.id) + d]; return x ? `<div class="hsw-x ${d < 0 ? "hsw-p" : "hsw-n"}" aria-hidden="true" inert>${gigHero(x)}</div>` : ""; }).join("")}</div>`;
+  h += `<div class="hclip"><div class="hsw" id="hsw" data-sw="gig">${gigHero(g)}${[-1, 1].map(d => { const x = gigSeq()[gigSeq().findIndex(y => y.id === g.id) + d]; return x ? `<div class="hsw-x ${d < 0 ? "hsw-p" : "hsw-n"}" aria-hidden="true" inert>${gigHero(x)}</div>` : ""; }).join("")}</div></div>`;
   h += sec("Pay", `<button class="back" style="padding:0" onclick="payoutForm('${g.id}')">${(g.payouts || []).length ? "Edit split" : "+ Pay others"}</button>`);
   h += `<div class="card"><div class="row"><div class="grow"><div class="t1">Gig pays</div><div class="t2">What the client pays</div></div><b class="num" style="font-size:17px">${money(g.pay)}</b></div>
    ${(g.payouts || []).map(p => `<div class="row" style="min-height:48px">${ring(p.name)}<div class="grow"><div class="t1">${esc(p.name)}</div>${p.pct ? `<div class="t2">${p.pct}%</div>` : ""}</div><span class="num" style="color:var(--mute);font-weight:600">−${money(payoutAmt(g, p))}</span></div>`).join("")}
@@ -1165,15 +1196,15 @@ VIEWS.gig = id => {
   h += sec("Status");
   h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment. Invoiced some other way? Set <b>Invoiced</b> to Yes.${c && c.autoInvoice ? ` ${esc(c.name)} pays without an invoice from you, so their gigs go straight to awaiting payment.` : ""}</p>`;
-  if (g.later) h = h.replace('<div class="hsw"', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="metal-card`);
-  else if (g.needsInfo) h = h.replace('<div class="hsw"', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
+  if (g.later) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="metal-card`);
+  else if (g.needsInfo) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
   h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="tplFromGig('${g.id}')">Save as a template</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;
   return h;
 };
 
 VIEWS.people = () => {
   let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div>`;
-  h += `<div class="seg">${[["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]].map(([k, l]) => `<button class="${ui.people === k ? "on" : ""}" onclick="ui.people='${k}';render()">${l}</button>`).join("")}</div>`;
+  h += segWheel("w-people", [["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]], ui.people, k => `ui.people='${k}';render()`);
   return h + PEOPLE[ui.people]();
 };
 const PEOPLE = {};
@@ -1541,7 +1572,9 @@ VIEWS.money = () => {
   const owing = gs.filter(g => owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), owedSum = owing.reduce((a, g) => a + owed(g), 0);
   const ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + (g.pay - paidTotal(g)), 0);
   let h = `<div class="top"><h1>Money</h1></div>`;
-  h += `<div class="chips" style="margin-top:0">${[["all", "Everything"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).map(b => [b.id, b.name])].map(([k, l]) => `<button class="chip ${act === k ? "on" : ""}" onclick="ui.moneyAct='${k}';render()">${esc(l)}</button>`).join("")}</div>`;
+  // Money wheel: Solo · Everything · your bands, biggest first (by gigs this year).
+  const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
+  h += segWheel("w-money", [...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ["all", "Everything"], ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map(b => [b.id, b.name])], act, k => `ui.moneyAct='${k}';render()`);
   h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Your take-home, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
   // last 12 months bars

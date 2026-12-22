@@ -1,5 +1,7 @@
 # Gig App (code)
 
+> **TOP PRIORITY: swipes, drags and scrolling must feel flawless on Christopher's iPhone.** If a gesture exists, it has to work every time: fast repeated swipes, month boundaries, mid-animation touches. Test with real touch events (CDP `Input.dispatchTouchEvent`), never redraw under a finger, and keep the page from ever getting wider than the screen.
+
 The live gig app (no name picked yet: call it "Gig App"). Design decisions, questions and mockups live in the Builds repo, `gig-app/` folder (its CLAUDE.md is the source for what to build). Read that first.
 
 - Live at https://chrismh95-cpu.github.io/gig-app/ (GitHub Pages, main branch, root).
@@ -131,3 +133,11 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - `gigStrip` is now a wheel (`#gwheel`, `.wheel/.w-side/.w-mid`): Previous ‹ date · this gig's weekday/year + date in its month color · Next ›. Tap a side or swipe the wheel/card.
 - Gigs window: the ↩ pill takes the "Gigs" title's place and active filters live in the Filter chip (`fname()`, `.fchip`), so nothing extra sits above the reel. `#tlbox` height = `clamp(300px, 100svh − its top − tab bar, 440px)` (svh is stable on iPhone). Home reel stays `REELH()`; Home ends with a "N gigs coming up · All gigs ›" footer. `history.scrollRestoration = "manual"`.
 - Backup: backup/v0.19-before-v0.20.
+
+## v0.21: one swipe engine, wheels everywhere (Dec 22)
+- One set of touch handlers (`SW`, `swEnd`, `swCan`, `swW`) for: gig card + gig wheel (`data-sw="gig"`), switch wheels (`data-sw="seg"`), and tab roots (any spot not in a wheel, chip row, Needs-you swipe row or input: swipes between Home · Gigs · People · Money · More, `TABORDER`). Axis locks after 8px; redraws happen only after the finger lifts; `slideIn(el, from)` brings the new card/track in from where the old one was (fast chained swipes work). `touchcancel` springs back.
+- Root cause of the stranded card / sideways page: iPhone Safari didn't clip the off-screen neighbor cards. Now they sit in `.hclip` (overflow hidden, full width), html/body `overflow-x:hidden`, `#app{touch-action:pan-y}`, html `touch-action:pan-x pan-y` + viewport `maximum-scale=1` (no pinch zoom).
+- `wheel(id, kind, slots, sm)` / `segWheel(id, items, cur, pick)`: selected item in the middle window, neighbors either side (‹ ›). Gigs: Past · All · Upcoming (`w-gigs`); People: Clients · Venues · Musicians · Bands (`w-people`); Money: Solo · Everything · bands biggest first (`w-money`); gig page `gwheel` = `gigStrip` (moves with the card).
+- Gigs chips row: active filters first (`✕ Clear` + one chip per filter, tap to remove), then sorts, Select, Filter; the row scrolls sideways (no truncation). `fname()` unused.
+- Reel: scroll snapping removed (it fought iOS momentum); the sheet touch guard listens on `#sheet` only (ordinary scrolling no longer waits on JS).
+- Backup: backup/v0.20-before-v0.21.
