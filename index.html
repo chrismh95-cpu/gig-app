@@ -149,6 +149,16 @@ body:has(.selfix) .toast{bottom:calc(env(safe-area-inset-bottom) + 200px)}
 .w-s i{font-style:normal;font-size:24px;font-weight:600;color:var(--blue);line-height:.9}
 /* The hero card follows your finger; the cards before and after wait just off each side (clipped right here,
    so the page itself can never get wider than the screen). */
+/* Switch bars (Past · All · Upcoming, Clients · Venues…): every option stays visible; the white pill slides to the
+   picked one, and moves against your finger while you swipe the list below. More than 4 options: the bar scrolls. */
+.segbar{position:relative;display:flex;background:#E4E4EA;border-radius:14px;padding:3px;margin:0 0 4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y}
+.segbar::-webkit-scrollbar{display:none}
+.segbar button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:38px;font-size:14px;font-weight:600;color:#55555E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.segbar button.on{color:var(--ink);font-weight:700}
+.sg-hl{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));transform:translateX(calc(var(--i) * 100%));background:#fff;border-radius:11px;box-shadow:0 1px 2px rgba(20,20,40,.14);transition:transform .26s cubic-bezier(.2,.8,.3,1)}
+.segbar.many button{flex:0 0 calc(100%/3.3)}.segbar.many .sg-hl{width:calc((100% - 6px)/3.3)}
+/* A list that slides sideways when you swipe to the next option; clipped so the page never gets wider. */
+.sclip{overflow:hidden;margin:0 -16px;padding:2px 16px 24px}
 .hclip{overflow:hidden;margin:0 -16px;padding:4px 16px 14px}
 /* The hero card follows your finger; the next and previous cards wait just off each side. */
 .hsw{position:relative;touch-action:pan-y;will-change:transform}
@@ -281,7 +291,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 /* Gigs timeline: one card per gig; the one in the middle of the screen lifts a little, like a slot-machine window. */
 /* Gigs live in one tile that scrolls on its own (the page never becomes an endless scroll).
    Cards roll through the middle like a slot-machine reel: tilted and small at the edges, popped up in the window. */
-.tlbox{position:relative;margin-top:14px;overflow-y:auto;overscroll-behavior-y:auto;border-radius:24px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10),inset 0 0 0 1px rgba(20,20,40,.04);padding:4px 12px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%)}
+.tlbox{position:relative;margin-top:14px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;border-radius:24px;background:#E9E9EF;box-shadow:inset 0 1px 3px rgba(20,20,40,.10),inset 0 0 0 1px rgba(20,20,40,.04);padding:4px 12px;-webkit-mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 7%,#000 93%,transparent 100%)}
 .tl{display:flex;flex-direction:column;gap:10px;padding:28px 0}
 .tl-i{position:relative;border-radius:18px;transform-origin:50% 50%}
 .tl-i>.row{border-radius:16px}
@@ -326,7 +336,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.21";
+const KEY = "gig-app-data", VERSION = "0.22";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -762,12 +772,12 @@ function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
 function tab(t) { SEL.for = ""; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; scrollTo(0, 0); render(); }
 function render() {
-  RECU = null;
+  RECU = null; SW = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v;
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
-  fitGigs();
+  fitGigs(); segAnimate();
   if (SEL.for) selCount();
   $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k ? "on" : ""}" data-t="${k}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
 }
@@ -975,13 +985,13 @@ VIEWS.gigs = () => {
     .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max));
   const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus alt" aria-label="Templates" onclick="go('templates')">${ICON.tpl}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
-  h += segWheel("w-gigs", [["past", "Past"], ["all", "All"], ["upcoming", "Upcoming"]], ui.gigSeg, k => `ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()`);
+  h += segBar("w-gigs", [["past", "Past"], ["all", "All"], ["upcoming", "Upcoming"]], ui.gigSeg, k => `ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()`);
   // Tap the active sort again to flip it (newest first ⇄ oldest first, highest ⇄ lowest).
   const flip = (k, l, down) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="if(ui.gigSort==='${k}')ui.gigRev=!ui.gigRev;else{ui.gigSort='${k}';ui.gigRev=false}ui.center=true;render()" aria-label="Sort by ${l}${ui.gigSort === k ? (down ? ", newest or highest first" : ", oldest or lowest first") : ""}">${l}${ui.gigSort === k ? (down ? " ↓" : " ↑") : ""}</button>`;
   const base = ui.gigSeg === "upcoming" ? 1 : -1, dir = ui.gigRev ? -base : base;
   const fl = [f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
   h += `<div class="chips gchips">${nf ? `<button class="chip clr" onclick="clearFilter('all')">✕ Clear${nf > 1 ? " all" : ""}</button>${fl.map(([k, l]) => `<button class="chip on" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}<span class="cdiv"></span>` : ""}${flip("date", "Date", dir < 0)}${flip("pay", "Pay", !ui.gigRev)}${flip("tier", "Tier", !ui.gigRev)}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button><button class="chip" onclick="filterForm()">Filter${nf ? " ›" : ""}</button></div>`;
-  if (!list.length) return h + `<div class="card" style="margin-top:16px">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
+  if (!list.length) return h + `<div class="card" style="margin-top:16px;min-height:200px" data-sw="seg" data-seg="w-gigs">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const key = g => g.date + (g.start || "");
   const live = g => g.status !== "cancelled";
   const next = list.filter(g => g.date >= t && live(g)).sort((a, b) => key(a).localeCompare(key(b)))[0];
@@ -1014,7 +1024,7 @@ VIEWS.gigs = () => {
     }
   }
   // The whole list lives in one tile that scrolls on its own; it opens centered on your next gig.
-  h += `<div class="tlbox" id="tlbox" onscroll="ui.tlY=this.scrollTop"><div class="tl">${out}</div></div>`;
+  h += `<div class="tlbox" id="tlbox" data-sw="seg" data-seg="w-gigs" data-swc=".tl" onscroll="ui.tlY=this.scrollTop"><div class="tl">${out}</div></div>`;
   // Batch changes live here: filter to a client (or band, venue…), tap Select, pick gigs, act on all of them.
   if (picking) h += selBar("selfix");
   const nUp = list.filter(g => g.date >= t && g.status !== "cancelled").length;
@@ -1106,10 +1116,25 @@ const sdate = g => g ? `${MON[pd(g.date).getMonth()]} ${pd(g.date).getDate()}` :
 function wheel(id, kind, slots, sm) {
   return `<div class="wheel${sm ? " sm" : ""}" id="${id}" data-sw="${kind}"><div class="w-win"></div><div class="w-track">${slots.map(x => `<button class="w-s${x.p ? "" : " c"}" data-p="${x.p}" style="left:${(x.p + 1) * 33.3333}%" ${x.p && x.on ? `onclick="${x.on}"` : 'tabindex="-1"'}>${x.top ? `<small>${x.top}</small>` : ""}<span class="r2">${x.p === -1 ? "<i>‹</i>" : ""}<b${x.color ? ` style="color:${x.color}"` : ""}>${x.main}</b>${x.p === 1 ? "<i>›</i>" : ""}</span></button>`).join("")}</div></div>`;
 }
-// A switch as a wheel: the picked one in the middle, the others either side. pick(k) = the JS that picks k.
+// (Older wheel-style switch; switches now use segBar so nothing is hidden.)
 function segWheel(id, items, cur, pick) {
   const i = Math.max(0, items.findIndex(x => x[0] === cur));
   return wheel(id, "seg", [-2, -1, 0, 1, 2].map(p => items[i + p] && { p, main: esc(items[i + p][1]), on: pick(items[i + p][0]) }).filter(Boolean), 1);
+}
+// A switch: all options visible, the white pill on the picked one. pick(k) = the JS that picks k.
+const SEGLAST = {};
+function segBar(id, items, cur, pick) {
+  const i = Math.max(0, items.findIndex(x => x[0] === cur)), n = items.length;
+  return `<div class="segbar${n > 4 ? " many" : ""}" id="${id}" data-i="${i}" data-n="${n}" style="--n:${n};--i:${i}" role="tablist"><i class="sg-hl"></i>${items.map(([k, l], j) => `<button class="${j === i ? "on" : ""}" role="tab" aria-selected="${j === i}" onclick="${pick(k)}">${esc(l)}</button>`).join("")}</div>`;
+}
+// After a redraw: slide each pill from where it was to where it is now; keep the picked option in view.
+function segAnimate() {
+  document.querySelectorAll(".segbar").forEach(b => {
+    const hl = b.querySelector(".sg-hl"), i = +b.dataset.i, last = SEGLAST[b.id], on = b.querySelector(".on");
+    if (b.classList.contains("many") && on) b.scrollLeft = on.offsetLeft - b.clientWidth / 2 + on.offsetWidth / 2;
+    if (last != null && last !== i) { hl.style.transition = "none"; hl.style.transform = `translateX(${last * 100}%)`; void hl.offsetWidth; hl.style.transition = ""; hl.style.transform = ""; }
+    SEGLAST[b.id] = i;
+  });
 }
 // The gig page's wheel: Previous · this gig's date (in its month's color) · Next.
 function gigStrip(id) {
@@ -1117,50 +1142,57 @@ function gigStrip(id) {
   return wheel("gwheel", "gig", [-2, -1, 0, 1, 2].map(p => { const g = seq[i + p]; if (!g) return null; const d = pd(g.date);
     return { p, top: p === -1 ? "Previous" : p === 1 ? "Next" : `${DOW[d.getDay()]} · ${d.getFullYear()}`, main: sdate(g), color: p ? "" : MTXT[d.getMonth()], on: `gigStep(${p})` }; }).filter(Boolean));
 }
-// ---------- Swipes: one engine for gig cards, wheels and tabs ----------
-// The page only redraws after your finger lifts (never under it), and the new card / wheel slides in from wherever
-// the old one was, so fast swipes chain smoothly. Nothing that way: it gives a little, then springs back.
-const TABORDER = ["home", "gigs", "people", "money", "more"];
+// ---------- Swipes: one engine for the gig card (+ its date wheel) and the lists under a switch bar ----------
+// Rules that keep it solid: (1) one finger owns a swipe from start to finish (a second touch is ignored, never
+// interrupts); (2) the page only redraws after that finger lifts; (3) the new card / list slides in from wherever
+// the old one was, so fast swipes chain; (4) everything that moves is clipped, so the page can't get wider.
 const txOf = el => { if (!el) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0; };
 function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.transition = "none"; el.style.transform = `translateX(${from}px)`; void el.offsetWidth; el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.3,1)`; el.style.transform = ""; }
 let SW = null;
-const swSlot = S => S.wh ? S.wh.offsetWidth / 3 : 0;
-const swW = S => S.kind === "gig" ? $("#hsw").offsetWidth + 28 : S.kind === "seg" ? swSlot(S) : innerWidth;
-const swCan = (S, d) => S.kind === "gig" ? !!$(d > 0 ? ".hsw-n" : ".hsw-p") : S.kind === "seg" ? !!S.wh.querySelector(`.w-s[data-p="${d}"]`) : !!TABORDER[TABORDER.indexOf(nav.tab) + d];
+const SWX = "input,textarea,select,.chips,.swipe,.capbox,.segbar,.selbar";
+const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
+const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + 28;
+const swCan = (S, d) => { if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };
+const swTouch = (S, list) => [...list].find(t => t.identifier === S.id);
 addEventListener("touchstart", e => {
+  if (SW && SW.axis === "x") return;                       // a swipe is under way: other fingers don't count
   SW = null; const el = e.target; if (e.touches.length !== 1 || !el.closest) return;
   const t = e.touches[0]; if (t.clientX < 20 || t.clientX > innerWidth - 12 || el.closest(".ov,#tabs")) return;
-  const z = el.closest("[data-sw]"); let kind = z ? z.dataset.sw : "";
-  if (!z) { if (nav.stack.length || el.closest("input,textarea,select,.chips,.swipe,.capbox")) return; kind = "tab"; }
-  const wh = kind === "gig" ? $("#gwheel") : kind === "seg" ? z : null, card = kind === "gig" ? $("#hsw") : kind === "tab" ? $("#app") : null, track = wh && wh.querySelector(".w-track");
-  SW = { kind, x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "", wh, card, track, cb: txOf(card), tb: txOf(track) };
+  const z = el.closest("[data-sw]"); if (!z) return;
+  const kind = z.dataset.sw; if (kind === "seg" && el.closest(SWX)) return;
+  const card = kind === "gig" ? $("#hsw") : swCard(z), wh = kind === "gig" ? $("#gwheel") : null, track = wh && wh.querySelector(".w-track");
+  const bar = kind === "seg" ? $("#" + z.dataset.seg) : null; if (kind === "seg" && !bar) return;
+  SW = { id: t.identifier, kind, zone: z, zid: z.id, seg: z.dataset.seg, x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "", card, wh, track, hl: bar && bar.querySelector(".sg-hl"), cb: txOf(card), tb: txOf(track) };
 }, { passive: true });
 addEventListener("touchmove", e => {
-  const S = SW; if (!S) return; const t = e.touches[0], dx = t.clientX - S.x, dy = t.clientY - S.y;
-  if (!S.axis && Math.hypot(dx, dy) > 8) { S.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y"; if (S.axis === "x") { ft = null; [S.card, S.track].forEach(x => x && (x.style.transition = "none")); } }
+  const S = SW; if (!S) return; const t = swTouch(S, e.touches); if (!t) return;
+  const dx = t.clientX - S.x, dy = t.clientY - S.y;
+  if (!S.axis && Math.hypot(dx, dy) > 8) { S.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y"; if (S.axis === "x") { ft = null; [S.card, S.track, S.hl].forEach(x => x && (x.style.transition = "none")); } }
   if (S.axis !== "x") return;
   S.dx = swCan(S, dx < 0 ? 1 : -1) ? dx : dx / 3;
-  const W = swW(S), r = S.kind === "gig" && S.wh ? swSlot(S) / W : 1;
-  if (S.card) S.card.style.transform = `translateX(${S.cb + S.dx}px)`;
-  if (S.track) S.track.style.transform = `translateX(${S.tb + S.dx * r}px)`;
+  const W = swW(S);
+  S.card.style.transform = `translateX(${S.cb + S.dx}px)`;
+  if (S.track) S.track.style.transform = `translateX(${S.tb + S.dx * (S.wh.offsetWidth / 3 / W)}px)`;
+  if (S.hl) S.hl.style.transform = `translateX(${(+$("#" + S.seg).dataset.i - S.dx / W) * 100}%)`;
   if (S.kind === "gig") $("#app").style.setProperty("--swf", 1 - Math.min(1, Math.abs(S.dx) / W) * .6);
-  if (S.kind === "tab") S.card.style.opacity = 1 - Math.min(.6, Math.abs(S.dx) / W);
 }, { passive: true });
-function swEnd(cancel) {
-  const S = SW; SW = null; if (!S || S.axis !== "x") return;
-  const d = S.dx < 0 ? 1 : -1, W = swW(S), dx = S.dx + (S.kind === "seg" ? 0 : S.cb), fast = Math.abs(S.dx) / Math.max(1, Date.now() - S.at) > .5;
-  const ease = "transform .24s cubic-bezier(.2,.8,.3,1)";
-  if (cancel || !swCan(S, d) || !(Math.abs(S.dx) > W / 3 || (fast && Math.abs(S.dx) > 30))) {
-    [S.card, S.track].forEach(x => { if (x) { x.style.transition = ease + ",opacity .2s"; x.style.transform = ""; x.style.opacity = ""; } });
+function swEnd(e, cancel) {
+  const S = SW; if (!S) return;
+  if (e && swTouch(S, e.touches)) return;                  // our finger is still down (another one lifted)
+  SW = null; if (S.axis !== "x") return;
+  const d = S.dx < 0 ? 1 : -1, W = swW(S), fast = Math.abs(S.dx) / Math.max(1, Date.now() - S.at) > .5;
+  if (cancel || !S.card.isConnected || !swCan(S, d) || !(Math.abs(S.dx) > W / 3 || (fast && Math.abs(S.dx) > 30))) {
+    [S.card, S.track, S.hl].forEach(x => { if (x) { x.style.transition = x === S.hl ? "" : "transform .24s cubic-bezier(.2,.8,.3,1)"; x.style.transform = ""; } });
     $("#app").style.removeProperty("--swf"); return;
   }
-  if (S.kind === "gig") return gigStep(d, dx);
-  if (S.kind === "tab") { S.card.style.transition = "none"; S.card.style.transform = ""; S.card.style.opacity = ""; tab(TABORDER[TABORDER.indexOf(nav.tab) + d]); slideIn($("#app"), d * Math.min(140, W * .35)); return; }
-  const id = S.wh.id, b = S.wh.querySelector(`.w-s[data-p="${d}"]`), sw = swSlot(S); b.click();
-  slideIn($("#" + id + " .w-track"), d * sw + S.dx + S.tb);
+  if (S.kind === "gig") return gigStep(d, S.dx + S.cb);
+  const bar = $("#" + S.seg), i = +bar.dataset.i;
+  SEGLAST[S.seg] = i - S.dx / W;                           // the pill carries on from where your finger left it
+  bar.querySelectorAll("button")[i + d].click();
+  slideIn(swCard(document.getElementById(S.zid)), d * W + S.dx + S.cb);
 }
-addEventListener("touchend", () => swEnd());
-addEventListener("touchcancel", () => swEnd(true));
+addEventListener("touchend", e => swEnd(e));
+addEventListener("touchcancel", e => swEnd(null, true));
 VIEWS.gig = id => {
   const g = gig(id); if (!g) return backBtn("Back") + empty("This gig was deleted.");
   const c = client(g.clientId), ct = tierOf(g.clientId), lu = lineup(g), paid = paidTotal(g), bal = Math.max(0, g.pay - paid);
@@ -1168,7 +1200,7 @@ VIEWS.gig = id => {
   const th = takeHome(g);
   // The gig page is the one source of truth: every detail shows here, and a tap edits just that piece.
   // Client and venue open their own pages in People (with a way back here).
-  h += `<div class="hclip"><div class="hsw" id="hsw" data-sw="gig">${gigHero(g)}${[-1, 1].map(d => { const x = gigSeq()[gigSeq().findIndex(y => y.id === g.id) + d]; return x ? `<div class="hsw-x ${d < 0 ? "hsw-p" : "hsw-n"}" aria-hidden="true" inert>${gigHero(x)}</div>` : ""; }).join("")}</div></div>`;
+  h += `<div class="hclip" data-sw="gig"><div class="hsw" id="hsw">${gigHero(g)}${[-1, 1].map(d => { const x = gigSeq()[gigSeq().findIndex(y => y.id === g.id) + d]; return x ? `<div class="hsw-x ${d < 0 ? "hsw-p" : "hsw-n"}" aria-hidden="true" inert>${gigHero(x)}</div>` : ""; }).join("")}</div></div>`;
   h += sec("Pay", `<button class="back" style="padding:0" onclick="payoutForm('${g.id}')">${(g.payouts || []).length ? "Edit split" : "+ Pay others"}</button>`);
   h += `<div class="card"><div class="row"><div class="grow"><div class="t1">Gig pays</div><div class="t2">What the client pays</div></div><b class="num" style="font-size:17px">${money(g.pay)}</b></div>
    ${(g.payouts || []).map(p => `<div class="row" style="min-height:48px">${ring(p.name)}<div class="grow"><div class="t1">${esc(p.name)}</div>${p.pct ? `<div class="t2">${p.pct}%</div>` : ""}</div><span class="num" style="color:var(--mute);font-weight:600">−${money(payoutAmt(g, p))}</span></div>`).join("")}
@@ -1196,16 +1228,16 @@ VIEWS.gig = id => {
   h += sec("Status");
   h += `<div class="chips" style="flex-wrap:wrap;margin-top:0">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="chip ${g.status === k ? "on" : ""}" onclick="setStatus('${g.id}','${k}')">${l}</button>`).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment. Invoiced some other way? Set <b>Invoiced</b> to Yes.${c && c.autoInvoice ? ` ${esc(c.name)} pays without an invoice from you, so their gigs go straight to awaiting payment.` : ""}</p>`;
-  if (g.later) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="metal-card`);
-  else if (g.needsInfo) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="metal-card`);
+  if (g.later) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="hclip"`);
+  else if (g.needsInfo) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="hclip"`);
   h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="tplFromGig('${g.id}')">Save as a template</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;
   return h;
 };
 
 VIEWS.people = () => {
   let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div>`;
-  h += segWheel("w-people", [["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]], ui.people, k => `ui.people='${k}';render()`);
-  return h + PEOPLE[ui.people]();
+  h += segBar("w-people", [["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]], ui.people, k => `ui.people='${k}';render()`);
+  return h + `<div class="sclip" id="pw" data-sw="seg" data-seg="w-people" data-swc=".sin"><div class="sin">${PEOPLE[ui.people]()}</div></div>`;
 };
 const PEOPLE = {};
 // A client's second line: kind · contacts · venues · gigs. Sorted by Gigs or Earned, that number leads.
@@ -1574,7 +1606,8 @@ VIEWS.money = () => {
   let h = `<div class="top"><h1>Money</h1></div>`;
   // Money wheel: Solo · Everything · your bands, biggest first (by gigs this year).
   const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
-  h += segWheel("w-money", [...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ["all", "Everything"], ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map(b => [b.id, b.name])], act, k => `ui.moneyAct='${k}';render()`);
+  h += segBar("w-money", [...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ["all", "Everything"], ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])], act, k => `ui.moneyAct='${k}';render()`);
+  h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Your take-home, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
   // last 12 months bars
@@ -1588,7 +1621,7 @@ VIEWS.money = () => {
   h += sec("Recent payments");
   h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="openGig('${p.g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }), empty("No payments yet."))}</div>`;
   h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportCSV()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
-  return h;
+  return h + `</div></div>`;
 };
 
 // Dev switches: kept on this phone only (not synced), for comparing looks before one is picked.

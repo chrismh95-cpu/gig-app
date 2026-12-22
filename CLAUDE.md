@@ -141,3 +141,9 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Gigs chips row: active filters first (`✕ Clear` + one chip per filter, tap to remove), then sorts, Select, Filter; the row scrolls sideways (no truncation). `fname()` unused.
 - Reel: scroll snapping removed (it fought iOS momentum); the sheet touch guard listens on `#sheet` only (ordinary scrolling no longer waits on JS).
 - Backup: backup/v0.20-before-v0.21.
+
+## v0.22: swipe engine hardened, switch bars, no tab swiping (Dec 22)
+- Root cause of the stranded card / sideways page: on gigs with a banner (`needsInfo`, `later`) the banner insert replaced the clip wrapper's opening tag, so the neighbor cards weren't clipped. Fixed (banner goes before `.hclip`). Test with bannered gigs.
+- Engine: one finger owns a swipe (`SW.id`, other touches ignored), redraw only after it lifts, zone = the clip wrapper (`.hclip[data-sw=gig]`, `.sclip[data-sw=seg]`, `#tlbox[data-sw=seg]`) so a touch during the slide-in still counts; `render()` clears `SW`. Tab swiping removed.
+- Switches are `segBar(id, items, cur, pick)` (`.segbar`, `.sg-hl` pill, `segAnimate()` after each render; >4 options scroll): Gigs Past · All · Upcoming (`w-gigs`, swipe the reel cards), People (`w-people`, swipe the list), Money Solo · Everything · bands by short name (`w-money`, swipe the page). The pill moves against the finger. `wheel()` is only the gig page's date wheel now.
+- Backup: backup/v0.21-before-v0.22.
