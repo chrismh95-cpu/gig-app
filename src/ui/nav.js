@@ -10,11 +10,11 @@ const TABS = [
 
 // Every kind of page has one home: gigs live in the Gigs tab; clients, venues, musicians and bands in People.
 // Jumping across tabs leaves a "↩ <where you were>" pill (a gig shows as its number: "Gig #227").
-const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Admin", profile: "Profile", settings: "Settings" };
+const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Loose Ends", profile: "Profile", settings: "Settings" };
 // More tabs: tabs that don't have a spot on the tab bar (yet). They work like the others (pages jump to them, ↩ pills
 // come back from them); the More button stays lit while you're in one, and tapping it goes back to More.
 const MORETABS = ["admin", "profile", "settings"];
-// Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Admin ›".
+// Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Loose Ends ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
 const moreTop = title => `<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`;
 const PEOPLE_SEG = { client: "clients", venue: "venues", musician: "musicians", band: "bands" };
@@ -63,10 +63,7 @@ function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
-  // List windows keep their place across a redraw (dismissing a row doesn't jump the list back to the top).
-  ui.capY = ui.capY || {}; document.querySelectorAll("#app [data-cap]").forEach(b => ui.capY[b.dataset.cap] = b.scrollTop);
   $("#app").innerHTML = v;
-  document.querySelectorAll("#app [data-cap]").forEach(b => { const y = ui.capY[b.dataset.cap]; if (y) b.scrollTop = y; });
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
   if (SEL.for) selCount();

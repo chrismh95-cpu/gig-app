@@ -1,31 +1,28 @@
-// More: the tabs that aren't on the tab bar (Admin, Profile, Settings), and what's coming next.
-// Dev switches: kept on this phone only (not synced), for trying something on the phone before deciding.
-const DEV = (() => { try { return JSON.parse(localStorage.getItem("gig-app-dev") || "{}"); } catch (e) { return {}; } })();
-function setDev(k, v) { DEV[k] = v; localStorage.setItem("gig-app-dev", JSON.stringify(DEV)); devApply(); render(); }
-function devApply() { document.documentElement.classList.toggle("notilt", DEV.tilt === "off"); }
-devApply();
+// More: the tabs that aren't on the tab bar (Loose Ends, Profile, Settings), and what's coming next.
 const MT_ICON = {
   admin: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M3.5 5l1 1 2-2M3.5 12l1 1 2-2M3.5 19l1 1 2-2"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
 };
 VIEWS.more = () => {
-  const nAdmin = needsYou().filter(x => x.pri === 1).length, s = D.settings;
+  const nAll = needsYou().length, s = D.settings;
   const mt = (k, l, sub, n) => `<button class="mtab" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
   let h = `<div class="top"><h1>More</h1></div>`;
   h += sec("More tabs");
-  h += `<div class="mtabs">${mt("admin", "Admin", nAdmin ? `${nAdmin} to tidy up` : "All tidy", nAdmin)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
+  h += `<div class="mtabs">${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
   return h;
 };
-// Admin: the home of everything clerical: filling in details, sorting the calendar, tidying up. The whole list, no window.
+// Loose Ends (tab key "admin"): the whole Needs you list, nothing cut short. Home only previews the top 3 of each level.
+// Mostly filling in details, sorting the calendar and tidying up; anything pressing sits on top.
 VIEWS.admin = () => {
-  const N = needsYou().filter(x => x.pri === 1); NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
-  let h = moreTop("Admin");
-  h += `<p class="hint" style="margin:-6px 4px 12px">Filling in details and tidying up. Nothing here is urgent: do it when you have time. Swipe a row left to stop being asked.</p>`;
-  h += N.length ? `<div class="card">${N.map(needRow).join("")}</div>` : `<div class="card">${empty("All tidy. Nothing to fill in or sort.")}</div>`;
+  const N = needsYou(); NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
+  let h = moreTop("Loose Ends");
+  h += `<p class="hint" style="margin:-6px 4px 12px">Everything that needs you, in order. Swipe a row left to dismiss it or to stop being asked.</p>`;
+  if (!N.length) h += `<div class="card">${empty("All tied up. Nothing to fill in or sort.")}</div>`;
+  [[3, "Do first"], [2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = N.filter(x => x.pri === pri); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${it.map(needRow).join("")}</div>`; });
   if (signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
   return h;
 };
@@ -62,9 +59,6 @@ VIEWS.settings = () => {
    <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything on this phone.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
    <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
-  // Testing only, this phone only: does the tilt on the gig reels cause the slow start when you first scroll them?
-  h += sec("Testing");
-  h += `<div class="card pad"><div class="t2" style="margin:0 2px 8px">Reel tilt (Home's Coming up, a client's gigs): try Off if a reel is slow to start scrolling</div><div class="seg">${[["on", "Tilt on"], ["off", "Tilt off"]].map(([k, l]) => `<button class="${(DEV.tilt || "on") === k ? "on" : ""}" onclick="setDev('tilt','${k}')">${l}</button>`).join("")}</div></div>`;
   return h;
 };
 // ======================================================================

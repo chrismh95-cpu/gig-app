@@ -24,8 +24,8 @@ VIEWS.venue = id => {
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`);
   h += `<div class="card">${capList("vc:" + id, v.contacts.map(k => contactRow(id, k, "v")), empty("No contacts yet."))}</div>`;
   if (cls.length) h += sec("Clients who book here") + `<div class="card">${capList("vk:" + id, cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${cname(c, false)}</div>${ICON.chev}</button>`))}</div>`;
-  h += sec("Gigs here", gs.length ? `<button class="back" style="padding:0" onclick="seeGigs('venue','${id}')">${gs.length} · More ›</button>` : "");
-  h += gs.length ? gigReel(gs, { ctx: ["venue", id] }) : `<div class="card">${empty("No gigs here yet.")}</div>`;
+  h += sec("Gigs here", gs.length || "");
+  h += gs.length ? gigCards(gs, { ctx: ["venue", id], n: 4, more: [gs.length > 4 ? `${gs.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('venue','${id}')`] }) : `<div class="card">${empty("No gigs here yet.")}</div>`;
   h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delVenue('${id}')">Delete venue</button>`;
   return h;
 };

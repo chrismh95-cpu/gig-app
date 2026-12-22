@@ -60,7 +60,7 @@ export function sample() {
   G("Summer wedding ceremony", "c_alpine", -175, 1400, "paid", "solo", "", { venue: "Valhalla" });
   G("Corporate retreat", "c_alpine", -300, 1800, "paid", "solo", "", { venue: "Heavenly lodge" });
   [-85, -120, -150, -180, -210, -240].forEach(o => G("Friday happy hour", "c_corner", o, 275, "paid", "solo", "", { venue: "Corner Tap", start: "17:00", end: "20:00", method: "Cash" }));
-  G("Lodge dinner set", "c_lake", 19, 550, "hold", "b_lf", "l_duo", { venue: "Lakeview Lodge" });
+  G("Lodge dinner set", "c_lake", 19, 550, "inquiry", "b_lf", "l_duo", { venue: "Lakeview Lodge" });
   G("Lodge dinner set", "c_lake", -60, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
   G("Lodge dinner set", "c_lake", -95, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
   G("Sunday brunch", "c_blue", -40, 300, "invoiced", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });

@@ -87,6 +87,6 @@ function tplFill(id) {
 }
 function tplFromGig(gid) {
   const g = gig(gid);
-  const t = newTpl({ name: g.title, title: g.title, match: g.title, clientId: g.clientId, venueId: g.venueId, roomId: g.roomId, act: g.act, lineupId: g.lineupId, loadIn: g.loadIn, call: g.call || "", terms: g.terms != null ? g.terms : null, status: ["inquiry", "hold", "booked"].includes(g.status) ? g.status : "booked", start: g.start, end: g.end, pay: g.pay, payouts: JSON.parse(JSON.stringify(g.payouts || [])) });
+  const t = newTpl({ name: g.title, title: g.title, match: g.title, clientId: g.clientId, venueId: g.venueId, roomId: g.roomId, act: g.act, lineupId: g.lineupId, loadIn: g.loadIn, call: g.call || "", terms: g.terms != null ? g.terms : null, status: ["inquiry", "booked"].includes(g.status) ? g.status : "booked", start: g.start, end: g.end, pay: g.pay, payouts: JSON.parse(JSON.stringify(g.payouts || [])) });
   D.templates.push(t); fillFromTemplates(); save(); tplForm(t.id); toast("Template saved. Rename it if you like.");
 }

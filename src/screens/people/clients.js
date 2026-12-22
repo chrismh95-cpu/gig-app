@@ -16,10 +16,10 @@ VIEWS.client = id => {
   // Gigs: History (played) or Upcoming. Select lets you mark many paid / invoiced / a status at once.
   const mine = VG().filter(g => g.clientId === id), hist = mine.filter(g => g.date < t).sort((a, b) => b.date.localeCompare(a.date)), up = mine.filter(g => g.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const seg = (ui.cseg[id] || "hist") === "up" && up.length ? "up" : "hist", rows = seg === "up" ? up : hist;
-  // A preview: tap a gig and it opens in the Gigs tab, filtered to this client. "More" opens that filtered list (batch changes live there).
-  h += sec("Gigs", mine.length ? `<button class="back" style="padding:0" onclick="seeGigs('client','${id}')">More ›</button>` : "");
+  // A preview of a few cards: tap a gig and it opens in the Gigs tab, filtered to this client. "Go to Gigs" opens that filtered list (batch changes live there).
+  h += sec("Gigs");
   h += `<div class="seg" style="margin:0 0 10px">${[["hist", "History · " + hist.length], ["up", "Upcoming · " + up.length]].map(([k, l]) => `<button class="${seg === k ? "on" : ""}" ${k === "up" && !up.length ? "disabled" : ""} onclick="ui.cseg['${id}']='${k}';render()">${l}</button>`).join("")}</div>`;
-  h += rows.length ? gigReel(rows, { history: true, ctx: ["client", id] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
+  h += rows.length ? gigCards(rows, { history: true, ctx: ["client", id], n: 4, more: [rows.length > 4 ? `${rows.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('client','${id}')`] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
   // The venues they book you at: worked out from the gigs (plus any you add), each opens its venue page.
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
   h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);

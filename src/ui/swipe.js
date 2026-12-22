@@ -29,7 +29,7 @@ function segAnimate() {
 const txOf = el => { if (!el) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0; };
 function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.transition = "none"; el.style.transform = `translateX(${from}px)`; void el.offsetWidth; el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.3,1)`; el.style.transform = ""; }
 let SW = null;
-const SWX = "input,textarea,select,.chips,.swipe,.capbox,.segbar,.selbar";
+const SWX = "input,textarea,select,.chips,.swipe,.segbar,.selbar";
 const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
 const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + 28;
 const swCan = (S, d) => { if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };

@@ -5,7 +5,7 @@ function status(g) {
   if (g.status === "paid") return { c: "ink", w: "Paid" };
   if (g.status === "invoiced") return isLate(g) ? { c: "red", w: "Late · " + diff(today(), dueDate(g)) + "d" } : { c: "blue", w: g.invoice && (g.invoice.auto || g.invoice.manual) ? "Awaiting payment" : "Invoiced" };
   if (g.status === "booked" && g.date < today()) return { c: "yellow", w: "Not paid yet" };
-  return { booked: { c: "green", w: "Booked" }, hold: { c: "yellow", w: "On hold" }, inquiry: { c: "gray", w: "Inquiry" }, cancelled: { c: "red", w: "Cancelled" } }[g.status] || { c: "gray", w: g.status };
+  return { booked: { c: "green", w: "Booked" }, inquiry: { c: "gray", w: "Inquiry" }, cancelled: { c: "red", w: "Cancelled" } }[g.status] || { c: "gray", w: g.status };
 }
 const stHTML = s => s.c === "ink" ? `<span class="st ink">${ICON.check}${s.w}</span>` : `<span class="st"><span class="dot d-${s.c}"></span>${esc(s.w)}</span>`;
 // Each month has its own color (Dec ≠ Jan, Jun ≠ Jul), so you can see a new month start while scrolling. All dark enough for white text.
@@ -23,14 +23,20 @@ const backBtn = label => `<div class="backrow"><button class="back" onclick="bac
 const empty = t => `<div class="empty">${t}</div>`;
 const medal = t => ""; // v0.12: badges dropped; client names are tinted bronze / silver / gold / icy blue instead
 const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${esc(c.name)}</span>` : "";
-// Lists inside a page: up to 4 rows show whole; longer ones sit in a window about 3½ rows tall that scrolls on its own
-// (the half row says there's more), carries on scrolling the page at either end like the Gigs reel, and ends with a
-// "that's all" line. No Show all / Show less. render() keeps each window's place (ui.capY).
-function capList(key, rows, emptyHtml = "") {
+// Lists inside a page are fixed previews: no window that scrolls on its own (they were too hard to scroll past on a phone).
+// The first few rows show; after that either a "Go to …" row (opts.more: the list's real home is another tab) or
+// "Show all N", which opens the list in the page itself (ui.open). opts.n = how many rows to show (default 4).
+function capList(key, rows, emptyHtml = "", opts = {}) {
   if (!rows.length) return emptyHtml;
-  if (rows.length <= 4) return rows.join("");
-  return `<div class="capbox" data-cap="${esc(key)}">${rows.join("")}<div class="capend">That's all ${rows.length}</div></div>`;
+  const n = opts.n || 4;
+  if (opts.more) return rows.length <= n ? rows.join("") : rows.slice(0, n).join("") + opts.more(rows.length - n);
+  if (rows.length <= n + 1) return rows.join("");
+  const k = esc(key).replace(/'/g, "&#39;");
+  return ui.open[key] ? rows.join("") + `<button class="row more" onclick="delete ui.open['${k}'];render()">Show less</button>`
+    : rows.slice(0, n).join("") + `<button class="row more" onclick="ui.open['${k}']=1;render()">Show all ${rows.length}</button>`;
 }
+// The "there's more" row at the end of a preview: says how many more and where they live.
+const moreRow = (label, fn) => left => `<button class="row more" onclick="${fn}">${left} more · ${label} ›</button>`;
 // Bands go by their initials on gig rows (Lupine Friday = LF) so the client still fits. Editable on the band.
 const bandShort = b => b.short || initials(b.name, 4).replace(/[^A-Z0-9]/g, "") || b.name;
 const whoPlayed = g => { const b = band(g.act); return b ? bandShort(b) : actName(g); };
@@ -46,11 +52,12 @@ function gigRow(g, opts = {}) {
   if (opts.sel) return `<label class="row" style="cursor:pointer"><input type="checkbox" class="gsel" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="Pick ${esc(g.title)}, ${fdate(g.date)}">${inner}</label>`;
   return `<button class="row" onclick="openGig('${g.id}'${opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""})">${inner}</button>`;
 }
-// Anywhere gigs scroll, they scroll in the reel (the slot-machine window): same cards, same tap-to-open-up.
-// A short list gets a shorter window, so there's no empty reel.
-function gigReel(gs, opts = {}) {
-  const h = Math.min(REELH(), 76 + gs.length * 96);
-  return `<div class="tlbox" style="margin-top:0;height:${h}px"><div class="tl">${gs.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, { ...opts, reel: true })}</div>`).join("")}</div></div>`;
+// A handful of gig cards, fixed in the page (no window, nothing to scroll inside). For more, the button under them goes
+// to the Gigs tab: gigs always live in Gigs. opts.n = how many cards, opts.more = [label, onclick].
+function gigCards(gs, opts = {}) {
+  const n = opts.n || 5, show = gs.slice(0, n);
+  return `<div class="gcards">${show.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, opts)}</div>`).join("")}</div>` +
+    (opts.more ? `<button class="btn2 gomore" onclick="${opts.more[1]}">${opts.more[0]}</button>` : "");
 }
 function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeTop()">Close</button>`}</div>`;

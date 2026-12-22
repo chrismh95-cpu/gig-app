@@ -83,8 +83,6 @@ function calGo(ds) {
   el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   if (el.dataset.d !== ds) toast(`Nothing on ${fshort(ds)}: here's the closest, ${fshort(el.dataset.d)}`);
 }
-// Reel windows (Home's Coming up, a client's gigs, a venue's) are this tall.
-const REELH = () => (screen.height >= 740 ? 400 : 340);
 // After a redraw of the Gigs tab: back from a gig, the page sits on that gig's card; a fresh visit starts at the top.
 function fitGigs() {
   const box = $("#glist"); if (!box) return;
@@ -150,6 +148,6 @@ function selLink() {
   SEL.for = ""; save(); toast(`Linked ${free.length} gig${free.length === 1 ? "" : "s"}`);
 }
 function selStatus() {
-  pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px 10px">For the ${SEL.ids.size} gig${SEL.ids.size === 1 ? "" : "s"} you picked.</p><div class="card">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
+  pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px 10px">For the ${SEL.ids.size} gig${SEL.ids.size === 1 ? "" : "s"} you picked.</p><div class="card">${[["inquiry", "Inquiry"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
 }
-function selSetStatus(st) { SEL.ids.forEach(id => { const g = gig(id); if (st === "booked" && ["invoiced", "paid"].includes(g.status)) return; g.status = st; }); const n = SEL.ids.size; SEL.for = ""; closeSheet(); save(); toast(`Set ${n} to ${st === "hold" ? "On hold" : st[0].toUpperCase() + st.slice(1)}`); }
+function selSetStatus(st) { SEL.ids.forEach(id => { const g = gig(id); if (st === "booked" && ["invoiced", "paid"].includes(g.status)) return; g.status = st; }); const n = SEL.ids.size; SEL.for = ""; closeSheet(); save(); toast(`Set ${n} to ${st[0].toUpperCase() + st.slice(1)}`); }

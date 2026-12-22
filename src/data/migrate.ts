@@ -14,6 +14,9 @@ export function migrate(d) {
       g.venueId = v.id; if (!v.address && g.address) v.address = g.address;
     });
   }
+  // v0.37: a gig always has one of five statuses. "On hold" is gone (it becomes an inquiry: still to lock in); anything
+  // missing or unknown becomes Booked.
+  d.gigs.forEach(g => { if (g.status === "hold") g.status = "inquiry"; else if (!["inquiry", "booked", "invoiced", "paid", "cancelled"].includes(g.status)) g.status = "booked"; });
   d.gigs.forEach(g => { if (g.venueId === undefined) g.venueId = ""; if (g.roomId === undefined) g.roomId = ""; if (!g.payouts) g.payouts = []; });
   if (d.settings && d.settings.home === undefined) d.settings.home = "";
   if (!d.cal) d.cal = { seen: {}, skipWords: ["meeting", "zoom", "dentist", "doctor"], skipAllDay: true, lastAct: "solo" };

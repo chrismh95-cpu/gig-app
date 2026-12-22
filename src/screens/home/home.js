@@ -31,15 +31,15 @@ function dismissIt(key, i) {
   closeSheet(); save(); toast("Dismissed" + (i >= 0 ? ": " + D.settings.dismissReasons[i] : ""));
 }
 // Everything that needs you, sorted: 3 = Do first, 2 = Soon, 1 = When you have time (the admin: filling in and tidying up).
-// Home shows all three levels; the Admin tab (More › Admin) is the home of level 1.
+// Home shows the top 3 of each level; the Loose Ends tab (More › Loose Ends) has all of it.
 function needsYou() {
   const t = today();
   // Needs you, by priority: getting booked first, then getting paid, then admin.
   // Within a level: most urgent first, then quickest. Volume alone never makes something important.
   const N = [], add = (pri, urg, ease, html, key, title) => { if (!key || !D.dismissed[key]) N.push({ pri, urg, ease, html, key, title }); }, doc = `<span class="ring r-none"><span>${ICON.doc}</span></span>`;
-  D.gigs.filter(g => ["inquiry", "hold"].includes(g.status) && g.date >= t).forEach(g => {
+  D.gigs.filter(g => g.status === "inquiry" && g.date >= t).forEach(g => {
     const c = client(g.clientId), dd = diff(g.date, t);
-    add(3, -dd, 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">Lock in ${gno(g)}${esc(g.title)}</div><div class="t2">${g.status === "hold" ? "On hold" : "Inquiry"} · ${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "lock:" + g.id + ":" + g.date, "Lock in " + (g.no ? "#" + g.no + " " : "") + g.title);
+    add(3, -dd, 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">Lock in ${gno(g)}${esc(g.title)}</div><div class="t2">Inquiry · ${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "lock:" + g.id + ":" + g.date, "Lock in " + (g.no ? "#" + g.no + " " : "") + g.title);
   });
   // Money stays in the Money tab. Home only says so when something is pressing: payments 30 or more days late.
   const press = moneyNeeds(VG()).filter(x => x.key.startsWith("late:") && x.pri === 2);
@@ -75,11 +75,11 @@ function needsYou() {
 }
 VIEWS.home = () => {
   const t = today(), d = new Date(), s = D.settings;
-  const next = D.gigs.filter(g => g.date >= t && ["booked", "hold"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
+  const next = D.gigs.filter(g => g.date >= t && ["booked", "invoiced", "paid"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
   const ym = t.slice(0, 7);
   const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
   const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
-  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button></div>`;
+  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0" class="grow">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus big" aria-label="Add a gig" onclick="gigForm()">${ICON.plus}</button></div>`;
   if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Settings › Start fresh.</div>`;
   if (next) {
     const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
@@ -99,14 +99,15 @@ VIEWS.home = () => {
   h += sec("Needs you", N.length ? N.length : "");
   if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
+  // Fixed previews, nothing scrolls inside: the top 3 of each level, then a row that goes to Loose Ends (the whole list).
+  const toLE = `markOrigin();tab2('admin')`;
   [3, 2, 1].forEach(pri => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
-    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="markOrigin();tab2('admin')">Go to Admin ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
+    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="${toLE}">Go to Loose Ends ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to Loose Ends", toLE) })}</div>`;
   });
-  const up = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 12);
-  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + gigReel(up);
-  const nUp = VG().filter(g => g.date >= t && g.status !== "cancelled").length;
-  h += `<button class="pageend" style="width:calc(100% - 12px)" onclick="tab('gigs')">${nUp} gig${nUp === 1 ? "" : "s"} coming up · All gigs ›</button>`;
+  // Coming up: a handful of cards fixed in the page. Everything else is in the Gigs tab.
+  const allUp = VG().filter(g => g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), up = allUp.filter(g => !next || g.id !== next.id);
+  if (up.length) h += sec("Coming up", `${allUp.length} gig${allUp.length === 1 ? "" : "s"}`) + gigCards(up, { n: 5, more: ["Go to Gigs ›", "tab('gigs')"] });
   return h;
 };
 // ---- Needs you: filling in what gigs are missing, or saying a blank is on purpose ----

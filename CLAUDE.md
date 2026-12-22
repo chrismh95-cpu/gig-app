@@ -242,6 +242,19 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 92 rule tests, 39 gesture tests (More tabs open and keep More lit, Go to Admin + ↩ Home, tiers off and on).
 - Backup: backup/v0.35-before-v0.36.
 
+## v0.37: no windows anywhere, five statuses on top of the gig, Loose Ends, big plus (Dec 22, round 18)
+- **No box inside a page scrolls on its own any more** (reels and list windows were too hard to scroll past on the phone). `.tlbox`, the slot tilt (`@keyframes slot`), `.capbox`, `REELH()`, `gigReel`, `ui.capY` and the Reel tilt testing switch (`DEV`, `html.notilt`) are gone. The gesture tests' `windows()` helper fails if any element in `#app` can scroll by itself.
+- `gigCards(gs, { n, more: [label, onclick], history, ctx })` (`ui/parts.js`): a few `.tl-i` cards in `.gcards`, then a `.gomore` button. Home's Coming up = 5 cards + "Go to Gigs ›"; client Gigs (History | Upcoming switch kept) and venue Gigs here = 4 cards + "N more · Go to Gigs ›" (`seeGigs`). Language rule: say "Go to Gigs", so people learn gigs live in Gigs.
+- `capList(key, rows, empty, { n, more })`: shows `n` rows (default 4; one extra if that's all there is), then either `more` (a "N more · Go to … ›" row from `moreRow(label, fn)`, for lists whose home is another tab) or "Show all N" / "Show less", which opens the list in the page (`ui.open[key]`, in use again).
+- **Home Needs you:** top 3 of Do first / Soon / When you have time, each ending with "N more · Go to Loose Ends ›". **Loose Ends** = the old Admin tab (tab key still `admin`, `TABNAME.admin = "Loose Ends"`); it now lists all of `needsYou()` under the three headings, not just level 1. More's tile counts all of them.
+- **Home:** a big black plus (`.plus.big`, `gigForm()`) next to search.
+- **Statuses:** `STATUSES` = Inquiry · Booked · Invoiced · Paid · Cancelled (`gig-page.js`). On hold is gone: `migrate` turns `hold` into `inquiry` and anything missing or unknown into `booked` (one is always picked). `statusBar(g)` (`.stbar`) is the row at the top of the gig's card (inside `gigHero`, so it swipes with the card); picked colors: gray, green, blue, ink + check, red. Invoiced is neutral before the gig, yellow-ringed (`.due`, `invDue(g)`) from the day of the gig until invoiced, never for auto-invoice clients. `stNote(g)` above the row only says what the row can't (Late · Nd, Awaiting payment, Not paid yet).
+- `setStatus(id, s)`: Paid = `markPaid` (records the balance); Invoiced = `alreadyInvoiced`; going back from Paid asks, then removes the payments; going back from Invoiced clears `invoice.sentAt/auto/manual`; an auto-invoice client's played gig snaps back to Invoiced with a toast. The Invoiced Yes / No switch and the old Status section at the bottom are gone.
+- **Gig page order:** card (status on top) → Getting paid → Pay → Who's playing → Fun stats → Delete.
+- Not changed: the server's calendar feed still has a `HOLD:` prefix for a status that no longer exists (harmless).
+- Tests: 93 rule tests (status upgrade in `tests/data.test.ts`), 44 gesture tests (no windows on any page, Show all in the page, fixed cards + Go to Gigs on Home and a client, status row taps, a card swipe that starts on the status row, the big plus, Loose Ends).
+- Backup: backup/v0.36-before-v0.37.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

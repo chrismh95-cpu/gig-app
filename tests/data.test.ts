@@ -22,6 +22,11 @@ describe("old backups still load", () => {
     expect(d.settings.cut).toMatchObject({ silver: 250, gold: 500, diamondGig: 1000, v: 4 });
     expect(d.gigs.map(g => g.no)).toEqual([1, 2]); expect(d.links).toEqual([]); expect(d.cal.skipAllDay).toBe(true);
   });
+  test("every gig ends up on one of the five statuses: On hold becomes Inquiry, a missing or unknown one becomes Booked", () => {
+    const G = (id: string, status?: string) => ({ id, title: id, date: "2027-01-0" + id.slice(1), pay: 100, act: "solo", ...(status === undefined ? {} : { status }) });
+    const d = migrate({ gigs: [G("g1", "hold"), G("g2"), G("g3", ""), G("g4", "tentative"), G("g5", "inquiry"), G("g6", "invoiced"), G("g7", "paid"), G("g8", "cancelled")], clients: [], musicians: [], bands: [], settings: { terms: 14, cut: {} } } as any);
+    expect(d.gigs.map(g => g.status)).toEqual(["inquiry", "booked", "booked", "booked", "inquiry", "invoiced", "paid", "cancelled"]);
+  });
   test("running it again changes nothing", () => {
     const d = migrate(sample()); const once = JSON.stringify(d);
     expect(JSON.stringify(migrate(d))).toBe(once);

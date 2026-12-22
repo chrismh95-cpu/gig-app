@@ -14,6 +14,9 @@ afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
 const SETTLE = 600;
 const fine = async () => expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
 
+// Nothing inside a page scrolls on its own any more (v0.37): the page is the only thing a finger scrolls.
+const windows = () => ph.run(() => [...document.querySelectorAll("#app *")].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).length);
+
 describe("gig card: swipe to the next / previous gig", () => {
   // Opens a gig in the middle of the list (with a yellow banner: the case that once stranded a card) and
   // returns helpers. pos() = where the open gig sits in date order.
@@ -31,6 +34,12 @@ describe("gig card: swipe to the next / previous gig", () => {
     await left(y); await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1);
     await right(y); await ph.wait(SETTLE); expect(await pos()).toBe(p0);
     expect(await settled()).toBe("none"); await fine();
+  });
+  test("a swipe that starts on the status row still moves the card and never changes the status", async () => {
+    const { pos } = await openMiddle(false); const p0 = await pos(), b = await ph.box("#hsw > .metal-card .stbar");
+    const before = await ph.run(() => JSON.stringify(D.gigs.map((g: any) => g.status)));
+    await ph.swipe(b.x + b.w - 30, b.cy, b.x + 20, b.cy); await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1);
+    expect(await ph.run(() => JSON.stringify(D.gigs.map((g: any) => g.status)))).toBe(before); await fine();
   });
   test("four fast swipes in a row all count", async () => {
     const { y, pos } = await openMiddle(); const p0 = await pos();
@@ -163,38 +172,81 @@ describe("reel cards: one tap goes to the gig", () => {
     expect(await page()).toBe("list"); expect(await ph.run(() => scrollY)).toBeGreaterThan(100);
     expect(await ph.run(() => !!document.querySelector("#app .tlbox"))).toBe(false); await fine();
   });
-  test("Home's Coming up reel works the same", async () => {
+  test("Home's Coming up is a handful of fixed cards: a tap goes to the gig, Go to Gigs goes to the Gigs tab, nothing scrolls inside", async () => {
     await ph.run(() => tab("home")); await ph.wait(200);
-    const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    expect(await windows()).toBe(0); expect(await ph.run(() => document.querySelectorAll(".gcards .tl-i").length)).toBeLessThanOrEqual(5);
+    const m = await ph.run(() => { const e = document.querySelector(".gomore") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await ph.wait(200); await tapAt(m.x, m.y); expect(await ph.run(() => nav.tab)).toBe("gigs");
+    await ph.run(() => tab("home")); await ph.wait(200);
+    const c = await ph.run(() => { const e = document.querySelector(".gcards .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
     expect(await page()).toBe("gig:" + c.id); await fine();
   });
 });
 
-describe("list windows (Needs you, Money, pages): scroll on their own, no Show all", () => {
-  // Home with a long When-you-have-time list.
-  const longHome = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22").slice(0, 9).forEach((g: any, i: number) => { g.title = "Odd Job " + i; g.clientId = "c_x" + i; g.linkId = ""; g.status = "booked"; g.payments = []; g.invoice = { sentAt: "2026-06-01", terms: 14 }; }); tab("money"); });
-  test("a long list is a window about 3½ rows tall: a finger scrolls it, it ends with a “that's all” line, and a redraw keeps its place", async () => {
-    await longHome(); await ph.wait(300);
-    expect(await ph.run(() => document.querySelectorAll(".more").length)).toBe(0);
-    const sel = '[data-cap="owe"]';
-    await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200);
-    const b = await ph.box(sel); expect(b.h).toBeLessThanOrEqual(262); expect(b.h).toBeGreaterThan(200);
-    const top = () => ph.run((s: string) => document.querySelector(s)!.scrollTop, sel);
-    await ph.swipe(b.cx, b.y + b.h - 40, b.cx, b.y + 20, 8, 12); await ph.wait(500);
-    const y = await top(); expect(y).toBeGreaterThan(80);
-    await ph.run(() => render()); expect(Math.abs((await top()) - y)).toBeLessThan(2);
-    expect(await ph.run((s: string) => document.querySelector(s + " .capend")!.textContent, sel)).toMatch(/^That's all \d+$/);
+describe("lists inside a page are fixed previews: no windows", () => {
+  const tapOn = async (sel: string) => { await ph.run((q: string) => document.querySelector(q)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const longMoney = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22").slice(0, 9).forEach((g: any, i: number) => { g.title = "Odd Job " + i; g.clientId = "c_x" + i; g.linkId = ""; g.status = "booked"; g.payments = []; g.invoice = { sentAt: "2026-06-01", terms: 14 }; }); tab("money"); });
+  test("a long list shows a few rows, then Show all opens it in the page; a finger on it scrolls the page", async () => {
+    await longMoney(); await ph.wait(300);
+    expect(await windows()).toBe(0);
+    const card = () => ph.run(() => { const m = [...document.querySelectorAll("#app .more")].find(e => /^Show (all|less)/.test(e.textContent!))!; return { n: m.parentElement!.querySelectorAll(".row:not(.more)").length, t: m.textContent }; });
+    const c0 = await card(); expect(c0.n).toBe(4); expect(c0.t).toMatch(/^Show all \d+$/);
+    await ph.run(() => document.querySelector("#app .more")!.setAttribute("id", "t_more")); await tapOn("#t_more");
+    const c1 = await card(); expect(c1.n).toBeGreaterThan(4); expect(c1.t).toBe("Show less"); expect(await windows()).toBe(0);
+    await ph.run(() => scrollTo(0, 300)); await ph.wait(100); const y0 = await ph.run(() => scrollY);
+    await ph.swipe(195, 500, 195, 250, 8, 12); await ph.wait(400); expect(await ph.run(() => scrollY)).toBeGreaterThan(y0 + 100); await fine();
+  });
+  test("no page has a window: Home, a client, a venue, a gig, Money, Loose Ends", async () => {
+    await ph.run(() => tab("home")); expect(await windows()).toBe(0);
+    await ph.run(() => openPeople("client", D.clients[0].id)); expect(await windows()).toBe(0);
+    await ph.run(() => openPeople("venue", D.venues[0].id)); expect(await windows()).toBe(0);
+    await ph.run(() => openGig(gigSeq()[5].id)); expect(await windows()).toBe(0);
+    await ph.run(() => tab("money")); expect(await windows()).toBe(0);
+    await ph.run(() => tab("admin")); expect(await windows()).toBe(0);
+  });
+});
+
+describe("the gig page: status on top, getting paid right under the card", () => {
+  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const on = () => ph.run(() => [...document.querySelectorAll("#hsw > .metal-card .stbar .on")].map(e => e.textContent));
+  const open = (pick: string) => ph.run((k: string) => { const t = "2026-12-22", g = D.gigs.find((g: any) => k === "past" ? g.status === "booked" && g.date < t && g.pay > 0 && !(D.clients.find((c: any) => c.id === g.clientId) || {}).autoInvoice : g.status === "booked" && g.date > t); openGig(g.id); return g.id; }, pick);
+  test("every gig has exactly one status picked, out of five, and On hold is gone", async () => {
+    const bad = await ph.run(() => D.gigs.filter((g: any) => !["inquiry", "booked", "invoiced", "paid", "cancelled"].includes(g.status)).length); expect(bad).toBe(0);
+    await open("up"); await ph.wait(200);
+    expect(await ph.run(() => [...document.querySelectorAll("#hsw > .metal-card .stbar button")].map(e => e.textContent))).toEqual(["Inquiry", "Booked", "Invoiced", "Paid", "Cancelled"]);
+    expect(await on()).toEqual(["Booked"]);
+    expect(await ph.run(() => document.querySelectorAll("#hsw > .metal-card .stbar .due").length)).toBe(0);   // Invoiced stays neutral before the gig
+    const order = await ph.run(() => [...document.querySelectorAll("#app > .sec")].map(e => e.firstChild!.textContent)); expect(order.slice(0, 2)).toEqual(["Getting paid", "Pay"]);
     await fine();
+  });
+  test("after the gig Invoiced waits in yellow; a tap marks it invoiced, Paid records the money, Booked takes it back", async () => {
+    const id = await open("past"); await ph.wait(200); const st = () => ph.run((i: string) => gig(i).status, id);
+    expect(await ph.run(() => document.querySelector("#hsw > .metal-card .stbar .due")!.textContent)).toBe("Invoiced");
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(3)"); expect(await st()).toBe("invoiced"); expect(await on()).toEqual(["Invoiced"]);
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(4)"); expect(await st()).toBe("paid"); expect(await ph.run((i: string) => gig(i).payments.length, id)).toBe(1);
+    await ph.run(() => { (window as any).confirm = () => true; });
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(2)"); expect(await st()).toBe("booked"); expect(await ph.run((i: string) => [gig(i).payments.length, !!(gig(i).invoice || {}).sentAt], id)).toEqual([0, false]);
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(5)"); expect(await st()).toBe("cancelled"); expect(await on()).toEqual(["Cancelled"]);
+  });
+  test("Home's big plus opens a new gig, already on Booked", async () => {
+    await ph.run(() => tab("home")); await ph.wait(200); await tapOn(".plus.big");
+    expect(await ph.run(() => (document.querySelector("#g_status") as HTMLSelectElement).value)).toBe("booked");
+    expect(await ph.run(() => [...(document.querySelector("#g_status") as HTMLSelectElement).options].map(o => o.textContent))).toEqual(["Inquiry", "Booked", "Invoiced", "Paid", "Cancelled"]);
   });
 });
 
 describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", () => {
   const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
-  test("a client's gigs are a reel: a tap goes to the gig in the Gigs tab, filtered to the client, with a ↩ pill", async () => {
+  test("a client's gigs are a few fixed cards: a tap goes to the gig in the Gigs tab, filtered to the client, with a ↩ pill; so does Go to Gigs", async () => {
     const cid = await ph.run(() => { const n: Record<string, number> = {}; D.gigs.forEach((g: any) => { if (g.clientId && g.date < "2026-12-22") n[g.clientId] = (n[g.clientId] || 0) + 1; }); const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; openPeople("client", id); return id; });
     await ph.wait(300);
-    const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    expect(await ph.run(() => document.querySelectorAll(".gcards .tl-i").length)).toBe(4); expect(await windows()).toBe(0);
+    const m = await ph.run(() => { const e = document.querySelector(".gomore") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    expect(m.t).toMatch(/Go to Gigs ›$/); await ph.wait(200); await tapAt(m.x, m.y);
+    expect(await ph.run(() => [nav.tab, nav.stack.length, ui.gf.client])).toEqual(["gigs", 0, cid]); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true);
+    await ph.run((id: string) => openPeople("client", id), cid); await ph.wait(300);
+    const c = await ph.run(() => { const e = document.querySelector(".gcards .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
     expect(await ph.run(() => nav.tab + ":" + nav.stack[nav.stack.length - 1].id)).toBe("gigs:" + c.id);
     expect(await ph.run(() => ui.gf.client)).toBe(cid); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true); await fine();
@@ -317,10 +369,14 @@ describe("importer: sorting and the details sheet", () => {
 });
 describe("Needs you: one row per need, in order; money lives in Money", () => {
   const rows = () => ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!).filter(x => /gigs? needs? /.test(x) && !/needs a (start|venue)|and a venue/.test(x) || /hasn't paid|^Invoice /.test(x)));
-  test("Home lists each need in order and no invoice or hasn't-paid rows; Money has those", async () => {
+  test("Home previews the top 3 needs in order, Loose Ends has them all; no invoice or hasn't-paid rows on either; Money has those", async () => {
     await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 5).forEach((g: any, i: number) => { g.needsInfo = true; g.clientId = ""; delete g.skip; if (i < 2) g.venueId = ""; }); tab("home"); }); await ph.wait(300);
     const r = await rows(); expect(r.filter(x => /hasn't paid|^Invoice /.test(x))).toEqual([]);
-    expect(r.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not", "a venue"]);
+    expect(r.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not"]);
+    expect(await ph.run(() => [...document.querySelectorAll("#app .more")].some(e => /^\d+ more · Go to Loose Ends ›$/.test(e.textContent!)))).toBe(true);
+    await ph.run(() => tab("admin")); await ph.wait(300);
+    const all = await rows(); expect(all.filter(x => /hasn't paid|^Invoice /.test(x))).toEqual([]);
+    expect(all.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not", "a venue"]);
     await ph.run(() => tab("money")); await ph.wait(300);
     expect((await rows()).some(x => /hasn't paid|^Invoice /.test(x))).toBe(true); await fine();
   });
@@ -334,24 +390,24 @@ describe("Needs you: one row per need, in order; money lives in Money", () => {
   });
 });
 
-describe("More tabs: Admin, Profile, Settings", () => {
+describe("More tabs: Loose Ends, Profile, Settings", () => {
   const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Admin", "Profile", "Settings"]);
-    for (const [i, name] of [[1, "Admin"], [2, "Profile"], [3, "Settings"]] as const) {
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Loose Ends", "Profile", "Settings"]);
+    for (const [i, name] of [[1, "Loose Ends"], [2, "Profile"], [3, "Settings"]] as const) {
       await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }
     await tapOn('#tabs [data-t="more"]'); expect(await title()).toBe("More");
   });
-  test("Home's Go to Admin lands on Admin with a ↩ Home pill; Admin lists the fill-ins and nothing about money", async () => {
+  test("Home's Go to Loose Ends lands there with a ↩ Home pill; Loose Ends lists everything that needs you and nothing about money", async () => {
     await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 4).forEach((g: any) => { g.needsInfo = true; g.clientId = ""; delete g.skip; }); tab("home"); }); await ph.wait(200);
     await ph.run(() => (document.querySelector(".kicker .back") as HTMLElement).scrollIntoView({ block: "center" })); await ph.wait(200); await tapOn(".kicker .back");
-    expect(await title()).toBe("Admin"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toBe("↩ Home");
+    expect(await title()).toBe("Loose Ends"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toBe("↩ Home");
     const rows = await ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!));
-    expect(rows.some(x => /need a client/.test(x))).toBe(true); expect(rows.some(x => /hasn't paid|^Invoice |Lock in/.test(x))).toBe(false);
+    expect(rows.some(x => /need a client/.test(x))).toBe(true); expect(rows.some(x => /Lock in/.test(x))).toBe(true); expect(rows.some(x => /hasn't paid|^Invoice /.test(x))).toBe(false);
     await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
   });
   test("tiers can be switched off: no tier borders, rings or Tier sorts anywhere, and back on again", async () => {

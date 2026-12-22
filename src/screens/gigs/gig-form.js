@@ -27,7 +27,7 @@ function fillRooms(cur, picked) {
 }
 // Call time: hidden unless a gig has one ("+ Call time" shows the box).
 const callField = v => v ? field("Call time", input("g_call", v, 'type="time"')) : `<div id="g_callw"><button class="lnk" type="button" onclick="this.parentNode.innerHTML=field('Call time',input('g_call','','type=&quot;time&quot;'))">+ Call time</button></div>`;
-const STATUS_OPTS = [["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]];
+const STATUS_OPTS = [["inquiry", "Inquiry"], ["booked", "Booked"], ["invoiced", "Invoiced"], ["paid", "Paid"], ["cancelled", "Cancelled"]];
 // [key, label, next date from a date]
 const REPEATS = [
   ["none", "Doesn't repeat"],

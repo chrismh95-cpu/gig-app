@@ -29,7 +29,7 @@ function calHTML() {
     ${field("Count as gigs when they have these words", input("cal_gwords", (c.gigWords || []).join(", "), 'onchange="D.cal.gigWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
   </div>
   <div class="card pad" style="margin-top:12px"><div class="t1">This app → your calendar</div>
-    <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Holds show as "HOLD:". Inquiries and cancelled gigs stay out. Gigs that came from your calendar aren't sent back, so nothing shows up twice.</p>
+    <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Inquiries and cancelled gigs stay out. Gigs that came from your calendar aren't sent back, so nothing shows up twice.</p>
     ${webcal ? `<div class="btns"><a class="btn" href="${esc(webcal)}">Add to Apple Calendar</a><button class="btn2" onclick="navigator.clipboard.writeText('${esc(SYNC.feed)}').then(()=>toast('Link copied'))">Copy link</button></div>
     <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.feedAll ? "checked" : ""} onchange="D.cal.feedAll=this.checked;save()"><div class="grow"><div class="t1">Also send gigs that came from my calendar</div><div class="t2">Only if you hide that calendar. Otherwise you'll see those gigs twice.</div></div></label>
     <p class="hint" style="margin:10px 0 0">Keep this link to yourself: anyone with it can see your gigs. <button class="back" style="padding:0;font-size:13px" onclick="resetFeed()">Make a new link</button></p>` : `<p class="hint">Loading…</p>`}
