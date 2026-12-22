@@ -124,3 +124,9 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Gig page: `gigStrip(id)` (earlier ‹ date › later) and a horizontal swipe (`gsw` touch handlers, ignores the left 24px edge) step through `gigSeq()` (Gigs-list filters, date order) via `gigStep(±1)`, replacing the stack top (Back still goes to the list, centered on the gig you ended on). Slide animation `#app.sl-l/.sl-r`.
 - Band splits: `syncSplits()` (in save(), on load, after pull) sets every band gig's payouts from the band's rules unless `g.splitLock`, `g.cx` or `g.later === "split"`. `poSave` locks only when the saved split differs from the band's; the payout sheet explains it. `isLocked` includes `splitLock`. Old sample payouts were reset to follow (`settings.splitV`).
 - Backup: backup/v0.18-before-v0.19.
+
+## v0.20: real card swipe, gig wheel, Gigs window fit (Dec 22)
+- Gig hero is `gigHero(g)`; the page wraps it in `#hsw` with the previous/next heroes drawn off each side (`.hsw-p/.hsw-n`, inert). Touch handlers (`gsw`) lock to an axis after 8px; horizontally the card follows the finger (rubber-bands when there's no neighbor), the rest of the page dims (`--swf`), and past a third of the width (or a quick flick) it slides over and `gigStep(d, 1)` commits.
+- `gigStrip` is now a wheel (`#gwheel`, `.wheel/.w-side/.w-mid`): Previous ‹ date · this gig's weekday/year + date in its month color · Next ›. Tap a side or swipe the wheel/card.
+- Gigs window: the ↩ pill takes the "Gigs" title's place and active filters live in the Filter chip (`fname()`, `.fchip`), so nothing extra sits above the reel. `#tlbox` height = `clamp(300px, 100svh − its top − tab bar, 440px)` (svh is stable on iPhone). Home reel stays `REELH()`; Home ends with a "N gigs coming up · All gigs ›" footer. `history.scrollRestoration = "manual"`.
+- Backup: backup/v0.19-before-v0.20.
