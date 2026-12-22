@@ -34,7 +34,7 @@ VIEWS.admin = () => {
 VIEWS.profile = () => {
   const s = D.settings;
   return moreTop("Profile") + sec("You and your invoices") +
-    `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Christopher Hall"'))}<div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
+    `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Your full name or stage name"'))}<div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
    <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}${field("Home address (for drive times)", input("s_home", s.home, 'placeholder="Street, town" autocomplete="street-address"'))}
    <p class="hint" style="margin:6px 4px 0">To work out drive times, your home address and your venues' addresses are sent to two outside map services (OpenStreetMap and OSRM). Leave it blank and nothing is sent.</p>
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">Save</button></div>` +
@@ -111,9 +111,11 @@ async function startFresh() {
 }
 // An empty app with the startup questions up. Asks nothing: whoever calls it already has.
 function wipePhone(keepName = true) {
-  const name = keepName ? D.settings.name : ""; D = blank(); D.settings.name = name; suMe().name = name || "Me";
+  const name = keepName ? (leaveSample(D) || blank()).settings.name : ""; D = blank(); D.settings.name = name; suMe().name = name || "Me";
   CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
   try { localStorage.removeItem(TIPS_KEY); if (!keepName) localStorage.removeItem(KEY + "-unreadable"); } catch (e) {}
   closeSheet(); save(); tab("home"); setupOpen(true);
 }
-async function loadSample() { if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }
+async function loadSample() {
+  if (signedIn()) return ask("Sign out first", "Sample data would take the place of what's in your account.", { no: "" });
+  if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }

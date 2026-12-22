@@ -121,6 +121,8 @@ function impAnswer(a) {
   impList();
 }
 function addCalGig(e, act) {
+  // Real gigs never mix with the made-up ones: the sample goes first.
+  if (D.settings.sample) { D = leaveSample(D) || D; D.settings.sample = false; if (D.setup) D.setup.put = 1; if (act !== "solo" && !band(act)) act = "solo"; }
   let venueId = "";
   if (e.location) {
     const L = splitLocation(e.location);
@@ -134,7 +136,6 @@ function addCalGig(e, act) {
   const t = findTemplate(g);
   if (t) { applyTemplate(g, t); setPaid(g, g.date < addD(today(), -60)); } else g.needsInfo = true;
   D.gigs.push(g);
-  if (D.settings.sample) D.settings.sample = false;
   return g;
 }
 function impDo() {

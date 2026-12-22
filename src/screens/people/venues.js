@@ -33,7 +33,7 @@ function venueEdit(id, part) {
   const v = venue(id);
   const P = {
     name: ["Venue name", () => field("Name", input("v_name", v.name))],
-    address: ["Address", () => field("Address", input("v_address", [v.address, v.city].filter(Boolean).join(", "), 'placeholder="123 Lake Blvd, South Lake Tahoe"')) + `<p class="hint" style="margin:6px 4px 0">Used for Directions and drive time.</p>`],
+    address: ["Address", () => field("Address", input("v_address", [v.address, v.city].filter(Boolean).join(", "), 'placeholder="123 Main St, Your Town"')) + `<p class="hint" style="margin:6px 4px 0">Used for Directions and drive time.</p>`],
     pa: ["House PA", () => field("House PA?", select("v_pa", [["", "Not sure"], ["yes", "Yes"], ["no", "No, bring one"]], v.pa)) + field("PA details", input("v_paNote", v.paNote, 'placeholder="2 mains, 8-ch"'))],
     power: ["Power", () => field("Power", input("v_power", v.power, 'placeholder="2 outlets stage left"'))],
     stage: ["Stage", () => field("Stage", input("v_stage", v.stage, 'placeholder="Corner, fits a duo"'))],

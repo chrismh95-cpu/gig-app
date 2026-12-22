@@ -59,13 +59,17 @@ async function accountGo(mode) {
   const b = $("#a_go"); b.disabled = true; b.textContent = "One moment…";
   try {
     const r = await api({ up: "/api/signup", reset: "/api/reset" }[mode] || "/api/login", { method: "POST", body: { email: val("a_email"), password: $("#a_pw").value, code: val("a_code") } });
+    // The made-up gigs never go into an account: only what you added yourself does. (An older sample can't tell the two apart, so you're asked.)
+    const real = leaveSample(D), old = !real, EMPTY = ["Start your account empty?", "This phone has the made-up gigs on it, and maybe some of your own.", { yes: "Start empty", no: "Keep everything", must: true }];
+    if (real) { if (real !== D) { D = real; store(JSON.stringify(D)); } }
+    else if (mode === "up") { if (await ask(...EMPTY)) D = blank(); D.settings.sample = false; store(JSON.stringify(D)); }
     ls(TOKEN_KEY, r.token); SYNC = { email: r.email, version: 0, dirty: false }; syncSave();
     const d = await api("/api/data");
     SYNC.version = d.version;
     // Clients, bands and venues typed into the startup wizard count as something to lose, not just gigs.
-    const mine = !D.settings.sample && (D.gigs.length || D.clients.length || D.bands.length || D.venues.length);
+    const mine = (D.gigs.length || D.clients.length || D.bands.length || D.venues.length);
     if (d.data && (!mine || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { D = migrate(d.data); store(JSON.stringify(D)); }
-    else SYNC.dirty = true;
+    else { if (old && !d.data && mode !== "up" && await ask(...EMPTY)) D = blank(); D.settings.sample = false; store(JSON.stringify(D)); SYNC.dirty = true; }
     const back = !!$("#calstart");   // came from "Bring in your calendar": carry on there
     syncSave(); closeSheet(); render(); push(); loadMe().then(() => { if (back && !$("#sheet").innerHTML) calStart(); }); suSignedIn(); toast({ up: "Account created", reset: "New password saved. You're signed in" }[mode] || "Signed in");
   } catch (e) { b.disabled = false; b.textContent = { up: "Create account", reset: "Save and sign in" }[mode] || "Sign in"; toast(e.message); }

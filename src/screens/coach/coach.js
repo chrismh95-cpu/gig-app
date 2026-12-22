@@ -26,7 +26,7 @@ VIEWS.coach = () => {
   h += sec("By topic") + `<div class="card">${CTOPICS.map(t => { const ms = topicMods(t.id), n = ms.filter(modDone).length; return `<button class="row" onclick="go('coachtopic','${t.id}')"><div class="grow"><div class="t1">${esc(t.t)}</div><div class="t2">${t.s}</div></div><span class="t2 num">${n ? `${n} of ${ms.length} done` : ms.length}</span>${ICON.chev}</button>`; }).join("")}</div>`;
   h += sec("Tools") + `<div class="card">${Object.entries(CTOOLS).map(([k, t]) => `<button class="row" onclick="coachTool('${k}')"><div class="grow"><div class="t1">${t.t}</div><div class="t2">${t.s}</div></div>${ICON.chev}</button>`).join("")}</div>`;
   if (q) h += `<button class="btn2 gomore" onclick="coachQuiz()">Change my answers</button>`;
-  return h + `<p class="hint" style="text-align:center;margin:16px 12px 0">Draft advice, here to test the layout. The real stuff comes from Christopher.</p>`;
+  return h + `<p class="hint" style="text-align:center;margin:16px 12px 0">Draft advice, here to test the layout. The real stuff is on its way.</p>`;
 };
 const coachBack = () => { const s = nav.stack[nav.stack.length - 2]; return backBtn(!s ? "Coach" : s.view === "coachmod" ? cmod(s.id).t : s.view === "coachtopic" ? topicOf(s.id).t : (([...CSTEPS, ...CTRACKS].find(x => x.id === s.id)) || { t: "Back" }).t); };
 // A step or an encore: its goal and its modules.

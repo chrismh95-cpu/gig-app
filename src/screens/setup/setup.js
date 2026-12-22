@@ -24,7 +24,7 @@ const SETUP = [
   { id: "hello", title: "First, a few questions about your music business", go: "Let's go",
     say: ["Hi, I'm Picky. I'm a guitar pick, and I'm the help around here.", "hi"],
     body: () => `<ul class="wz-pts"><li><b>About five minutes.</b> Most of it is tapping.</li><li><b>Regulars first.</b> A few names cover most of your gigs. The rest can wait.</li><li><b>Skip anything.</b> It all has a home in the app, and you can change every answer.</li></ul>
-      ${signedIn() ? "" : `<button class="btn2 wz-alt" onclick="pushSheet();accountSheet('in')">I already have an account</button>`}${D.gigs.length ? "" : `<button class="lnk wz-alt" onclick="suSample()">Just looking? Try it with made-up gigs</button>`}` },
+      ${signedIn() ? "" : `<button class="btn2 wz-alt" onclick="pushSheet();accountSheet('in')">I already have an account</button>`}${D.gigs.length || signedIn() ? "" : `<button class="lnk wz-alt" onclick="suSample()">Just looking? Try it with made-up gigs</button>`}` },
   { id: "plays", title: "How do you usually play?", say: ["Closest one wins. You can change it later.", "hi"],
     body: () => wzCards("plays", [["solo", "Solo", "Just me", ["All the glory, all the gear to carry.", "smirk"]], ["band", "With a band or duo", "The same people most of the time", ["Good. Someone to split the driving.", "hi"]], ["hired", "Whoever calls me", "Hired gun, subbing, filling in", ["Have bass, will travel.", "smirk"]], ["mix", "More than one of these", "It depends on the week", ["Welcome to being a working musician.", "yay"]]], D.settings.plays),
     next() { const v = wzVal("plays"); if (!v) return "Tap whichever is closest. None of them is a commitment."; D.settings.plays = v; suKeep(); } },
@@ -45,7 +45,7 @@ const SETUP = [
       suKeep(); } },
   { id: "bands", title: "Who do you play with?", when: playsInBand, sub: "A duo counts as a band.",
     say: ["Start with the one you gig with most. First names are fine.", "hi"],
-    body: () => `<div id="su_bands"></div>${field("Band name", `<input id="su_band" value="${esc(SB.name)}" class="in" data-name autocapitalize="words" autocomplete="off" enterkeyhint="done">`)}<label class="f" style="margin-bottom:-4px"><span>Who else is in it?</span></label>${qBox("su_person", "Ainsley, Derek", "suPerson", "Bandmate's name")}<div id="su_people"></div><button class="lnk" id="su_bandmore" onclick="suBandSave(1)">+ Add another band</button>`,
+    body: () => `<div id="su_bands"></div>${field("Band name", `<input id="su_band" value="${esc(SB.name)}" class="in" data-name autocapitalize="words" autocomplete="off" enterkeyhint="done">`)}<label class="f" style="margin-bottom:-4px"><span>Who else is in it?</span></label>${qBox("su_person", "Sam, Derek", "suPerson", "Bandmate's name")}<div id="su_people"></div><button class="lnk" id="su_bandmore" onclick="suBandSave(1)">+ Add another band</button>`,
     after: suBandDraw, has: () => !!(suMine("bands").length || suOld("bands").length || val("su_band") || SB.people.length || val("su_person")),
     next() { return suBandSave(); } },
   { id: "clients", title: "Who books you the most?", sub: "A client is whoever pays you: a bar, an agency, a planner, a friend with a backyard.",
@@ -74,7 +74,7 @@ function suPerson() { qRead("su_person").forEach(n => { if (!SB.people.some(p =>
 // Keeps the band that's typed in (an even split; the band's page changes it). more = and start another.
 function suBandSave(more) {
   suPerson(); SB.name = val("su_band");
-  if (!SB.name) { if (SB.people.length) return more ? void wizSay("What's this band called?", "think") : "What's this band called? Your own names work: “Chris and Ainsley”."; if (more) wizSay("Type the band's name first.", "think"); return; }
+  if (!SB.name) { if (SB.people.length) return more ? void wizSay("What's this band called?", "think") : "What's this band called? Your own names work: “Sam and Derek”."; if (more) wizSay("Type the band's name first.", "think"); return; }
   if (D.bands.some(b => plain(b.name) === plain(SB.name))) { if (more) return void wizSay(`${esc(SB.name)} is already in here.`, "think"); SB = { name: "", people: [] }; return; }
   const ids = [suMe().id, ...SB.people.map(n => { let m = D.musicians.find(x => plain(x.name) === plain(n)); if (!m) { m = { id: "m_" + uid(), name: n, roles: ["player"], inst: [], note: "", phone: "", email: "" }; D.musicians.push(m); } return m.id; })];
   const b = { id: "b_" + uid(), name: SB.name, invoiceAs: SB.name, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest: "even" }], lineups: [{ id: "l_" + uid(), name: LU_NAMES[ids.length] || ids.length + "-piece", members: ids }], backups: [] };
@@ -121,9 +121,9 @@ function suDrop(k, id, quiet) {
 }
 // ---- Ways around it ----
 function suSample() { wizClose(); D = sample(); save(); tab("home"); }
-async function suFromSample() { if (signedIn()) return startFresh(); D = blank(); try { localStorage.removeItem(TIPS_KEY); } catch (e) {} save(); setupOpen(true); }
+async function suFromSample() { if (signedIn()) return startFresh(); D = leaveSample(D) || blank(); try { localStorage.removeItem(TIPS_KEY); } catch (e) {} save(); setupOpen(true); }
 // Signed in from the first screen: an account with things in it means there's nothing to set up.
-function suSignedIn() { if (WZ && WZ.def.id === "setup" && (D.gigs.length || !setupDue())) { wizClose(); if (D.setup) D.setup.done = D.setup.done || today(); save(); tab("home"); } else if (WZ) wizGo(WZ.id); }
+function suSignedIn() { if (WZ && WZ.def.id === "setup" && (D.gigs.length || !setupDue())) { wizClose(); if (D.setup) D.setup.done = D.setup.done || today(); save(); tab("home"); } else if (WZ) wizGo(WZ.id); else if (setupDue() && !$("#sheet").innerHTML) setupOpen(); }
 
 // ---- No gigs yet: what Home and the Gigs tab show ----
 function firstGig() {

@@ -27,7 +27,7 @@ function bandEdit(id, part) {
   const b = band(id);
   const P = {
     name: ["Band name", () => field("Band name", input("b_name", b.name))],
-    short: ["Short name", () => field("Short name", input("b_short", b.short || "", `placeholder="${esc(initials(b.name, 4))}" autocapitalize="characters" maxlength="6"`)) + `<p class="hint" style="margin:6px 4px 0">Shows on gig rows so the client's name fits (Lupine Friday = LF).</p>`],
+    short: ["Short name", () => field("Short name", input("b_short", b.short || "", `placeholder="${esc(initials(b.name, 4))}" autocapitalize="characters" maxlength="6"`)) + `<p class="hint" style="margin:6px 4px 0">Shows on gig rows so the client's name fits (The Night Owls = TNO).</p>`],
     inv: ["Invoices go out as", () => field("Invoices go out as", input("b_inv", b.invoiceAs || "", `placeholder="${esc(b.name)}"`)) + `<p class="hint" style="margin:6px 4px 0">The name at the top of invoices for this band's gigs. Leave blank to use the band name.</p>`],
   }[part];
   partSheet(P[0], P[1](), `bandSavePart('${id}')`);
@@ -41,7 +41,7 @@ function bandSavePart(id) {
 }
 function bandForm(id) {
   const b = id ? band(id) : { name: "" };
-  openSheet(shead(id ? "Edit band" : "New band") + field("Band name", input("b_name", b.name, 'placeholder="Lupine Friday"')) +
+  openSheet(shead(id ? "Edit band" : "New band") + field("Band name", input("b_name", b.name, 'placeholder="The Night Owls"')) +
     `<div class="f2">${field("Invoices go out as", input("b_inv", b.invoiceAs || "", 'placeholder="Same as the band name"'))}<div style="flex:0 0 34%">${field("Short name", input("b_short", b.short || "", `placeholder="${esc(id ? initials(b.name, 4) : "LF")}" autocapitalize="characters" maxlength="6"`))}</div></div>` +
     (id ? "" : field("First lineup", input("b_lu", "Duo", 'placeholder="Duo, Trio, Full band…"'))) +
     `<button class="btn sbtn" onclick="saveBand(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add band"}</button>` +
@@ -104,7 +104,7 @@ function ruleForm(bid, rid) {
   const kind = r.min && r.max ? "between" : r.max ? "under" : r.min ? "over" : "any";
   RF = { bid, rid, kind, top: JSON.parse(JSON.stringify(r.top || [])), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest } };
   openSheet(shead(rid ? "Edit split rule" : "New split rule") +
-    `<p class="hint" style="margin:0 4px">Example: below $500, $50 off the top to you for sound, the rest split evenly. Or above $1,000, Ainsley gets a flat $500 and the rest is yours.</p>` +
+    `<p class="hint" style="margin:0 4px">Example: below $500, $50 off the top to you for sound, the rest split evenly. Or above $1,000, your singer gets a flat $500 and the rest is yours.</p>` +
     `<label class="f"><span>For gigs that pay</span></label><div class="seg" id="rf_kseg">${[["any", "Any amount"], ["over", "Above"], ["under", "Below"], ["between", "Between"]].map(([k, l]) => `<button data-k="${k}" class="${kind === k ? "on" : ""}" onclick="RF.kind='${k}';rfKind()">${l}</button>`).join("")}</div>` +
     `<div class="f2" id="rf_amts">${field("From", moneyIn("rf_min", r.min || "", 'placeholder="1,000"'))}${field("Up to (not including)", moneyIn("rf_max", r.max || "", 'placeholder="500"'))}</div>` +
     `<div id="rf_err"></div>` +
@@ -176,7 +176,7 @@ function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv
 function gwRender() {
   openSheet(shead("New band", `<button class="back" onclick="gwCancel()">Back</button>`) +
     `<p class="hint" style="margin:0 4px">Any band or act you play in. Change it any time in People › Bands.</p>` +
-    field("Band name", input("gw_name", GW.name, 'placeholder="Lupine Friday"')) +
+    field("Band name", input("gw_name", GW.name, 'placeholder="The Night Owls"')) +
     `<label class="f"><span>Who's in it</span></label><div class="card" id="gw_mem">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${GW.members.includes(m.id) ? "checked" : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div></label>`).join("")}</div>
     <div id="gw_add"><button class="back" onclick="gwAddPerson()">+ Add a person</button></div>` +
     `<div class="f2">${field("Lineup name", input("gw_lu", GW.lu, 'placeholder="Duo, Trio…"'))}${field("Invoices go out as", input("gw_inv", GW.inv, 'placeholder="Same as the name"'))}</div>` +
@@ -190,7 +190,7 @@ function gwAddPerson() {
   gwRead();
   pushSheet(shead("New person", `<button class="back" onclick="closeTop()">Cancel</button>`) +
     `<p class="hint" style="margin:0 4px">They'll go in this band, and in People › Musicians.</p>` +
-    field("Name", input("gw_pname", "", 'placeholder="Ainsley"')) + `<label class="f"><span>Plays (tap all that apply)</span></label><input type="hidden" id="gw_pinst" value=""><div class="ichips" id="gw_pichips"></div>` +
+    field("Name", input("gw_pname", "", 'placeholder="First name is fine"')) + `<label class="f"><span>Plays (tap all that apply)</span></label><input type="hidden" id="gw_pinst" value=""><div class="ichips" id="gw_pichips"></div>` +
     `<div class="f2">${field("Phone", input("gw_pphone", "", 'type="tel" autocomplete="off"'))}${field("Email", input("gw_pemail", "", 'type="email" autocomplete="off"'))}</div>` +
     `<button class="btn sbtn" onclick="gwSavePerson()">Add to band</button>`);
   instChips("gw_pinst", "gw_pichips");

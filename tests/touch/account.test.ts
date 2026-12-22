@@ -50,3 +50,32 @@ test("the notes sit where each choice is made: signing up, AI sorting, the home 
   await ph.run(() => (window as any).eval("calStart()")); await ph.wait(400); expect(await text("#calstart")).toMatch(/only your gigs/);
   await ph.run(() => (window as any).eval(`closeSheet();IMP={evs:[{key:"a",title:"A",date:"2026-12-30",start:"",location:""}],sel:new Set(),q:"",range:"all",filter:"all",qs:[],fromCal:true};impSheet()`)); await ph.wait(400); expect(await text("#imp_next")).toMatch(/title, times, place and notes, plus your client, venue and band names.*Claude.*Anthropic/); await fine();
 });
+// What ends up in the account.
+const join = async (mode: string) => { await ph.run((m: string) => { tab("settings"); accountSheet(m); }, mode); await ph.wait(400); await type("#a_email", "a@example.com"); await type("#a_pw", "password-1"); await tapOn("#a_go"); await ph.wait(500); };
+const made = (d: any) => [...d.gigs, ...d.clients, ...d.venues, ...d.bands].filter((x: any) => x.demo).length;
+test("a brand-new visitor: no name, no gigs, asked for theirs; signing up saves an empty app", async () => {
+  await open({ fresh: true }); expect(await ph.run(() => [D.settings.name, D.gigs.length, D.clients.length, !!document.querySelector("#wiz")])).toEqual(["", 0, 0, true]);
+  await ph.run(() => (window as any).eval(`wizLater()`)); await join("up"); await ph.wait(1500); expect([online.gigs.length, online.clients.length, online.settings.name, !!online.settings.sample]).toEqual([0, 0, "", false]);
+});
+test("signing up from the sample: none of it is saved, and the startup asks who you are", async () => {
+  await open({ signedIn: false }); expect(await ph.run(() => document.querySelector("#app h1")!.textContent)).toBe("Hey Sunny"); await join("up"); await ph.wait(1500);
+  expect([online.gigs.length, online.clients.length, online.bands.length, online.venues.length, online.musicians.length, online.settings.name, online.settings.business, !!online.settings.sample]).toEqual([0, 0, 0, 0, 1, "", "", false]); expect(await ph.run(() => [!!document.querySelector("#wiz"), D.gigs.length])).toEqual([true, 0]);
+});
+test("signing up from the sample with a gig of your own on top: just yours is saved", async () => {
+  await open({ signedIn: false }); await ph.run(() => { D.gigs.push({ id: "own1", title: "My Real One", date: "2027-01-05", start: "19:00", end: "", act: "solo", pay: 200, status: "booked", clientId: D.clients[0].id, venueId: "", roomId: "", payments: [], payouts: [], invoice: null }); save(); }); await join("up"); await ph.wait(1500); expect(online.gigs.map((g: any) => [g.id, g.clientId])).toEqual([["own1", ""]]); expect(made(online)).toBe(0);
+});
+test("signing up with real data on the phone: all of it goes up", async () => { await open({ signedIn: false }); const n = await ph.run(() => { D.settings.sample = false; D.settings.name = "Dana"; save(); return [D.gigs.length, D.clients.length]; }); await join("up"); await ph.wait(1500); expect([online.gigs.length, online.clients.length]).toEqual(n); expect(online.settings.name).toBe("Dana"); expect(await ph.run(() => !!document.querySelector("#wiz"))).toBe(false); });
+test("an older sample can't be told apart, so you're asked; both answers work", async () => {
+  for (const [btn, n] of [["#ask_yes", 0], ["#ask_no", 1]] as const) { await open({ signedIn: false }); const all = await ph.run(() => { [D.gigs, D.clients, D.venues, D.bands, D.musicians].forEach((l: any) => l.forEach((x: any) => delete x.demo)); save(); return D.gigs.length; }); await join("up"); expect(await q()).toBe("Start your account empty?"); await tapOn(btn); await ph.wait(1800); expect(online.gigs.length).toBe(n ? all : 0); if (!n) await ph.close(); }
+});
+test("an existing user signing in from the sample gets their own gigs, unasked and unchanged", async () => {
+  await open({ signedIn: false }); online = { ...(await ph.run(() => { const d = sample(); d.settings.sample = false; d.settings.name = "Dana"; d.gigs = d.gigs.slice(0, 3); return d; })) }; const was = JSON.stringify(online.gigs.map((g: any) => g.id)); await join("in"); expect(await q()).toBeUndefined(); expect(await ph.run(() => [D.settings.name, JSON.stringify(D.gigs.map((g: any) => g.id)), !!document.querySelector("#wiz")])).toEqual(["Dana", was, false]);
+});
+test("Start fresh: a name from the sample goes, a name you typed stays; the sample never replaces an account", async () => {
+  await open({ signedIn: false }); const go = async () => { await ph.run(() => { (window as any).eval("startFresh()"); }); await ph.wait(200); await tapOn("#ask_yes"); return ph.run(() => [D.settings.name, D.musicians[0].name, D.settings.business, D.gigs.length]); };
+  expect(await go()).toEqual(["", "Me", "", 0]); await ph.run(() => (window as any).eval(`wizClose();D=sample();D.settings.name="Dana";save()`)); expect(await go()).toEqual(["Dana", "Dana", "", 0]);
+  await ph.run(() => { (window as any).eval("wizClose()"); localStorage.setItem("gig-app-token", "tok"); SYNC = { version: 1 }; (window as any).eval("loadSample()"); }); await ph.wait(200); expect(await q()).toBe("Sign out first"); await tapOn("#ask_yes"); expect(await ph.run(() => D.gigs.length)).toBe(0);
+});
+test("a calendar file opened on the sample: the real gigs replace the made-up ones", async () => {
+  await open({ signedIn: false }); await ph.run(() => (window as any).eval(`D.settings.name="Dana";addCalGig({key:"k|1",title:"Real Night",date:"2026-12-30",start:"19:00",end:"22:00",location:"",desc:"",pay:0},"b_ph");save()`)); expect(await ph.run(() => [D.gigs.map((g: any) => [g.title, g.act]), D.clients.length, D.settings.name, D.settings.sample])).toEqual([[["Real Night", "solo"]], 0, "Dana", false]);
+});

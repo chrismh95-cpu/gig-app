@@ -26,7 +26,7 @@ test("a backup full of odd text: every page draws it as text, and no tap action 
   ph = await Phone.open("iPhone 14");
   const bad = await ph.run((odd: string) => {
     const d = sample(); d.settings.sample = false; d.links = [{ id: "lk1", name: "L", match: "L", d: { pay: 100 }, rules: [{ id: "lr1", name: "Summer", months: [6], set: {} }], tipRules: [], notes: "n" }];
-    d.gigs.slice(0, 5).forEach((g: any) => { g.linkId = "lk1"; }); d.gigs[6].needsInfo = true; d.gigs[7].later = "split"; d.settings.tipFloor = 20; d.clients[0].venueIds = [d.venues[0].id]; d.gigs[8].notes = "n"; d.bands[0].rules = [{ id: "br1", top: [{ who: "m_ains", amount: 50 }], rest: "even" }];
+    d.gigs.slice(0, 5).forEach((g: any) => { g.linkId = "lk1"; }); d.gigs[6].needsInfo = true; d.gigs[7].later = "split"; d.settings.tipFloor = 20; d.clients[0].venueIds = [d.venues[0].id]; d.gigs[8].notes = "n"; d.bands[0].rules = [{ id: "br1", top: [{ who: "m_robin", amount: 50 }], rest: "even" }];
     d.gigs[9].pool = "100"; d.gigs[9].poolN = "4"; d.gigs[9].tips = "12"; d.gigs[9].terms = "30"; d.gigs[9].cx = true; d.settings.dismissReasons = ["R"]; d.clients[1].kind = "Bar"; d.clients[1].lead = "Referral"; d.gigs[10].no = "77"; d.settings.home = "H"; d.settings.zelle = "Z";
     // Every piece of text gets the odd ending; ids keep pointing at each other. Settings the app does arithmetic on stay numbers.
     const w = (o: any): any => typeof o === "string" ? (["solo", "lead", "me", "even", "all"].includes(o) || o === "" ? o : o + odd) : Array.isArray(o) ? o.map(w) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "status" ? v : w(v)])) : o;
