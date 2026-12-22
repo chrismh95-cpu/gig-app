@@ -1,0 +1,25 @@
+/* The shiny tier look (html.shine). */
+/* Tier look "shine" (v0.18, dev toggle in More): every tier gets the diamond treatment in its own metal.
+   Black center, a shiny metal ring and a soft glow. The old "ink" look stays one tap away for comparing. */
+html.shine{--g-bronze:linear-gradient(135deg,#B9783F 0%,#F6D2AC 28%,#9C5B27 50%,#EDBB8C 72%,#BC7E46 100%);
+ --g-silver:linear-gradient(135deg,#A3AAB6 0%,#FBFCFE 28%,#7F8794 50%,#E6EAF0 72%,#AAB1BC 100%);
+ --g-gold:linear-gradient(135deg,#D6A533 0%,#FFF3C4 28%,#B8860B 50%,#F8DE8C 72%,#DDAE45 100%)}
+html.shine :is(.r-bronze,.p-bronze,.tb-bronze){--mc:#B5743C;--mg:rgba(181,116,60,.45)}
+html.shine :is(.r-silver,.p-silver,.tb-silver){--mc:#9AA2AE;--mg:rgba(120,130,148,.45)}
+html.shine :is(.r-gold,.p-gold,.tb-gold){--mc:#D4A537;--mg:rgba(212,165,55,.55)}
+html.shine .ring:is(.r-bronze,.r-silver,.r-gold){padding:3px;background:var(--g-bronze);box-shadow:0 0 10px var(--mg)}
+html.shine .ring.r-silver{background:var(--g-silver)}html.shine .ring.r-gold{background:var(--g-gold)}
+html.shine .ring:is(.r-bronze,.r-silver,.r-gold) span{background:var(--ink);color:#fff}
+/* Take-home pills: solid black, no ring (round 8: the ring crowded the numbers around it). */
+html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:none;margin:0}
+/* Gig cards: a shiny metal gradient border (like the Next gig tile), no black inner border. */
+html.shine .tb-bronze{--gx:var(--g-bronze)}html.shine .tb-silver{--gx:var(--g-silver)}html.shine .tb-gold{--gx:var(--g-gold)}
+html.shine :is(.tb-bronze,.tb-silver,.tb-gold){border:2.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,var(--gx) border-box;box-shadow:0 0 12px var(--mg)}
+html.shine .tl-i:not([data-call]):is(.tb-bronze,.tb-silver,.tb-gold){outline:none}
+/* Client names: a metal sheen in the letters, dark enough to read. */
+html.shine .c-bronze{--ct:linear-gradient(100deg,#7A3D0C,#B8692A 45%,#86470F)}
+html.shine .c-silver{--ct:linear-gradient(100deg,#3B424E,#7C8593 45%,#424955)}
+html.shine .c-gold{--ct:linear-gradient(100deg,#734F00,#B8860B 45%,#7C5700)}
+html.shine .c-diamond{--ct:linear-gradient(100deg,#0A5A86,#2A9BD6 45%,#0C6493)}
+html.shine :is(.c-bronze,.c-silver,.c-gold,.c-diamond){background:var(--ct);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700}
+html.shine :is(.metal-card,.tg):is(.r-bronze,.r-silver,.r-gold){padding:3px;box-shadow:var(--sh),0 0 16px var(--mg)}

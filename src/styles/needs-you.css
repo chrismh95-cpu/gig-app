@@ -1,0 +1,9 @@
+/* Needs you rows that swipe left to Dismiss. */
+/* Swipe a Needs you row left to reveal Dismiss: plain native scrolling with snap points, no gesture code. */
+.swipe{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.swipe::-webkit-scrollbar{display:none}
+.swipe+.swipe,.swipe+.row,.row+.swipe{border-top:1px solid var(--line)}
+.sw-in{display:flex}
+.card>.swipe:first-child{border-top-left-radius:20px;border-top-right-radius:20px}.card>.swipe:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+.sw-in>.row{flex:none;width:100%;scroll-snap-align:start;cursor:pointer}
+.sw-x{flex:none;width:96px;scroll-snap-align:end;background:#8A8A93;color:#fff;font-weight:700;font-size:14px}

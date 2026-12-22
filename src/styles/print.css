@@ -1,0 +1,3 @@
+/* Printing an invoice. */
+@media print{body>*:not(#print){display:none!important}#print{display:block!important}}
+#print{display:none}

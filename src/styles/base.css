@@ -1,0 +1,16 @@
+/* Page basics: reset, body, the app column, headings. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+/* No double-tap zoom anywhere, and no 300 ms wait on taps. */
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:hidden}
+/* Feels like an app: a long press doesn't highlight text or pop a callout. Typing boxes still work normally. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body{font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+h1{font-family:var(--hf);font-weight:800;font-size:34px;letter-spacing:-.02em;margin:0;line-height:1.1}
+h2{font-family:var(--hf);font-weight:800;font-size:24px;margin:0;line-height:1.15}

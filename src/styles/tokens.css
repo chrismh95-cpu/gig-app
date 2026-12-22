@@ -1,0 +1,13 @@
+/* Colors, shadows, fonts and the tier gradients everything else uses. */
+:root{--bg:#F2F2F5;--ink:#17171C;--mute:#6B6B73;--line:#ECECF0;--field:#F2F2F6;
+ --green:#2DB83A;--red:#E5342B;--yellow:#F2B705;--blue:#2F6FDE;--gray:#A1A1AA;
+ --sh:0 1px 2px rgba(20,20,40,.06),0 8px 20px rgba(20,20,40,.07);
+ --hf:'Bricolage Grotesque',-apple-system,system-ui,sans-serif;
+ /* Tier look C, "ink weight" (Dec 21): bigger money = heavier ink. Outline, gray, solid black, black + diamond. */
+ --g-bronze:linear-gradient(#D4D4DA,#D4D4DA);
+ --g-silver:linear-gradient(#A9A9B2,#A9A9B2);
+ --g-gold:linear-gradient(#17171C,#17171C);
+ /* Diamond: an icy, on-the-nose ring. "If they're paying that much, you want to pay attention." */
+ --g-diamond:linear-gradient(135deg,#7FCBF5 0%,#E9F8FF 28%,#5AB4EA 50%,#D3F0FF 72%,#8AD2F7 100%);
+ --ice:#5AB4EA;
+ --g-none:linear-gradient(#D9D9DE,#D9D9DE)}

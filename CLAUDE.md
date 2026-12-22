@@ -161,4 +161,5 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).
-- Next: step 2 styles → `src/styles/`, step 3 `src/logic/` (TypeScript) with tests, step 4 `data/` + `sync/`, step 5 `ui/` then screens, step 6 phone-size gesture tests.
+- Step 2 (v0.25): styles live in `src/styles/` (`index.css` imports tokens, tiers-shine, base, layout, swipe, parts, sheets, gigs, needs-you, print, in the original order: the order is the cascade, don't reshuffle). `vite-plugin-singlefile` puts them back inside `dist/index.html`, so phones still get one file and `sw.js` is unchanged. Checked by comparing every CSS rule and screenshots against the build before.
+- Next: step 3 `src/logic/` (TypeScript) with tests, step 4 `data/` + `sync/`, step 5 `ui/` then screens, step 6 phone-size gesture tests.
