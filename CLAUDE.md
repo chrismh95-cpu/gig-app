@@ -5,7 +5,7 @@
 The live gig app (no name picked yet: call it "Gig App"). Design decisions, questions and mockups live in the Builds repo, `gig-app/` folder (its CLAUDE.md is the source for what to build). Read that first.
 
 - Live at https://chrismh95-cpu.github.io/gig-app/ (GitHub Pages).
-- One file app: `index.html` (being split into parts, Dec 22: plan in Builds `gig-app/SPLIT-PLAN.md`; see "The split" at the bottom). Bump `VERSION` in `sw.js` and in `index.html` with every change so phones get the new copy (the build fails if the two disagree).
+- One file app: `index.html` (being split into parts, Dec 22: plan in Builds `gig-app/SPLIT-PLAN.md`; see "The split" at the bottom). Bump `VERSION` in `public/sw.js` and in `index.html` with every change so phones get the new copy (the build fails if the two disagree).
 - Built with Vite: `npm run build` → `dist/`. `.github/workflows/publish.yml` builds and publishes on every push to main (GitHub Pages source = GitHub Actions). `npm run dev` for a local copy.
 - Data lives on the phone (localStorage key `gig-app-data`) and, if signed in, in the online copy; keep its shape compatible so old backups still load.
 - Never commit real gigs, money or contacts. Sample data only.
@@ -160,5 +160,5 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
-- Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). `sw.js`, the manifest and icons still sit at the repo root and are copied into `dist/` by `vite.config.js` (`STATIC`); they move to `public/` once Pages is confirmed on GitHub Actions.
+- Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).
 - Next: step 2 styles → `src/styles/`, step 3 `src/logic/` (TypeScript) with tests, step 4 `data/` + `sync/`, step 5 `ui/` then screens, step 6 phone-size gesture tests.
