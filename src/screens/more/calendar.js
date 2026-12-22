@@ -15,12 +15,15 @@ async function calPrune(loaded) {
   D.gigs = D.gigs.filter(g => !drop.has(g.id));
   return gone.length;
 }
+// Said wherever a calendar gets linked.
+const CAL_NOTE = `<p class="hint" style="margin:8px 0 0"><b>Anyone who has a public calendar's link can see everything in that calendar.</b> The link is saved on this app's server. Safest is a separate calendar with only your gigs in it.</p>`;
 let CALQ = null; // calendar events waiting for "gig or not?"
 function calHTML() {
   if (!signedIn()) return `<div class="card pad soon"><div class="t1">Link your calendar</div><div class="t2">Create an account above first.</div></div>`;
   const urls = SYNC.calUrls || [], c = D.cal, webcal = SYNC.feed ? SYNC.feed.replace(/^https?:/, "webcal:") : "";
   return `<div class="card pad"><div class="t1">Your calendar → this app</div>
     <p class="hint" style="margin:4px 0 0">New events show up in Needs you, and you swipe: gig or not. Get the link on your iPhone: Calendar › Calendars › ⓘ next to a calendar › turn on Public Calendar › Share Link › Copy.</p>
+    ${CAL_NOTE}
     ${urls.map((u, i) => `<div class="row" style="padding:10px 0"><div class="grow"><div class="t1">${/icloud/.test(u) ? "iCloud calendar" : esc(new URL(u).hostname)}</div><div class="t2">…${esc(u.slice(-10))}</div></div><button class="btn2 sm danger" onclick="removeCal(${i})">Unlink</button></div>`).join("")}
     ${field("Paste a calendar link", input("cal_new", "", 'placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>

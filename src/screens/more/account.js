@@ -4,7 +4,7 @@ syncHooks({ render, afterPush() { if (nav.tab === "settings" && !nav.stack.lengt
   conflict: () => ask("Two different copies", "This phone has changes that aren't online yet, and the online copy changed too (another phone?).\nThe one you don't keep is replaced.", { yes: "Keep online copy", no: "Keep this phone's", must: true }) });
 function accountSheet(mode) {
   const up = mode === "up";
-  openSheet(shead(up ? "Create an account" : "Sign in") + `<p class="hint" style="margin:0 4px">${up ? "Your gigs get saved online as well as on this phone, so a lost phone doesn't lose them. Only you can see them." : "Welcome back."}</p>` +
+  openSheet(shead(up ? "Create an account" : "Sign in") + `<p class="hint" style="margin:0 4px">${up ? "Your gigs get saved online as well as on this phone, so a lost phone doesn't lose them. Other people using the app can't see your data. The person who runs it technically can, because they look after the database." : "Welcome back."}</p>` +
     field("Email", input("a_email", SYNC.email || "", 'type="email" autocomplete="email" autocapitalize="off"')) +
     field("Password", input("a_pw", "", `type="password" autocomplete="${up ? "new-password" : "current-password"}"${up ? ' placeholder="8 characters or more"' : ""}`)) +
     (up ? field("Invite code (only if you were given one)", input("a_code", "", 'autocapitalize="off"')) : "") +
