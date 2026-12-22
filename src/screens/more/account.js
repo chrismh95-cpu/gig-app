@@ -40,7 +40,7 @@ function deleteSheet() {
 }
 const deleteGo = () => acctDo(async () => {
   if (!raw("ac_cur")) return toast("Type your password first");
-  if (!await ask("Delete your account for good?", `${SYNC.email}\nThe online copy is gone right away. Nobody can bring it back.`, { yes: "Delete it", danger: true })) return;
+  if (!await ask("Delete your account for good?", `${SYNC.email}\nThe online copy is removed right away, and you can't undo it. The hosting company's automatic backups can hold it for up to 30 more days.`, { yes: "Delete it", danger: true })) return;
   await api("/api/account/delete", { method: "POST", body: { current: raw("ac_cur") } });
   signOutLocal(); closeSheet(); render();
   const keep = await ask("Your account is deleted", "Keep the copy on this phone, or erase that too?", { yes: "Keep it on this phone", no: "Erase it", must: true });
