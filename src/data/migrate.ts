@@ -29,6 +29,8 @@ export function migrate(d) {
   // v0.11: new tier cutoffs on your take-home (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).
   // v0.14: Christopher's cutoffs: silver over $225, gold over $500, diamond = a gig with a take-home over $750.
   if (d.settings && d.settings.cut && (d.settings.cut.v || 0) < 3) Object.assign(d.settings.cut, { silver: 225, gold: 500, diamondGig: 750, v: 3 });
+  // v0.31: silver from $250, gold from $500, diamond = a gig from $1,000 (or 3 gold gigs, or by hand). "From" = that amount counts.
+  if (d.settings && d.settings.cut && (d.settings.cut.v || 0) < 4) Object.assign(d.settings.cut, { silver: 250, gold: 500, diamondGig: 1000, v: 4 });
   // v0.11: contacts can have several phones and emails; emails marked for invoices get every quick invoice.
   [...(d.clients || []), ...(d.venues || [])].forEach(o => (o.contacts || []).forEach(k => {
     if (!k.phones) k.phones = k.phone ? [k.phone] : [];

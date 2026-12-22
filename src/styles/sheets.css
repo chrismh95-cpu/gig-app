@@ -59,3 +59,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
+/* While the keyboard is up, the frozen button bar stops floating over what you're typing: it waits at the end of the sheet. */
+html.kb .sheet .sbar{position:static}
+/* "Not a gig" on a batch card */
+.ngbtn{flex:none;align-self:flex-start;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:800;color:var(--red);background:#fff;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--red) 55%,#fff)}

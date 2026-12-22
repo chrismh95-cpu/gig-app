@@ -14,7 +14,7 @@ export function data(x: Partial<Data> = {}): Data {
     venues: [{ id: "v1", name: "Corner Tap", address: "12 Main St", rooms: [{ id: "r1", name: "Patio" }] }, { id: "v2", name: "Big Hotel", rooms: [] }],
     musicians: [{ id: "me", name: "You", me: true }, { id: "m2", name: "Ainsley" }, { id: "m3", name: "Derek" }],
     bands: [{ id: "b1", name: "Lupine Friday", invoiceAs: "Lupine Friday Music", rules: [], lineups: [{ id: "duo", name: "Duo", members: ["me", "m2"] }, { id: "trio", name: "Trio", members: ["me", "m2", "m3"] }] }],
-    settings: { name: "Christopher", business: "", terms: 14, cut: { silver: 225, gold: 500, diamondGig: 750, v: 3 } },
+    settings: { name: "Christopher", business: "", terms: 14, cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 } },
     ...x,
   };
 }

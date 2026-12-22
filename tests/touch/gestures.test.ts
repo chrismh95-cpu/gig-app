@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
+declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
 let ph: Phone;
@@ -204,6 +205,40 @@ describe("reel cards: tap to open up, tap again to go", () => {
     const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
     expect(await ph.run(() => document.querySelectorAll(".tlbox .tl-i.open").length)).toBe(1); expect(await page()).toBe("list"); await fine();
+  });
+});
+
+describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", () => {
+  const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
+  test("a client's gigs are a reel: tap opens the card up, tap again goes to the gig in the Gigs tab with a ↩ pill", async () => {
+    const cid = await ph.run(() => { const n: Record<string, number> = {}; D.gigs.forEach((g: any) => { if (g.clientId && g.date < "2026-12-22") n[g.clientId] = (n[g.clientId] || 0) + 1; }); const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; openPeople("client", id); return id; });
+    await ph.wait(300);
+    const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await ph.wait(200); await tapAt(c.x, c.y);
+    expect(await ph.run(() => document.querySelectorAll(".tlbox .tl-i.open").length)).toBe(1); expect(await ph.run(() => nav.tab)).toBe("people"); await fine();
+    const c2 = await ph.run((id: string) => { const r = document.querySelector(`.tlbox .tl-i[data-id="${id}"] .row`)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, c.id);
+    await tapAt(c2.x, c2.y);
+    expect(await ph.run(() => nav.tab + ":" + nav.stack[nav.stack.length - 1].id)).toBe("gigs:" + c.id);
+    expect(await ph.run(() => ui.gf.client)).toBe(cid); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true); await fine();
+  });
+  test("search finds things with typos and odd capitals, and a result opens", async () => {
+    await ph.run(() => { tab("gigs"); searchSheet(); }); await ph.wait(400);
+    const find = (q: string) => ph.run((q: string) => { (document.querySelector("#sq") as HTMLInputElement).value = q; searchDraw(); return document.querySelectorAll("#sr .row").length; }, q);
+    const name = await ph.run(() => D.clients[0].name as string);
+    expect(await find(name.toUpperCase())).toBeGreaterThan(0);
+    expect(await find(name.slice(0, 3).toLowerCase())).toBeGreaterThan(0);
+    const word = name.split(" ").find(w => w.length >= 5) || name; const typo = word.slice(0, 2) + "x" + word.slice(3);
+    expect(await find(typo)).toBeGreaterThan(0);
+    expect(await find("zzqqxxyy")).toBe(0); await fine();
+    await find(name); const b = await ph.box("#sr .row"); await tapAt(b.cx, b.cy);
+    expect(await ph.run(() => document.querySelector("#sheet")!.children.length)).toBe(0);
+    expect(await ph.run(() => nav.stack.length)).toBe(1); await fine();
+  });
+  test("opening the Gigs tab always goes back to every gig, by date, no filters, Up next in view", async () => {
+    await ph.run(() => { tab("gigs"); ui.gf.client = D.clients[0].id; ui.gigSort = "pay"; ui.gigSeg = "past"; tab("home"); }); await ph.wait(200);
+    const t = await ph.box('#tabs button[data-t="gigs"]'); await ph.down([t.cx, t.cy]); await ph.up(); await ph.wait(400);
+    expect(await ph.run(() => [ui.gf.client, ui.gigSort, ui.gigSeg, ui.gigRev])).toEqual(["", "date", "all", false]);
+    expect(await ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), n = document.querySelector("#tlbox [data-next]")!.getBoundingClientRect(); return n.top >= b.top && n.bottom <= b.bottom; })).toBe(true);
   });
 });
 

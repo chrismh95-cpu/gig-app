@@ -114,3 +114,32 @@ describe("hidden repeating gigs", () => {
     expect(vis(gigOf({ date: "2027-03-23", seriesId: "s" }))).toBe(false);
   });
 });
+
+// What a gig pays per hour, door to door.
+import { gigMinutes, hourly, hourlyOf } from "../src/logic";
+describe("per hour, door to door", () => {
+  test("playing + your usual load-in and pack-out + the drive both ways", () => {
+    const d = setup();
+    const g = gigOf({ start: "19:00", end: "22:00", pay: 300 });
+    expect(gigMinutes(g)).toMatchObject({ play: 180, before: 60, after: 30, drive: 0, total: 270 });   // usual: 60 before, 30 after
+    expect(gigMinutes(g, 25)).toMatchObject({ drive: 50, total: 320 });
+    expect(hourly(g, 30)).toBeCloseTo(300 / 5.5);
+    d.settings.loadInMin = 90; d.settings.packOutMin = 0;
+    expect(gigMinutes(g)).toMatchObject({ before: 90, after: 0, total: 270 });
+  });
+  test("a load-in or call time on the gig replaces your usual load-in (the earlier one counts)", () => {
+    setup();
+    expect(gigMinutes(gigOf({ start: "19:00", end: "22:00", loadIn: "17:00" }))).toMatchObject({ before: 120, ownBefore: true });
+    expect(gigMinutes(gigOf({ start: "19:00", end: "22:00", loadIn: "18:00", call: "16:30" } as any))).toMatchObject({ before: 150 });
+  });
+  test("past midnight still adds up; no times means no answer", () => {
+    setup();
+    expect(gigMinutes(gigOf({ start: "21:00", end: "01:00" }))!.play).toBe(240);
+    expect(gigMinutes(gigOf({ start: "", end: "" }))).toBe(null); expect(hourly(gigOf({ start: "19:00", end: "" }))).toBe(null);
+  });
+  test("several gigs: all the take-home over all the hours, skipping gigs without times", () => {
+    setup();
+    const gs = [gigOf({ start: "19:00", end: "22:00", pay: 450 }), gigOf({ start: "18:00", end: "20:00", pay: 175 }), gigOf({ start: "", end: "", pay: 999 })];
+    const r = hourlyOf(gs)!; expect(r.n).toBe(2); expect(r.hours).toBe(4.5 + 3.5); expect(r.rate).toBeCloseTo(625 / 8);
+  });
+});

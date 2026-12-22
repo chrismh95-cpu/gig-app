@@ -44,8 +44,14 @@ function gigRow(g, opts = {}) {
   // Picking gigs for a batch change: the whole card is a checkbox.
   if (opts.sel) return `<label class="row" style="cursor:pointer"><input type="checkbox" class="gsel" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="Pick ${esc(g.title)}, ${fdate(g.date)}">${inner}</label>`;
   // In a reel the first tap opens the card up (notes, times, place); a tap on the opened card goes to the gig.
-  if (opts.reel) return `<button class="row" aria-expanded="false" onclick="reelTap(this,'${g.id}')">${inner}</button><div class="tl-x" onclick="openGig('${g.id}')"><div></div></div>`;
+  if (opts.reel) { const cx = opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""; return `<button class="row" aria-expanded="false" onclick="reelTap(this,'${g.id}'${cx})">${inner}</button><div class="tl-x" onclick="openGig('${g.id}'${cx})"><div></div></div>`; }
   return `<button class="row" onclick="openGig('${g.id}'${opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""})">${inner}</button>`;
+}
+// Anywhere gigs scroll, they scroll in the reel (the slot-machine window): same cards, same tap-to-open-up.
+// A short list gets a shorter window, so there's no empty reel.
+function gigReel(gs, opts = {}) {
+  const h = Math.min(REELH(), 76 + gs.length * 96);
+  return `<div class="tlbox" style="margin-top:0;height:${h}px"><div class="tl">${gs.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, { ...opts, reel: true })}</div>`).join("")}</div></div>`;
 }
 function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeTop()">Close</button>`}</div>`;
@@ -56,7 +62,10 @@ const nameCase = v => !v || /@|:\/\/|www\./.test(v) ? v : v.replace(/(^|[\s\-/&(
 const val = id => { const e = document.getElementById(id); if (!e) return ""; const v = e.value.trim(); return e.dataset && "name" in e.dataset ? nameCase(v) : v; };
 const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
 // Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
-const NAMEY = /(^|_)(name|newname|newvname|pname|lu|inv|city|title|room|newroom|role|part|inst|pinst|kind|business|checkTo|address|newvaddr|newtag|from|to|contact)$/;
+// Proper Case is the rule for every typing box made with input(): names, places, titles, roles, addresses. A new box gets it
+// without doing anything. The only ones left as typed are in PLAIN (sentences, codes, links, word lists, payment handles).
+const PLAIN = /(^|_)(code|short|gwords|words|new|note|paNote|loadIn|power|stage|venmo|zelle|match|q)$/;
+const NAMEY = { test: id => !PLAIN.test(id) };
 const input = (id, v, attrs = "") => `<input id="${id}" value="${esc(v)}" ${NAMEY.test(id) && !/type=/.test(attrs) ? 'autocapitalize="words" data-name ' : ""}${attrs}>`;
 // A money box: "$" inside, number keypad, big numbers.
 const moneyIn = (id, v, attrs = "") => `<span class="mi"><b>$</b><input id="${id}" value="${esc(v === 0 ? "" : v ?? "")}" inputmode="decimal" autocomplete="off" ${attrs}></span>`;
@@ -76,9 +85,13 @@ const HELP = {
   c30: "Gig pay for the gigs you played for them in the last 30 days, paid or not.",
   cytd: "Gig pay for the gigs you've played for them since January 1.",
   cowe: "What they still owe you: played gigs not paid in full yet.",
-  cavg: "Your average take-home per gig with them over the last 12 months (gig pay minus what you paid others, plus tips). This sets their tier.",
+  cavg: "Your average take-home per gig with them over the last 12 months (gig pay minus what you paid others, plus tips).",
   cpm: "Your take-home from them over the last 12 months, divided by 12.",
   cp12: "How many gigs you've played for them in the last 12 months.",
+  chr: "Your take-home from their gigs in the last 12 months, divided by all the hours they took: playing, load-in (or call time), pack-out and the drive there and back when it's known. Usual load-in and pack-out are set in More.",
+  chrs: "All the hours their gigs took in the last 12 months, door to door.",
+  ghr: "Your take-home from this gig divided by the hours it took, door to door.",
+  ghrs: "Playing, plus load-in (or call time), pack-out and the drive there and back. Usual load-in and pack-out are set in More; a load-in or call time on this gig is used instead.",
 };
 const statBtn = (key, k, v, style = "", light) => `<button class="stat${light ? " lite" : ""}" style="text-align:left${ui.help === key ? ";box-shadow:inset 0 0 0 2px var(--blue)" : ""}" onclick="ui.help=ui.help==='${key}'?'':'${key}';render()" aria-expanded="${ui.help === key}"><div class="k">${k} <span style="opacity:.6" aria-hidden="true">ⓘ</span></div><div class="v num" style="${style}">${v}</div></button>`;
 const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin:8px 4px 0;color:var(--ink)">${HELP[ui.help]}</p>` : "";

@@ -14,12 +14,14 @@ VIEWS.more = () => {
    <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}${field("Home address (for drive times)", input("s_home", s.home, 'placeholder="Street, town" autocomplete="street-address"'))}
    <div class="f2">${field("Next gig #", input("s_nextNo", s.nextNo, 'type="number" inputmode="numeric"'))}${field("Usually due", select("s_terms", TERMS, s.terms))}</div>
    ${field("Tips on a slow night (fills in gigs with none written down)", moneyIn("s_tipFloor", s.tipFloor || "", 'placeholder="0"'))}
+   <div class="f2">${field("Usual load-in (minutes before)", input("s_loadInMin", s.loadInMin ?? USUAL_LOADIN, 'type="number" inputmode="numeric" min="0"'))}${field("Usual pack-out (minutes after)", input("s_packOutMin", s.packOutMin ?? USUAL_PACKOUT, 'type="number" inputmode="numeric" min="0"'))}</div>
+   <p class="hint" style="margin:6px 2px 0">For "per hour" on gigs and clients. A gig with its own load-in or call time uses that instead.</p>
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveSettings()">Save</button></div>`;
   h += sec("Tiers");
   const c = s.cut, look = DEV.tierLook || "shine";
   h += `<div class="card pad" style="margin-bottom:10px"><div class="t2" style="margin:0 2px 8px">Tier look (testing: compare and pick)</div><div class="seg">${[["shine", "Shiny metals"], ["ink", "Ink weight"]].map(([k, l]) => `<button class="${look === k ? "on" : ""}" onclick="setTierLook('${k}')">${l}</button>`).join("")}</div></div>`;
-  h += `<div class="card pad"><p class="hint" style="margin:0 2px">Cutoffs are on <b>your take-home</b> (gig pay minus what you pay out). Clients use their 12-month average take-home; their names show <span class="c-bronze">Bronze</span>, <span class="c-silver">Silver</span>, <span class="c-gold">Gold</span> or <span class="c-diamond">Diamond</span>.</p><div class="f2">${field("Silver: over $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold: over $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
-   ${field("Diamond: a gig with a take-home over $", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}
+  h += `<div class="card pad"><p class="hint" style="margin:0 2px">Cutoffs are on <b>your take-home</b> (gig pay minus what you pay out). A client or venue is as good as its best gig in the last 12 months; their names show <span class="c-bronze">Bronze</span>, <span class="c-silver">Silver</span>, <span class="c-gold">Gold</span> or <span class="c-diamond">Diamond</span>.</p><div class="f2">${field("Silver: from $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold: from $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
+   ${field("Diamond: a gig from $ (or 3 gold gigs, or picked by hand)", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button></div>`;
   h += sec("Your data");
   h += `<div class="card"><label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Import from Apple Calendar</div><div class="t2">Pick a calendar file (.ics). How to get one: on your Mac, open Calendar, click your gigs calendar, then File › Export › Export.</div></div>${ICON.chev}<input type="file" accept=".ics,text/calendar" style="display:none" onchange="importICS(this.files[0]);this.value=''"></label><button class="row" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">A file copy of everything, for safekeeping. Signed in? Your data is also saved online.</div></div>${ICON.chev}</button>
@@ -38,6 +40,7 @@ function saveSettings() {
   const s = D.settings;
   ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home"].forEach(k => s[k] = val("s_" + k));
   s.nextNo = +val("s_nextNo") || s.nextNo; s.terms = +val("s_terms"); s.tipFloor = num(val("s_tipFloor")) || 0;
+  const mn = (id, d) => { const v = val(id); return v === "" || isNaN(+v) ? d : Math.max(0, Math.round(+v)); }; s.loadInMin = mn("s_loadInMin", USUAL_LOADIN); s.packOutMin = mn("s_packOutMin", USUAL_PACKOUT);
   save(); toast("Saved");
 }
 function saveTiers() {
@@ -56,5 +59,13 @@ function importBackup(f) {
   r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a backup from this app."); } };
   r.readAsText(f);
 }
-function startFresh() { if (!confirm("Delete everything and start with an empty app? Save a backup first if you want one.")) return; const name = D.settings.name; D = blank(); D.settings.name = name; save(); tab("home"); }
+// Wipes all of it: gigs, people, links, what you'd sorted or set aside from your calendar, half-done imports, closed tips.
+// Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
+function startFresh() {
+  if (!confirm("Delete everything and start with an empty app?\n\nGigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar. Your sign-in and calendar link stay, so your calendar's events will show up to sort again.\n\nSave a backup first if you want one.")) return;
+  const name = D.settings.name; D = blank(); D.settings.name = name;
+  CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
+  try { localStorage.removeItem(TIPS_KEY); } catch (e) {}
+  closeSheet(); save(); tab("home"); checkCalendars();
+}
 function loadSample() { if (!confirm("Replace everything with sample data?")) return; D = sample(); save(); tab("home"); }

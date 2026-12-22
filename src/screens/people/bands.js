@@ -156,7 +156,7 @@ function rfSave() {
   closeSheet(); save(); toast("Split rule saved");
 }
 function rfDel() { const b = band(RF.bid); b.rules = b.rules.filter(x => x.id !== RF.rid); closeSheet(); save(); }
-const actOpts = () => [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name]), ["__new", "+ New group…"]];
+const actOpts = () => [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name]), ["__new", "+ New band…"]];
 function actPick(sel) { if (sel.value !== "__new") return false; groupWizard(sel.id); return true; }
 let GW = null;
 const LU_NAMES = ["", "Solo", "Duo", "Trio", "4-piece", "5-piece", "6-piece", "7-piece", "8-piece"];
@@ -168,36 +168,37 @@ function groupWizard(selId) {
 }
 function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = +e.value || 0); }
 function gwRender() {
-  openSheet(shead("New group", `<button class="back" onclick="gwCancel()">Back</button>`) +
-    `<p class="hint" style="margin:0 4px">A band, or any group you play in. Change it any time in People › Bands.</p>` +
-    field("Group name", input("gw_name", GW.name, 'placeholder="Lupine Friday"')) +
+  openSheet(shead("New band", `<button class="back" onclick="gwCancel()">Back</button>`) +
+    `<p class="hint" style="margin:0 4px">Any band or act you play in. Change it any time in People › Bands.</p>` +
+    field("Band name", input("gw_name", GW.name, 'placeholder="Lupine Friday"')) +
     `<label class="f"><span>Who's in it</span></label><div class="card" id="gw_mem">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${GW.members.includes(m.id) ? "checked" : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div></label>`).join("")}</div>
     <div id="gw_add"><button class="back" onclick="gwAddPerson()">+ Add a person</button></div>` +
     `<div class="f2">${field("Lineup name", input("gw_lu", GW.lu, 'placeholder="Duo, Trio…"'))}${field("Invoices go out as", input("gw_inv", GW.inv, 'placeholder="Same as the name"'))}</div>` +
     `<label class="f"><span>How's the money split?</span></label><div class="seg" id="gw_seg"><button class="${GW.even !== false ? "on" : ""}" onclick="gwRead();GW.even=true;gwRender()">Evenly</button><button class="${GW.even === false ? "on" : ""}" onclick="gwRead();GW.even=false;gwRender()">By percent</button></div>` +
     (GW.even === false ? `<div class="card" style="margin-top:8px">${GW.members.map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div><input class="gw_p num" data-m="${m}" value="${(GW.pct || {})[m] ?? Math.round(100 / GW.members.length)}" type="number" inputmode="decimal" style="width:80px"> %</div>`).join("")}</div>` : "") +
-    `<p class="hint" style="margin:6px 4px 0">Sound fees or flat rates for certain gigs? Add rules later in People › Bands › this group.</p>` +
-    `<button class="btn sbtn" onclick="gwSave()">Save group</button>`);
+    `<p class="hint" style="margin:6px 4px 0">Sound fees or flat rates for certain gigs? Add rules later on the band's page in People › Bands.</p>` +
+    `<button class="btn sbtn" onclick="gwSave()">Save band</button>`);
 }
 // Adding a person opens its own sheet on top, so the group form underneath keeps everything you typed.
 function gwAddPerson() {
   gwRead();
   pushSheet(shead("New person", `<button class="back" onclick="closeTop()">Cancel</button>`) +
-    `<p class="hint" style="margin:0 4px">They'll go in this group, and in People › Musicians.</p>` +
-    field("Name", input("gw_pname", "", 'placeholder="Ainsley"')) + field("Instruments (comma between)", input("gw_pinst", "", 'placeholder="Vocals, Fiddle" autocapitalize="words"')) +
+    `<p class="hint" style="margin:0 4px">They'll go in this band, and in People › Musicians.</p>` +
+    field("Name", input("gw_pname", "", 'placeholder="Ainsley"')) + `<label class="f"><span>Plays (tap all that apply)</span></label><input type="hidden" id="gw_pinst" value=""><div class="ichips" id="gw_pichips"></div>` +
     `<div class="f2">${field("Phone", input("gw_pphone", "", 'type="tel" autocomplete="off"'))}${field("Email", input("gw_pemail", "", 'type="email" autocomplete="off"'))}</div>` +
-    `<button class="btn sbtn" onclick="gwSavePerson()">Add to group</button>`);
+    `<button class="btn sbtn" onclick="gwSavePerson()">Add to band</button>`);
+  instChips("gw_pinst", "gw_pichips");
   setTimeout(() => $("#gw_pname") && $("#gw_pname").focus(), 350);
 }
 function gwSavePerson() {
   const raw = val("gw_pname"); if (!raw) return toast("Add a name");
-  const name = raw === raw.toLowerCase() ? raw.replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()) : raw;
-  const m = { id: "m_" + uid(), name, roles: ["player"], inst: val("gw_pinst").split(",").map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)), note: "", phone: val("gw_pphone"), email: val("gw_pemail") };
+  const name = nameCase(raw);
+  const m = { id: "m_" + uid(), name, roles: ["player"], inst: val("gw_pinst").split(",").map(x => x.trim()).filter(Boolean), note: "", phone: val("gw_pphone"), email: val("gw_pemail") };
   D.musicians.push(m); store(JSON.stringify(D)); schedulePush();
   closeTop(); gwRead(); GW.members.push(m.id); gwRender(); toast(name + " added");
 }
 function gwSave() {
-  gwRead(); if (!GW.name) return toast("Name the group");
+  gwRead(); if (!GW.name) return toast("Name the band");
   let rest = "even";
   if (GW.even === false) { rest = {}; GW.members.forEach(m => rest[m] = GW.pct[m] ?? 0); const sum = Object.values(rest).reduce((a, p) => a + p, 0); if (Math.round(sum) !== 100) return toast(`The percents add up to ${sum}%. Make them 100%.`); }
   const b = { id: "b_" + uid(), name: GW.name, invoiceAs: GW.inv || GW.name, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest }], lineups: [{ id: "l_" + uid(), name: GW.lu || LU_NAMES[GW.members.length] || GW.members.length + "-piece", members: GW.members }], backups: [] };

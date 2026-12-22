@@ -9,6 +9,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Built with Vite: `npm run build` → `dist/`. `.github/workflows/publish.yml` builds and publishes on every push to main (GitHub Pages source = GitHub Actions). `npm run dev` for a local copy.
 - Data lives on the phone (localStorage key `gig-app-data`) and, if signed in, in the online copy; keep its shape compatible so old backups still load.
 - Never commit real gigs, money or contacts. Sample data only.
+- **Proper Case everywhere a proper noun can be typed** (names, places, titles, roles, addresses): in the app, the importer, the batch sheets, and anything added later. `input(id, …)` gives every box Proper Case unless its id is in `PLAIN` (sentences, codes, links, word lists); a hand-written `<input>` needs `data-name autocapitalize="words"`. It shows as you type (`input` listener in `ui/feel.js`), on leaving the box, and in `val()`. Prefilled names go through `nameCase()` too.
 - Professional / Fable review: when Christopher asks for one, or says the app is pretty much done, use the `pro-review` skill (`.claude/skills/pro-review/SKILL.md`). Report only. This repo is public, so findings go in the private Builds repo, never here.
 
 ## Online copy (v0.4+)
@@ -177,6 +178,20 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Reel cards (Gigs tab and Home's Coming up; not in Select mode): `gigRow(g, { reel: true })` → first tap `reelTap(btn, id)` opens the card in place (`.tl-i.open`, `.tl-x` grid-rows slide, filled by `gigMore(g)`: when, where, linked notes, this gig's notes), closing any other; a tap on the opened card or its extra rows goes to the gig. A card that doesn't fit is nudged up after it has grown (240ms later, finger already off); one that fits never moves. Not kept across a redraw.
 - Tests: 83 rule tests (lock rules in `tests/invoices.test.ts`), 30 gesture tests (reel taps, the linked sheet's drag-to-dismiss toast, the ↩ pill).
 - Backup: backup/v0.29-before-v0.30.
+
+## v0.31: testing notes round 13 (Dec 22): importer flow, resume sorting, search, reels everywhere, tiers by best gig, per hour
+- **Tiers:** `gigTier` uses `>=` (silver from $250, gold from $500). A client (and a venue) is as good as its best gig in the last 12 months (`stats().best`; it was the average); Diamond = one gig from `cut.diamondGig` ($1,000), or 3 gold gigs, or by hand. migrate sets the amounts once (`cut.v = 4`).
+- **Gigs tab:** `tab("gigs")` always resets to every gig, by date, no filters, Up next centered (`gigsReset()`); `seeGigs` puts its one filter on after that.
+- **Start fresh** (`startFresh`) also clears the calendar queue (`CALQ`), a half-done import/batch, selections and closed tips; sign-in and calendar link stay, so `checkCalendars()` brings the calendar's events back as "to sort". A closed app mid AI scan leaves nothing behind (answers are only kept when the scan finishes); the "N calendar events to sort" row is the calendar itself, not leftovers.
+- **Batcher** (`batchFill` → `batchDetails`, one sheet per set; the "These look alike / uncheck exceptions" step is gone): client + venue first, for all of them; then who played and the money: Same for all · **Some different** (tick the odd ones: `.b_d`, each gets its own who-played `b_a_i` and pay `b_p_i`; the rest get the common values) · It's complicated. New client/venue name defaults to the gig title. "✕ Not a gig" on the card (`bNotGig`: removes them, `D.cal.seen[calKey] = "no"`). Each new set opens scrolled to the top. The row-level "Later" button went with the old step (Skip for now and the unchecked usual split still set things aside).
+- `html.kb .sheet .sbar{position:static}`: the frozen button bar stops floating while the keyboard is up.
+- **Resume sorting** (More › calendar, `calResume()`): refetches the calendar (free), shows every event from the past year including skipped and already-imported ones (`calCandidates(evs, true)`, `IMP.resume`, opens on the Not gigs filter); tick and import. The AI's answer per kind of event is kept in `D.cal.ai[kindKey(e)]` and `aiSort` only sends kinds it hasn't answered (none = no AI call, no usage). In a resumed sort the AI only touches events never sorted before.
+- **Search** (`ui/search.js`: `searchSheet`, `searchAll`, `sMatch`, `near`): magnifying glass on Home, Gigs and People. Gigs, clients, venues, musicians, bands; ignores capitals/accents/punctuation, part of a word is enough, any word order, one wrong letter in a 4+ letter word still matches.
+- **Reels everywhere gigs scroll:** `gigReel(gs, opts)` (Home Coming up, client Gigs, venue Gigs here; Money still to do). Shorter window for short lists. `reelTap(btn, id, k, kid)` keeps the client/venue filter when it goes to the gig.
+- **Per hour:** `gigMinutes(g, driveMin)` / `hourly` / `hourlyOf(gs, drive)` in `logic/money.ts`: playing + load-in (the gig's own load-in or call time, else `settings.loadInMin`, default 60) + pack-out (`settings.packOutMin`, default 30) + the drive both ways when known. Gig page "Fun stats" (uses `driveFor(to, true)`: quiet, never redraws a gig page mid-swipe) and the client's Fun stats (12 months, `driveKnown(g)` = cached drive only). Both settings are in More.
+- Words: "band", not "group", on screen (the wizard is still `groupWizard` in code). New person in the wizard picks instruments from the chips (`instChips(inId, boxId)`).
+- Tests: 87 rule tests (tiers, per hour), 33 gesture tests (client reel, search, Gigs tab reset).
+- Backup: backup/v0.30-before-v0.31.
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.

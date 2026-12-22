@@ -7,7 +7,8 @@ async function geocode(q) {
   const j = await r.json(); if (!j[0]) throw new Error("not found");
   return (D.geo[q] = [+j[0].lat, +j[0].lon]);
 }
-function driveFor(to) {
+// quiet = keep the answer without redrawing the screen (a gig page can be mid-swipe); it shows the next time the page draws.
+function driveFor(to, quiet) {
   const from = D.settings.home; D.drive = D.drive || {};
   const k = from + "|" + to; let hit = D.drive[k];
   if (hit && hit.err && Date.now() - hit.at > 36e5) { delete D.drive[k]; hit = null; }
@@ -20,11 +21,13 @@ function driveFor(to) {
         const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=false`);
         const j = await r.json(); D.drive[k] = { min: Math.round(j.routes[0].duration / 60) };
       } catch (e) { D.drive[k] = { err: 1, at: Date.now() }; }
-      delete driveBusy[k]; save();
+      delete driveBusy[k]; if (quiet) { store(JSON.stringify(D)); schedulePush(); } else save();
     })();
   }
   return { busy: 1 };
 }
+// Drive minutes one way if we already know them (never starts a lookup: fine for adding up many gigs).
+const driveKnown = g => { const to = addressOf(g), h = D.settings.home, d = to && h && (D.drive || {})[h + "|" + to]; return d && d.min != null ? d.min : null; };
 const fmtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + "m" : "");
 const minus = (t, m) => { const [h, mm] = t.split(":").map(Number); let x = h * 60 + mm - m; x = (x + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
 function driveStat(g) {

@@ -24,6 +24,7 @@ function calHTML() {
     ${urls.map((u, i) => `<div class="row" style="padding:10px 0"><div class="grow"><div class="t1">${/icloud/.test(u) ? "iCloud calendar" : esc(new URL(u).hostname)}</div><div class="t2">…${esc(u.slice(-10))}</div></div><button class="btn2 sm danger" onclick="removeCal(${i})">Unlink</button></div>`).join("")}
     ${field("Paste a calendar link", input("cal_new", "", 'placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>
+    ${urls.length ? `<button class="btn2" style="width:100%;margin-top:10px" onclick="calResume()">Resume sorting</button><p class="hint" style="margin:6px 2px 0">Reopens the list from the past year, skipped events included, so you can add one that was missed. Nothing is scanned again.</p>` : ""}
     <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.skipAllDay ? "checked" : ""} onchange="D.cal.skipAllDay=this.checked;save()"><div class="grow"><div class="t1">Ignore all-day events</div><div class="t2">Birthdays, holidays, days off</div></div></label>
     ${field("Count as gigs when they have these words", input("cal_gwords", (c.gigWords || []).join(", "), 'onchange="D.cal.gigWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
   </div>
@@ -47,12 +48,29 @@ async function resetFeed() {
   if (!confirm("Make a new link? The old one stops working, so you'll add the new one to Apple Calendar again.")) return;
   try { const r = await api("/api/feed/reset", { method: "POST" }); SYNC.feed = r.feed; syncSave(); render(); toast("New link made"); } catch (e) { toast(e.message); }
 }
-function calCandidates(evs) {
+// Reopen the sort: every event from the past year, skipped ones included, with what the AI said last time. No new scan.
+async function calResume() {
+  try {
+    busy(true, "Reading your calendar…");
+    const r = await api("/api/calendar-events"), all = [];
+    r.calendars.forEach((x, i) => { if (!x.ok) return; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => { e.src = src; all.push(e); }); });
+    const evs = calCandidates(all, true), kept = D.cal.ai || {};
+    if (!evs.length) return toast(r.calendars.some(x => !x.ok) ? "Couldn't read your calendar. Try again in a minute." : "No events in the past year.");
+    evs.forEach(e => { const a = kept[kindKey(e)]; if (a) e.ai = { ...a }; });
+    IMP = { evs, q: "", range: "all", fromCal: true, resume: true, filter: "no", qs: [], ai: Object.keys(kept).length > 0 };
+    // Only events you've never sorted start ticked (when they look like gigs). What you skipped before stays unticked until you tick it.
+    IMP.sel = new Set(evs.filter(e => !e.have && !D.cal.seen[e.key] && (e.ai ? e.ai.gig === "yes" : looksLikeGig(e))).map(e => e.key));
+    impSheet();
+  } catch (e) { toast(e.message); }
+  finally { busy(false); }
+}
+// Events to offer. all = for reopening the sort: also the ones already sorted or already gigs (marked `have`).
+function calCandidates(evs, all) {
   if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
   const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365);
   const seenKeys = new Set();
-  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start); })
-    .map(e => ({ ...e, pay: guessPay(e), have: false }));
+  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && (all || (!have.has(e.key) && !c.seen[e.key])) && !(c.skipAllDay && !e.start); })
+    .map(e => ({ ...e, pay: guessPay(e), have: have.has(e.key) }));
 }
 async function checkCalendars(manual) {
   if (!signedIn() || !(SYNC.calUrls || []).length) return;

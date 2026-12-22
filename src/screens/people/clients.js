@@ -19,7 +19,7 @@ VIEWS.client = id => {
   // A preview: tap a gig and it opens in the Gigs tab, filtered to this client. "More" opens that filtered list (batch changes live there).
   h += sec("Gigs", mine.length ? `<button class="back" style="padding:0" onclick="seeGigs('client','${id}')">More ›</button>` : "");
   h += `<div class="seg" style="margin:0 0 10px">${[["hist", "History · " + hist.length], ["up", "Upcoming · " + up.length]].map(([k, l]) => `<button class="${seg === k ? "on" : ""}" ${k === "up" && !up.length ? "disabled" : ""} onclick="ui.cseg['${id}']='${k}';render()">${l}</button>`).join("")}</div>`;
-  h += `<div class="card">${capList("ch:" + id + seg, rows.map(g => gigRow(g, { history: true, ctx: ["client", id] })), empty(seg === "up" ? "Nothing coming up." : "No gigs played yet."))}</div>`;
+  h += rows.length ? gigReel(rows, { history: true, ctx: ["client", id] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
   // The venues they book you at: worked out from the gigs (plus any you add), each opens its venue page.
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
   h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);
@@ -34,6 +34,8 @@ VIEWS.client = id => {
   if (s.n) {
     h += sec("Fun stats");
     h += `<div style="display:flex;gap:8px">${statBtn("cavg", "Avg take-home", money(Math.round(s.avg)), "", 1)}${statBtn("cpm", "Per month", money(Math.round(s.perMonth)), "", 1)}${statBtn("cp12", "Played, 12 mo", s.played, "", 1)}</div>${statHelp(["cavg", "cpm", "cp12"])}`;
+    const hr = hourlyOf(mine.filter(g => counts(g) && g.date >= addD(t, -365) && g.date <= t), driveKnown);
+    if (hr) h += `<div style="display:flex;gap:8px;margin-top:8px">${statBtn("chr", "Per hour", money(Math.round(hr.rate)), "", 1)}${statBtn("chrs", "Hours, door to door", fmtMin(Math.round(hr.hours * 60)), "font-size:18px", 1)}</div>${statHelp(["chr", "chrs"])}`;
     const months = []; const d0 = pd(t); d0.setDate(1);
     for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
     const per = months.map(m => hist.filter(g => counts(g) && g.date.slice(0, 7) === m).reduce((a, g) => a + takeHome(g), 0)), mx = Math.max(1, ...per);
@@ -41,7 +43,7 @@ VIEWS.client = id => {
     h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div><i style="height:${Math.round(per[i] / mx * 86)}%;background:${per[i] ? MCOL[+m.slice(5) - 1] : "#E4E4EA"};opacity:.85" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
   }
   if (s.tier) {
-    const pos = Math.min(98, Math.max(1, (s.avg / (cut.gold * 1.6)) * 100));
+    const pos = Math.min(98, Math.max(1, (s.best / (cut.gold * 1.6)) * 100));
     h += `<details class="card pad" style="margin-top:12px"><summary class="t1" style="cursor:pointer">Why <span class="c-${s.tier}">${TNAME[s.tier]}</span>?</summary>
       <div style="margin-top:10px;font-size:15px">${whyText(s)}</div>
       <div class="scale"><div style="background:var(--g-bronze)"></div><div style="background:var(--g-silver)"></div><div style="background:var(--g-gold)"></div><span class="mark" style="left:calc(${pos}% - 2px)"></span></div><div style="display:flex;justify-content:space-between" class="hint num"><span>$0</span><span>${money(cut.silver)}</span><span>${money(cut.gold)}+</span></div></details>`;
@@ -59,8 +61,8 @@ function setAutoInv(cid, on) {
 function whyText(s) {
   const c = D.settings.cut;
   if (!s.tier) return "No booked gigs in the last 12 months yet.";
-  if (s.tier === "diamond") return s.manual ? "you picked them by hand." : `a gig where your take-home was over <b>${money(c.diamondGig)}</b>.`;
-  let t = `an average take-home of <b>${money(Math.round(s.avg))}</b> over ${s.n} gig${s.n === 1 ? "" : "s"} in 12 months`;
+  if (s.tier === "diamond") return s.manual ? "you picked them by hand." : s.big ? `a gig where your take-home was <b>${money(c.diamondGig)}</b> or more.` : `<b>${s.golds} gold gigs</b> in 12 months (3 make Diamond).`;
+  let t = `their best gig in 12 months: a take-home of <b>${money(Math.round(s.best))}</b> (${s.n} gig${s.n === 1 ? "" : "s"})`;
   return t + ".";
 }
 const contactRow = (oid, k, type = "c") => `<button class="row" onclick="contactForm('${oid}','${k.id}'${type === "v" ? ",'v'" : ""})">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note, phonesOf(k)[0], phonesOf(k).length > 1 ? "+" + (phonesOf(k).length - 1) + " phone" : "", emailsOf(k).length ? emailsOf(k).length + " email" + (emailsOf(k).length === 1 ? "" : "s") : ""].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`;

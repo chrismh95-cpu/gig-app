@@ -1,6 +1,6 @@
 // People tab: the Clients / Venues / Musicians / Bands lists.
 VIEWS.people = () => {
-  let h = `<div class="top"><h1>People</h1><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div>`;
+  let h = `<div class="top"><h1>People</h1><div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div></div>`;
   h += segBar("w-people", [["clients", "Clients"], ["venues", "Venues"], ["musicians", "Musicians"], ["bands", "Bands"]], ui.people, k => `ui.people='${k}';render()`);
   return h + `<div class="sclip" id="pw" data-sw="seg" data-seg="w-people" data-swc=".sin"><div class="sin">${PEOPLE[ui.people]()}</div></div>`;
 };

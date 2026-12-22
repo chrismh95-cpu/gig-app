@@ -51,7 +51,8 @@ function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.push
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
-function tab(t) { SEL.for = ""; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") ui.center = true; scrollTo(0, 0); render(); }
+// Opening the Gigs tab always starts from the usual view: every gig, by date, no filters, Up next in the middle.
+function tab(t) { SEL.for = ""; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];

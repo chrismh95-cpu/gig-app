@@ -51,3 +51,26 @@ export function rulePayouts(g: Gig) {
   const lu = lineup(g) || b.lineups[0], members = lu && lu.members.length ? lu.members : ["me"];
   return Object.entries(splitBy(b, +g.pay, members)).filter(([m, a]) => !(mus(m) || {}).me && a > 0).map(([m, a]) => ({ name: (mus(m) || {}).name || "Someone", amount: a, rule: true }));
 }
+
+// ---- What a gig pays per hour, door to door ----
+// Time on the clock = playing + getting set up before + packing out after + the drive there and back.
+// Set-up: the gig's own load-in or call time if it has one (the earlier of the two), otherwise your usual (More).
+export const USUAL_LOADIN = 60, USUAL_PACKOUT = 30;
+const mins = (t: string) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+const gap = (from: string, to: string) => { let d = mins(to) - mins(from); if (d < 0) d += 1440; return d; };
+const usual = (v, d) => v === "" || v == null || isNaN(+v) ? d : Math.max(0, +v);
+export function gigMinutes(g: Gig, driveMin?: number | null) {
+  if (!g.start || !g.end) return null;                       // no times: can't say
+  const s: any = D.settings, play = gap(g.start, g.end) || 0;
+  const own = [g.loadIn, g.call].filter(Boolean).map(t => gap(t as string, g.start)).filter(d => d <= 720);
+  const before = own.length ? Math.max(...own) : usual(s.loadInMin, USUAL_LOADIN), after = usual(s.packOutMin, USUAL_PACKOUT);
+  const drive = driveMin != null && driveMin >= 0 ? Math.round(driveMin) * 2 : 0;
+  return { play, before, after, drive, ownBefore: own.length > 0, total: play + before + after + drive };
+}
+export function hourly(g: Gig, driveMin?: number | null) { const m = gigMinutes(g, driveMin); return m && m.total ? takeHome(g) / (m.total / 60) : null; }
+// Several gigs together: all the take-home over all the hours (gigs without times are left out). drive(g) = one-way minutes, if known.
+export function hourlyOf(gs: Gig[], drive?: (g: Gig) => number | null | undefined) {
+  let money = 0, min = 0, n = 0;
+  gs.forEach(g => { const m = gigMinutes(g, drive ? drive(g) : null); if (!m || !m.total) return; money += takeHome(g); min += m.total; n++; });
+  return n ? { rate: money / (min / 60), hours: min / 60, n } : null;
+}

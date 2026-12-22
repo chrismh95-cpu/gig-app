@@ -6,7 +6,7 @@ VIEWS.gigs = () => {
     .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub));
   if (f.link && !link(f.link)) { f.link = ""; f.sub = ""; }
   const nf = ["client", "venue", "act", "link"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
-  let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
+  let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
   h += segBar("w-gigs", [["past", "Past"], ["all", "All"], ["upcoming", "Upcoming"]], ui.gigSeg, k => `ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()`);
   // Tap the active sort again to flip it (newest first ⇄ oldest first, highest ⇄ lowest).
   const flip = (k, l, down) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="if(ui.gigSort==='${k}')ui.gigRev=!ui.gigRev;else{ui.gigSort='${k}';ui.gigRev=false}ui.center=true;render()" aria-label="Sort by ${l}${ui.gigSort === k ? (down ? ", newest or highest first" : ", oldest or lowest first") : ""}">${l}${ui.gigSort === k ? (down ? " ↓" : " ↑") : ""}</button>`;
@@ -98,9 +98,9 @@ function gigMore(g) {
     line("Notes", n ? esc(n) : `<span class="t2">None for this gig</span>`, n ? "tx-n tx-own" : "") + `<div class="tx-go">Tap again to open ›</div>`;
 }
 // First tap on a reel card opens it up (and closes any other); a tap on an opened card goes to the gig.
-function reelTap(btn, id) {
+function reelTap(btn, id, k, kid) {
   const card = btn.closest(".tl-i"), g = gig(id); if (!card || !g) return;
-  if (card.classList.contains("open")) return openGig(id);
+  if (card.classList.contains("open")) return openGig(id, k, kid);
   card.closest(".tl").querySelectorAll(".tl-i.open").forEach(c => { c.classList.remove("open"); c.querySelector(".row").setAttribute("aria-expanded", "false"); });
   card.querySelector(".tl-x>div").innerHTML = gigMore(g);
   card.offsetHeight; card.classList.add("open"); btn.setAttribute("aria-expanded", "true");
@@ -140,15 +140,14 @@ function filterForm() {
      <button class="btn2" style="width:100%;margin-top:10px" onclick="clearFilter('all');closeSheet()">Clear filters</button>`);
 }
 // Open the Gigs tab filtered to one band, client or venue: one list, never a second copy of it.
+const gigsReset = () => { ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false; };
 // Opens Gigs filtered. Coming from a page (a gig included), the ↩ pill goes back to it, and from a gig the reel opens on that gig.
 function seeGigs(k, id) {
   const top = nav.stack[nav.stack.length - 1], back = nav.tab !== "gigs" || !!top; if (back) markOrigin(); const o = ui.origin;
-  closeSheet(); clearFilter("all"); ui.gf[k] = id; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false;
-  if (top && top.view === "gig") ui.focus = top.id;
-  tab("gigs"); if (back) { ui.origin = o; render(); }
+  closeSheet(); tab("gigs");            // the usual view first, then this one filter on top of it
+  ui.gf[k] = id; ui.center = true; if (top && top.view === "gig") ui.focus = top.id; if (back) ui.origin = o;
+  render();
 }
-// The first active filter's name, shown in the Filter chip itself (no extra row above the reel).
-function fname() { const f = ui.gf; return f.client ? (client(f.client) || {}).name : f.venue ? (venue(f.venue) || {}).name : f.act ? (f.act === "solo" ? "Solo" : (band(f.act) || {}).name) : (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+"); }
 function clearFilter(k) { if (k === "link") ui.gf.sub = ""; if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }
 // Select several gigs, then act on them all at once.
 const SEL = { for: "", ids: new Set() };

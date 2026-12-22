@@ -49,15 +49,16 @@ function musicianForm(id) {
     (id && !m.me ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delMusician('${id}')">Delete musician</button>` : ""));
   instChips();
 }
-function instChips() {
-  const box = $("#m_ichips"); if (!box) return;
-  const have = val("m_inst").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
-  box.innerHTML = INSTRUMENTS.map(i => `<button type="button" class="chip ${have.includes(i.toLowerCase()) ? "on" : ""}" aria-pressed="${have.includes(i.toLowerCase())}" onclick="instTap('${i}')">${instIcon(i)}${i}</button>`).join("");
+// Tap-to-pick instrument chips for a box (the musician form's by default; the new-person form passes its own).
+function instChips(inId = "m_inst", boxId = "m_ichips") {
+  const box = $("#" + boxId); if (!box) return;
+  const have = $("#" + inId).value.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  box.innerHTML = INSTRUMENTS.map(i => `<button type="button" class="chip ${have.includes(i.toLowerCase()) ? "on" : ""}" aria-pressed="${have.includes(i.toLowerCase())}" onclick="instTap('${i}','${inId}','${boxId}')">${instIcon(i)}${i}</button>`).join("");
 }
-function instTap(i) {
-  const e = $("#m_inst"), list = e.value.split(",").map(x => x.trim()).filter(Boolean), at = list.findIndex(x => x.toLowerCase() === i.toLowerCase());
+function instTap(i, inId = "m_inst", boxId = "m_ichips") {
+  const e = $("#" + inId), list = e.value.split(",").map(x => x.trim()).filter(Boolean), at = list.findIndex(x => x.toLowerCase() === i.toLowerCase());
   if (at >= 0) list.splice(at, 1); else list.push(i);
-  e.value = list.join(", "); instChips();
+  e.value = list.join(", "); instChips(inId, boxId);
 }
 function saveMusician(id) {
   const name = val("m_name"); if (!name) return toast("Add a name");

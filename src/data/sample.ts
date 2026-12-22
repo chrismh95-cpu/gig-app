@@ -81,7 +81,7 @@ export function sample() {
   return {
     v: 1, ...d,
     settings: { name: "Christopher", business: "Lupine Friday", email: "booking@example.com", phone: "530-555-0100", venmo: "@lupinefriday-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
-      cut: { silver: 225, gold: 500, diamondGig: 750, v: 3 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
+      cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
   };
 }
 export function blank() {

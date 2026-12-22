@@ -23,9 +23,11 @@ function impShown() {
 const gigWords = () => (D.cal.gigWords || []).map(w => w.toLowerCase()).filter(Boolean);
 const hasGigWord = e => gigWords().some(w => (e.title + " " + (e.desc || "")).toLowerCase().includes(w));
 const looksLikeGig = e => !!(e.location || e.pay || hasGigWord(e));
+// One kind of event = same name at the same place (a weekly residency is one kind). The AI's answer is kept per kind.
+const kindKey = e => normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase();
 function kindsOf(evs) {
   const by = new Map();
-  evs.forEach(e => { const k = normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
+  evs.forEach(e => { const k = kindKey(e); if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
   return [...by.values()].map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
 }
 const kindWhen = l => { const d = l.map(e => DOW[pd(e.date).getDay()]), day = mode(d); return l.length > 1 ? `${d.filter(x => x === day).length > l.length * .7 ? "Every " + day + " · " : ""}${l.length} times · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}` : `${fdate(l[0].date)}`; };
@@ -62,6 +64,12 @@ function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.hav
 function impNext() {
   const box = $("#imp_next"); if (!box) return;
   const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length;
+  if (IMP.resume) {
+    const fresh = IMP.evs.filter(e => !e.have && !D.cal.seen[e.key]).length;
+    box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">Your calendar, the past year</div>
+      <p class="hint" style="margin:4px 0 0">Everything is here, skipped ones included. Tick anything that should be a gig, then import. Nothing is scanned again${fresh ? `: ${fresh} new event${fresh === 1 ? "" : "s"} can go to the AI` : ""}.</p>${fresh ? aiButton() : ""}</div>`;
+    return;
+  }
   if (!IMP.ai) {
     box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">${IMP.evs.filter(e => !e.have).length} events to sort</div>
       <p class="hint" style="margin:4px 0 0">${SYNC.ai ? "Let AI take the first pass: it checks the gigs it's sure about and asks you about the ones it can't tell. Anything it skips stays under Not gigs, with its reason." : "Events with a place, a “$300”-style amount or one of your gig words are checked. Fix the rest, then import."}</p>${aiButton()}</div>`;
@@ -108,7 +116,7 @@ function addCalGig(e, act) {
 function impDo() {
   let n = 0;
   IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
-  if (IMP.fromCal) { IMP.evs.forEach(e => { if (!e.later) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => e.later); }
+  if (IMP.fromCal) { IMP.evs.forEach(e => { if (!e.later && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => e.later); }
   save(); toast(n + " gigs added");
   BRUN = null;
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }

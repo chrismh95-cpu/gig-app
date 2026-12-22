@@ -3,21 +3,23 @@ import { gigOf, setup } from "./fixture";
 import { gigTier, stats, tierOf, venueTier } from "../src/logic";
 
 describe("gig tiers (on your take-home)", () => {
-  test("silver over $225, gold over $500: the cutoff itself stays in the lower tier", () => {
+  test("silver from $250, gold from $500: the cutoff itself is in the higher tier", () => {
     setup();
-    expect(gigTier(0)).toBe("bronze"); expect(gigTier(225)).toBe("bronze"); expect(gigTier(225.01)).toBe("silver");
-    expect(gigTier(500)).toBe("silver"); expect(gigTier(501)).toBe("gold"); expect(gigTier(5000)).toBe("gold");
+    expect(gigTier(0)).toBe("bronze"); expect(gigTier(249.99)).toBe("bronze"); expect(gigTier(250)).toBe("silver");
+    expect(gigTier(499)).toBe("silver"); expect(gigTier(500)).toBe("gold"); expect(gigTier(5000)).toBe("gold");
   });
 });
 
 describe("client tiers", () => {
-  test("12-month average take-home, so one big gig among small ones doesn't make gold", () => {
+  test("one gig at a tier's amount puts the client there (best gig in 12 months, not the average)", () => {
     setup({ gigs: [
       gigOf({ clientId: "c1", pay: 200, date: "2026-11-01" }), gigOf({ clientId: "c1", pay: 200, date: "2026-10-01" }),
       gigOf({ clientId: "c1", pay: 200, date: "2026-09-01" }), gigOf({ clientId: "c1", pay: 700, date: "2026-08-01" }),
+      gigOf({ clientId: "c2", pay: 200, date: "2026-11-01" }), gigOf({ clientId: "c2", pay: 250, date: "2026-10-01" }),
     ] });
     const s = stats("c1");
-    expect(s.avg).toBe(325); expect(s.tier).toBe("silver"); expect(s.n).toBe(4);
+    expect(s.avg).toBe(325); expect(s.best).toBe(700); expect(s.tier).toBe("gold"); expect(s.n).toBe(4);
+    expect(tierOf("c2")).toBe("silver");
   });
   test("cancelled gigs, inquiries, holds and gigs over a year old don't count", () => {
     setup({ gigs: [
@@ -29,10 +31,12 @@ describe("client tiers", () => {
     ] });
     expect(stats("c1").n).toBe(1); expect(tierOf("c1")).toBe("bronze");
   });
-  test("diamond: any one gig with a take-home over $750, or picked by hand", () => {
-    const d = setup({ gigs: [gigOf({ clientId: "c1", pay: 100 }), gigOf({ clientId: "c1", pay: 751 }), gigOf({ clientId: "c2", pay: 750 })] });
-    expect(tierOf("c1")).toBe("diamond"); expect(tierOf("c2")).toBe("gold");
-    d.clients[1].diamond = true; expect(tierOf("c2")).toBe("diamond"); expect(stats("c2").manual).toBe(true);
+  test("diamond: one gig from $1,000, or 3 gold gigs, or picked by hand", () => {
+    const d = setup({ gigs: [gigOf({ clientId: "c1", pay: 100 }), gigOf({ clientId: "c1", pay: 1000 }), gigOf({ clientId: "c2", pay: 999 }), gigOf({ clientId: "c2", pay: 500 })] });
+    expect(tierOf("c1")).toBe("diamond"); expect(tierOf("c2")).toBe("gold");      // two golds: still gold
+    d.gigs.push(gigOf({ clientId: "c2", pay: 600 })); expect(tierOf("c2")).toBe("diamond"); expect(stats("c2").golds).toBe(3);
+    d.gigs.length = 2; d.clients[1].diamond = true; d.gigs.push(gigOf({ clientId: "c2", pay: 100 }));
+    expect(tierOf("c2")).toBe("diamond"); expect(stats("c2").manual).toBe(true);
   });
   test("no counted gigs: no tier", () => {
     setup(); expect(tierOf("c1")).toBe(null); expect(tierOf("")).toBe(null);
@@ -51,8 +55,8 @@ describe("client tiers", () => {
 });
 
 describe("venue tiers", () => {
-  test("average take-home there over 12 months; one gig over the diamond cutoff makes it diamond", () => {
-    setup({ gigs: [gigOf({ venueId: "v1", pay: 300 }), gigOf({ venueId: "v1", pay: 200 }), gigOf({ venueId: "v2", pay: 100 }), gigOf({ venueId: "v2", pay: 800 })] });
+  test("same rule as clients: the best gig there in 12 months; diamond = one gig from $1,000 or 3 gold gigs", () => {
+    setup({ gigs: [gigOf({ venueId: "v1", pay: 300 }), gigOf({ venueId: "v1", pay: 200 }), gigOf({ venueId: "v2", pay: 100 }), gigOf({ venueId: "v2", pay: 1000 })] });
     expect(venueTier("v1")).toBe("silver"); expect(venueTier("v2")).toBe("diamond"); expect(venueTier("nope")).toBe(null);
   });
 });

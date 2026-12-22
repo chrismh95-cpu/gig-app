@@ -34,7 +34,7 @@ VIEWS.home = () => {
   const ym = t.slice(0, 7);
   const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
   const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
-  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><h1 style="margin-bottom:16px">Hey ${esc(s.name || "there")}</h1>`;
+  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button></div>`;
   if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Start fresh.</div>`;
   if (next) {
     const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
@@ -91,7 +91,7 @@ VIEWS.home = () => {
     h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow))}</div>`;
   });
   const up = VG().filter(g => g.date >= t && g.status !== "cancelled" && (!next || g.id !== next.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 12);
-  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + `<div class="tlbox" style="margin-top:0;height:${REELH()}px"><div class="tl">${up.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, { reel: true })}</div>`).join("")}</div></div>`;
+  if (up.length) h += sec("Coming up", `<button class="back" style="padding:0" onclick="tab('gigs')">All gigs ›</button>`) + gigReel(up);
   const nUp = VG().filter(g => g.date >= t && g.status !== "cancelled").length;
   h += `<button class="pageend" style="width:calc(100% - 12px)" onclick="tab('gigs')">${nUp} gig${nUp === 1 ? "" : "s"} coming up · All gigs ›</button>`;
   return h;

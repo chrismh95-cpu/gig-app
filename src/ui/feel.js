@@ -32,6 +32,11 @@ function fitViewport() {
 }
 if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewport); visualViewport.addEventListener("scroll", fitViewport); }
 addEventListener("focusin", () => setTimeout(fitViewport, 50));
+// Proper Case shows as you type (whatever the keyboard does), as long as you're typing at the end of the box.
+addEventListener("input", e => {
+  const t = e.target; if (e.isComposing || !t.dataset || !("name" in t.dataset) || !t.value || t.selectionStart !== t.value.length) return;
+  const v = nameCase(t.value); if (v !== t.value) t.value = v;
+});
 addEventListener("focusout", e => {
   setTimeout(fitViewport, 50);
   const t = e.target; // Proper Case for names, venues, roles, titles ("jess moreno" becomes "Jess Moreno")

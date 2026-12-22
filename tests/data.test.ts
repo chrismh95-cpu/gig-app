@@ -19,16 +19,18 @@ describe("old backups still load", () => {
     expect(d.gigs.every(g => g.venueId === d.venues[0].id && g.roomId === "" && Array.isArray(g.payouts))).toBe(true);
     expect(d.clients[0].contacts[0]).toMatchObject({ phones: ["555-0100"], emails: ["sam@example.com"], invEmails: [] });
     expect(d.clients[0].autoInvoice).toBe(false); expect(d.bands[0]).toMatchObject({ invoiceAs: "LF", rules: [] });
-    expect(d.settings.cut).toMatchObject({ silver: 225, gold: 500, diamondGig: 750, v: 3 });
+    expect(d.settings.cut).toMatchObject({ silver: 250, gold: 500, diamondGig: 1000, v: 4 });
     expect(d.gigs.map(g => g.no)).toEqual([1, 2]); expect(d.links).toEqual([]); expect(d.cal.skipAllDay).toBe(true);
   });
   test("running it again changes nothing", () => {
     const d = migrate(sample()); const once = JSON.stringify(d);
     expect(JSON.stringify(migrate(d))).toBe(once);
   });
-  test("cutoffs you already have (v3) are left alone", () => {
-    const d = sample(); d.settings.cut = { silver: 300, gold: 600, diamondGig: 900, v: 3 };
-    expect(migrate(d).settings.cut).toEqual({ silver: 300, gold: 600, diamondGig: 900, v: 3 });
+  test("cutoffs you set yourself (v4) are left alone; older ones move to the v0.31 amounts once", () => {
+    const d = sample(); d.settings.cut = { silver: 300, gold: 600, diamondGig: 900, v: 4 };
+    expect(migrate(d).settings.cut).toEqual({ silver: 300, gold: 600, diamondGig: 900, v: 4 });
+    const o = sample(); o.settings.cut = { silver: 225, gold: 500, diamondGig: 750, v: 3 };
+    expect(migrate(o).settings.cut).toEqual({ silver: 250, gold: 500, diamondGig: 1000, v: 4 });
   });
   test("a gig's terms that just repeat your usual aren't a lock (once)", () => {
     const d = sample(); delete d.settings.lockV; d.settings.terms = 14; d.gigs[0].terms = 14; d.gigs[1].terms = 30;
