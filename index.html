@@ -169,6 +169,9 @@ body.swiping{user-select:none}
 .chip.clr{background:var(--red);color:#fff;box-shadow:none}.cdiv{flex:none;width:1px;height:22px;background:#D6D6DC}
 .gchips{gap:6px}.gchips .chip{padding-left:11px;padding-right:11px}
 .top .opill{max-width:100%}
+.lbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 6px 0}
+.tpen{flex:none;display:flex;color:#B4B4BE;margin-top:-2px}
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.mgrid .chip{padding:9px 0;text-align:center}
 .gno.big{font-size:14px;padding:4px 9px;margin:0;border-radius:8px}.dcard>.drow:first-child{border-top:0}
 .backrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .opill{flex:0 1 auto;min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;color:var(--blue);background:#E8F0FF;border-radius:999px;padding:8px 14px}
@@ -336,7 +339,7 @@ body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:aut
 "use strict";
 // ---------- Storage ----------
 // One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.22";
+const KEY = "gig-app-data", VERSION = "0.23";
 const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -465,6 +468,7 @@ function migrate(d) {
   if (!d.cal.gigWords) d.cal.gigWords = ["wedding", "ceremony", "reception", "retirement", "birthday", "banquet", "gala", "party"];
   (d.bands || []).forEach(b => { if (!b.invoiceAs) b.invoiceAs = b.name; if (!b.rules) b.rules = []; });
   if (!d.dismissed) d.dismissed = {};
+  if (!d.links) d.links = [];
   if (d.settings && !d.settings.dismissReasons) d.settings.dismissReasons = ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"];
   (d.clients || []).forEach(c => { if (c.autoInvoice === undefined) c.autoInvoice = false; });
   // v0.11: new tier cutoffs on your take-home (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).
@@ -507,7 +511,7 @@ try { if (!store()) { const old = localStorage.getItem(OLD_KEY); if (old) { stor
 try { D = JSON.parse(store()); } catch (e) {}
 if (!D || !D.gigs) D = sample();
 D = migrate(D);
-function save() { numberGigs(D); syncSplits(); autoInvoice(D); store(JSON.stringify(D)); render(); schedulePush(); }
+function save() { if (!D.links) D.links = []; numberGigs(D); syncSplits(); autoInvoice(D); store(JSON.stringify(D)); render(); schedulePush(); }
 // Auto invoice on: every past unpaid gig of theirs is "awaiting payment" (autoInvoice() does it on save). Off: those go back to "not invoiced".
 function setAutoInv(cid, on) {
   const c = client(cid); c.autoInvoice = on;
@@ -519,7 +523,7 @@ function unInvoice(id) { const g = gig(id); if (g.invoice) { delete g.invoice.se
 function tipsForm(id) {
   const g = gig(id), n = jarN(g);
   pushSheet(shead("Tips") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}. Tips are added to your take-home.</p>` +
-    field("Your own tips", moneyIn("tp_amt", g.tips || "", 'placeholder="0"')) +
+    field(g.tips == null && tipEst(g) ? "Your own tips (an estimate: save to verify it)" : "Your own tips", moneyIn("tp_amt", g.tips != null ? g.tips || "" : tipEst(g) || "", 'placeholder="0"')) +
     `<div class="f"><span>Band tip jar (optional)</span><div class="f2" style="align-items:flex-end">${moneyIn("tp_pool", g.pool || "", 'placeholder="Whole jar" oninput="jarPrev()"')}<div style="flex:0 0 42%">${select("tp_n", Array.from({ length: 12 }, (_, i) => [i + 1, (i + 1) + (i ? " ways" : " (just you)")]), n, 'onchange="jarPrev()" aria-label="Split how many ways"')}</div></div></div>
     <p class="hint" id="tp_prev" style="margin:8px 4px 0"></p>` +
     `<button class="btn sbtn" onclick="tipsSave('${id}')">Save tips</button>`);
@@ -527,8 +531,9 @@ function tipsForm(id) {
 }
 function jarPrev() { const p = num(val("tp_pool")), n = +val("tp_n") || 1, e = $("#tp_prev"); if (e) e.innerHTML = p ? `Split evenly: <b>${money(Math.round(p / n * 100) / 100)} each</b> to ${n} player${n === 1 ? "" : "s"}. Your share goes into your take-home.` : "Leading the band? Put the whole jar here and it splits evenly."; }
 function tipsSave(id) {
-  const g = gig(id); g.tips = num(val("tp_amt")); g.pool = num(val("tp_pool")); g.poolN = +val("tp_n") || 1;
-  if (!g.tips) delete g.tips; if (!g.pool) { delete g.pool; delete g.poolN; }
+  const g = gig(id), tv = val("tp_amt"); g.pool = num(val("tp_pool")); g.poolN = +val("tp_n") || 1;
+  if (tv === "") delete g.tips; else g.tips = num(tv);   // a number you saved is verified, even $0
+  if (!g.pool) { delete g.pool; delete g.poolN; }
   closeSheet(); save(); toast("Tips saved");
 }
 // "10 of 45 days left to pay", "3 days late", or the terms that will apply once it's invoiced.
@@ -564,7 +569,16 @@ const payoutTotal = g => (g.payouts || []).reduce((a, p) => a + payoutAmt(g, p),
 // Band tip jar: the whole pool, split evenly between everyone who played (you included).
 const jarN = g => +g.poolN || (lineup(g) ? lineup(g).members.length : (g.payouts || []).length + 1) || 1;
 const jarShare = g => g.pool ? Math.round((+g.pool / jarN(g)) * 100) / 100 : 0;
-const takeHome = g => Math.max(0, (+g.pay || 0) - payoutTotal(g)) + (+g.tips || 0) + jarShare(g);
+// Tips you wrote down count as verified. A played gig with none written down gets an estimate, if you set one:
+// its linked gigs' busy-season tips or slow-night floor, else the slow-night number in More.
+function tipEst(g) {
+  if (g.tips != null || g.date >= today() || !counts(g)) return 0;
+  const l = linkOf(g), m = +g.date.slice(5, 7);
+  if (l) { const r = (l.tipRules || []).find(x => x.months.includes(m)); if (r) return +r.amount || 0; if (+l.tipFloor) return +l.tipFloor; }
+  return +D.settings.tipFloor || 0;
+}
+const tipsOf = g => g.tips != null ? +g.tips || 0 : tipEst(g);
+const takeHome = g => Math.max(0, (+g.pay || 0) - payoutTotal(g)) + tipsOf(g) + jarShare(g);
 const relDays = s => { const n = diff(s, today()); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : n > 0 ? "In " + n + " days" : -n + " days ago"; };
 // Repeating gigs (a weekly residency) more than 90 days out stay in the data but are hidden everywhere:
 // you know about them. One-off gigs show as far ahead as they exist.
@@ -962,6 +976,11 @@ VIEWS.home = () => {
   if (ni) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${ni} gig${ni === 1 ? "" : "s"} missing details</div><div class="t2">Client, pay, paid or not. In batches.</div></div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
   const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
   if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`);
+  // Same name, same client, three or more times: probably one gig over and over. Offer to link them.
+  const grp = {}; D.gigs.forEach(g => { if (g.linkId || g.status === "cancelled" || g.needsInfo) return; const k = normTitle(g.title) + "|" + (g.clientId || ""); (grp[k] = grp[k] || []).push(g); });
+  Object.entries(grp).filter(([k, gs]) => gs.length >= 3 && k[0] !== "|").forEach(([k, gs]) => add(1, -0.5, 1, `<div class="row">${doc}<div class="grow"><div class="t1">Link ${gs.length} “${esc(gs[0].title)}” gigs?</div><div class="t2">Edit them in one place; changes apply everywhere</div></div><button class="btn2 sm" onclick="linkGroup('${esc(k)}')">Link</button></div>`, "link:" + k, `Link ${gs.length} “${gs[0].title}” gigs?`));
+  const te = VG().filter(g => g.tips == null && tipEst(g) > 0).length;
+  if (te) add(1, -2, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${te} tip estimate${te === 1 ? "" : "s"} to check</div><div class="t2">Filled in from your usual. Verify, fix, or leave them</div></div><button class="btn2 sm" onclick="tipVerify()">Check</button></div>`);
   N.sort((a, b) => b.pri - a.pri || b.urg - a.urg || a.ease - b.ease);
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
   h += sec("Needs you", N.length ? N.length : "");
@@ -982,15 +1001,21 @@ VIEWS.gigs = () => {
   const t = today();
   const f = ui.gf;
   let list = VG().filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t)
-    .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max));
-  const nf = ["client", "venue", "act"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
-  let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus alt" aria-label="Templates" onclick="go('templates')">${ICON.tpl}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
+    .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub));
+  if (f.link && !link(f.link)) { f.link = ""; f.sub = ""; }
+  const nf = ["client", "venue", "act", "link"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
+  let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
   h += segBar("w-gigs", [["past", "Past"], ["all", "All"], ["upcoming", "Upcoming"]], ui.gigSeg, k => `ui.gigSeg='${k}';ui.gigRev=false;ui.center=true;render()`);
   // Tap the active sort again to flip it (newest first ⇄ oldest first, highest ⇄ lowest).
   const flip = (k, l, down) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="if(ui.gigSort==='${k}')ui.gigRev=!ui.gigRev;else{ui.gigSort='${k}';ui.gigRev=false}ui.center=true;render()" aria-label="Sort by ${l}${ui.gigSort === k ? (down ? ", newest or highest first" : ", oldest or lowest first") : ""}">${l}${ui.gigSort === k ? (down ? " ↓" : " ↑") : ""}</button>`;
   const base = ui.gigSeg === "upcoming" ? 1 : -1, dir = ui.gigRev ? -base : base;
-  const fl = [f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
+  const fl = [f.link && ["link", "Linked: " + link(f.link).name], f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
   h += `<div class="chips gchips">${nf ? `<button class="chip clr" onclick="clearFilter('all')">✕ Clear${nf > 1 ? " all" : ""}</button>${fl.map(([k, l]) => `<button class="chip on" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}<span class="cdiv"></span>` : ""}${flip("date", "Date", dir < 0)}${flip("pay", "Pay", !ui.gigRev)}${flip("tier", "Tier", !ui.gigRev)}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button><button class="chip" onclick="filterForm()">Filter${nf ? " ›" : ""}</button></div>`;
+  // Filtered to linked gigs: switch between its busy-season segments (a quick report), and edit them all in one place.
+  if (f.link) { const l = link(f.link);
+    if ((l.rules || []).length) h += `<div style="margin-top:10px">${segBar("w-sub", [["", "All"], ["default", "Default"], ...l.rules.map(r => [r.id, r.name])], f.sub || "", k => `ui.gf.sub='${k}';ui.center=true;render()`)}</div>`;
+    const tot = list.filter(g => counts(g) && g.date <= t).reduce((a, g) => a + takeHome(g), 0);
+    h += `<div class="lbar"><span class="t2">${list.length} gig${list.length === 1 ? "" : "s"} · ${money(Math.round(tot))} take-home so far</span><button class="back" style="padding:0" onclick="linkSheet('${l.id}')">Edit all ›</button></div>`; }
   if (!list.length) return h + `<div class="card" style="margin-top:16px;min-height:200px" data-sw="seg" data-seg="w-gigs">${empty(nf ? "No gigs match these filters." : ui.gigSeg === "upcoming" ? "No upcoming gigs. Tap + to add one." : "No gigs here yet.")}</div>`;
   const key = g => g.date + (g.start || "");
   const live = g => g.status !== "cancelled";
@@ -1084,24 +1109,28 @@ function gigHero(g) {
   const c = client(g.clientId), lu = lineup(g), th = takeHome(g);
   const inv0 = g.invoice || {}, v = venue(g.venueId), b0 = band(g.act);
   const drow = (label, valueHTML, onclick, extra = "") => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button>${extra}</div>`;
-  const chg = fn => `<button class="dchg" onclick="${fn}">Change</button>`;
+  const lnk = linkOf(g), nl = lnk ? linked(lnk.id).length : 0;
+  const chg = fn => `<button class="dchg" onclick="${fn}">${lnk ? "Linked" : "Change"}</button>`;
+  const lki = (...ks) => ks.some(k => g.locks && g.locks[k]) ? ` <span class="lk" style="margin:0 0 0 4px" title="Changed on this gig only">${ICON.lock}</span>` : "";
   return `<div class="metal-card r-${gigTier(th)}"><div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${stHTML(status(g))}<span style="display:flex;gap:6px;align-items:center">${inv0.number && inv0.sentAt && inv0.number !== g.no ? `<span class="t2">Invoice #${inv0.number}</span>` : ""}${lockI(g)}<span class="gno big" title="Gig number (also its invoice number)">Gig #${g.no || "–"}</span></span></div>
-   <button style="display:block;text-align:left;width:100%" onclick="gigEdit('${g.id}','title')"><h1 style="font-size:28px;margin:4px 0 8px">${esc(g.title)}</h1></button>
-   ${drow("When", `${fdate(g.date)}, ${pd(g.date).getFullYear()}<br><span class="t2">${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}${g.call ? " · call " + ftime(g.call) : ""}</span>`, `gigEdit('${g.id}','when')`)}
-   ${drow("Client", c ? `<b>${cname(c)}</b> ›` : `<span class="add">+ Add a client</span>`, c ? `openPeople('client','${c.id}')` : `gigEdit('${g.id}','client')`, c ? chg(`gigEdit('${g.id}','client')`) : "")}
-   ${drow("Venue", v ? `<b>${esc(venueLabel(g))}</b> ›${addressOf(g) ? `<br><span class="t2">${esc(addressOf(g))}</span>` : ""}` : `<span class="add">+ Add a venue</span>`, v ? `openPeople('venue','${v.id}')` : `gigEdit('${g.id}','venue')`, v ? chg(`gigEdit('${g.id}','venue')`) : "")}
-   ${drow("Playing", b0 ? `<b>${esc(b0.name)}</b> ›${lu ? `<br><span class="t2">${esc(lu.name)}</span>` : ""}` : esc(actName(g)), b0 ? `openPeople('band','${b0.id}')` : `gigEdit('${g.id}','who')`, b0 ? chg(`gigEdit('${g.id}','who')`) : "")}
-   ${drow("Pay", `<b class="num">${money(g.pay)}</b> <span class="t2">· due ${termsTxt(termsOf(g))}</span>${lockedTerms(g) ? ` <span class="lk" style="margin:0 0 0 4px">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
+   <button style="display:flex;align-items:center;gap:10px;text-align:left;width:100%" onclick="gigEdit('${g.id}','title')" aria-label="Rename ${esc(g.title)}"><h1 style="font-size:28px;margin:4px 0 8px;min-width:0">${esc(g.title)}${lki("title")}</h1><span class="tpen" aria-hidden="true">${PENCIL}</span></button>
+   ${linkRow(g)}
+   ${drow("When", `${fdate(g.date)}, ${pd(g.date).getFullYear()}${lki("start", "end", "loadIn", "call")}<br><span class="t2">${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}${g.call ? " · call " + ftime(g.call) : ""}</span>`, `gigEdit('${g.id}','when')`)}
+   ${drow("Client", c ? `<b>${cname(c)}</b> ›${lki("clientId")}` : `<span class="add">+ Add a client</span>`, c ? `openPeople('client','${c.id}')` : `gigEdit('${g.id}','client')`, c ? chg(`gigEdit('${g.id}','client')`) : "")}
+   ${drow("Venue", v ? `<b>${esc(venueLabel(g))}</b> ›${lki("venueId", "roomId")}${addressOf(g) ? `<br><span class="t2">${esc(addressOf(g))}</span>` : ""}` : `<span class="add">+ Add a venue</span>`, v ? `openPeople('venue','${v.id}')` : `gigEdit('${g.id}','venue')`, v ? chg(`gigEdit('${g.id}','venue')`) : "")}
+   ${drow("Playing", b0 ? `<b>${esc(b0.name)}</b> ›${lki("act", "lineupId")}${lu ? `<br><span class="t2">${esc(lu.name)}</span>` : ""}` : esc(actName(g)) + lki("act"), b0 ? `openPeople('band','${b0.id}')` : `gigEdit('${g.id}','who')`, b0 ? chg(`gigEdit('${g.id}','who')`) : "")}
+   ${drow("Pay", `<b class="num">${money(g.pay)}</b>${lki("pay")} <span class="t2">· due ${termsTxt(termsOf(g))}</span>${lockedTerms(g) ? ` <span class="lk" style="margin:0 0 0 4px">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
    ${g.seriesId ? drow("Repeats", `↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs`, `toast('Delete one or the rest from Delete below')`) : ""}
-   ${drow("Notes", g.notes ? esc(g.notes) : `<span class="add">+ Add notes</span>`, `gigEdit('${g.id}','notes')`)}
+   ${lnk ? drow("Linked notes", lnk.notes ? esc(lnk.notes) : `<span class="add">+ Notes for all ${nl} linked gigs</span>`, `linkNotes('${lnk.id}')`) : ""}
+   ${drow(lnk ? "This gig's notes" : "Notes", g.notes ? esc(g.notes) : `<span class="add">+ Add notes${lnk ? " for this gig only" : ""}</span>`, `gigEdit('${g.id}','notes')`)}
    ${addressOf(g) || venueLabel(g) ? `<div class="btns" style="margin-top:12px"><a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(g) || venueLabel(g))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}
   </div></div>`;
 }
 // The gigs a gig page steps through: the Gigs list's filters, in date order.
 function gigSeq() {
   const f = ui.gf, k = g => g.date + (g.start || "");
-  return VG().filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max)).sort((a, b) => k(a).localeCompare(k(b)));
+  return VG().filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub)).sort((a, b) => k(a).localeCompare(k(b)));
 }
 // Step to an earlier / later gig. dx = where the dragged card was (0 for a tap): the new card slides in from there.
 function gigStep(d, dx = 0) {
@@ -1205,8 +1234,8 @@ VIEWS.gig = id => {
   h += `<div class="card"><div class="row"><div class="grow"><div class="t1">Gig pays</div><div class="t2">What the client pays</div></div><b class="num" style="font-size:17px">${money(g.pay)}</b></div>
    ${(g.payouts || []).map(p => `<div class="row" style="min-height:48px">${ring(p.name)}<div class="grow"><div class="t1">${esc(p.name)}</div>${p.pct ? `<div class="t2">${p.pct}%</div>` : ""}</div><span class="num" style="color:var(--mute);font-weight:600">−${money(payoutAmt(g, p))}</span></div>`).join("")}
    ${g.pool ? `<button class="row" onclick="tipsForm('${g.id}')"><div class="grow"><div class="t1">Band tip jar</div><div class="t2">${money(g.pool)} pool · ${jarN(g)} ways · ${money(jarShare(g))} each</div></div><span class="num" style="font-weight:600;color:var(--green)">+${money(jarShare(g))}</span></button>` : ""}
-   <button class="row" onclick="tipsForm('${g.id}')"><div class="grow"><div class="t1">Tips</div><div class="t2">${g.tips ? "Your own tips, added to your take-home" : g.pool ? "Your own tips, on top of the jar" : "Tap to add tips: yours, or the band's jar"}</div></div><span class="num" style="font-weight:600;color:${g.tips ? "var(--green)" : "var(--mute)"}">${g.tips ? "+" + money(g.tips) : "+ Add"}</span></button>
-   <div class="row"><div class="grow"><div class="t1" style="font-weight:800">Your take-home</div>${payoutTotal(g) ? `<div class="t2">${Math.round((th - (+g.tips || 0) - jarShare(g)) / (g.pay || 1) * 100)}% of the gig${g.tips || g.pool ? " + tips" : ""}</div>` : g.tips || g.pool ? `<div class="t2">Gig pay + tips</div>` : ""}</div>${pill(th, gigTier(th))}</div></div>`;
+   <button class="row" onclick="tipsForm('${g.id}')"><div class="grow"><div class="t1">Tips</div><div class="t2">${g.tips == null && tipEst(g) ? "An estimate from your usual tips. Tap to put in the real number" : tipsOf(g) ? "Your own tips, added to your take-home" : g.pool ? "Your own tips, on top of the jar" : "Tap to add tips: yours, or the band's jar"}</div></div><span class="num" style="font-weight:600;color:${g.tips == null && tipEst(g) ? "var(--mute)" : tipsOf(g) ? "var(--green)" : "var(--mute)"}">${tipsOf(g) ? "+" + money(tipsOf(g)) + (g.tips == null ? " est." : "") : "+ Add"}</span></button>
+   <div class="row"><div class="grow"><div class="t1" style="font-weight:800">Your take-home</div>${payoutTotal(g) ? `<div class="t2">${Math.round((th - tipsOf(g) - jarShare(g)) / (g.pay || 1) * 100)}% of the gig${tipsOf(g) || g.pool ? " + tips" : ""}</div>` : tipsOf(g) || g.pool ? `<div class="t2">Gig pay + tips</div>` : ""}</div>${pill(th, gigTier(th))}</div></div>`;
   h += sec("Getting paid");
   // Invoiced: Yes / No, right on the gig. Auto-invoice clients are Yes on their own ("awaiting payment").
   const sent = !!(g.invoice && g.invoice.sentAt), inv = g.invoice || {};
@@ -1230,7 +1259,7 @@ VIEWS.gig = id => {
    <p class="hint" style="margin:8px 6px 0">Invoiced and Paid are set for you when you send an invoice or record a payment. Invoiced some other way? Set <b>Invoiced</b> to Yes.${c && c.autoInvoice ? ` ${esc(c.name)} pays without an invoice from you, so their gigs go straight to awaiting payment.` : ""}</p>`;
   if (g.later) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div class="grow">Set aside for later: ${g.later === "split" ? "needs its pay split" : "details to sort out"}.</div><button class="btn sm" onclick="clearLater('${g.id}')">Done</button></div><div class="hclip"`);
   else if (g.needsInfo) h = h.replace('<div class="hclip"', `<div class="banner" style="margin-top:8px">Imported from your calendar. <button class="back" style="padding:0;display:inline" onclick="batchFill()">Fill in the details</button></div><div class="hclip"`);
-  h += `<div class="btns" style="margin-top:20px"><button class="btn2" onclick="tplFromGig('${g.id}')">Save as a template</button><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;
+  h += `<div class="btns" style="margin-top:20px"><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;
   return h;
 };
 
@@ -1405,7 +1434,7 @@ function selCount() { const n = SEL.ids.size; document.querySelectorAll(".selbar
 function selAll(on) { document.querySelectorAll("input.gsel").forEach(i => { i.checked = on; selTog(i.value, on); }); }
 function selBar(cls = "") {
   return `<div class="sbar selbar ${cls}"><div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px"><b id="selN" class="t2" style="color:var(--ink)">Pick gigs</b><span><button class="back" style="padding:0 8px" onclick="selAll(true)">All</button><button class="back" style="padding:0" onclick="selAll(false)">None</button></span></div>
-   <div class="btns"><button class="btn sm" disabled onclick="selPaid()">${ICON.check} Mark paid</button><button class="btn2 sm" disabled onclick="selInvoiced()">Invoiced</button><button class="btn2 sm" disabled onclick="selStatus()">Status…</button></div></div>`;
+   <div class="btns"><button class="btn sm" disabled onclick="selPaid()">${ICON.check} Mark paid</button><button class="btn2 sm" disabled onclick="selInvoiced()">Invoiced</button><button class="btn2 sm" disabled onclick="selStatus()">Status…</button><button class="btn2 sm" disabled onclick="selLink()">Link</button></div></div>`;
 }
 function selPaid() {
   let n = 0; SEL.ids.forEach(id => { const g = gig(id), bal = Math.max(0, (+g.pay || 0) - paidTotal(g)); if (bal && g.status !== "cancelled") { g.payments = g.payments || []; g.payments.push({ amount: bal, method: "Other", date: today(), note: "Marked paid" }); g.status = "paid"; n++; } });
@@ -1414,6 +1443,14 @@ function selPaid() {
 function selInvoiced() {
   let n = 0; SEL.ids.forEach(id => { const g = gig(id); if (!(g.invoice && g.invoice.sentAt) && ["booked", "invoiced"].includes(g.status)) { g.invoice = { ...(g.invoice || {}), sentAt: g.date < today() ? g.date : today(), terms: termsOf(g), manual: true }; g.status = "invoiced"; n++; } });
   SEL.for = ""; save(); toast(n ? `Marked ${n} invoiced` : "Nothing to mark (already invoiced or paid)");
+}
+function selLink() {
+  const gs = [...SEL.ids].map(gig).filter(Boolean), have = [...new Set(gs.map(g => g.linkId).filter(Boolean))], free = gs.filter(g => !g.linkId);
+  if (!free.length) return toast("Those are already linked");
+  if (have.length > 1) return toast("Those belong to different links. Pick gigs from one, or unlinked ones");
+  if (have.length) { const l = link(have[0]); if (!confirm(`Add ${free.length} gig${free.length === 1 ? "" : "s"} to “${l.name}”? They take on its client, venue, pay and hours.`)) return; free.forEach(g => joinLink(g, l)); }
+  else { if (free.length < 2) return toast("Pick two or more gigs to link"); free.sort((a, b) => b.date.localeCompare(a.date)); makeLink(free, free[0].title); }
+  SEL.for = ""; save(); toast(`Linked ${free.length} gig${free.length === 1 ? "" : "s"}`);
 }
 function selStatus() {
   pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px 10px">For the ${SEL.ids.size} gig${SEL.ids.size === 1 ? "" : "s"} you picked.</p><div class="card">${[["inquiry", "Inquiry"], ["hold", "On hold"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
@@ -1620,7 +1657,7 @@ VIEWS.money = () => {
   h += `<div class="card">${capList("owe", owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="openGig('${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${gno(g)}${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }), empty("Nobody owes you anything. Nice."))}</div>`;
   h += sec("Recent payments");
   h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="openGig('${p.g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }), empty("No payments yet."))}</div>`;
-  h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportCSV()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
+  h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
   return h + `</div></div>`;
 };
 
@@ -1638,6 +1675,7 @@ VIEWS.more = () => {
   h += `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Christopher Hall"'))}<div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
    <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}${field("Home address (for drive times)", input("s_home", s.home, 'placeholder="Street, town" autocomplete="street-address"'))}
    <div class="f2">${field("Next gig #", input("s_nextNo", s.nextNo, 'type="number" inputmode="numeric"'))}${field("Usually due", select("s_terms", TERMS, s.terms))}</div>
+   ${field("Tips on a slow night (fills in gigs with none written down)", moneyIn("s_tipFloor", s.tipFloor || "", 'placeholder="0"'))}
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveSettings()">Save</button></div>`;
   h += sec("Tiers");
   const c = s.cut, look = DEV.tierLook || "shine";
@@ -1659,11 +1697,11 @@ const TERMS = [[0, "On receipt"], [7, "In 7 days"], [14, "In 14 days"], [30, "In
 // Payment terms: the gig's own if set, otherwise your usual (More).
 const lockedTerms = g => g.terms != null && g.terms !== "";
 // What a gig would follow if it didn't lock its own: the client's terms, else your usual.
-const inhTerms = g => { const c = client(g.clientId); return c && c.terms != null && c.terms !== "" ? { n: +c.terms, from: c.name } : { n: +D.settings.terms || 0, from: "your usual" }; };
+const inhTerms = g => { const l = linkOf(g); if (l && l.d.terms != null && l.d.terms !== "") return { n: +l.d.terms, from: "its linked gigs" }; const c = client(g.clientId); return c && c.terms != null && c.terms !== "" ? { n: +c.terms, from: c.name } : { n: +D.settings.terms || 0, from: "your usual" }; };
 const termsOf = g => lockedTerms(g) ? +g.terms : inhTerms(g).n;
 const termsTxt = n => n ? "in " + n + " days" : "on receipt";
 // A gig with anything locked to it (its own value, not the client's) shows a small lock wherever it's listed.
-const isLocked = g => lockedTerms(g) || !!g.splitLock;
+const isLocked = g => lockedTerms(g) || !!g.splitLock || !!(g.locks && Object.keys(g.locks).length);
 const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, locked to this gig" aria-label="Locked">${ICON.lock}</span>` : "";
 
 // ======================================================================
@@ -1672,7 +1710,7 @@ const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, 
 function saveSettings() {
   const s = D.settings;
   ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home"].forEach(k => s[k] = val("s_" + k));
-  s.nextNo = +val("s_nextNo") || s.nextNo; s.terms = +val("s_terms");
+  s.nextNo = +val("s_nextNo") || s.nextNo; s.terms = +val("s_terms"); s.tipFloor = num(val("s_tipFloor")) || 0;
   save(); toast("Saved");
 }
 function saveTiers() {
@@ -1709,7 +1747,7 @@ function filterForm() {
 function seeGigs(k, id) { const back = nav.tab !== "gigs"; if (back) markOrigin(); const o = ui.origin; clearFilter("all"); ui.gf[k] = id; ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false; tab("gigs"); if (back) { ui.origin = o; render(); } }
 // The first active filter's name, shown in the Filter chip itself (no extra row above the reel).
 function fname() { const f = ui.gf; return f.client ? (client(f.client) || {}).name : f.venue ? (venue(f.venue) || {}).name : f.act ? (f.act === "solo" ? "Solo" : (band(f.act) || {}).name) : (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+"); }
-function clearFilter(k) { if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }
+function clearFilter(k) { if (k === "link") ui.gf.sub = ""; if (k === "all") ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; else if (k === "pay") { ui.gf.min = ""; ui.gf.max = ""; } else ui.gf[k] = ""; render(); }
 function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; closeSheet(); g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
 
 function gigForm(id, clientId) {
@@ -1717,7 +1755,7 @@ function gigForm(id, clientId) {
   const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
   const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   openSheet(shead(id ? "Edit gig" : "New gig") +
-    (!id && D.templates.length ? field("Start from a template", select("g_tpl", [["", "None"], ...D.templates.map(t => [t.id, t.name])], "", 'onchange="tplFill(this.value)"')) : "") +
+    (!id && (D.links || []).length ? field("Link to (fills this in)", select("g_tpl", [["", "Not linked"], ...D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => [l.id, l.name])], "", 'onchange="tplFill(this.value)"')) : "") +
     field("What", input("g_title", g.title, 'placeholder="Saturday night"')) +
     field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
@@ -1773,7 +1811,7 @@ function saveGig(id) {
   if (!g.call) delete g.call;
   if (g.invoice && g.invoice.sentAt && g.terms != null) g.invoice.terms = g.terms;
   if (id && g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
-  if (!id) { const t = D.templates.find(x => x.id === val("g_tpl")); if (t) { g.payouts = JSON.parse(JSON.stringify(t.payouts || [])); g.tplId = t.id; } }
+  if (!id) { const lk = link(val("g_tpl")); if (lk) g.linkId = lk.id; }
   if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
   if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   if (!id) D.gigs.push(g);
@@ -1840,9 +1878,12 @@ function saveGigPart(id) {
   if (g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
   if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
   if (g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
+  const changed = PFIELDS.filter(k => k === "title" ? (linkOf(g) ? before.title !== g.title : normTitle(before.title) !== normTitle(g.title)) : String(before[k]) !== String(g[k] ?? ""));
+  const lch = linkOf(g) ? changed.filter(k => LFIELDS.includes(k)) : [];
+  if (lch.length) { g.locks = g.locks || {}; lch.forEach(k => g.locks[k] = true); }   // safe default: only this gig
   closeSheet(); save();
-  const changed = PFIELDS.filter(k => k === "title" ? normTitle(before.title) !== normTitle(g.title) : String(before[k]) !== String(g[k] ?? ""));
-  const sibs = changed.length ? D.gigs.filter(x => x.id !== id && normTitle(x.title) === normTitle(oldTitle)) : [];
+  if (linkOf(g)) { if (!lch.length) return toast("Saved"); LK = { gid: id, fields: lch }; return pushSheet(linkAsk()); }
+  const sibs = changed.length ? D.gigs.filter(x => x.id !== id && !x.linkId && normTitle(x.title) === normTitle(oldTitle)) : [];
   if (!sibs.length) return toast("Saved");
   PROP = { from: id, fields: changed, ids: sibs.sort((a, b) => a.date.localeCompare(b.date)).map(x => x.id) };
   pushSheet(propAsk());
@@ -2724,13 +2765,207 @@ function reconcile(evs) {
   return n;
 }
 
-// ---------- Templates ----------
+// ---------- Linked gigs ----------
+// Gigs that are the same gig over and over are linked. D.links: [{ id, name, match, d: {clientId, venueId, roomId, act,
+// lineupId, start, end, loadIn, call, pay, terms?}, rules: [{id, name, months, set}], tipFloor, tipRules: [{id, name,
+// months, amount}], notes }]. A gig has linkId, and locks {field: true} for what was changed on that gig alone.
+// Who wins: your usual (More) → the client → linked → the gig. Nothing is pushed onto gigs when they get linked;
+// a change to "all linked gigs" (or to the link itself) is pushed to every gig that hasn't locked that field.
+const LFIELDS = ["title", "clientId", "venueId", "roomId", "act", "lineupId", "start", "end", "loadIn", "call", "pay"];
+const LNAME = { title: "name", clientId: "client", venueId: "venue", roomId: "room", act: "who's playing", lineupId: "lineup", start: "start time", end: "end time", loadIn: "load-in", call: "call time", pay: "pay" };
+const link = id => (D.links || []).find(l => l.id === id);
+const linkOf = g => g && g.linkId ? link(g.linkId) : null;
+const linked = lid => D.gigs.filter(g => g.linkId === lid);
+const ruleOf = (l, g) => l && (l.rules || []).find(r => r.months.includes(+g.date.slice(5, 7)));
+const subKey = g => { const r = ruleOf(linkOf(g), g); return r ? r.id : "default"; };
+const subName = g => { const l = linkOf(g); if (!l || !(l.rules || []).length) return ""; const r = ruleOf(l, g); return r ? r.name : "Default"; };
+const monthsTxt = ms => { const a = ms.slice().sort((x, y) => x - y), run = a.every((m, i) => !i || m === a[i - 1] + 1); return run && a.length > 2 ? MON[a[0] - 1] + "–" + MON[a.at(-1) - 1] : a.map(m => MON[m - 1]).join(", "); };
+const ruleWhat = r => [r.set.pay != null && money(r.set.pay), (r.set.start || r.set.end) && [r.set.start && ftime(r.set.start), r.set.end && ftime(r.set.end)].filter(Boolean).join("–"), r.set.act && (r.set.act === "solo" ? "Solo" : (band(r.set.act) || {}).name)].filter(Boolean).join(" · ");
+// What the link says a field should be for this gig: its busy-season rule if that sets it, else the default.
+function linkVal(l, g, k) { if (k === "title") return l.name; const r = ruleOf(l, g); return r && r.set[k] != null && r.set[k] !== "" ? r.set[k] : l.d[k]; }
+// Push fields from the link onto its gigs (all, or the ones `only` picks), skipping what a gig locked.
+function linkPush(l, fields, only) {
+  linked(l.id).forEach(g => {
+    if (only && !only(g)) return; const lk = g.locks || {};
+    fields.forEach(k => {
+      if (lk[k]) return; const v = linkVal(l, g, k); if (v == null) return;
+      if (k === "pay") { g.pay = +v || 0; if (g.status === "paid" && paidTotal(g) < g.pay) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; }
+      else if (k === "venueId") { if (g.venueId !== v) { g.venueId = v; if (!lk.roomId) g.roomId = v === l.d.venueId ? l.d.roomId || "" : ""; } }
+      else if (k === "roomId") { if (g.venueId === l.d.venueId) g.roomId = v || ""; }
+      else if (k === "act") { if (g.act !== v) { g.act = v; if (!lk.lineupId) g.lineupId = v === l.d.act ? l.d.lineupId || "" : ""; } }
+      else if (k === "lineupId") { if (g.act === l.d.act) g.lineupId = v || ""; }
+      else if (k === "call") { if (v) g.call = v; else delete g.call; }
+      else g[k] = v;
+    });
+  });
+}
+// Link some gigs. Their details stay exactly as they are (no locks); the link remembers the most common ones.
+function makeLink(gs, name) {
+  const d = {}; LFIELDS.filter(k => k !== "title").forEach(k => d[k] = k === "pay" ? +mode(gs.map(g => g.pay)) || 0 : mode(gs.map(g => g[k] || "")));
+  const l = { id: "lk_" + uid(), name: name || gs[0].title, match: gs[0].title, d, rules: [], tipRules: [], tipFloor: 0, notes: "" };
+  D.links.push(l); gs.forEach(g => { g.linkId = l.id; delete g.locks; delete g.tplId; }); return l;
+}
+// One gig joins a link and takes on its details.
+function joinLink(g, l) { g.linkId = l.id; delete g.locks; delete g.tplId; linkPush(l, LFIELDS, x => x === g); }
+// Old templates become links (once); gigs made from them, or with the same name and place, get linked.
+function linkInit() {
+  if (!D.links) D.links = [];
+  (D.templates || []).forEach(t => {
+    const k = normTitle(t.match || t.title); if (!k) return;
+    let l = D.links.find(x => normTitle(x.match || x.name) === k && (x.d.venueId || "") === (t.venueId || ""));
+    if (!l) {
+      l = { id: "lk_" + uid(), name: t.title || t.name, match: t.match || t.title, d: { clientId: t.clientId || "", venueId: t.venueId || "", roomId: t.roomId || "", act: t.act || "solo", lineupId: t.lineupId || "", start: t.start || "", end: t.end || "", loadIn: t.loadIn || "", call: t.call || "", pay: +t.pay || 0 }, rules: [], tipRules: [], tipFloor: 0, notes: t.notes || "" };
+      if (t.terms != null) l.d.terms = t.terms; D.links.push(l);
+    }
+    D.gigs.forEach(g => { if (!g.linkId && (g.tplId === t.id || (normTitle(g.title) === k && (!t.venueId || g.venueId === t.venueId) && (!t.clientId || g.clientId === t.clientId)))) g.linkId = l.id; });
+  });
+  if ((D.templates || []).length) { D.templatesOld = D.templates; D.templates = []; }
+}
+// --- the Linked row on a gig, and linking / unlinking one gig
+function linkRow(g) {
+  const l = linkOf(g);
+  if (!l) return `<div class="drow"><button class="dl" onclick="linkPick('${g.id}')"><span class="k">Linked</span><span class="v"><span class="add">+ Link with other gigs</span></span></button></div>`;
+  const n = linked(l.id).length, sub = subName(g);
+  return `<div class="drow"><button class="dl" onclick="seeGigs('link','${l.id}')"><span class="k">Linked</span><span class="v"><b>${esc(l.name)}</b>${sub ? ` · ${esc(sub)}` : ""} ›<br><span class="t2">${n} gig${n === 1 ? "" : "s"} · change one, or all at once</span></span></button><button class="dchg" onclick="linkSheet('${l.id}')">Edit all</button></div>`;
+}
+function linkPick(gid) {
+  const g = gig(gid), k = normTitle(g.title), sibs = D.gigs.filter(x => x.id !== gid && !x.linkId && x.status !== "cancelled" && normTitle(x.title) === k && (!g.clientId || !x.clientId || x.clientId === g.clientId));
+  pushSheet(shead("Link this gig") + `<p class="hint" style="margin:0 4px 10px">Linked gigs are the same gig over and over. Edit them in one place and changes apply everywhere, or change just one.</p>` +
+    (sibs.length ? `<button class="btn" style="width:100%" onclick="linkNew('${gid}',1)">Link with the ${sibs.length} other “${esc(g.title)}” gig${sibs.length === 1 ? "" : "s"}</button>` : "") +
+    (D.links.length ? `<div class="kicker" style="margin:14px 6px 6px">Or join</div><div class="card">${D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<button class="row" onclick="linkJoin('${gid}','${l.id}')"><div class="grow"><div class="t1 ell">${esc(l.name)}</div><div class="t2">${linked(l.id).length} gigs</div></div>${ICON.chev}</button>`).join("")}</div><p class="hint" style="margin:8px 4px 0">Joining gives this gig that link's client, venue, pay and hours.</p>` : "") +
+    `<button class="btn2" style="width:100%;margin-top:12px" onclick="linkNew('${gid}',0)">Start a new link with just this gig</button>`);
+}
+function linkNew(gid, withSibs) {
+  const g = gig(gid), k = normTitle(g.title), gs = [g, ...(withSibs ? D.gigs.filter(x => x.id !== gid && !x.linkId && x.status !== "cancelled" && normTitle(x.title) === k && (!g.clientId || !x.clientId || x.clientId === g.clientId)) : [])];
+  makeLink(gs, g.title); closeSheet(); save(); toast(gs.length > 1 ? `Linked ${gs.length} gigs` : "Linked. Future gigs with this name join it");
+}
+function linkJoin(gid, lid) { joinLink(gig(gid), link(lid)); closeSheet(); save(); toast("Linked to “" + link(lid).name + "”"); }
+function linkGroup(k) {
+  const [t, cid] = k.split("|"), gs = D.gigs.filter(g => !g.linkId && g.status !== "cancelled" && normTitle(g.title) === t && (g.clientId || "") === cid);
+  if (gs.length < 2) return; gs.sort((a, b) => b.date.localeCompare(a.date)); makeLink(gs, gs[0].title); closeSheet(); save(); toast(`Linked ${gs.length} gigs`);
+}
+// --- you changed a linked gig: all of them, only this one, or unlink it
+let LK = null;
+const listTxt = a => a.length > 2 ? a.slice(0, -1).join(", ") + " and " + a.at(-1) : a.join(" and ");
+function linkAsk() {
+  const g = gig(LK.gid), l = linkOf(g), n = linked(l.id).length, list = listTxt([...new Set(LK.fields.map(k => LNAME[k]))]);
+  return shead("This gig is linked", `<button class="back" onclick="linkOnly()">Skip</button>`) +
+    `<p style="margin:0 4px 14px">You changed the <b>${esc(list)}</b>. “${esc(l.name)}” links ${n} gig${n === 1 ? "" : "s"}.</p>
+    <button class="btn" style="width:100%" onclick="linkOnly()">Only this gig</button>
+    <p class="hint" style="margin:6px 4px 12px">It stays linked. This change is locked here ${ICON.lock}, so changes to all of them skip it.</p>
+    <button class="btn2" style="width:100%" onclick="linkAll()">All ${n} linked gigs…</button>
+    <button class="btn2" style="width:100%;margin-top:10px" onclick="linkCut()">Unlink this gig</button>`;
+}
+function linkOnly() { LK = null; closeSheet(); toast("Saved: only this gig"); }   // the lock was set when you saved
+function linkAll() {
+  const g = gig(LK.gid), l = linkOf(g), n = linked(l.id).length, list = listTxt([...new Set(LK.fields.map(k => LNAME[k]))]), r = ruleOf(l, g);
+  const inRule = r && LK.fields.some(k => r.set[k] != null && r.set[k] !== "");
+  if (!confirm(`Change the ${list} on ${inRule ? `the “${r.name}” gigs` : `all ${n} gigs`} linked as “${l.name}”, past and upcoming?\n\nGigs you changed on their own keep theirs.`)) return;
+  LK.fields.forEach(k => {
+    delete g.locks[k]; const v = g[k] ?? "";
+    if (k === "title") { l.name = v; linkPush(l, [k]); }
+    else if (r && r.set[k] != null && r.set[k] !== "") { r.set[k] = v; linkPush(l, [k], x => ruleOf(l, x) === r); }
+    else { l.d[k] = v; linkPush(l, [k]); }
+  });
+  if (!Object.keys(g.locks).length) delete g.locks;
+  LK = null; closeSheet(); save(); toast("Changed the linked gigs");
+}
+function linkCut() { const g = gig(LK.gid); delete g.linkId; delete g.locks; LK = null; closeSheet(); save(); toast("Unlinked: this gig is on its own now"); }
+// --- the link itself: defaults, busy-season rules, notes, tips
+function linkSheet(id) {
+  const l = link(id); if (!l) return; const n = linked(id).length, d = l.d, acts = [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])];
+  const by = (a, b) => a.name.localeCompare(b.name);
+  const row = (r, kind) => `<button class="row" onclick="linkRule('${id}','${r.id}','${kind}')"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(monthsTxt(r.months))} · ${esc(kind === "tip" ? money(r.amount) + " in tips" : ruleWhat(r))}</div></div>${ICON.chev}</button>`;
+  pushSheet(shead("Linked gigs") + `<p class="hint" style="margin:0 4px">What you save here changes all ${n} gig${n === 1 ? "" : "s"}, past and upcoming, except anything you changed on one gig by itself (${ICON.lock}). Who wins: your usual → the client → linked → the gig.</p>` +
+    field("Name", input("lk_name", l.name)) +
+    `<div class="f2">${field("Client", select("lk_clientId", [["", "No client"], ...D.clients.slice().sort(by).map(c => [c.id, c.name])], d.clientId))}${field("Venue", select("lk_venueId", [["", "No venue"], ...D.venues.slice().sort(by).map(v => [v.id, v.name])], d.venueId))}</div>` +
+    `<div class="f2">${field("Who's playing", select("lk_act", acts, d.act))}${field("Gig pays", moneyIn("lk_pay", d.pay))}</div>` +
+    `<div class="f2">${field("Starts", input("lk_start", d.start, 'type="time"'))}${field("Ends", input("lk_end", d.end, 'type="time"'))}</div>` +
+    field("Payment due", select("lk_terms", [["", "The client's terms"], ...TERMS], d.terms != null ? d.terms : "")) +
+    field(`Notes for all ${n} linked gigs`, `<textarea id="lk_notes" rows="3" placeholder="The alarm code, where to park, who to ask for">${esc(l.notes || "")}</textarea>`) +
+    field("Even on a slow night, tips are about", moneyIn("lk_tip", l.tipFloor || "", 'placeholder="0"')) +
+    `<p class="hint" style="margin:6px 4px 0">A starting point for gigs where you didn't write tips down. Update them as you go.</p>` +
+    `<button class="btn" style="width:100%;margin-top:14px" onclick="linkSave('${id}')">Save for all ${n}</button>` +
+    sec("Busy season") + `<div class="card">${(l.rules || []).map(r => row(r, "rule")).join("") || empty("Same pay and hours all year.")}</div><button class="lnk" onclick="linkRule('${id}','','rule')">+ Add a busy season rule</button>` +
+    ((l.tipRules || []).length ? `<div class="card" style="margin-top:8px">${l.tipRules.map(r => row(r, "tip")).join("")}</div>` : "") + `<button class="lnk" onclick="linkRule('${id}','','tip')">+ Add a busy season tip rule</button>` +
+    `<button class="btn2" style="width:100%;margin-top:16px" onclick="seeGigs('link','${id}')">See all ${n} gigs ›</button>
+     <button class="btn2 danger" style="width:100%;margin-top:10px" onclick="linkDel('${id}')">Unlink all ${n} gigs</button>`);
+}
+function linkSave(id) {
+  const l = link(id), d = l.d, name = val("lk_name"), n = linked(id).length; if (!name) return toast("Add a name");
+  const nv = { clientId: val("lk_clientId"), venueId: val("lk_venueId"), act: val("lk_act"), pay: num(val("lk_pay")) || 0, start: val("lk_start"), end: val("lk_end") };
+  const ch = Object.keys(nv).filter(k => String(d[k] ?? "") !== String(nv[k])); if (name !== l.name && name !== nameCase(l.name)) ch.push("title");
+  if (ch.length && n > 1 && !confirm(`Change the ${listTxt(ch.map(k => LNAME[k]))} on all ${n} linked gigs, past and upcoming?\n\nGigs you changed on their own keep theirs.`)) return;
+  if (ch.includes("venueId")) d.roomId = ""; if (ch.includes("act")) d.lineupId = "";
+  Object.assign(d, nv); if (ch.includes("title")) l.name = name;
+  const tv = val("lk_terms"); if (tv === "") delete d.terms; else d.terms = +tv;
+  l.notes = val("lk_notes"); l.tipFloor = num(val("lk_tip")) || 0;
+  linkPush(l, ch); closeSheet(); save(); toast(ch.length ? `Changed ${n} linked gig${n === 1 ? "" : "s"}` : "Saved");
+}
+function linkDel(id) { const n = linked(id).length; if (!confirm(`Unlink all ${n} gigs? They keep their details; they just stop changing together.`)) return; D.gigs.forEach(g => { if (g.linkId === id) { delete g.linkId; delete g.locks; } }); D.links = D.links.filter(l => l.id !== id); if (ui.gf.link === id) { ui.gf.link = ""; ui.gf.sub = ""; } closeSheet(); save(); toast("Unlinked"); }
+function linkNotes(id) {
+  const l = link(id), n = linked(id).length;
+  pushSheet(shead("Linked notes") + `<p class="hint" style="margin:0 4px">Shown on all ${n} linked gigs (the alarm code, where to park). For something about one night only, use that gig's own notes.</p>` +
+    field(`Notes for all ${n}`, `<textarea id="ln_notes" rows="6">${esc(l.notes || "")}</textarea>`) + `<button class="btn sbtn" onclick="link('${id}').notes=val('ln_notes');closeSheet();save();toast('Saved on all ${n}')">Save for all ${n}</button>`);
+}
+// Busy-season rules: in these months the pay, hours or who plays is different (kind "rule"), or tips are (kind "tip").
+let LR = null;
+function linkRule(lid, rid, kind) {
+  const l = link(lid), list = kind === "tip" ? (l.tipRules = l.tipRules || []) : (l.rules = l.rules || []), r = list.find(x => x.id === rid) || { name: "", months: [], set: {}, amount: "" };
+  LR = { lid, rid, kind, months: new Set(r.months) };
+  pushSheet(shead(kind === "tip" ? "Busy season tips" : "Busy season rule") +
+    `<p class="hint" style="margin:0 4px">${kind === "tip" ? "Tips on a typical night in these months, for gigs where you didn't write them down." : "In these months these gigs pay differently, run different hours, or have a different lineup. Leave blank whatever stays the same."}</p>` +
+    field("Name", input("lr_name", r.name, 'placeholder="Summer"')) +
+    `<label class="f"><span>Months</span></label><div class="mgrid">${MON.map((m, i) => `<button type="button" class="chip ${LR.months.has(i + 1) ? "on" : ""}" aria-pressed="${LR.months.has(i + 1)}" onclick="const on=!LR.months.has(${i + 1});LR.months[on?'add':'delete'](${i + 1});this.classList.toggle('on',on);this.setAttribute('aria-pressed',on)">${m}</button>`).join("")}</div>` +
+    (kind === "tip" ? field("Tips on a typical night", moneyIn("lr_amt", r.amount || "", 'placeholder="0"'))
+      : field("Gig pays", moneyIn("lr_pay", r.set.pay ?? "", 'placeholder="Same as usual"')) + `<div class="f2">${field("Starts", input("lr_start", r.set.start || "", 'type="time"'))}${field("Ends", input("lr_end", r.set.end || "", 'type="time"'))}</div>` + field("Who's playing", select("lr_act", [["", "Same as usual"], ["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])], r.set.act || ""))) +
+    `<p id="lr_err" role="alert" style="display:none;margin:12px 4px 0;color:var(--red);font-weight:600;font-size:14px"></p>
+    <button class="btn sbtn" onclick="linkRuleSave()">Save rule</button>` +
+    (rid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="linkRuleDel()">Delete this rule</button>` : ""));
+}
+function linkRuleSave() {
+  const { lid, rid, kind } = LR, l = link(lid), name = val("lr_name"), months = [...LR.months].sort((a, b) => a - b);
+  const err = m => { const e = $("#lr_err"); e.textContent = m; e.style.display = "block"; e.scrollIntoView({ block: "center" }); };
+  if (!name) return err("Give it a name, like Summer."); if (!months.length) return err("Pick at least one month.");
+  if (kind === "tip") {
+    const clash = l.tipRules.find(x => x.id !== rid && x.months.some(m => months.includes(m)));
+    if (clash) return err(`“${clash.name}” already covers ${MON[clash.months.find(m => months.includes(m)) - 1]}. Two tip rules can't cover the same month.`);
+    let r = l.tipRules.find(x => x.id === rid); if (!r) { r = { id: "r_" + uid() }; l.tipRules.push(r); }
+    Object.assign(r, { name, months, amount: num(val("lr_amt")) || 0 });
+  } else {
+    const set = {}, p = val("lr_pay"); if (p !== "") set.pay = num(p) || 0; if (val("lr_start")) set.start = val("lr_start"); if (val("lr_end")) set.end = val("lr_end"); if (val("lr_act")) set.act = val("lr_act");
+    if (!Object.keys(set).length) return err("Set at least one thing that changes: the pay, the hours or who's playing.");
+    const clash = l.rules.find(x => x.id !== rid && x.months.some(m => months.includes(m)) && Object.keys(x.set).some(k => k in set));
+    if (clash) return err(`“${clash.name}” already sets the ${LNAME[Object.keys(clash.set).find(k => k in set)]} for ${MON[clash.months.find(m => months.includes(m)) - 1]}. Two rules can't set the same thing in the same month.`);
+    let r = l.rules.find(x => x.id === rid); const oldM = r ? r.months : [], oldK = r ? Object.keys(r.set) : [];
+    if (!r) { r = { id: "r_" + uid() }; l.rules.push(r); }
+    Object.assign(r, { name, months, set });
+    const tm = new Set([...oldM, ...months]); linkPush(l, [...new Set([...oldK, ...Object.keys(set)])], g => tm.has(+g.date.slice(5, 7)));
+  }
+  LR = null; closeSheet(); save(); linkSheet(lid); toast("Rule saved");
+}
+function linkRuleDel() {
+  const { lid, rid, kind } = LR, l = link(lid);
+  if (kind === "tip") l.tipRules = l.tipRules.filter(x => x.id !== rid);
+  else { const r = l.rules.find(x => x.id === rid); l.rules = l.rules.filter(x => x.id !== rid); if (r) linkPush(l, Object.keys(r.set), g => r.months.includes(+g.date.slice(5, 7))); if (ui.gf.sub === rid) ui.gf.sub = ""; }
+  LR = null; closeSheet(); save(); linkSheet(lid); toast("Rule deleted");
+}
+// --- tip estimates: check them in one go
+function tipVerify() {
+  const gs = VG().filter(g => g.tips == null && tipEst(g) > 0).sort((a, b) => b.date.localeCompare(a.date)), show = gs.slice(0, 40);
+  if (!gs.length) { closeSheet(); return toast("No tip estimates to check"); }
+  openSheet(shead("Tip estimates") + `<p class="hint" style="margin:0 4px">${gs.length} played gig${gs.length === 1 ? "" : "s"} with no tips written down, filled in from your usual. Fix any you remember, then verify. Not sure? Leave them: estimates still count, marked “est.”</p>
+    <div class="card" style="margin-top:10px">${show.map(g => `<div class="row" style="gap:8px">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(g)}${esc(g.title)}</div><div class="t2 ell">${esc(subName(g) || (client(g.clientId) || {}).name || "")}</div></div><div style="flex:0 0 96px"><span class="mi sm"><b>$</b><input class="in tv" data-id="${g.id}" value="${tipEst(g)}" inputmode="decimal" aria-label="Tips for ${esc(g.title)}, ${fshort(g.date)}"></span></div></div>`).join("")}</div>
+    <button class="btn sbtn" onclick="tipVerifySave()">Verify these ${show.length}</button>`);
+}
+function tipVerifySave() { let n = 0; document.querySelectorAll(".tv").forEach(i => { const g = gig(i.dataset.id); if (g) { g.tips = num(i.value); n++; } }); closeSheet(); save(); toast(`Verified tips on ${n} gig${n === 1 ? "" : "s"}`); }
+
+// ---------- Templates (old; links took over. Kept so old data still loads) ----------
 const newTpl = x => ({ id: "t_" + uid(), name: "", title: "", match: "", clientId: "", venueId: "", roomId: "", act: "solo", lineupId: "", loadIn: "", start: "19:00", end: "22:00", pay: 0, payouts: [], notes: "", ...x });
 // The template for a gig: same name (and same place, if the gig has one); the closest start time wins, so summer and winter versions sort themselves out.
 function findTemplate(g) {
-  const k = normTitle(g.title);
-  return D.templates.filter(t => normTitle(t.match || t.title) === k && (!g.venueId || (t.venueId || "") === g.venueId))
-    .sort((a, b) => Math.abs(mins(a.start) - mins(g.start)) - Math.abs(mins(b.start) - mins(g.start)))[0] || null;
+  const k = normTitle(g.title), l = (D.links || []).find(x => normTitle(x.match || x.name) === k && (!g.venueId || !x.d.venueId || x.d.venueId === g.venueId));
+  return l ? { isLink: true, id: l.id, title: l.name, ...l.d, payouts: [] } : null;
 }
 function applyTemplate(g, t) {
   Object.assign(g, { clientId: t.clientId || g.clientId, act: t.act || g.act, lineupId: t.lineupId || "", pay: +t.pay || g.pay, payouts: JSON.parse(JSON.stringify(t.payouts || [])), tplId: t.id });
@@ -2741,6 +2976,7 @@ function applyTemplate(g, t) {
   if (t.terms != null && g.terms == null) g.terms = t.terms;
   if (!g.start) { g.start = t.start; g.end = t.end; }
   delete g.needsInfo;
+  if (t.isLink) { delete g.tplId; g.linkId = t.id; if (t.terms != null) delete g.terms; const l = link(t.id), r = ruleOf(l, g); if (r) linkPush(l, Object.keys(r.set).filter(k => k !== "start" && k !== "end"), x => x === g); }
 }
 // Marks an imported gig paid (a payment dated the gig day) or not. Only touches payments the import made.
 function setPaid(g, paid) {
@@ -2812,7 +3048,7 @@ function tplDup(id) {
 function tplDel(id) { if (!confirm("Delete this template? Gigs made from it stay.")) return; D.templates = D.templates.filter(x => x.id !== id); closeSheet(); save(); }
 function tplGig(id) { closeSheet(); gigForm(); $("#g_tpl").value = id; tplFill(id); }
 function tplFill(id) {
-  const t = D.templates.find(x => x.id === id); if (!t) return;
+  const lk = link(id), t = lk ? { title: lk.name, ...lk.d } : D.templates.find(x => x.id === id); if (!t) return;
   const sv = (k, v) => { const e = $("#" + k); if (e) e.value = v == null ? "" : v; };
   sv("g_title", t.title); sv("g_client", t.clientId); sv("g_venueId", t.venueId); fillRooms(t.roomId);
   sv("g_act", t.act); fillLineups(t.lineupId); sv("g_loadIn", t.loadIn); if (t.call) { const w = $("#g_callw"); if (w) w.innerHTML = field("Call time", input("g_call", t.call, 'type="time"')); else sv("g_call", t.call); } if (t.status) sv("g_status", t.status); if (t.terms != null) sv("g_terms", t.terms); sv("g_start", t.start); sv("g_end", t.end); sv("g_pay", t.pay || ""); if (!val("g_notes")) sv("g_notes", t.notes);
@@ -2920,7 +3156,7 @@ function batchDetails() {
     (nOld ? ck("b_old", true, `Paid: the ${nOld} older than 60 days`, "") : "") +
     (nRecent ? ck("b_recent", false, `Paid: the ${nRecent} from the last 60 days`, "Leave unchecked if you're still waiting on any. You can mark them one by one later.") : "") +
     (nUp ? `<p class="hint" style="margin:10px 4px 0">${nUp} upcoming gig${nUp === 1 ? "" : "s"} stay Booked.</p>` : "") +
-    (findTemplate(f) ? "" : ck("b_tpl", n >= 3, "Save as a gig template", "Next time this shows up in your calendar, it fills in by itself.")) +
+    (BG.every(g => g.linkId) ? "" : ck("b_link", n >= 2, "Link these gigs", "These and future ones can be edited in one place, and changes apply everywhere.")) +
     `<p class="hint" style="margin:12px 4px 0">* Don't know something? Leave it blank. It's not the end of the world, but your money reports will be less accurate without it.</p>
     <div class="btns sbar"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
   // Lots of gigs: say up front that the lineup doesn't have to be perfect.
@@ -2979,9 +3215,8 @@ function batchSave() {
     delete g.needsInfo; delete g.bsplit;
     setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
   });
-  if (on("b_tpl")) {
-    const f = BG[0], tp = newTpl({ name: f.title, title: f.title, match: f.title, clientId, venueId, roomId, act, start: st || mode(BG.map(g => g.start)), end: en || mode(BG.map(g => g.end)), pay: k === "diff" ? +mode(BG.map(g => g.pay)) : k === "cx" ? (cxPay || cut) : same });
-    D.templates.push(tp); BG.forEach(g => g.tplId = tp.id);
+  if (on("b_link")) {
+    const gs = BG.filter(g => !g.linkId); if (gs.length) { const l = makeLink(gs, BG[0].title); Object.assign(l.d, { clientId, venueId, roomId, act }); if (st) { l.d.start = st; l.d.end = en; } if (k !== "diff") l.d.pay = k === "cx" ? (cxPay || cut) : same; }
   }
   clearTimeout(TIMER);
   const n = BG.length; save(); toast(n + " gig" + (n === 1 ? "" : "s") + " updated"); batchFill();
@@ -3081,7 +3316,7 @@ async function pull() {
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
     if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
     if (SYNC.dirty && !confirm("This phone has changes that aren't online yet, and the online copy changed too (another phone?).\n\nOK: keep the online copy (this phone's newest changes are dropped).\nCancel: keep this phone's copy (it replaces the online one).")) { SYNC.version = r.version; syncSave(); return push(true); }
-    D = migrate(r.data); syncSplits(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); render();
+    D = migrate(r.data); linkInit(); syncSplits(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }
 function accountSheet(mode) {
@@ -3179,7 +3414,7 @@ async function checkCalendars(manual) {
     CALQ = calCandidates(all);
     // Events that match a template are clearly gigs: add them without asking.
     const auto = CALQ.filter(e => { const L = e.location ? splitLocation(e.location).name.toLowerCase() : "", v = L && D.venues.find(x => x.name.toLowerCase() === L); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
-    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added from your templates"); }
+    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added to your linked gigs"); }
     if (manual) { if (CALQ.length) calSort(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
     if (!$("#sheet").innerHTML) render();
   } catch (e) { if (manual) toast(e.message); }
@@ -3247,9 +3482,20 @@ function importBackup(f) {
   r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a backup from this app."); } };
   r.readAsText(f);
 }
-function exportCSV() {
-  const y = today().slice(0, 4), rows = [["Date paid", "Amount", "Method", "Client", "Gig", "Gig date", "Act", "Note"]];
+function exportAsk() {
+  pushSheet(shead("For your taxes") + `<p class="hint" style="margin:0 4px 12px">Every payment in ${today().slice(0, 4)}, as a spreadsheet. What about tips?</p>
+    <button class="btn" style="width:100%" onclick="closeSheet();exportCSV('verified')">Include tips I verified</button>
+    <button class="btn2" style="width:100%;margin-top:10px" onclick="closeSheet();exportCSV('all')">Include all tips, estimates too</button>
+    <button class="btn2" style="width:100%;margin-top:10px" onclick="closeSheet();exportCSV('none')">Leave tips out</button>
+    <p class="hint" style="margin:10px 4px 0;text-align:center">“My tax guy does this part.”</p>`);
+}
+function exportCSV(tips = "none") {
+  const y = today().slice(0, 4), t = today(), rows = [["Date", "Amount", "Method", "Client", "Gig", "Gig date", "Act", "Note"]];
   D.gigs.forEach(g => (g.payments || []).filter(p => p.date.slice(0, 4) === y).forEach(p => rows.push([p.date, p.amount, p.method, (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), p.note || ""])));
+  if (tips !== "none") D.gigs.filter(g => g.date.slice(0, 4) === y && g.date <= t && counts(g)).forEach(g => {
+    const mine = tips === "all" ? tipsOf(g) : +g.tips || 0, amt = mine + jarShare(g); if (!amt) return;
+    rows.push([g.date, amt, "Tips", (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), g.tips == null && mine ? "Tips (estimate)" : "Tips"]);
+  });
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
   const file = new File([csv], `gig-app-payments-${y}.csv`, { type: "text/csv" });
@@ -3260,6 +3506,7 @@ function loadSample() { if (!confirm("Replace everything with sample data?")) re
 
 // v0.19: band gigs follow the band's split. Old sample payouts weren't your choices, so nothing starts locked.
 if (!D.settings.splitV) { D.gigs.forEach(g => delete g.splitLock); D.settings.splitV = 1; }
+linkInit();
 syncSplits();
 render();
 if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });
