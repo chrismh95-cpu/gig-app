@@ -23,12 +23,13 @@ const backBtn = label => `<div class="backrow"><button class="back" onclick="bac
 const empty = t => `<div class="empty">${t}</div>`;
 const medal = t => ""; // v0.12: badges dropped; client names are tinted bronze / silver / gold / icy blue instead
 const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${esc(c.name)}</span>` : "";
-// Lists inside a page show 3 rows (4 if there are exactly 4), then "Show all". Opened, they scroll inside their own box.
+// Lists inside a page: up to 4 rows show whole; longer ones sit in a window about 3½ rows tall that scrolls on its own
+// (the half row says there's more), carries on scrolling the page at either end like the Gigs reel, and ends with a
+// "that's all" line. No Show all / Show less. render() keeps each window's place (ui.capY).
 function capList(key, rows, emptyHtml = "") {
   if (!rows.length) return emptyHtml;
   if (rows.length <= 4) return rows.join("");
-  if (!ui.open[key]) return rows.slice(0, 3).join("") + `<button class="row more" onclick="ui.open['${key}']=1;render()">Show all ${rows.length}</button>`;
-  return `<div class="capbox">${rows.join("")}</div><button class="row more" onclick="ui.open['${key}']=0;render()">Show less</button>`;
+  return `<div class="capbox" data-cap="${esc(key)}">${rows.join("")}<div class="capend">That's all ${rows.length}</div></div>`;
 }
 // Bands go by their initials on gig rows (Lupine Friday = LF) so the client still fits. Editable on the band.
 const bandShort = b => b.short || initials(b.name, 4).replace(/[^A-Z0-9]/g, "") || b.name;
@@ -43,8 +44,6 @@ function gigRow(g, opts = {}) {
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(th, gigTier(th))}${split ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${stHTML(status(g))}</div>`;
   // Picking gigs for a batch change: the whole card is a checkbox.
   if (opts.sel) return `<label class="row" style="cursor:pointer"><input type="checkbox" class="gsel" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="Pick ${esc(g.title)}, ${fdate(g.date)}">${inner}</label>`;
-  // In a reel the first tap opens the card up (notes, times, place); a tap on the opened card goes to the gig.
-  if (opts.reel) { const cx = opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""; return `<button class="row" aria-expanded="false" onclick="reelTap(this,'${g.id}'${cx})">${inner}</button><div class="tl-x" onclick="openGig('${g.id}'${cx})"><div></div></div>`; }
   return `<button class="row" onclick="openGig('${g.id}'${opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""})">${inner}</button>`;
 }
 // Anywhere gigs scroll, they scroll in the reel (the slot-machine window): same cards, same tap-to-open-up.
@@ -60,16 +59,18 @@ const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${righ
 const SMALLW = new Set(["of", "the", "and", "at", "on", "in", "for", "a", "an", "to", "by", "or", "de", "la", "del", "da", "van", "von", "der"]);
 const nameCase = v => !v || /@|:\/\/|www\./.test(v) ? v : v.replace(/(^|[\s\-/&(])([a-z])([^\s\-/&(]*)/g, (m, a, b, rest, at) => at > 0 && a === " " && SMALLW.has(b + rest) ? m : a + b.toUpperCase() + rest);
 const val = id => { const e = document.getElementById(id); if (!e) return ""; const v = e.value.trim(); return e.dataset && "name" in e.dataset ? nameCase(v) : v; };
-// Put the cursor at the end of a typing box and bring the box into view above the keyboard. Call it straight from the
-// tap or pick that revealed the box: an iPhone only raises the keyboard for a focus that comes directly from a touch.
+// Put the cursor at the end of a typing box (only when you asked to type: the rename pencil). Called straight from the tap.
 function focusEnd(id) {
   const e = typeof id === "string" ? document.getElementById(id) : id; if (!e) return;
   e.focus({ preventScroll: true });
   try { const n = e.value.length; e.setSelectionRange(n, n); } catch (x) { /* some boxes (email, number) have no cursor to place */ }
-  setTimeout(() => { if (document.activeElement === e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 320);   // after the keyboard has settled
+  setTimeout(() => { if (document.activeElement === e) centerOn(e); }, 320);   // after the keyboard has settled
 }
-// "+ New client…" and friends: show (or hide) the new-name box, and go straight to typing in it.
-function showNew(boxId, on, inId) { const b = document.getElementById(boxId); if (!b) return; b.style.display = on ? "block" : "none"; if (on) focusEnd(inId); }
+// Bring a box to the middle of what's visible (the sheet already shrinks to sit above the keyboard when it's up).
+// No cursor, no keyboard: a box that opens with a suggested name in it is usually right as it is.
+function centerOn(id) { const e = typeof id === "string" ? document.getElementById(id) : id; if (e) requestAnimationFrame(() => e.scrollIntoView({ block: "center", behavior: "smooth" })); }
+// "+ New client…" and friends: show (or hide) the new-name box and center it. It never grabs the cursor or the keyboard.
+function showNew(boxId, on, inId) { const b = document.getElementById(boxId); if (!b) return; b.style.display = on ? "block" : "none"; if (on) centerOn(inId); }
 const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
 // Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
 // Proper Case is the rule for every typing box made with input(): names, places, titles, roles, addresses. A new box gets it

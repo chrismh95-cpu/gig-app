@@ -3,7 +3,7 @@ VIEWS.gigs = () => {
   const t = today();
   const f = ui.gf;
   let list = VG().filter(g => ui.gigSeg === "all" ? true : ui.gigSeg === "upcoming" ? g.date >= t : g.date < t)
-    .filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub));
+    .filter(g => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub));
   if (f.link && !link(f.link)) { f.link = ""; f.sub = ""; }
   const nf = ["client", "venue", "act", "link"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div>`;
@@ -11,7 +11,7 @@ VIEWS.gigs = () => {
   // Tap the active sort again to flip it (newest first ⇄ oldest first, highest ⇄ lowest).
   const flip = (k, l, down) => `<button class="chip ${ui.gigSort === k ? "on" : ""}" onclick="if(ui.gigSort==='${k}')ui.gigRev=!ui.gigRev;else{ui.gigSort='${k}';ui.gigRev=false}ui.center=true;render()" aria-label="Sort by ${l}${ui.gigSort === k ? (down ? ", newest or highest first" : ", oldest or lowest first") : ""}">${l}${ui.gigSort === k ? (down ? " ↓" : " ↑") : ""}</button>`;
   const base = ui.gigSeg === "upcoming" ? 1 : -1, dir = ui.gigRev ? -base : base;
-  const fl = [f.link && ["link", "Linked: " + link(f.link).name], f.client && ["client", (client(f.client) || {}).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
+  const fl = [f.link && ["link", "Linked: " + link(f.link).name], f.client && ["client", (client(f.client) || { name: "No client" }).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
   h += `<div class="chips gchips">${nf ? `<button class="chip clr" onclick="clearFilter('all')">✕ Clear${nf > 1 ? " all" : ""}</button>${fl.map(([k, l]) => `<button class="chip on" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}<span class="cdiv"></span>` : ""}${flip("date", "Date", dir < 0)}${flip("pay", "Pay", !ui.gigRev)}${flip("tier", "Tier", !ui.gigRev)}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button><button class="chip" onclick="filterForm()">Filter${nf ? " ›" : ""}</button></div>`;
   // Filtered to linked gigs: switch between its busy-season segments (a quick report), and edit them all in one place.
   if (f.link) { const l = link(f.link);
@@ -88,30 +88,6 @@ function calGo(ds) {
   const el = els.reduce((a, e) => Math.abs(diff(e.dataset.d, ds)) < Math.abs(diff(a.dataset.d, ds)) ? e : a, els[0]);
   box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   if (el.dataset.d !== ds) toast(`Nothing on ${fshort(ds)}: here's the closest, ${fshort(el.dataset.d)}`);
-}
-// A reel card, opened up: when, where, the notes (this gig's own first in weight), and how to go on.
-function gigMore(g) {
-  const l = linkOf(g), ln = l && (l.notes || "").trim(), n = (g.notes || "").trim(), v = venueLabel(g);
-  const time = g.start ? ftime(g.start) + (g.end ? "–" + ftime(g.end) : "") + (g.loadIn ? " · load-in " + ftime(g.loadIn) : "") + (g.call ? " · call " + ftime(g.call) : "") : "";
-  const line = (k, v, cls = "") => `<div class="tx-r"><span class="tx-k">${k}</span><span class="tx-v ${cls}">${v}</span></div>`;
-  return (time ? line("When", esc(time)) : "") + (v ? line("Where", esc(v)) : "") + (ln ? line("Linked notes", esc(ln), "tx-n") : "") +
-    line("Notes", n ? esc(n) : `<span class="t2">None for this gig</span>`, n ? "tx-n tx-own" : "") + `<div class="tx-go">Tap again to open ›</div>`;
-}
-// First tap on a reel card opens it up (and closes any other); a tap on an opened card goes to the gig.
-function reelTap(btn, id, k, kid) {
-  const card = btn.closest(".tl-i"), g = gig(id); if (!card || !g) return;
-  if (card.classList.contains("open")) return openGig(id, k, kid);
-  card.closest(".tl").querySelectorAll(".tl-i.open").forEach(c => { c.classList.remove("open"); c.querySelector(".row").setAttribute("aria-expanded", "false"); });
-  card.querySelector(".tl-x>div").innerHTML = gigMore(g);
-  card.offsetHeight; card.classList.add("open"); btn.setAttribute("aria-expanded", "true");
-  // Opened near the bottom of the reel: once it has grown, nudge the reel up just enough to show all of it.
-  // (Your finger is already off the screen; a card that fits doesn't move at all.)
-  const box = card.closest(".tlbox");
-  setTimeout(() => {
-    if (!card.isConnected || !card.classList.contains("open")) return;
-    const over = card.offsetTop + card.offsetHeight + 34 - (box.scrollTop + box.clientHeight);
-    if (over > 0) box.scrollBy({ top: Math.min(over, card.offsetTop - box.scrollTop - 30), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, 240);
 }
 // Fit the gigs tile to the screen (about 10 cards at most), then center it on the next gig, or put it back where you left it.
 const REELH = () => (screen.height >= 740 ? 400 : 340);

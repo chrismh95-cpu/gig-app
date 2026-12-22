@@ -46,18 +46,18 @@ function batchDetails() {
   const venueId = f.venueId || (aiVenue ? aiVenue.id : "");
   const act = prev ? prev.act : f.act;
   const nOld = BG.filter(g => g.date < old).length, nRecent = BG.filter(g => g.date >= old && g.date < t).length, nUp = BG.filter(g => g.date >= t).length;
-  const clients = [["", "Don't know / no client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  const clients = [["", "Don't know yet"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"], ["__new", "+ New client…"]];
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
   const acts = actOpts().filter(([v]) => v !== "__new");
   openSheet(shead("The details", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
     `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><div class="t1" id="b_titlet" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="pencil sm" id="b_pen" onclick="bRename()" aria-label="Rename">${PENCIL}</button></div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
-      <div id="b_ren" style="display:none">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}</div>
+      <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
       ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
     (n > 1 ? `<div class="kicker" style="margin:14px 4px 0">First: who it's for and where · all ${n}</div>` : "") +
     field("Client", select("b_client", clients, clientId, `onchange="showNew('b_newc',this.value==='__new','b_newname')"`)) +
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", nameCase(ai.client || f.title || "")))}</div>` +
-    field("Venue", select("b_venue", [["", "Don't know"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="bVenue(1)"`)) +
+    field("Venue", select("b_venue", [["", "Don't know yet"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__none", "No venue / not applicable"], ["__new", "+ New venue…"]], venueId, `onchange="bVenue(1)"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", nameCase(ai.venue || f.title || "")))}</div>` +
     `<div id="b_roomw"><button class="lnk" id="b_roombtn" onclick="bRoom(true)">+ Add a room (lobby bar, patio…)</button><div id="b_roomf" style="display:none">${field("Room", input("b_room", "", 'list="b_rooms" placeholder="Lobby bar"'))}<datalist id="b_rooms"></datalist></div></div>` +
     // Who played + pay: one decision, three ways to answer it.
@@ -70,8 +70,8 @@ function batchDetails() {
       ${field(n > 1 ? "Gig pay, each" : "Gig pay", moneyIn("b_pay", pay, 'placeholder="Don\'t know"'))}</div>
     <div id="b_diff" style="display:none"><p class="hint" style="margin:10px 4px 0">Tick the ones that were different (holiday pay, a sub, another lineup) and fill in just those. The rest get what's above.</p><div class="card" style="margin-top:8px">${BG.map((g, i) => `<div class="row" style="min-height:60px;gap:8px"><label style="display:flex;align-items:center;gap:10px;flex:0 0 96px;min-height:44px;cursor:pointer"><input type="checkbox" class="b_d" data-i="${i}" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="${fshort(g.date)} was different" onchange="document.getElementById('b_dx_${i}').style.visibility=this.checked?'visible':'hidden'"><span><span class="t1" style="font-size:15px;display:block">${fshort(g.date)}</span><span class="t2">${g.date.slice(0, 4)}</span></span></label><div id="b_dx_${i}" style="display:flex;gap:8px;flex:1;min-width:0;visibility:hidden"><div class="grow" style="min-width:0"><select id="b_a_${i}" class="in" style="min-height:44px;padding:9px 30px 9px 10px;font-size:15px;background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat" aria-label="Who played ${fshort(g.date)}" onchange="this.dataset.touched=1">${acts.map(([v, l]) => `<option value="${esc(v)}"${v === (g.act || act) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div><div style="flex:0 0 104px;min-width:0;max-width:104px">${moneyIn("b_p_" + i, g.pay || "", `aria-label="Gig pay ${fshort(g.date)}" placeholder="Pay" style="width:100%;min-width:0"`).replace('class="mi"', 'class="mi sm"')}</div></div></div>`).join("")}</div></div>
     <div id="b_cx" style="display:none">
-      <div class="f2">${field(n > 1 ? "Your take-home, each" : "Your take-home", moneyIn("b_cut", "", 'placeholder="0"'))}${field(n > 1 ? "Gig pay, each" : "Gig pay", moneyIn("b_cxpay", pay, 'placeholder="If you know"'))}</div>
-      <p class="hint" style="margin:6px 4px 0">* Your take-home is what you kept. That's what counts for your money and taxes. Who played and who got what can be sorted out later if you ever want to; it changes nothing that matters. Gig pay helps when you're matching checks.</p></div>` +
+      <div class="f2">${field("Your take-home", moneyIn("b_cut", "", 'placeholder="0"'))}${field("Gig pay", moneyIn("b_cxpay", pay, 'placeholder="If you know"'))}</div>
+      <p class="hint" style="margin:6px 4px 0">* ${n > 1 ? `Both are for each gig, not all ${n} together. ` : ""}Your take-home is what you kept. That's what counts for your money and taxes. Who played and who got what can be sorted out later if you ever want to; it changes nothing that matters. Gig pay helps when you're matching checks.</p></div>` +
     `<div class="f2">${field("Usually starts", input("b_start", mode(BG.map(g => g.start)), 'type="time"'))}${field("Ends", input("b_end", mode(BG.map(g => g.end)), 'type="time"'))}</div>
     <p class="hint" style="margin:4px 4px 0">* Gigs keep the times from your calendar. This fills in any without a time and goes on the template. For past gigs it hardly matters.</p>` +
     (nOld ? ck("b_old", true, `Paid: the ${nOld} older than 60 days`, "") : "") +
@@ -89,15 +89,15 @@ function batchDetails() {
 function bAct() { const b = band(val("b_act")), w = $("#b_usualw"); if (!w) return; w.style.display = b ? "" : "none"; if (b) $("#b_usualt").textContent = `Paid out the usual ${b.name} split`; }
 function bVenue(picked) {
   const v = val("b_venue"); if (picked) showNew("b_newv", v === "__new", "b_newvname"); else $("#b_newv").style.display = v === "__new" ? "block" : "none";
-  $("#b_roomw").style.display = v ? "" : "none";
+  $("#b_roomw").style.display = v && v !== "__none" ? "" : "none";
   const rooms = (venue(v) || { rooms: [] }).rooms || [];
   $("#b_rooms").innerHTML = rooms.map(r => `<option value="${esc(r.name)}">`).join("");
   const cur = BG && BG[0] && BG[0].venueId === v && BG[0].roomId && rooms.find(r => r.id === BG[0].roomId);
   if (cur) { $("#b_room").value = cur.name; bRoom(true); }
 }
-function bRoom(on) { $("#b_roomf").style.display = on ? "" : "none"; $("#b_roombtn").style.display = on ? "none" : ""; if (on && !$("#b_room").value) focusEnd("b_room"); }
+function bRoom(on) { $("#b_roomf").style.display = on ? "" : "none"; $("#b_roombtn").style.display = on ? "none" : ""; if (on) centerOn("b_room"); }
 // The pencil by the name: rename these gigs (the calendar's title is often just the venue). Nothing else changes.
-function bRename() { const b = $("#b_ren"); if (b.style.display !== "none") return $("#b_title").blur(); b.style.display = "block"; focusEnd("b_title"); }
+function bRename() { const b = $("#b_ren"); if (b.style.display !== "none") return bRenamed(); b.style.display = "flex"; focusEnd("b_title"); }
 function bRenamed() {
   const v = val("b_title"), old = BG[0].title; if (!v) { $("#b_title").value = old; return; }
   if (v !== old) {
@@ -118,6 +118,8 @@ function bMode(b) {
 }
 function batchSave() {
   let clientId = val("b_client"), venueId = val("b_venue");
+  // "Not applicable" = blank on purpose: Needs you won't ask about it. "Don't know yet" = blank for now: it will.
+  const noC = clientId === "__none", noV = venueId === "__none"; if (noC) clientId = ""; if (noV) venueId = "";
   if (clientId === "__new") { const name = val("b_newname"); if (!name) return toast("Name the new client"); clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" }); }
   if (venueId === "__new") { const name = val("b_newvname"); if (!name) return toast("Name the new venue"); const v = newVenue({ name }); D.venues.push(v); venueId = v.id; }
   let roomId = "";
@@ -148,6 +150,7 @@ function batchSave() {
     }
     if (!g.start && st) { g.start = st; g.end = en; }
     delete g.needsInfo; delete g.bsplit;
+    if (noC) skipNeed([g], "client"); if (noV) skipNeed([g], "venue");
     setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
   });
   if (on("b_link")) {

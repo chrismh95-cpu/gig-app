@@ -6,18 +6,6 @@
 .tl{display:flex;flex-direction:column;gap:10px;padding:28px 0}
 .tl-i{position:relative;border-radius:18px;transform-origin:50% 50%}
 .tl-i>.row{border-radius:16px}
-/* A reel card opened up by a tap: the extra rows slide open under the card's main row. */
-.tl-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease;cursor:pointer}
-.tl-x>div{overflow:hidden;min-height:0}
-.tl-i.open .tl-x{grid-template-rows:1fr}
-.tl-i.open .tl-x>div{padding:2px 16px 12px;border-top:1px solid var(--line)}
-.tx-r{display:flex;gap:10px;padding-top:8px;font-size:14px;line-height:1.35}
-.tx-k{flex:none;width:92px;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding-top:2px}
-.tx-v{flex:1;min-width:0;overflow-wrap:anywhere}
-.tx-n{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-.tx-own{font-weight:600}
-.tx-go{padding-top:10px;text-align:right;font-size:13px;font-weight:700;color:var(--blue)}
-@media (prefers-reduced-motion:reduce){.tl-x{transition:none}}
 @supports (animation-timeline: view()){@media (prefers-reduced-motion:no-preference){.tl-i{animation:slot linear both;animation-timeline:view();animation-range:cover}}}
 @keyframes slot{0%,12%{transform:perspective(700px) rotateX(24deg) scale(.88)}50%{transform:perspective(700px) rotateX(0) scale(1.045);box-shadow:0 3px 6px rgba(20,20,40,.08),0 18px 36px rgba(20,20,40,.18)}88%,100%{transform:perspective(700px) rotateX(-24deg) scale(.88)}}
 /* Up next / Last played: a colored frame and a label on the card. */

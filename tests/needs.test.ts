@@ -1,29 +1,39 @@
 import { describe, expect, test } from "vitest";
 import { gigOf, setup } from "./fixture";
-import { missingOf, needLevel, needsSummary, needsText, showUpNeeds } from "../src/logic";
+import { D, markBlank, needLevel, needRows, needTitle, needsOf, showUpNeeds, skipNeed, tidySkips } from "../src/logic";
 
 // The clock is frozen at Dec 22 2026.
 const imp = (o: any = {}) => gigOf({ needsInfo: true, clientId: "", venueId: "", pay: 0, start: "", date: "2026-11-01", ...o });
+const old = (o: any = {}) => gigOf({ clientId: "c1", venueId: "v1", pay: 300, status: "booked", date: "2026-11-01", ...o });
 
-describe("Needs you: what imported gigs still need, in order", () => {
-  test("a bare past gig needs everything; who played is always asked; paid or not only once it's played", () => {
+describe("Needs you: what gigs still need, one row per need, in order", () => {
+  test("a gig fresh from the calendar needs everything; who played is always asked; paid or not only once played", () => {
     setup();
-    expect(missingOf(imp())).toEqual(["client", "who", "pay", "paid", "venue", "time"]);
-    expect(missingOf(imp({ clientId: "c1", pay: 300, venueId: "v1", start: "19:00" }))).toEqual(["who", "paid"]);
-    expect(missingOf(imp({ date: "2027-01-10" }))).not.toContain("paid");
-    expect(needLevel(imp())).toBe(0); expect(needLevel(imp({ clientId: "c1" }))).toBe(1);
+    expect(needsOf(imp())).toEqual(["client", "who", "pay", "paid", "venue"]);
+    expect(needsOf(imp({ clientId: "c1", pay: 300, venueId: "v1" }))).toEqual(["who", "paid"]);
+    expect(needsOf(imp({ date: "2027-01-10" }))).toEqual(["client", "who", "pay", "venue"]);
+    expect(needLevel(imp())).toBe(0); expect(needLevel(imp({ clientId: "c1" }))).toBe(1); expect(needLevel(old())).toBe(9);
   });
-  test("levels: client, then who played and the pay, then paid or not, then venue and time", () => {
+  test("a filled-in gig is still asked for a blank client, pay (once played) or venue (once played); cancelled and set-aside gigs never", () => {
     setup();
-    const gs = [imp(), imp(), imp({ clientId: "c1", pay: 300, venueId: "v1", start: "19:00" })];
-    expect(needsSummary(gs)).toEqual([{ n: 2, what: "a client" }, { n: 3, what: "who played and the pay" }, { n: 3, what: "paid or not" }, { n: 2, what: "a venue and a start time" }]);
+    expect(needsOf(old())).toEqual([]);
+    expect(needsOf(old({ clientId: "", pay: 0, venueId: "" }))).toEqual(["client", "pay", "venue"]);
+    expect(needsOf(old({ clientId: "", pay: 0, venueId: "", date: "2027-02-01" }))).toEqual(["client"]);
+    expect(needsOf(old({ clientId: "", status: "cancelled" }))).toEqual([]);
+    expect(needsOf(imp({ later: "split" }))).toEqual([]);
   });
-  test("the row: top level is the headline, the rest follow with 'then'; a count shows only when it differs", () => {
+  test("rows come in order with their own counts", () => {
     setup();
-    const gs = [imp({ start: "19:00" }), imp({ start: "19:00" }), imp({ start: "19:00", venueId: "v1" })];
-    expect(needsText(gs)).toEqual({ t1: "3 gigs need a client", t2: "Then who played and the pay, then paid or not, then 2 need a venue" });
-    expect(needsText([imp({ clientId: "c1", pay: 200, venueId: "v1", start: "19:00", date: "2027-02-01" })])).toEqual({ t1: "1 gig needs who played", t2: "" });
-    expect(needsText([])).toEqual({ t1: "", t2: "" });
+    const gs = [imp(), imp(), imp({ clientId: "c1", pay: 300, venueId: "v1" }), old({ clientId: "" })];
+    expect(needRows(gs).map(r => [r.k, r.n, r.fresh])).toEqual([["client", 3, 2], ["who", 3, 3], ["pay", 2, 2], ["paid", 3, 3], ["venue", 2, 2]]);
+    expect(needTitle(3, "a client")).toBe("3 gigs need a client"); expect(needTitle(1, "the pay")).toBe("1 gig needs the pay");
+  });
+  test("stop asking: the row goes, and filling the thing in later forgets the skip", () => {
+    const g = old({ clientId: "", venueId: "" }); setup({ gigs: [g] });
+    skipNeed([g], "client"); expect(needsOf(g)).toEqual(["venue"]);
+    markBlank(g); expect(needsOf(g)).toEqual([]);
+    (g as any).clientId = "c1"; tidySkips(); expect((D.gigs[0] as any).skip).toEqual({ venue: true });
+    (g as any).venueId = "v1"; tidySkips(); expect((D.gigs[0] as any).skip).toBeUndefined();
   });
   test("a booked gig in the next 30 days with no time or venue can't wait; later ones, past ones and holds can", () => {
     setup();

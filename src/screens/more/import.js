@@ -31,6 +31,13 @@ function kindsOf(evs) {
   return [...by.values()].map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
 }
 const kindWhen = l => { const d = l.map(e => DOW[pd(e.date).getDay()]), day = mode(d); return l.length > 1 ? `${d.filter(x => x === day).length > l.length * .7 ? "Every " + day + " · " : ""}${l.length} times · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}` : `${fdate(l[0].date)}`; };
+// The questions: one per kind of event the AI couldn't call and you haven't answered (now or in an earlier sort).
+// Not sure first, then "probably not, double-check", then "probably a gig"; biggest first.
+const impOpen = e => !e.have && !D.cal.seen[e.key] && isUnsure(e);
+function impQuestions(evs) {
+  const rank = l => { const a = l[0].ai; return a.gig === "maybe" ? 0 : a.gig === "no" ? 1 : 2; };
+  return kindsOf(evs.filter(impOpen)).sort((a, b) => rank(a) - rank(b) || b.length - a.length).map(l => ({ evs: l, ask: l[0].ai.gig === "maybe" ? "maybe" : l[0].ai.gig }));
+}
 function impSheet() {
   REOPEN = () => impSheet();
   if (!IMP.filter) IMP.filter = "all";
@@ -75,26 +82,25 @@ function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.hav
 // The next step card at the top.
 function impNext() {
   const box = $("#imp_next"); if (!box) return;
-  const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length;
-  if (IMP.resume) {
+  const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length, q = IMP.qs[0];
+  const go2 = `<button class="btn" id="imp_go2" style="width:100%;margin-top:12px" onclick="impDo()"></button>`;
+  if (q) { /* a question waits: it's the card, whatever else is going on */ }
+  else if (IMP.resume) {
     const fresh = IMP.evs.filter(e => !e.have && !D.cal.seen[e.key]).length;
     box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">Your calendar, the past year</div>
-      <p class="hint" style="margin:4px 0 0">Everything is here, skipped ones included. Tick anything that should be a gig, then import. Nothing is scanned again${fresh ? `: ${fresh} new event${fresh === 1 ? "" : "s"} can go to the AI` : ""}.</p>${fresh ? aiButton() : ""}</div>`;
-    return;
+      <p class="hint" style="margin:4px 0 0">Everything is here, skipped ones included. Tick anything that should be a gig, then go on to step 2. Nothing is scanned again${fresh ? `: ${fresh} new event${fresh === 1 ? "" : "s"} can go to the AI` : ""}.</p>${fresh ? aiButton() : ""}${go2}</div>`;
+    return impCount();
   }
-  if (!IMP.ai) {
+  else if (!IMP.ai) {
     box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">${IMP.evs.filter(e => !e.have).length} events to sort</div>
       <p class="hint" style="margin:4px 0 0">${SYNC.ai ? "Let AI take the first pass: it checks the gigs it's sure about and asks you about the ones it can't tell. Anything it skips stays under Not gigs, with its reason." : "Events with a place, a “$300”-style amount or one of your gig words are checked. Fix the rest, then import."}</p>${aiButton()}</div>`;
     return;
   }
-  const q = IMP.qs[0];
-  if (!q) {
+  else {
     const later = IMP.evs.filter(e => e.later).length;
     box.innerHTML = `<div class="card pad"><div class="kicker" style="margin:0">Step 1 of 2 done</div><div class="t1" style="font-weight:800;font-size:18px">${nGig} gigs, ${IMP.evs.filter(e => !e.have && !IMP.sel.has(e.key) && !e.later).length} not gigs${later ? `, ${later} for later` : ""}</div>
-      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p>
-      <button class="btn" id="imp_go2" style="width:100%;margin-top:12px" onclick="impDo()"></button></div>`;
-    impCount();
-    return;
+      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p>${go2}</div>`;
+    return impCount();
   }
   const l = q.evs, e = l[0], n = IMP.qs.length, sureN = IMP.evs.filter(x => !x.have && !isUnsure(x) && IMP.sel.has(x.key)).length;
   const lead = q.ask === "no" ? "I'm pretty sure this isn't a gig. Double-check?" : q.ask === "yes" ? "I think this is a gig, but I'm not sure." : "Is this a gig?";
@@ -130,7 +136,9 @@ function addCalGig(e, act) {
 function impDo() {
   let n = 0;
   IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
-  if (IMP.fromCal) { IMP.evs.forEach(e => { if (!e.later && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => e.later); }
+  // What the AI couldn't call and you haven't answered stays in the queue (Home › When you have time), like "Revisit later". Never silently "not a gig".
+  if (IMP.fromCal) { const wait = new Set(IMP.evs.filter(e => e.later || (impOpen(e) && !IMP.sel.has(e.key))).map(e => e.key));
+    IMP.evs.forEach(e => { if (!wait.has(e.key) && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => wait.has(e.key)); }
   save(); toast(n + " gigs added");
   BRUN = null;
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }

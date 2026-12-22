@@ -49,6 +49,9 @@ PEOPLE.clients = () => {
       h += tr ? `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${rs.length}</span></div>` + tgroup(tr, rs.map(row).join("")) : sec("No gigs in 12 months", rs.length) + `<div class="card">${rs.map(row).join("")}</div>`;
     }
   }
+  // Gigs with no client have a home too (and a way back from "stop asking": open one and give it a client).
+  const nc = VG().filter(g => !g.clientId && g.status !== "cancelled").length;
+  if (nc) h += `<div class="card" style="margin-top:16px"><button class="row" onclick="seeGigs('client','__none')"><span class="ring r-none"><span>–</span></span><div class="grow"><div class="t1">No client / not applicable</div><div class="t2">${nc} gig${nc === 1 ? "" : "s"}</div></div>${ICON.chev}</button></div>`;
   return h;
 };
 PEOPLE.musicians = () => {

@@ -58,6 +58,7 @@ function saveGig(id) {
   const tv = val("g_terms"); if (tv === "") delete g.terms; else g.terms = +tv;
   Object.assign(g, { title, date, clientId, pay: num(val("g_pay")) || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes"), call: val("g_call") });
   if (!g.call) delete g.call;
+  markBlank(g);   // "No client" / "No venue" picked by hand: Needs you stops asking
   if (g.invoice && g.invoice.sentAt && g.terms != null) g.invoice.terms = g.terms;
   if (id && g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
   if (!id) { const lk = link(val("g_tpl")); if (lk) g.linkId = lk.id; }
@@ -111,12 +112,12 @@ function saveGigPart(id) {
   if (has("g_client")) {
     let c = val("g_client");
     if (c === "__new") { const name = val("g_newname"); if (!name) return toast("Name the new client"); c = "c_" + uid(); D.clients.push({ id: c, name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); }
-    g.clientId = c;
+    g.clientId = c; markBlank(g, ["client"]);
   }
   if (has("g_venueId")) {
     let v = val("g_venueId");
     if (v === "__new") { const name = val("g_newvname"); if (!name) return toast("Name the new venue"); const nv = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(nv); v = nv.id; }
-    g.venueId = v; g.roomId = v && has("g_roomId") ? val("g_roomId") : "";
+    g.venueId = v; g.roomId = v && has("g_roomId") ? val("g_roomId") : ""; markBlank(g, ["venue"]);
   }
   if (has("g_act")) { g.act = val("g_act"); g.lineupId = val("g_lineup"); }
   if (has("g_pay")) g.pay = num(val("g_pay")) || 0;

@@ -170,7 +170,7 @@ function groupWizard(selId) {
   };
   const me = D.musicians.find(m => m.me);
   GW = { selId, name: "", inv: "", lu: "", members: me ? [me.id] : [] };
-  gwRender(); focusEnd("gw_name");
+  gwRender();
 }
 function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = +e.value || 0); }
 function gwRender() {
@@ -194,7 +194,6 @@ function gwAddPerson() {
     `<div class="f2">${field("Phone", input("gw_pphone", "", 'type="tel" autocomplete="off"'))}${field("Email", input("gw_pemail", "", 'type="email" autocomplete="off"'))}</div>` +
     `<button class="btn sbtn" onclick="gwSavePerson()">Add to band</button>`);
   instChips("gw_pinst", "gw_pichips");
-  focusEnd("gw_pname");
 }
 function gwSavePerson() {
   const raw = val("gw_pname"); if (!raw) return toast("Add a name");

@@ -25,7 +25,7 @@ function gigHero(g) {
 // The gigs a gig page steps through: the Gigs list's filters, in date order.
 function gigSeq() {
   const f = ui.gf, k = g => g.date + (g.start || "");
-  return VG().filter(g => (!f.client || g.clientId === f.client) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub)).sort((a, b) => k(a).localeCompare(k(b)));
+  return VG().filter(g => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub)).sort((a, b) => k(a).localeCompare(k(b)));
 }
 // Step to an earlier / later gig. dx = where the dragged card was (0 for a tap): the new card slides in from there.
 function gigStep(d, dx = 0) {

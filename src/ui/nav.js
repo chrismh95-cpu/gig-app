@@ -57,7 +57,10 @@ function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
+  // List windows keep their place across a redraw (dismissing a row doesn't jump the list back to the top).
+  ui.capY = ui.capY || {}; document.querySelectorAll("#app [data-cap]").forEach(b => ui.capY[b.dataset.cap] = b.scrollTop);
   $("#app").innerHTML = v;
+  document.querySelectorAll("#app [data-cap]").forEach(b => { const y = ui.capY[b.dataset.cap]; if (y) b.scrollTop = y; });
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
   if (SEL.for) selCount();

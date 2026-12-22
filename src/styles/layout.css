@@ -44,7 +44,8 @@ body:has(.selfix) .toast{bottom:calc(env(safe-area-inset-bottom) + 200px)}
 .tb-bronze{border:1.5px solid #D4D4DA}.tb-silver{border:2px solid #A9A9B2}.tb-gold{border:2px solid var(--ink);outline:1.5px solid var(--ink);outline-offset:2px}.tb-diamond{border:2px solid var(--ink);outline:2.5px solid var(--ice);outline-offset:2px;box-shadow:0 0 14px rgba(90,180,234,.45)}.tb-none{border:1.5px solid #E3E3E8}
 /* Capped lists: 3 rows, then "Show all"; opened, they scroll inside their own box. */
 .capbox+.row,.row+.capbox{border-top:1px solid var(--line)}
-.capbox{max-height:min(640px,62svh);overflow-y:auto;overscroll-behavior:contain}
+.capbox{max-height:262px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.capend{padding:14px 0 30px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gray);border-top:1px solid var(--line)}
 .more{justify-content:center;color:var(--blue);font-weight:600;font-size:14px;min-height:44px}
 /* An iOS-style switch. */
 .switch{position:relative;flex:none;width:51px;height:31px}.switch input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}

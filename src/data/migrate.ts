@@ -39,6 +39,8 @@ export function migrate(d) {
   }));
   // v0.18: payment terms pass down from the client. A gig's own terms that just repeat your usual aren't a lock.
   if (d.settings && !d.settings.lockV) { d.gigs.forEach(g => { if (g.terms != null && (g.terms === "" || +g.terms === +d.settings.terms)) delete g.terms; }); d.settings.lockV = 1; }
+  // v0.34: Needs you asks about a blank client or venue. Blanks on gigs you'd already filled in were a choice ("No client"), so they start as "stop asking".
+  if (d.settings && !d.settings.skipV) { d.gigs.forEach((g: any) => { if (g.needsInfo) return; ["client", "venue"].forEach(k => { if (!g[k + "Id"]) g.skip = { ...(g.skip || {}), [k]: true }; }); }); d.settings.skipV = 1; }
   numberGigs(d);
   autoInvoice(d);
   return d;

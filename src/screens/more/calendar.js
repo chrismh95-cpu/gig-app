@@ -60,6 +60,8 @@ async function calResume() {
     IMP = { evs, q: "", range: "all", fromCal: true, resume: true, filter: "no", qs: [], ai: Object.keys(kept).length > 0 };
     // Only events you've never sorted start ticked (when they look like gigs). What you skipped before stays unticked until you tick it.
     IMP.sel = new Set(evs.filter(e => !e.have && !D.cal.seen[e.key] && (e.ai ? e.ai.gig === "yes" : looksLikeGig(e))).map(e => e.key));
+    // Anything the AI couldn't call and you never answered: the question card comes first, a kind at a time, then step 2 as usual.
+    IMP.qs = impQuestions(evs); if (IMP.qs.length) IMP.filter = "all";
     impSheet();
   } catch (e) { toast(e.message); }
   finally { busy(false); }
@@ -70,7 +72,7 @@ function calCandidates(evs, all) {
   const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365);
   const seenKeys = new Set();
   return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && (all || (!have.has(e.key) && !c.seen[e.key])) && !(c.skipAllDay && !e.start); })
-    .map(e => ({ ...e, pay: guessPay(e), have: have.has(e.key) }));
+    .map(e => { const a = (c.ai || {})[kindKey(e)]; return { ...e, pay: guessPay(e), have: have.has(e.key), ...(a ? { ai: { ...a } } : {}) }; });   // with what the AI said last time, if it has seen this kind
 }
 async function checkCalendars(manual) {
   if (!signedIn() || !(SYNC.calUrls || []).length) return;
@@ -114,11 +116,14 @@ function calDecide(isGig) {
   calReview();
   if (g) toast(g.tplId ? "Added, filled in from “" + ((D.templates.find(t => t.id === g.tplId) || {}).name || "template") + "”" : "Added: " + e.title);
 }
-function calSort() { if (CALQ.length > 8) calBulk(); else calReview(); }
+function calSort() { if (CALQ.length > 8 || CALQ.some(e => e.ai)) calBulk(); else calReview(); }
 function calBulk() {
   IMP = { evs: CALQ.slice(), q: "", range: "all", fromCal: true, filter: "all", qs: [] };
   IMP.evs.forEach(e => delete e.later);
-  IMP.sel = new Set(IMP.evs.filter(looksLikeGig).map(e => e.key));
+  // Events the AI has already read keep its answer (no new scan): sure gigs ticked, and its open questions asked first.
+  IMP.ai = IMP.evs.some(e => e.ai);
+  IMP.sel = new Set(IMP.evs.filter(e => e.ai ? e.ai.gig === "yes" : looksLikeGig(e)).map(e => e.key));
+  IMP.qs = impQuestions(IMP.evs);
   impSheet();
 }
 function swipeCard(el) {

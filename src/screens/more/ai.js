@@ -35,9 +35,7 @@ async function aiSortQueue() {
     const { kinds, sent } = await aiSort(IMP.evs.filter(todo));
     IMP.evs.forEach(e => { if (!e.ai || !todo(e)) return; if (e.ai.gig === "yes") IMP.sel.add(e.key); else IMP.sel.delete(e.key); });
     if (!sent) toast("Nothing new for the AI: used what it said last time");
-    // Questions: only what both AI passes were unsure about (the server sends those as "maybe"). Biggest first.
-    const rank = l => { const a = l[0].ai; return !a ? 9 : a.gig === "maybe" ? 0 : !a.sure && a.gig === "no" ? 1 : !a.sure ? 2 : 9; };
-    IMP.qs = kinds.filter(l => rank(l) < 9).sort((a, b) => rank(a) - rank(b) || b.length - a.length).map(l => ({ evs: l, ask: l[0].ai.gig === "maybe" ? "maybe" : l[0].ai.gig }));
+    IMP.qs = impQuestions(IMP.evs);
     IMP.ai = true; IMP.resume = false; IMP.filter = "all";
     impSheet();
   } catch (e) { toast(e.message); }

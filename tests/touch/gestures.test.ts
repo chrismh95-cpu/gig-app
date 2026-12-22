@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
-declare let IMP: any, BSKIP: any, BRUN: any; declare const impSheet: any, batchFill: any, BG: any;
+declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
 declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
@@ -164,61 +164,53 @@ describe("sheets", () => {
   });
 });
 
-describe("reel cards: tap to open up, tap again to go", () => {
+describe("reel cards: one tap goes to the gig", () => {
   const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
-  const cards = () => ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(); return [...document.querySelectorAll("#tlbox .tl-i")].map(e => { const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: (e as HTMLElement).dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2, open: e.classList.contains("open"), h: e.getBoundingClientRect().height, vis: r.top + r.height / 2 > b.top + 12 && r.top + r.height / 2 < b.bottom - 12 }; }).filter(c => c.vis); });   // cards whose middle is in the reel window
-  const page = () => ph.run(() => nav.stack.length ? nav.stack[nav.stack.length - 1].view + ":" + nav.stack[nav.stack.length - 1].id : "list");
-  test("first tap opens the card in place, second tap goes to the gig", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const c = (await cards())[0];
-    await tapAt(c.x, c.y);
-    const after = (await cards()).find(x => x.id === c.id)!;
-    expect(after.open).toBe(true); expect(after.h).toBeGreaterThan(c.h + 30); expect(await page()).toBe("list");
-    expect(Math.abs(after.y - c.y)).toBeLessThan(2);          // the card you tapped doesn't jump
-    await fine();
-    await tapAt(after.x, after.y); expect(await page()).toBe("gig:" + c.id); await fine();
-  });
-  test("tapping the opened-up part goes to the gig too", async () => {
+  const page = () => ph.run(() => { const t = nav.stack[nav.stack.length - 1]; return t ? t.view + ":" + t.id : "list"; });
+  // Cards fully inside the Gigs reel, with the middle of each.
+  const cards = () => ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(); return [...document.querySelectorAll("#tlbox .tl-i")].map(e => { const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: (e as HTMLElement).dataset.id!, x: r.x + r.width / 2, y: r.y + r.height / 2, vis: r.top + r.height / 2 > b.top + 12 && r.top + r.height / 2 < b.bottom - 12 }; }).filter(c => c.vis); });   // cards whose middle is in the reel window
+  test("a tap on a card opens the gig; nothing opens up in place", async () => {
     await ph.run(() => tab("gigs")); await ph.wait(300);
     const c = (await cards())[0]; await tapAt(c.x, c.y);
-    const b = await ph.run((id: string) => { const r = document.querySelector(`#tlbox .tl-i[data-id="${id}"] .tl-x`)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, c.id);
-    await tapAt(b.x, b.y); expect(await page()).toBe("gig:" + c.id);
+    expect(await page()).toBe("gig:" + c.id); await fine();
   });
-  test("opening another card closes the first", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const a = (await cards())[0]; await tapAt(a.x, a.y); await ph.wait(500);
-    const b = (await cards()).find(x => x.id !== a.id)!; await tapAt(b.x, b.y);   // any other card in view
-    const now = await ph.run(() => [...document.querySelectorAll("#tlbox .tl-i.open")].map(e => (e as HTMLElement).dataset.id));
-    expect(now).toEqual([b.id]); expect(await page()).toBe("list"); await fine();
-  });
-  test("a card opened at the bottom of the reel is nudged up until all of it shows", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const cs = await cards(), c = cs[cs.length - 1]; await tapAt(c.x, c.y); await ph.wait(700);
-    const r = await ph.run((id: string) => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), e = document.querySelector(`#tlbox .tl-i[data-id="${id}"]`)!.getBoundingClientRect(); return { top: e.top - b.top, gap: b.bottom - e.bottom }; }, c.id);
-    expect(r.gap).toBeGreaterThanOrEqual(0); expect(r.top).toBeGreaterThanOrEqual(0); expect(await page()).toBe("list"); await fine();
-  });
-  test("scrolling the reel never opens a card", async () => {
+  test("scrolling the reel never opens a gig", async () => {
     await ph.run(() => tab("gigs")); await ph.wait(300);
     const c = (await cards())[1]; await ph.swipe(c.x, c.y, c.x, c.y - 120, 8, 10); await ph.wait(400);
-    expect(await ph.run(() => document.querySelectorAll("#tlbox .tl-i.open").length)).toBe(0); expect(await page()).toBe("list");
+    expect(await page()).toBe("list");
   });
   test("Home's Coming up reel works the same", async () => {
     const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
-    expect(await ph.run(() => document.querySelectorAll(".tlbox .tl-i.open").length)).toBe(1); expect(await page()).toBe("list"); await fine();
+    expect(await page()).toBe("gig:" + c.id); await fine();
+  });
+});
+
+describe("list windows (Needs you, Money, pages): scroll on their own, no Show all", () => {
+  // Home with a long When-you-have-time list.
+  const longHome = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22").slice(0, 9).forEach((g: any, i: number) => { g.title = "Odd Job " + i; g.clientId = "c_x" + i; g.linkId = ""; g.status = "booked"; g.payments = []; g.invoice = { sentAt: "2026-06-01", terms: 14 }; }); tab("money"); });
+  test("a long list is a window about 3½ rows tall: a finger scrolls it, it ends with a “that's all” line, and a redraw keeps its place", async () => {
+    await longHome(); await ph.wait(300);
+    expect(await ph.run(() => document.querySelectorAll(".more").length)).toBe(0);
+    const sel = '[data-cap="owe"]';
+    await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200);
+    const b = await ph.box(sel); expect(b.h).toBeLessThanOrEqual(262); expect(b.h).toBeGreaterThan(200);
+    const top = () => ph.run((s: string) => document.querySelector(s)!.scrollTop, sel);
+    await ph.swipe(b.cx, b.y + b.h - 40, b.cx, b.y + 20, 8, 12); await ph.wait(500);
+    const y = await top(); expect(y).toBeGreaterThan(80);
+    await ph.run(() => render()); expect(Math.abs((await top()) - y)).toBeLessThan(2);
+    expect(await ph.run((s: string) => document.querySelector(s + " .capend")!.textContent, sel)).toMatch(/^That's all \d+$/);
+    await fine();
   });
 });
 
 describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", () => {
   const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
-  test("a client's gigs are a reel: tap opens the card up, tap again goes to the gig in the Gigs tab with a ↩ pill", async () => {
+  test("a client's gigs are a reel: a tap goes to the gig in the Gigs tab, filtered to the client, with a ↩ pill", async () => {
     const cid = await ph.run(() => { const n: Record<string, number> = {}; D.gigs.forEach((g: any) => { if (g.clientId && g.date < "2026-12-22") n[g.clientId] = (n[g.clientId] || 0) + 1; }); const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; openPeople("client", id); return id; });
     await ph.wait(300);
     const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
-    expect(await ph.run(() => document.querySelectorAll(".tlbox .tl-i.open").length)).toBe(1); expect(await ph.run(() => nav.tab)).toBe("people"); await fine();
-    const c2 = await ph.run((id: string) => { const r = document.querySelector(`.tlbox .tl-i[data-id="${id}"] .row`)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, c.id);
-    await tapAt(c2.x, c2.y);
     expect(await ph.run(() => nav.tab + ":" + nav.stack[nav.stack.length - 1].id)).toBe("gigs:" + c.id);
     expect(await ph.run(() => ui.gf.client)).toBe(cid); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true); await fine();
   });
@@ -295,33 +287,61 @@ describe("importer: sorting and the details sheet", () => {
     await tapOn("#imp_go2"); await ph.wait(300);
     expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("The details"); await fine();
   });
+  test("what the AI couldn't call stays in the queue after an import, and comes back as the question card (no new scan)", async () => {
+    await sorted(); await ph.wait(300);
+    await ph.run(() => { IMP.fromCal = true; impAnswer("no"); impDo(); }); await ph.wait(300);     // Jam Night answered; Dana left unanswered
+    expect(await ph.run(() => [D.cal.seen.c, D.cal.seen.d, D.cal.seen.e, CALQ.map((e: any) => e.key)])).toEqual(["no", "no", undefined, ["e"]]);
+    await ph.run(() => { closeSheet(); calSort(); }); await ph.wait(300);
+    expect(await ph.run(() => document.querySelector("#imp_next .t1")!.textContent)).toBe("Dana");
+    await tapOn("#imp_next .btn2"); expect(await ph.run(() => !!document.querySelector("#imp_go2"))).toBe(true);
+  });
   // The details sheet for one imported gig.
   const details = () => ph.run(() => { const g = gigSeq()[3]; g.needsInfo = true; g.title = "Ritz Lobby"; BSKIP = new Set(); BRUN = null; batchFill(); });
   const pick = (id: string, v: string) => ph.run(([i, x]: string[]) => { const s = document.getElementById(i) as HTMLSelectElement; s.value = x; s.dispatchEvent(new Event("change", { bubbles: true })); }, [id, v]);
   const focus = () => ph.run(() => { const a = document.activeElement as HTMLInputElement; return [a.id, a.selectionStart, a.value.length]; });
-  test("+ New client and + New venue go straight to typing, cursor at the end of the suggested name", async () => {
+  test("+ New client and + New venue show the suggested name centered in view, without grabbing the cursor or the keyboard", async () => {
     await details(); await ph.wait(400);
-    await pick("b_client", "__new"); expect(await focus()).toEqual(["b_newname", 10, 10]);
-    await pick("b_venue", "__new"); expect(await focus()).toEqual(["b_newvname", 10, 10]);
-    await ph.wait(500); const b = await ph.box("#b_newvname"); expect(b.y).toBeGreaterThan(60); expect(b.y + b.h).toBeLessThan(await ph.run(() => innerHeight));
+    const active = () => ph.run(() => document.activeElement!.id), inView = async (id: string) => { const b = await ph.box(id); expect(b.y).toBeGreaterThan(60); expect(b.y + b.h).toBeLessThan(await ph.run(() => innerHeight)); };
+    await pick("b_client", "__new"); await ph.wait(600); expect(await active()).not.toBe("b_newname"); await inView("#b_newname");
+    expect(await ph.run(() => (document.querySelector("#b_newname") as HTMLInputElement).value)).toBe("Ritz Lobby");
+    await pick("b_venue", "__new"); await ph.wait(600); expect(await active()).not.toBe("b_newvname"); await inView("#b_newvname");
   });
   test("the pencil renames the gig, and the suggested new client name follows", async () => {
-    await details(); await ph.wait(400); await pick("b_client", "__new");
+    await details(); await ph.wait(400); await pick("b_client", "__new"); await ph.wait(600);
     await tapOn("#b_pen"); expect((await focus())[0]).toBe("b_title");
-    await ph.run(() => { const i = document.querySelector("#b_title") as HTMLInputElement; i.value = "ritz-carlton lobby bar"; i.blur(); }); await ph.wait(100);
+    await ph.run(() => { const i = document.querySelector("#b_title") as HTMLInputElement; i.value = "ritz-carlton lobby bar"; }); await tapOn("#b_ren .btn");   // Done
     expect(await ph.run(() => [document.querySelector("#b_titlet")!.textContent, BG[0].title, (document.querySelector("#b_newname") as HTMLInputElement).value])).toEqual(["Ritz-Carlton Lobby Bar", "Ritz-Carlton Lobby Bar", "Ritz-Carlton Lobby Bar"]);
   });
   test("+ New band puts the cursor in the name; leaving it any way puts Who played back, so it can be picked again", async () => {
     await details(); await ph.wait(400);
     const sheets = () => ph.run(() => document.querySelectorAll("#sheet .ov").length), who = () => ph.run(() => (document.querySelector("#b_act") as HTMLSelectElement).value);
     const was = await who();
-    await pick("b_act", "__new"); await ph.wait(400); expect(await sheets()).toBe(2); expect((await focus())[0]).toBe("gw_name");
+    await pick("b_act", "__new"); await ph.wait(400); expect(await sheets()).toBe(2);
     const b = await ph.box("#sheet .ov:last-child .shtop"); await ph.swipe(b.cx, b.y + 12, b.cx, b.y + 280, 8, 12); await ph.wait(SETTLE);   // drag it down
     expect(await sheets()).toBe(1); expect(await who()).toBe(was);
     await pick("b_act", "__new"); await ph.wait(400); expect(await sheets()).toBe(2);                                                           // opens again
     await tapOn("#sheet .ov:last-child .shtop .back"); await ph.wait(300); expect(await sheets()).toBe(1); expect(await who()).toBe(was); await fine();
   });
 });
+describe("Needs you: one row per need, in order; money lives in Money", () => {
+  const rows = () => ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!).filter(x => /gigs? needs? /.test(x) && !/needs a (start|venue)|and a venue/.test(x) || /hasn't paid|^Invoice /.test(x)));
+  test("Home lists each need in order and no invoice or hasn't-paid rows; Money has those", async () => {
+    await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 5).forEach((g: any, i: number) => { g.needsInfo = true; g.clientId = ""; delete g.skip; if (i < 2) g.venueId = ""; }); tab("home"); }); await ph.wait(300);
+    const r = await rows(); expect(r.filter(x => /hasn't paid|^Invoice /.test(x))).toEqual([]);
+    expect(r.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not", "a venue"]);
+    await ph.run(() => tab("money")); await ph.wait(300);
+    expect((await rows()).some(x => /hasn't paid|^Invoice /.test(x))).toBe(true); await fine();
+  });
+  test("stop asking: gigs you'd filled in drop off the row, and they're listed under People › Clients › No client", async () => {
+    const n = await ph.run(() => { const gs = D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 3); gs.forEach((g: any) => { g.clientId = ""; delete g.skip; delete g.needsInfo; }); (window as any).confirm = () => true; tab("home"); return needRows(VG()).find((x: any) => x.k === "client").n; });
+    expect(n).toBeGreaterThanOrEqual(3);
+    await ph.run(() => needStop("client")); await ph.wait(300);
+    expect(await ph.run(() => needRows(VG()).some((x: any) => x.k === "client"))).toBe(false);
+    await ph.run(() => { ui.people = "clients"; tab("people"); }); await ph.wait(300);
+    expect(await ph.run(() => [...document.querySelectorAll("#app .row .t1")].some(e => e.textContent === "No client / not applicable"))).toBe(true); await fine();
+  });
+});
+
 describe("tab bar and page width", () => {
   test("a tab switches the moment it's touched", async () => {
     const b = await ph.box('#tabs button[data-t="money"]');

@@ -4,6 +4,7 @@ let NEEDS = {};
 const needRow = x => !x.key ? x.html : `<div class="swipe"><div class="sw-in">${x.html.replace('<div class="row">', `<div class="row" role="button" tabindex="0" onclick="if(!event.target.closest('button,a'))needOpen('${esc(x.key)}')">`)}<button class="sw-x" onclick="dismissForm('${esc(x.key)}')">Dismiss</button></div></div>`;
 function needOpen(key) {
   const x = NEEDS[key]; if (!x) return;
+  if (key.startsWith("need:")) return needGo(key.slice(5));
   pushSheet(shead(esc(x.title)) + `<div class="card">${x.html}</div>` +
     (() => {
       const [kind, ref] = key.split(":"), B = (fn, l, main) => `<button class="${main ? "btn" : "btn2"}" style="width:100%;margin-top:${main ? 12 : 8}px" onclick="${fn}">${l}</button>`;
@@ -14,6 +15,7 @@ function needOpen(key) {
     `<button class="btn2" style="width:100%;margin-top:10px" onclick="dismissForm('${esc(key)}')">Dismiss…</button>`);
 }
 function dismissForm(key, editing) {
+  if (key.startsWith("need:")) return needStop(key.slice(5));
   const x = NEEDS[key], rs = D.settings.dismissReasons;
   const body = shead("Dismiss: why?", `<button class="back" onclick="closeTop()">Cancel</button>`) + (x ? `<p class="hint" style="margin:0 4px">${esc(x.title)}</p>` : "") +
     `<div class="card" style="margin-top:12px">${rs.map((r, i) => editing
@@ -56,14 +58,9 @@ VIEWS.home = () => {
     const c = client(g.clientId), dd = diff(g.date, t);
     add(3, -dd, 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">Lock in ${gno(g)}${esc(g.title)}</div><div class="t2">${g.status === "hold" ? "On hold" : "Inquiry"} · ${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "lock:" + g.id + ":" + g.date, "Lock in " + (g.no ? "#" + g.no + " " : "") + g.title);
   });
-  D.gigs.filter(g => g.status === "booked" && g.date < t && owed(g) > 0 && !g.later).forEach(g => {
-    const c = client(g.clientId), ago = diff(t, g.date), fresh = ago <= 45;
-    add(fresh ? 2 : 1, fresh ? ago : -ago, 1, `<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">Invoice ${gno(g)}${esc(g.title)}</div><div class="t2">${esc(c ? c.name + " · " : "")}${fshort(g.date)} · ${money(owed(g))}</div></div><button class="btn sm" onclick="quickInvoice('${g.id}')">Invoice</button></div>`, "inv:" + g.id, "Invoice " + (g.no ? "#" + g.no + " " : "") + g.title);
-  });
-  D.gigs.filter(isLate).forEach(g => {
-    const c = client(g.clientId), late = diff(t, dueDate(g));
-    add(late >= 30 ? 2 : 1, late, 1, `<div class="row">${ring(c ? c.name : "?", tierOf(g.clientId))}<div class="grow"><div class="t1">${esc(c ? c.name : g.title)} hasn't paid</div><div class="t2">${gno(g)}${money(owed(g))} · ${late} day${late === 1 ? "" : "s"} late</div></div><button class="btn2 sm" onclick="textReminder('${g.id}')">Text</button></div>`, "late:" + g.id, (c ? c.name : g.title) + " hasn't paid");
-  });
+  // Money stays in the Money tab. Home only says so when something is pressing: payments 30 or more days late.
+  const press = moneyNeeds(VG()).filter(x => x.key.startsWith("late:") && x.pri === 2);
+  if (press.length) { const sum = press.reduce((a, x) => a + owed(gig(x.key.slice(5))), 0); add(2, 0, 1, `<div class="row">${doc}<div class="grow"><div class="t1">${press.length} payment${press.length === 1 ? " is" : "s are"} 30+ days late</div><div class="t2">${money(sum)} · the rest of the money to-dos are in Money</div></div><button class="btn sm" onclick="tab('money')">Money</button></div>`); }
   D.clients.forEach(c => {
     const s = stats(c.id);
     if (s.n >= 5 && !s.next && s.last && diff(t, s.last) > 60) {
@@ -71,10 +68,13 @@ VIEWS.home = () => {
       add(2, -diff(t, s.last), 1, `<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`, "check:" + c.id + ":" + s.last, "Check in with " + c.name);
     }
   });
-  if (CALQ && CALQ.length) add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${CALQ.length} calendar event${CALQ.length === 1 ? "" : "s"} to sort</div><div class="t2">Gig or not?</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`);
-  // Imported gigs waiting for details: said by what they need, most important first (client, then who played and the pay, then paid or not, then venue and time).
-  const nt = needsText(VG().filter(g => g.needsInfo && !g.later), t);
-  if (nt.t1) add(1, 0, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${nt.t1}</div>${nt.t2 ? `<div class="t2">${nt.t2}</div>` : ""}</div><button class="btn2 sm" onclick="batchFill()">Fill in</button></div>`);
+  // Calendar events still waiting for "gig or not": the ones the AI couldn't call are named first.
+  if (CALQ && CALQ.length) { const un = CALQ.filter(isUnsure).length, n = CALQ.length;
+    add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">Gig or not?${un && n > un ? ` · ${n - un} more to sort` : ""}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`); }
+  // What gigs still need, one row per need, most important first: a client, who played, the pay, paid or not, a venue.
+  // Swipe left (or open the row) to stop being asked: for gigs that really have no client, were free, or had no venue.
+  needRows(VG(), t).forEach((r, i) => { const can = NEED_SKIPS.includes(r.k), title = needTitle(r.n, r.what);
+    add(1, 0.9 - i / 100, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${title}</div><div class="t2">${NEED_WHY[r.k]}</div></div><button class="btn2 sm" onclick="needGo('${r.k}')">Fill in</button></div>`, can ? "need:" + r.k : "", title); });
   // A booked gig in the next 30 days with no start time or venue: you have to show up, so it's Soon, not admin.
   VG().forEach(g => {
     const what = showUpNeeds(g, t); if (!what) return; const c = client(g.clientId);
@@ -102,6 +102,47 @@ VIEWS.home = () => {
   h += `<button class="pageend" style="width:calc(100% - 12px)" onclick="tab('gigs')">${nUp} gig${nUp === 1 ? "" : "s"} coming up · All gigs ›</button>`;
   return h;
 };
+// ---- Needs you: filling in what gigs are missing, or saying a blank is on purpose ----
+const NEED_WHY = { client: "Who it was for. Your money reports hang on it", who: "Solo or a band, a set at a time", pay: "What the gig paid", paid: "Got the money or still waiting", venue: "Where it was" };
+const NEED_NONE = { client: "No client / not applicable", pay: "Free gig / not applicable", venue: "No venue / not applicable" };
+const needGigs = k => { const r = needRows(VG()).find(x => x.k === k); return r ? r.ids.map(gig) : []; };
+// Gigs fresh from the calendar go through the importer's details sheets (everything at once, a set at a time).
+// Gigs you'd already filled in get a short sheet for just the one thing.
+function needGo(k) { const gs = needGigs(k); if (!gs.length) return render(); if (gs.some(g => g.needsInfo)) { BSKIP = new Set(); batchFill(); } else needSheet(k); }
+function needStop(k) {
+  const gs = needGigs(k).filter(g => !g.needsInfo), fresh = needGigs(k).length - gs.length;
+  if (!gs.length) return toast("These are fresh from your calendar: fill them in first (It's complicated is fine)");
+  if (!confirm(`Stop asking about ${NEED_WORDS[k]} for ${gs.length === 1 ? "this gig" : `these ${gs.length} gigs`}?${fresh ? ` (${fresh} fresh from your calendar still need filling in.)` : ""}\n\nYou can still add ${k === "pay" ? "it" : "one"} on any gig${k === "client" ? "; they're listed under People › Clients › No client" : ""}.`)) return;
+  skipNeed(gs, k); closeSheet(); save(); toast(`Stopped asking about ${NEED_WORDS[k]}`);
+}
+let NS = null;
+// One answer per gig name (same name = usually the same answer). Blank = keep asking; "not applicable" = stop asking.
+function needSheet(k) {
+  const by = new Map(); needGigs(k).forEach(g => { const t = normTitle(g.title); if (!by.has(t)) by.set(t, []); by.get(t).push(g); });
+  const sets = [...by.values()].map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length); NS = { k, sets };
+  const n = sets.reduce((a, l) => a + l.length, 0), list = k === "client" ? D.clients : D.venues, word = k === "client" ? "client" : "venue";
+  const box = (l, i) => k === "pay"
+    ? `${field("Gig pay", moneyIn("nd_" + i, "", 'placeholder="Don\'t know yet"'))}<label class="check" style="padding:8px 0 0"><input type="checkbox" id="nd_x_${i}"><div class="grow t2">${NEED_NONE.pay}</div></label>`
+    : field(k === "client" ? "Client" : "Venue", select("nd_" + i, [["", "Don't know yet"], ...list.slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]), ["__none", NEED_NONE[k]], ["__new", `+ New ${word}…`]], "", `onchange="showNew('nd_nw_${i}',this.value==='__new','nd_n_${i}')"`)) +
+      `<div id="nd_nw_${i}" style="display:none">${field(`New ${word}'s name`, input("nd_n_" + i, nameCase(l[0].title)))}</div>`;
+  pushSheet(shead(needTitle(n, NEED_WORDS[k])) + `<p class="hint" style="margin:0 4px">Gigs with the same name get one answer. Leave any blank and it'll keep asking; pick “not applicable” and it won't.</p>` +
+    sets.map((l, i) => `<div class="card pad" style="margin-top:12px"><div class="t1" style="font-weight:800;overflow-wrap:anywhere">${esc(l[0].title)}</div><div class="t2">${l.length === 1 ? fdate(l[0].date) : `${l.length} gigs · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}, ${l[l.length - 1].date.slice(0, 4)}`}</div>${box(l, i)}</div>`).join("") +
+    `<button class="lnk" style="margin-top:14px" onclick="needStop('${k}')">Stop asking about ${n === 1 ? "this one" : `all ${n}`}</button>
+    <button class="btn sbtn" onclick="needSave()">Save</button>`);
+}
+function needSave() {
+  const { k, sets } = NS; let done = 0;
+  for (let i = 0; i < sets.length; i++) {
+    const l = sets[i];
+    if (k === "pay") { const p = num(val("nd_" + i)); if (p) { l.forEach(g => g.pay = p); done += l.length; } else if ($("#nd_x_" + i).checked) { skipNeed(l, "pay"); done += l.length; } continue; }
+    let v = val("nd_" + i); if (!v) continue;
+    if (v === "__none") { skipNeed(l, k); done += l.length; continue; }
+    if (v === "__new") { const name = val("nd_n_" + i); if (!name) return toast(`Name the new ${k}`);
+      if (k === "client") { v = "c_" + uid(); D.clients.push({ id: v, name, kind: "", city: "", contacts: [], notes: "" }); } else { const nv = newVenue({ name }); D.venues.push(nv); v = nv.id; } }
+    l.forEach(g => g[k + "Id"] = v); done += l.length;
+  }
+  NS = null; closeSheet(); save(); toast(done ? `${done} gig${done === 1 ? "" : "s"} sorted` : "Nothing changed");
+}
 function laterSheet() {
   const gs = D.gigs.filter(g => g.later && g.status !== "cancelled").sort((a, b) => b.date.localeCompare(a.date));
   if (!gs.length) { closeSheet(); return render(); }
