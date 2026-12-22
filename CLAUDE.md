@@ -159,7 +159,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tips: `g.tips` set = verified (even 0); unset on a played gig = estimate `tipEst(g)` (link tip rule → link `tipFloor` → `settings.tipFloor`); `tipsOf(g)` feeds `takeHome`. "est." on the gig; Home "N tip estimates to check" → `tipVerify()`. Tax export asks (`exportAsk`): verified tips / all tips / none.
 - Backup: backup/v0.22-before-v0.23.
 
-## v0.29: two-model calendar sorter, ignore words gone (Dec 22; on branch `claude/two-model-sorter` until Christopher has seen the test table)
+## v0.29: two-model calendar sorter, ignore words gone (Dec 22; live. Not yet run against the real Claude API from a test: Christopher checks it on his phone)
 - Why: cheaper API use. Haiku reads everything; Opus only sees what Haiku wasn't sure about; what's still unsure is asked.
 - `server/src/sort.js` (no Anthropic code, so tests can fake the AI): `AI_TASKS` = the one place that says which model does which AI job (`sort`: claude-haiku-5-5, `second_look`: claude-opus-5-6; override per task with a Cloudflare variable `AI_MODEL_<TASK>`; the old `AI_MODEL` is no longer read). New AI features add a line there. `sortEvents(call, body)` runs the two steps; `server/src/index.js` › `aiCaller(env)` is the part that talks to Claude.
 - The rule (`RULE` / `RULE_END`, top and bottom of both prompts): when in doubt, "not_sure". "not_gig" needs clear positive evidence in the event; a bare name or place is always "not_sure". Haiku is told to use "not_sure" freely; Opus gets more judgment but stays cautious. Never loosen this to save questions or money.
