@@ -41,25 +41,37 @@ function impSheet() {
     <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
-    <button class="btn" id="imp_go" style="width:100%;margin-top:16px;position:sticky;bottom:8px" onclick="impDo()"></button>`);
+    <button class="btn impgo" id="imp_go" onclick="impDo()"></button>`);
   impList();
 }
 const impState = e => e.have ? "have" : e.later ? "later" : IMP.sel.has(e.key) ? "gig" : "no";
-const isUnsure = e => e.ai && (e.ai.gig === "maybe" || !e.ai.sure);
+// "AI not sure" = the AI couldn't tell AND you haven't said yet. An answer (a question card, or ticking the box) takes it off that list.
+const isUnsure = e => !!e.ai && (e.ai.gig === "maybe" || !e.ai.sure) && !e.told;
 function impShown() {
   const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase(), f = IMP.filter;
   return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)) &&
     (f === "all" || (f === "unsure" ? isUnsure(e) && !e.have : impState(e) === f)));
 }
+// The filter chips. "AI not sure" only shows while something is still waiting on you, right after All, in yellow.
+function impFilters() {
+  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? isUnsure(e) : impState(e) === k)).length, un = c("unsure");
+  $("#imp_filters").innerHTML = [["all", "All"], ...(un || IMP.filter === "unsure" ? [["unsure", "AI not sure"]] : []), ["gig", "Gigs"], ["no", "Not gigs"], ["later", "Later"]]
+    .map(([k, l]) => `<button class="chip ${k === "unsure" ? "ask " : ""}${IMP.filter === k ? "on" : ""}" data-f="${k}" onclick="IMP.filter='${k}';impList()">${k === "unsure" ? "● " : ""}${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
+}
+function impTick(cb, key) {
+  const e = IMP.evs.find(x => x.key === key); if (!e) return;
+  cb.checked ? IMP.sel.add(key) : IMP.sel.delete(key); delete e.later; e.told = true;
+  impCount(); impFilters();   // the list itself is left alone: nothing moves under your finger
+}
 function impList() {
-  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? isUnsure(e) : impState(e) === k)).length;
-  $("#imp_filters").innerHTML = [["all", "All"], ["gig", "Gigs"], ["no", "Not gigs"], ...(IMP.ai ? [["unsure", "AI not sure"]] : []), ["later", "Later"]]
-    .map(([k, l]) => `<button class="chip ${IMP.filter === k ? "on" : ""}" onclick="IMP.filter='${k}';impList()">${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
+  if (IMP.filter === "unsure" && !IMP.evs.some(e => !e.have && isUnsure(e))) IMP.filter = "all";   // the last one answered: back to everything
+  impFilters();
   const shown = impShown(), K = k => esc(k).replace(/'/g, "\\'");
-  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="this.checked?IMP.sel.add('${K(e.key)}'):IMP.sel.delete('${K(e.key)}');delete IMP.evs.find(x=>x.key==='${K(e.key)}').later;impCount()">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="impTick(this,'${K(e.key)}')">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
   impCount(); impNext();
 }
-function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Import ${n} gig${n === 1 ? "" : "s"}, then the details` : "Nothing checked yet"; b.disabled = !n; } }
+function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Step 2: import ${n} gig${n === 1 ? "" : "s"}, then the details ›` : "Nothing checked yet"; b.disabled = !n; }
+  const b2 = $("#imp_go2"); if (b2) { b2.textContent = n ? `Step 2: the details ›` : "Nothing checked yet"; b2.disabled = !n; } }
 // The next step card at the top.
 function impNext() {
   const box = $("#imp_next"); if (!box) return;
@@ -79,7 +91,9 @@ function impNext() {
   if (!q) {
     const later = IMP.evs.filter(e => e.later).length;
     box.innerHTML = `<div class="card pad"><div class="kicker" style="margin:0">Step 1 of 2 done</div><div class="t1" style="font-weight:800;font-size:18px">${nGig} gigs, ${IMP.evs.filter(e => !e.have && !IMP.sel.has(e.key) && !e.later).length} not gigs${later ? `, ${later} for later` : ""}</div>
-      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p></div>`;
+      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p>
+      <button class="btn" id="imp_go2" style="width:100%;margin-top:12px" onclick="impDo()"></button></div>`;
+    impCount();
     return;
   }
   const l = q.evs, e = l[0], n = IMP.qs.length, sureN = IMP.evs.filter(x => !x.have && !isUnsure(x) && IMP.sel.has(x.key)).length;
@@ -95,7 +109,7 @@ function impNext() {
 }
 function impAnswer(a) {
   const q = IMP.qs.shift(); IMP.qDone = true;
-  q.evs.forEach(e => { delete e.later; if (a === "gig") IMP.sel.add(e.key); else { IMP.sel.delete(e.key); if (a === "later") e.later = true; } });
+  q.evs.forEach(e => { e.told = true; delete e.later; if (a === "gig") IMP.sel.add(e.key); else { IMP.sel.delete(e.key); if (a === "later") e.later = true; } });
   impList();
 }
 function addCalGig(e, act) {

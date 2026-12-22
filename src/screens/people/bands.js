@@ -157,14 +157,20 @@ function rfSave() {
 }
 function rfDel() { const b = band(RF.bid); b.rules = b.rules.filter(x => x.id !== RF.rid); closeSheet(); save(); }
 const actOpts = () => [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name]), ["__new", "+ New band…"]];
-function actPick(sel) { if (sel.value !== "__new") return false; groupWizard(sel.id); return true; }
+// Every pick is remembered on the picker, so backing out of "+ New band…" puts it back where it was.
+function actPick(sel) { if (sel.value !== "__new") { sel.dataset.prev = sel.value; return false; } groupWizard(sel.id); return true; }
 let GW = null;
 const LU_NAMES = ["", "Solo", "Duo", "Trio", "4-piece", "5-piece", "6-piece", "7-piece", "8-piece"];
 function groupWizard(selId) {
-  sheetPush();
+  // Leaving without saving (Back, a tap outside, a drag down) puts the picker back on what it was: the last pick, or Solo.
+  pushSheet().dismiss = () => {
+    if (!GW) return; const sel = document.getElementById(GW.selId); GW = null; if (!sel) return;
+    const was = sel.dataset.prev || ([...sel.options].find(o => o.defaultSelected && o.value !== "__new") || {}).value || "solo";
+    sel.value = was; sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   const me = D.musicians.find(m => m.me);
   GW = { selId, name: "", inv: "", lu: "", members: me ? [me.id] : [] };
-  gwRender();
+  gwRender(); focusEnd("gw_name");
 }
 function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = +e.value || 0); }
 function gwRender() {
@@ -188,7 +194,7 @@ function gwAddPerson() {
     `<div class="f2">${field("Phone", input("gw_pphone", "", 'type="tel" autocomplete="off"'))}${field("Email", input("gw_pemail", "", 'type="email" autocomplete="off"'))}</div>` +
     `<button class="btn sbtn" onclick="gwSavePerson()">Add to band</button>`);
   instChips("gw_pinst", "gw_pichips");
-  setTimeout(() => $("#gw_pname") && $("#gw_pname").focus(), 350);
+  focusEnd("gw_pname");
 }
 function gwSavePerson() {
   const raw = val("gw_pname"); if (!raw) return toast("Add a name");
@@ -206,4 +212,4 @@ function gwSave() {
   const id = GW.selId; GW = null; toast(b.name + " saved");
   sheetPop({ [id]: b.id });
 }
-function gwCancel() { const id = GW.selId; GW = null; sheetPop({ [id]: D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo" }); }
+function gwCancel() { closeTop(); }

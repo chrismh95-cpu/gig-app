@@ -49,20 +49,21 @@ function batchDetails() {
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
   const acts = actOpts().filter(([v]) => v !== "__new");
   openSheet(shead("The details", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
-    `<div id="b_tipbox"></div>` +
-    `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div class="t1" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
+    `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><div class="t1" id="b_titlet" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="pencil sm" id="b_pen" onclick="bRename()" aria-label="Rename">${PENCIL}</button></div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
+      <div id="b_ren" style="display:none">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}</div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
       ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
     (n > 1 ? `<div class="kicker" style="margin:14px 4px 0">First: who it's for and where · all ${n}</div>` : "") +
-    field("Client", select("b_client", clients, clientId, `onchange="document.getElementById('b_newc').style.display=this.value==='__new'?'block':'none'"`)) +
+    field("Client", select("b_client", clients, clientId, `onchange="showNew('b_newc',this.value==='__new','b_newname')"`)) +
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", nameCase(ai.client || f.title || "")))}</div>` +
-    field("Venue", select("b_venue", [["", "Don't know"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="bVenue()"`)) +
+    field("Venue", select("b_venue", [["", "Don't know"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], venueId, `onchange="bVenue(1)"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", nameCase(ai.venue || f.title || "")))}</div>` +
     `<div id="b_roomw"><button class="lnk" id="b_roombtn" onclick="bRoom(true)">+ Add a room (lobby bar, patio…)</button><div id="b_roomf" style="display:none">${field("Room", input("b_room", "", 'list="b_rooms" placeholder="Lobby bar"'))}<datalist id="b_rooms"></datalist></div></div>` +
     // Who played + pay: one decision, three ways to answer it.
     (n > 1 ? `<div class="kicker" style="margin:18px 4px 8px">Then: who played and the money</div>` : "") +
     (n > 1 ? "" : `<label class="f"><span>Who played &amp; the money</span></label>`) +
     `    <div class="seg" id="b_seg">${(n > 1 ? [["same", "Same for all"], ["diff", "Some different"], ["cx", "It's complicated"]] : [["same", "Simple"], ["cx", "It's complicated"]]).map(([k, l], i) => `<button class="${i ? "" : "on"}" data-k="${k}" onclick="bMode(this)">${l}</button>`).join("")}</div>
+    <div id="b_tipbox"></div>
     <div id="b_same">${field("Who played", select("b_act", actOpts(), act, 'onchange="actPick(this)||bAct()"'))}
       <label class="check" id="b_usualw" style="padding:6px 0 0"><input type="checkbox" id="b_usual" checked><div class="grow"><div class="t1" id="b_usualt"></div><div class="t2">Uncheck if someone subbed or the money went differently. Those go to your later pile.</div></div></label>
       ${field(n > 1 ? "Gig pay, each" : "Gig pay", moneyIn("b_pay", pay, 'placeholder="Don\'t know"'))}</div>
@@ -85,15 +86,27 @@ function batchDetails() {
   bAct(); bVenue();
 }
 function bAct() { const b = band(val("b_act")), w = $("#b_usualw"); if (!w) return; w.style.display = b ? "" : "none"; if (b) $("#b_usualt").textContent = `Paid out the usual ${b.name} split`; }
-function bVenue() {
-  const v = val("b_venue"); $("#b_newv").style.display = v === "__new" ? "block" : "none";
+function bVenue(picked) {
+  const v = val("b_venue"); if (picked) showNew("b_newv", v === "__new", "b_newvname"); else $("#b_newv").style.display = v === "__new" ? "block" : "none";
   $("#b_roomw").style.display = v ? "" : "none";
   const rooms = (venue(v) || { rooms: [] }).rooms || [];
   $("#b_rooms").innerHTML = rooms.map(r => `<option value="${esc(r.name)}">`).join("");
   const cur = BG && BG[0] && BG[0].venueId === v && BG[0].roomId && rooms.find(r => r.id === BG[0].roomId);
   if (cur) { $("#b_room").value = cur.name; bRoom(true); }
 }
-function bRoom(on) { $("#b_roomf").style.display = on ? "" : "none"; $("#b_roombtn").style.display = on ? "none" : ""; if (on && !$("#b_room").value) setTimeout(() => $("#b_room").focus(), 50); }
+function bRoom(on) { $("#b_roomf").style.display = on ? "" : "none"; $("#b_roombtn").style.display = on ? "none" : ""; if (on && !$("#b_room").value) focusEnd("b_room"); }
+// The pencil by the name: rename these gigs (the calendar's title is often just the venue). Nothing else changes.
+function bRename() { const b = $("#b_ren"); if (b.style.display !== "none") return $("#b_title").blur(); b.style.display = "block"; focusEnd("b_title"); }
+function bRenamed() {
+  const v = val("b_title"), old = BG[0].title; if (!v) { $("#b_title").value = old; return; }
+  if (v !== old) {
+    BG.forEach(g => g.title = v); store(JSON.stringify(D)); schedulePush();
+    $("#b_titlet").textContent = v; toast(BG.length === 1 ? "Renamed" : `Renamed all ${BG.length}`);
+    // A new client's or venue's suggested name follows, unless you'd already typed your own.
+    ["b_newname", "b_newvname"].forEach(id => { const e = $("#" + id); if (e && normTitle(e.value) === normTitle(old)) e.value = v; });
+  }
+  $("#b_ren").style.display = "none";
+}
 function bMode(b) {
   if (!b) return;
   [...b.parentNode.children].forEach(x => x.classList.toggle("on", x === b));

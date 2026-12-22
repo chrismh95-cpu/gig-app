@@ -60,6 +60,16 @@ const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${righ
 const SMALLW = new Set(["of", "the", "and", "at", "on", "in", "for", "a", "an", "to", "by", "or", "de", "la", "del", "da", "van", "von", "der"]);
 const nameCase = v => !v || /@|:\/\/|www\./.test(v) ? v : v.replace(/(^|[\s\-/&(])([a-z])([^\s\-/&(]*)/g, (m, a, b, rest, at) => at > 0 && a === " " && SMALLW.has(b + rest) ? m : a + b.toUpperCase() + rest);
 const val = id => { const e = document.getElementById(id); if (!e) return ""; const v = e.value.trim(); return e.dataset && "name" in e.dataset ? nameCase(v) : v; };
+// Put the cursor at the end of a typing box and bring the box into view above the keyboard. Call it straight from the
+// tap or pick that revealed the box: an iPhone only raises the keyboard for a focus that comes directly from a touch.
+function focusEnd(id) {
+  const e = typeof id === "string" ? document.getElementById(id) : id; if (!e) return;
+  e.focus({ preventScroll: true });
+  try { const n = e.value.length; e.setSelectionRange(n, n); } catch (x) { /* some boxes (email, number) have no cursor to place */ }
+  setTimeout(() => { if (document.activeElement === e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 320);   // after the keyboard has settled
+}
+// "+ New client…" and friends: show (or hide) the new-name box, and go straight to typing in it.
+function showNew(boxId, on, inId) { const b = document.getElementById(boxId); if (!b) return; b.style.display = on ? "block" : "none"; if (on) focusEnd(inId); }
 const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
 // Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
 // Proper Case is the rule for every typing box made with input(): names, places, titles, roles, addresses. A new box gets it

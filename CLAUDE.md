@@ -193,6 +193,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 87 rule tests (tiers, per hour), 33 gesture tests (client reel, search, Gigs tab reset).
 - Backup: backup/v0.30-before-v0.31.
 
+## v0.32: testing notes round 14 (Dec 22): importer polish
+- **Sort assistant:** `isUnsure(e)` now also needs `!e.told` (set by `impAnswer` and by ticking a box, `impTick`), so "AI not sure" empties as you answer. `impFilters()` draws the chips: "AI not sure" sits right after All in yellow (`.chip.ask`), only while something is waiting; when the last one is answered the filter falls back to All. Ticking a box redraws the chips and counts only, never the list.
+- **Step 2 twice:** the "Step 1 of 2 done" card has its own `#imp_go2` button; the sticky bottom one (`#imp_go`, `.impgo`: taller, white halo) reads "Step 2: import N gigs, then the details ›". `impCount()` keeps both in step.
+- **Details sheet (`batchDetails`):** the big-batch / taking-a-while tips (`#b_tipbox`) sit under the Same for all · Some different · It's complicated switch they point at. Pencil by the name (`bRename` / `bRenamed`): renames every gig in the set; a suggested new client or venue name follows unless you typed your own.
+- **Straight to typing:** `focusEnd(id)` (cursor at the end, then scrolled into view once the keyboard has settled) and `showNew(boxId, on, inputId)` in `ui/parts.js`. Used by every "+ New client… / + New venue…" picker (batcher, gig form, templates, client's Add a venue), "+ Add a room", New band (`gw_name`) and New person. Always called straight from the pick or tap: an iPhone only raises the keyboard for a focus that comes directly from a touch (a `setTimeout` focus doesn't). **Not checked on a real iPhone:** whether a pick in the phone's own dropdown wheel counts as that touch.
+- **New band, backing out:** `actPick` remembers each pick on the picker (`data-prev`); the wizard's sheet carries a `dismiss`, so Back, a tap outside and a drag down all put Who played back to the last pick (or the one it opened with, else Solo). It no longer sits on "+ New band…", so it can be picked again. `gwCancel()` = `closeTop()`.
+- Tests: 87 rule tests, 37 gesture tests (new: the filter chips and both step 2 buttons, new client/venue focus, the rename pencil, New band dismissed by drag and by Back). Before running the gesture tests, check the build boots (a syntax error in a script part makes them hang).
+- Backup: backup/v0.31-before-v0.32.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

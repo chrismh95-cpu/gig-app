@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
+declare let IMP: any, BSKIP: any, BRUN: any; declare const impSheet: any, batchFill: any, BG: any;
 declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
@@ -270,6 +271,57 @@ describe("linked gigs", () => {
   });
 });
 
+describe("importer: sorting and the details sheet", () => {
+  // A pretend AI-sorted calendar: two sure gigs, and two kinds the AI couldn't call (one of them twice).
+  const sorted = () => ph.run(() => {
+    const ev = (key: string, title: string, date: string, ai: any) => ({ key, uid: key, title, date, start: "19:00", end: "22:00", location: "", desc: "", ai });
+    const evs = [ev("a", "Corner Tap", "2026-11-06", { gig: "yes", sure: true }), ev("b", "Corner Tap", "2026-11-13", { gig: "yes", sure: true }),
+      ev("c", "Jam Night", "2026-11-10", { gig: "maybe", sure: false }), ev("d", "Jam Night", "2026-11-17", { gig: "maybe", sure: false }), ev("e", "Dana", "2026-11-20", { gig: "maybe", sure: false })];
+    IMP = { evs, q: "", range: "year", filter: "all", ai: true, sel: new Set(["a", "b"]), qs: [{ evs: [evs[2], evs[3]], ask: "maybe" }, { evs: [evs[4]], ask: "maybe" }] };
+    impSheet();
+  });
+  const chips = () => ph.run(() => [...document.querySelectorAll("#imp_filters .chip")].map(c => c.textContent));
+  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
+  test("AI not sure sits right after All, empties as you answer, then goes away; step 2 has a second button up top", async () => {
+    await sorted(); await ph.wait(400);
+    expect(await chips()).toEqual(["All", "● AI not sure · 3", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
+    await tapOn("#imp_next .btn2");                                   // ✕ Not a gig (Jam Night, twice)
+    expect(await chips()).toEqual(["All", "● AI not sure · 1", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
+    await tapOn("#imp_filters .chip.ask"); expect(await ph.run(() => document.querySelectorAll("#imp_list .check").length)).toBe(1);
+    await tapOn("#imp_next .btn");                                    // ✓ Gig (Dana): nothing left to ask
+    expect(await chips()).toEqual(["All", "Gigs · 3", "Not gigs · 2", "Later · 0"]);
+    expect(await ph.run(() => IMP.filter)).toBe("all");
+    expect(await ph.run(() => [document.querySelector("#imp_go2")!.textContent, document.querySelector("#imp_go")!.textContent])).toEqual(["Step 2: the details ›", "Step 2: import 3 gigs, then the details ›"]);
+    await tapOn("#imp_go2"); await ph.wait(300);
+    expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("The details"); await fine();
+  });
+  // The details sheet for one imported gig.
+  const details = () => ph.run(() => { const g = gigSeq()[3]; g.needsInfo = true; g.title = "Ritz Lobby"; BSKIP = new Set(); BRUN = null; batchFill(); });
+  const pick = (id: string, v: string) => ph.run(([i, x]: string[]) => { const s = document.getElementById(i) as HTMLSelectElement; s.value = x; s.dispatchEvent(new Event("change", { bubbles: true })); }, [id, v]);
+  const focus = () => ph.run(() => { const a = document.activeElement as HTMLInputElement; return [a.id, a.selectionStart, a.value.length]; });
+  test("+ New client and + New venue go straight to typing, cursor at the end of the suggested name", async () => {
+    await details(); await ph.wait(400);
+    await pick("b_client", "__new"); expect(await focus()).toEqual(["b_newname", 10, 10]);
+    await pick("b_venue", "__new"); expect(await focus()).toEqual(["b_newvname", 10, 10]);
+    await ph.wait(500); const b = await ph.box("#b_newvname"); expect(b.y).toBeGreaterThan(60); expect(b.y + b.h).toBeLessThan(await ph.run(() => innerHeight));
+  });
+  test("the pencil renames the gig, and the suggested new client name follows", async () => {
+    await details(); await ph.wait(400); await pick("b_client", "__new");
+    await tapOn("#b_pen"); expect((await focus())[0]).toBe("b_title");
+    await ph.run(() => { const i = document.querySelector("#b_title") as HTMLInputElement; i.value = "ritz-carlton lobby bar"; i.blur(); }); await ph.wait(100);
+    expect(await ph.run(() => [document.querySelector("#b_titlet")!.textContent, BG[0].title, (document.querySelector("#b_newname") as HTMLInputElement).value])).toEqual(["Ritz-Carlton Lobby Bar", "Ritz-Carlton Lobby Bar", "Ritz-Carlton Lobby Bar"]);
+  });
+  test("+ New band puts the cursor in the name; leaving it any way puts Who played back, so it can be picked again", async () => {
+    await details(); await ph.wait(400);
+    const sheets = () => ph.run(() => document.querySelectorAll("#sheet .ov").length), who = () => ph.run(() => (document.querySelector("#b_act") as HTMLSelectElement).value);
+    const was = await who();
+    await pick("b_act", "__new"); await ph.wait(400); expect(await sheets()).toBe(2); expect((await focus())[0]).toBe("gw_name");
+    const b = await ph.box("#sheet .ov:last-child .shtop"); await ph.swipe(b.cx, b.y + 12, b.cx, b.y + 280, 8, 12); await ph.wait(SETTLE);   // drag it down
+    expect(await sheets()).toBe(1); expect(await who()).toBe(was);
+    await pick("b_act", "__new"); await ph.wait(400); expect(await sheets()).toBe(2);                                                           // opens again
+    await tapOn("#sheet .ov:last-child .shtop .back"); await ph.wait(300); expect(await sheets()).toBe(1); expect(await who()).toBe(was); await fine();
+  });
+});
 describe("tab bar and page width", () => {
   test("a tab switches the moment it's touched", async () => {
     const b = await ph.box('#tabs button[data-t="money"]');

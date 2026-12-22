@@ -6,11 +6,11 @@ function gigForm(id, clientId) {
   openSheet(shead(id ? "Edit gig" : "New gig") +
     (!id && (D.links || []).length ? field("Link to (fills this in)", select("g_tpl", [["", "Not linked"], ...D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => [l.id, l.name])], "", 'onchange="tplFill(this.value)"')) : "") +
     field("What", input("g_title", g.title, 'placeholder="Saturday night"')) +
-    field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) +
+    field("Client", select("g_client", clients, g.clientId, `onchange="showNew('g_newc',this.value==='__new','g_newname')"`)) +
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
     `<div class="f2">${field("Date", input("g_date", g.date, 'type="date"'))}${field("Pay", moneyIn("g_pay", g.pay, 'placeholder="300"'))}</div>` +
     `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` + callField(g.call) +
-    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div>` +
+    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
     `<div class="f2">${field("Status", select("g_status", STATUS_OPTS, g.status))}${field("Payment due", select("g_terms", [["", "Client's terms (usual)"], ...TERMS.map(([k, l]) => [k, l + " (lock)"])], g.terms != null ? g.terms : ""))}</div>` +
@@ -20,9 +20,9 @@ function gigForm(id, clientId) {
     (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delGig('${id}')">Delete gig</button>` : ""));
   fillLineups(g.lineupId); fillRooms(g.roomId);
 }
-function fillRooms(cur) {
+function fillRooms(cur, picked) {
   const vid = val("g_venueId"), v = venue(vid), box = $("#g_rm");
-  $("#g_newv").style.display = vid === "__new" ? "block" : "none";
+  showNew("g_newv", vid === "__new" && picked, "g_newvname"); if (!picked) $("#g_newv").style.display = vid === "__new" ? "block" : "none";
   box.innerHTML = v && v.rooms.length ? field("Room", select("g_roomId", [["", "Whole venue"], ...v.rooms.map(r => [r.id, r.name])], cur || "")) : "";
 }
 // Call time: hidden unless a gig has one ("+ Call time" shows the box).
@@ -89,8 +89,8 @@ function gigEdit(id, part) {
   const P = {
     title: ["Gig name", () => field("What", input("g_title", g.title))],
     when: ["When", () => field("Date", input("g_date", g.date, 'type="date"')) + `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` + callField(g.call)],
-    client: ["Client", () => field("Client", select("g_client", clients, g.clientId, `onchange="document.getElementById('g_newc').style.display=this.value==='__new'?'block':'none'"`)) + `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>`],
-    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms()"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
+    client: ["Client", () => field("Client", select("g_client", clients, g.clientId, `onchange="showNew('g_newc',this.value==='__new','g_newname')"`)) + `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>`],
+    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
     who: ["Who's playing", () => `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>`],
     pay: ["Pay", () => { const ih = inhTerms(g); return field("Gig pays", moneyIn("g_pay", g.pay)) +
       field("Payment due", select("g_terms", TERMS, termsOf(g))) +
