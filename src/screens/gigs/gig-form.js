@@ -2,23 +2,38 @@
 function gigForm(id, clientId) {
   REOPEN = () => gigForm(id, clientId);
   const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
-  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  const clients = clientOpts();
   openSheet(shead(id ? "Edit gig" : "New gig") +
     (!id && (D.links || []).length ? field("Link to (fills this in)", select("g_tpl", [["", "Not linked"], ...D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => [l.id, l.name])], "", 'onchange="tplFill(this.value)"')) : "") +
-    field("What", input("g_title", g.title, 'placeholder="Saturday night"')) +
-    field("Client", select("g_client", clients, g.clientId, `onchange="showNew('g_newc',this.value==='__new','g_newname')"`)) +
-    `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
-    `<div class="f2">${field("Date", input("g_date", g.date, 'type="date"'))}${field("Pay", moneyIn("g_pay", g.pay, 'placeholder="300"'))}</div>` +
-    `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` + callField(g.call) +
+    reqNote("Free gig? Put 0 for the pay.") +
+    rfield("What", input("g_title", g.title, 'placeholder="Saturday night"'), "Give it a name") +
+    rfield("Client", select("g_client", clients, clientPick(g), `onchange="showNew('g_newc',this.value==='__new','g_newname')"`), "Pick a client, or “No client”") +
+    `<div id="g_newc" style="display:none">${rfield("New client's name", input("g_newname", ""), "Name the new client")}</div>` +
+    `<div class="f2">${rfield("Date", input("g_date", g.date, 'type="date"'), "Pick a date")}${rfield("Gig pay", moneyIn("g_pay", g.pay, 'placeholder="300" oninput="gigCut()"'), "What does it pay?")}</div>` +
+    `<div id="g_cutw" style="display:none">${rfield("Your take-home", moneyIn("g_cut", "", 'placeholder="150" oninput="this.dataset.touched=1;gigCut()"'), "What do you keep?")}<p class="hint" id="g_cutn" style="margin:6px 4px 0"></p></div>` +
+    `<div class="f2">${rfield("Start", input("g_start", g.start, 'type="time"'), "Start time?")}${field("End", input("g_end", g.end, 'type="time"'))}${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}</div>` + callField(g.call) +
     `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
-    `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
-    `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
-    `<div class="f2">${field("Status", select("g_status", STATUS_OPTS, g.status))}${field("Payment due", select("g_terms", [["", "Client's terms (usual)"], ...TERMS.map(([k, l]) => [k, l + " (lock)"])], g.terms != null ? g.terms : ""))}</div>` +
+    `<div id="g_newv" style="display:none">${rfield("New venue's name", input("g_newvname", ""), "Name the new venue")}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
+    `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||(fillLineups(),gigCut())"'))}<div id="g_lu" onchange="gigCut()"></div></div>` +
+    `<div class="f2">${field("Status", select("g_status", STATUS_OPTS, g.status))}${field("Payment due", select("g_terms", [["", "The usual"], ...TERMS], g.terms != null ? g.terms : ""))}</div>` +
     field("Notes", `<textarea id="g_notes" rows="3">${esc(g.notes)}</textarea>`) +
     (id ? "" : `<div class="f2">${field("Repeats", select("g_rep", REPEATS.map(r => [r[0], r[1]]), "none", `onchange="document.getElementById('g_untilw').style.display=this.value==='none'?'none':'block'"`))}<div id="g_untilw" style="display:none">${field("Until", input("g_until", addD(g.date, 91), 'type="date"'))}</div></div>`) +
     `<button class="btn sbtn" onclick="saveGig(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add gig"}</button>` +
     (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delGig('${id}')">Delete gig</button>` : ""));
-  fillLineups(g.lineupId); fillRooms(g.roomId);
+  fillLineups(g.lineupId); fillRooms(g.roomId); if (!id) gigCut();
+}
+// Clients in a gig's picker. Blank isn't an answer (red on Save); "No client" on purpose is.
+const clientOpts = () => [["", "Pick a client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"], ["__new", "+ New client…"]];
+const clientPick = g => g.clientId || (g.skip && g.skip.client ? "__none" : "");
+// New gig with a band: your take-home, worked out from the band's split as you type the pay. Type over it when this
+// gig's money is different: the rest becomes one "Everyone else" line (same as It's complicated in the importer).
+const cutFrom = () => { const g = { act: val("g_act"), lineupId: val("g_lineup"), pay: num(val("g_pay")) }; return Math.round((g.pay - (rulePayouts(g) || []).reduce((a, p) => a + p.amount, 0)) * 100) / 100; };
+function gigCut() {
+  const w = $("#g_cutw"), e = $("#g_cut"), b = band(val("g_act")); if (!w) return;
+  w.style.display = b ? "" : "none"; if (!b) return;
+  if (!e.value.trim()) delete e.dataset.touched;
+  if (!e.dataset.touched && document.activeElement !== e) { e.value = val("g_pay") === "" ? "" : cutFrom(); reqSweep(); }
+  $("#g_cutn").textContent = e.dataset.touched && num(e.value) !== cutFrom() ? "Different from the band's usual split: the rest goes down as “Everyone else”." : `From ${b.name}'s usual split. Change it if this one's different.`;
 }
 function fillRooms(cur, picked) {
   const vid = val("g_venueId"), v = venue(vid), box = $("#g_rm");
@@ -42,15 +57,17 @@ function fillLineups(cur) {
 }
 function saveGig(id) {
   const title = val("g_title"), date = val("g_date");
-  if (!title || !date) return toast("Add a name and a date");
-  let clientId = val("g_client");
+  if (!checkReq()) return;
+  const cut = !id && band(val("g_act")) && num(val("g_cut")) !== cutFrom() ? num(val("g_cut")) : null;   // a take-home that isn't the band's split
+  if (cut != null && cut > num(val("g_pay"))) return reqSay("g_cut", "That's more than the gig pays");
+  let clientId = val("g_client"); if (clientId === "__none") clientId = "";
   if (clientId === "__new") {
-    const name = val("g_newname"); if (!name) return toast("Name the new client");
+    const name = val("g_newname");
     clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" });
   }
   let venueId = val("g_venueId");
   if (venueId === "__new") {
-    const name = val("g_newvname"); if (!name) return toast("Name the new venue");
+    const name = val("g_newvname");
     const v = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(v); venueId = v.id;
   }
   const g = id ? gig(id) : { id: uid(), payments: [], invoice: null };
@@ -58,11 +75,13 @@ function saveGig(id) {
   const tv = val("g_terms"); if (tv === "") delete g.terms; else g.terms = +tv;
   Object.assign(g, { title, date, clientId, pay: num(val("g_pay")) || 0, start: val("g_start"), end: val("g_end"), loadIn: val("g_loadIn"), venueId, roomId: venueId ? val("g_roomId") : "", status: val("g_status"), act: val("g_act"), lineupId: val("g_lineup"), notes: val("g_notes"), call: val("g_call") });
   if (!g.call) delete g.call;
+  if (!g.pay) skipNeed([g], "pay");   // 0 typed on purpose: a free gig
   markBlank(g);   // "No client" / "No venue" picked by hand: Needs you stops asking
   if (g.invoice && g.invoice.sentAt && g.terms != null) g.invoice.terms = g.terms;
   if (id && g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
   if (!id) { const lk = link(val("g_tpl")); if (lk) g.linkId = lk.id; }
   if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
+  if (cut != null) { g.cx = true; g.payouts = [{ name: "Everyone else", amount: Math.round((g.pay - cut) * 100) / 100, rough: true }]; }
   if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   if (!id) D.gigs.push(g);
   const rk = id ? "none" : val("g_rep"), R = REPEATS.find(r => r[0] === rk);
@@ -86,14 +105,13 @@ function saveGig(id) {
 // Edit one piece of a gig from its page (no separate edit form). Same "change the others too?" afterwards.
 function gigEdit(id, part) {
   const g = gig(id);
-  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
   const P = {
-    title: ["Gig name", () => field("What", input("g_title", g.title))],
-    when: ["When", () => field("Date", input("g_date", g.date, 'type="date"')) + `<div class="f2">${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}${field("Start", input("g_start", g.start, 'type="time"'))}${field("End", input("g_end", g.end, 'type="time"'))}</div>` + callField(g.call)],
-    client: ["Client", () => field("Client", select("g_client", clients, g.clientId, `onchange="showNew('g_newc',this.value==='__new','g_newname')"`)) + `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>`],
-    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
+    title: ["Gig name", () => rfield("What", input("g_title", g.title), "Give it a name")],
+    when: ["When", () => rfield("Date", input("g_date", g.date, 'type="date"'), "Pick a date") + `<div class="f2">${rfield("Start", input("g_start", g.start, 'type="time"'), "Start time?")}${field("End", input("g_end", g.end, 'type="time"'))}${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}</div>` + callField(g.call)],
+    client: ["Client", () => rfield("Client", select("g_client", clientOpts(), clientPick(g), `onchange="showNew('g_newc',this.value==='__new','g_newname')"`), "Pick a client, or “No client”") + `<div id="g_newc" style="display:none">${rfield("New client's name", input("g_newname", ""), "Name the new client")}</div>`],
+    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${rfield("New venue's name", input("g_newvname", ""), "Name the new venue")}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
     who: ["Who's playing", () => `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>`],
-    pay: ["Pay", () => { const ih = inhTerms(g); return field("Gig pays", moneyIn("g_pay", g.pay)) +
+    pay: ["Pay", () => { const ih = inhTerms(g); return rfield("Gig pays", moneyIn("g_pay", !+g.pay && g.skip && g.skip.pay ? "0" : g.pay), "What does it pay? 0 if it's free") +
       field("Payment due", select("g_terms", TERMS, termsOf(g))) +
       `<p class="hint" style="margin:6px 4px 0">${ih.level === "you" ? `Your usual is ${termsTxt(ih.n)}.` : `Follows ${esc(ih.from)} (${termsTxt(ih.n)}). Pick something else and this gig keeps its own ${ICON.lock}.`}</p>`; }],
     notes: ["Notes", () => field("Notes", `<textarea id="g_notes" rows="5">${esc(g.notes)}</textarea>`)],
@@ -105,22 +123,23 @@ function gigEdit(id, part) {
 }
 function saveGigPart(id) {
   const g = gig(id), before = PFIELDS.reduce((o, k) => (o[k] = g[k] ?? "", o), {}), oldTitle = g.title, has = k => !!document.getElementById(k);
-  if (has("g_title")) { const t = val("g_title"); if (!t) return toast("Add a name"); g.title = t; }
-  if (has("g_date")) { const d = val("g_date"); if (!d) return toast("Pick a date"); g.date = d; }
+  if (!checkReq()) return;
+  if (has("g_title")) g.title = val("g_title");
+  if (has("g_date")) g.date = val("g_date");
   ["loadIn", "start", "end"].forEach(k => { if (has("g_" + k)) g[k] = val("g_" + k); });
   if (has("g_call")) { g.call = val("g_call"); if (!g.call) delete g.call; }
   if (has("g_client")) {
-    let c = val("g_client");
-    if (c === "__new") { const name = val("g_newname"); if (!name) return toast("Name the new client"); c = "c_" + uid(); D.clients.push({ id: c, name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); }
+    let c = val("g_client"); if (c === "__none") c = "";
+    if (c === "__new") { const name = val("g_newname"); c = "c_" + uid(); D.clients.push({ id: c, name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); }
     g.clientId = c; markBlank(g, ["client"]);
   }
   if (has("g_venueId")) {
     let v = val("g_venueId");
-    if (v === "__new") { const name = val("g_newvname"); if (!name) return toast("Name the new venue"); const nv = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(nv); v = nv.id; }
+    if (v === "__new") { const name = val("g_newvname"); const nv = newVenue({ name, address: val("g_newvaddr") }); D.venues.push(nv); v = nv.id; }
     g.venueId = v; g.roomId = v && has("g_roomId") ? val("g_roomId") : ""; markBlank(g, ["venue"]);
   }
   if (has("g_act")) { g.act = val("g_act"); g.lineupId = val("g_lineup"); }
-  if (has("g_pay")) g.pay = num(val("g_pay")) || 0;
+  if (has("g_pay")) { g.pay = num(val("g_pay")) || 0; if (!g.pay) skipNeed([g], "pay"); }
   // Picking what the gig would follow anyway isn't a change: it just keeps following.
   if (has("g_terms")) { const tv = val("g_terms"); delete g.terms; if (tv !== "" && +tv !== inhTerms(g).n) g.terms = +tv; }
   if (has("g_notes")) g.notes = val("g_notes");

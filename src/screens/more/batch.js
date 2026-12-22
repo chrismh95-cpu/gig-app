@@ -24,16 +24,28 @@ function batchGroups() {
 function batchFill() {
   const gr = batchGroups();
   if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
-  BG = gr[0]; BG.left = gr.length;
+  BG = gr[0]; BG.left = gr.length; BG.off = new Set(); BG.all = false;
   batchDetails();
   const sh = $("#sheet .ov:last-child .sheet"); if (sh) sh.scrollTop = 0;   // each new set starts at the top
 }
 // Not a gig after all: out of the app, and remembered so the calendar doesn't offer it again.
-function bNotGig() {
-  const n = BG.length; if (!confirm(n === 1 ? `Not a gig? "${BG[0].title}" is taken out of the app.` : `Not gigs? All ${n} "${BG[0].title}" are taken out of the app.`)) return;
+async function bNotGig() {
+  const n = BG.length; if (!await ask(n === 1 ? "Not a gig?" : "Not gigs?", n === 1 ? `“${BG[0].title}” is taken out of the app.` : `All ${n} “${BG[0].title}” are taken out of the app.`, { yes: "Take out", danger: true })) return;
   const ids = new Set(BG.map(g => g.id)); BG.forEach(g => { if (g.calKey) D.cal.seen[g.calKey] = "no"; });
   D.gigs = D.gigs.filter(g => !ids.has(g.id)); clearTimeout(TIMER); save(); toast(n === 1 ? "Removed: not a gig" : `Removed ${n}: not gigs`); batchFill();
 }
+// The dates in this set, right under the name: one plain line each, with Cancel for a night that didn't happen.
+// Cancelled ones are crossed out until you save (Undo brings them back), then kept in the app as Cancelled: they don't
+// count in your money, and the calendar doesn't offer them again.
+function bDates() {
+  const box = $("#b_dates"); if (!box) return; const cut = 5, l = BG.all || BG.length <= cut + 1 ? BG : BG.slice(0, cut);
+  box.innerHTML = `<div class="kicker" style="margin:14px 4px 6px">The dates${BG.off.size ? ` · ${BG.off.size} cancelled` : ""}</div><div class="card dlist">${l.map((g, i) => { const off = BG.off.has(g.id); return `<div class="dli${off ? " off" : ""}"><span class="grow"><b>${fdate(g.date)}</b> <span class="t2">${g.date.slice(0, 4)}${g.start ? " · " + ftime(g.start) : ""}</span></span><button class="lnk${off ? "" : " danger"}" data-i="${i}" onclick="bOff(${i})" aria-label="${off ? "Undo cancelling" : "Cancel"} ${fshort(g.date)}">${off ? "Undo" : "Cancel"}</button></div>`; }).join("")}${l.length < BG.length ? `<button class="row more" onclick="BG.all=true;bDates()">Show all ${BG.length} dates</button>` : ""}</div>`;
+  const on = BG.filter(g => !BG.off.has(g.id)), t = today(), old = addD(t, -60), set = (id, n) => { const e = $("#" + id); if (e) { e.textContent = n; const c = e.closest(".check,.hint"); if (c) c.style.display = n ? "" : "none"; } };
+  set("b_nold", on.filter(g => g.date < old).length); set("b_nrec", on.filter(g => g.date >= old && g.date < t).length); set("b_nup", on.filter(g => g.date >= t).length);
+  $("#b_save").textContent = on.length ? `Save ${on.length} gig${on.length === 1 ? "" : "s"}` : "Save as cancelled";
+  document.querySelectorAll(".b_d").forEach(c => c.closest(".row").style.display = BG.off.has(BG[+c.dataset.i].id) ? "none" : "");   // not in the Some different list either
+}
+function bOff(i) { const id = BG[i].id; BG.off.has(id) ? BG.off.delete(id) : BG.off.add(id); bDates(); }
 function batchDetails() {
   REOPEN = batchDetails;
   const n = BG.length, f = BG[0], t = today(), old = addD(t, -60);
@@ -54,6 +66,7 @@ function batchDetails() {
       <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
       ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
+    (n > 1 ? `<div id="b_dates"></div>` : "") +
     (n > 1 ? `<div class="kicker" style="margin:14px 4px 0">First: who it's for and where · all ${n}</div>` : "") +
     field("Client", select("b_client", clients, clientId, `onchange="showNew('b_newc',this.value==='__new','b_newname')"`)) +
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", nameCase(ai.client || f.title || "")))}</div>` +
@@ -74,17 +87,17 @@ function batchDetails() {
       <p class="hint" style="margin:6px 4px 0">* ${n > 1 ? `Both are for each gig, not all ${n} together. ` : ""}Your take-home is what you kept. That's what counts for your money and taxes. Who played and who got what can be sorted out later if you ever want to; it changes nothing that matters. Gig pay helps when you're matching checks.</p></div>` +
     `<div class="f2">${field("Usually starts", input("b_start", mode(BG.map(g => g.start)), 'type="time"'))}${field("Ends", input("b_end", mode(BG.map(g => g.end)), 'type="time"'))}</div>
     <p class="hint" style="margin:4px 4px 0">* Gigs keep the times from your calendar. This fills in any without a time and goes on the template. For past gigs it hardly matters.</p>` +
-    (nOld ? ck("b_old", true, `Paid: the ${nOld} older than 60 days`, "") : "") +
-    (nRecent ? ck("b_recent", false, `Paid: the ${nRecent} from the last 60 days`, "Leave unchecked if you're still waiting on any. You can mark them one by one later.") : "") +
-    (nUp ? `<p class="hint" style="margin:10px 4px 0">${nUp} upcoming gig${nUp === 1 ? "" : "s"} stay Booked.</p>` : "") +
+    (nOld ? ck("b_old", true, `Paid: the <span id="b_nold">${nOld}</span> older than 60 days`, "") : "") +
+    (nRecent ? ck("b_recent", false, `Paid: the <span id="b_nrec">${nRecent}</span> from the last 60 days`, "Leave unchecked if you're still waiting on any. You can mark them one by one later.") : "") +
+    (nUp ? `<p class="hint" style="margin:10px 4px 0">Upcoming, so they stay Booked: <span id="b_nup">${nUp}</span>.</p>` : "") +
     (BG.every(g => g.linkId) ? "" : ck("b_link", n >= 2, "Link these gigs", "These and future ones can be edited in one place, and changes apply everywhere.")) +
     `<p class="hint" style="margin:12px 4px 0">* Don't know something? Leave it blank. It's not the end of the world, but your money reports will be less accurate without it.</p>
-    <div class="btns sbar"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
+    <div class="btns sbar"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" id="b_save" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
   // Lots of gigs: say up front that the lineup doesn't have to be perfect.
   if (n >= 10) $("#b_tipbox").innerHTML = tip("bx-many", `${n} gigs is a lot to sort one by one. If the lineup changed and you can't tell which was which, tap <b>It's complicated</b> and just put in your take-home. <button class="lnk" style="padding:0" onclick="bMode($('#b_seg [data-k=cx]'))">Use It's complicated</button>`);
   // Stuck for a while? Offer the shortcut.
   slowTip(Math.min(180, 90 + 3 * n) * 1000, "bx-slow", `Taking a while? No stress. Get the basics in, your take-home, and move on: <button class="lnk" style="padding:0" onclick="bMode($('#b_seg [data-k=cx]'))">It's complicated</button> or <button class="lnk" style="padding:0" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">skip for now</button>.`, "b_tipbox");
-  bAct(); bVenue();
+  bAct(); bVenue(); bDates();
 }
 function bAct() { const b = band(val("b_act")), w = $("#b_usualw"); if (!w) return; w.style.display = b ? "" : "none"; if (b) $("#b_usualt").textContent = `Paid out the usual ${b.name} split`; }
 function bVenue(picked) {
@@ -150,12 +163,13 @@ function batchSave() {
     }
     if (!g.start && st) { g.start = st; g.end = en; }
     delete g.needsInfo; delete g.bsplit;
+    if (BG.off.has(g.id)) { g.status = "cancelled"; delete g.later; return; }   // crossed out in The dates
     if (noC) skipNeed([g], "client"); if (noV) skipNeed([g], "venue");
     setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
   });
   if (on("b_link")) {
-    const gs = BG.filter(g => !g.linkId); if (gs.length) { const l = makeLink(gs, BG[0].title); Object.assign(l.d, { clientId, venueId, roomId, act }); if (st) { l.d.start = st; l.d.end = en; } l.d.pay = k === "cx" ? (cxPay || cut) : same; }
+    const gs = BG.filter(g => !g.linkId && !BG.off.has(g.id)); if (gs.length) { const l = makeLink(gs, BG[0].title); Object.assign(l.d, { clientId, venueId, roomId, act }); if (st) { l.d.start = st; l.d.end = en; } l.d.pay = k === "cx" ? (cxPay || cut) : same; }
   }
   clearTimeout(TIMER);
-  const n = BG.length; save(); toast(n + " gig" + (n === 1 ? "" : "s") + " updated"); batchFill();
+  const off = BG.off.size, n = BG.length - off; save(); toast(`${n} gig${n === 1 ? "" : "s"} updated${off ? `, ${off} cancelled` : ""}`); batchFill();
 }

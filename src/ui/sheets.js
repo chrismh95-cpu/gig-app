@@ -55,3 +55,21 @@ function sheetPop(patch = {}) {
 // Edit one piece of a venue, musician or band from its page (no pencil, no big form).
 const partSheet = (title, body, save) => pushSheet(shead(title) + body + `<button class="btn sbtn" onclick="${save}">Save</button>`);
 const has = k => !!document.getElementById(k);
+
+// ---- The app's own "are you sure?" (never the browser's confirm / alert pop-up; a test fails if one comes back) ----
+// if (!await ask("Delete this gig?", "", { yes: "Delete", danger: true })) return;
+// Sits above everything, sheets included. Tapping outside = no, unless `must` (then only a button answers).
+// `no: ""` leaves one button: a plain message. Two at once wait their turn.
+let ASK = null, askLine = Promise.resolve();
+function ask(title, body = "", opts = {}) { return askLine = askLine.then(() => askShow(title, body, opts)); }
+function askShow(title, body, { yes = "OK", no = "Cancel", danger = false, must = false } = {}) {
+  return new Promise(done => {
+    const o = document.createElement("div"); o.className = "askov"; o.id = "ask";
+    o.innerHTML = `<div class="askbox" role="alertdialog" aria-modal="true" aria-labelledby="ask_t"><h2 id="ask_t">${esc(title)}</h2>${String(body).split("\n").filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join("")}<div class="btns${(yes + no).length > 24 ? " tall" : ""}">${no ? `<button class="btn2" id="ask_no">${esc(no)}</button>` : ""}<button class="btn${danger ? " red" : ""}" id="ask_yes">${esc(yes)}</button></div></div>`;
+    ASK = { must, end(v) { ASK = null; o.remove(); done(v); } };
+    o.addEventListener("click", e => { if (e.target.closest("#ask_yes")) ASK.end(true); else if (e.target.closest("#ask_no") || (e.target === o && !must)) ASK.end(false); });
+    o.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.body.appendChild(o);
+  });
+}

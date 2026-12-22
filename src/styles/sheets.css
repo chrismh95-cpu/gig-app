@@ -69,3 +69,23 @@ html.kb .sheet .sbar{position:static}
 .impgo{width:100%;margin-top:16px;position:sticky;bottom:8px;min-height:54px;font-size:16px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(0,0,0,.3)}
 .impgo:disabled{opacity:1;background:#C9C9D0}
 .pencil.sm{width:30px;height:30px;border-radius:10px;margin-top:-2px}.pencil.sm svg{width:15px;height:15px}
+/* Needed boxes: a small * by the label; red with a reason when left empty. */
+.ast{color:var(--mute);font-weight:800}.reqnote{margin:0 4px}
+.f .why{display:none;font-style:normal;font-size:13px;font-weight:600;color:#C4231B;margin:6px 4px 0}
+.f.bad>span:first-child,.f.bad .ast{color:#C4231B}.f.bad .why{display:block}
+.f.bad input,.f.bad select{box-shadow:0 0 0 2px var(--red)!important;background-color:#FFF3F2}
+/* Date and time boxes share a row of three: a little tighter so nothing is cut off. */
+.f input[type=time],.f input[type=date]{padding-left:12px;padding-right:8px;min-width:0}
+/* Search: room above the box, and the sheet keeps its height while results come and go. */
+.f.srch{margin:6px 2px 0}.sheet:has(#sq){min-height:calc(100% - 30px)}
+/* The app's own "are you sure?" */
+.askov{position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,20,28,.45);touch-action:none}
+.askbox{width:100%;max-width:340px;max-height:100%;overflow:auto;background:#fff;border-radius:24px;padding:22px 18px 16px;box-shadow:0 24px 60px rgba(20,20,40,.35)}
+.askbox h2{font-size:20px;margin:0 4px 6px;overflow-wrap:anywhere}.askbox p{margin:0 4px 8px;font-size:15px;line-height:1.4;color:#4A4A52;overflow-wrap:anywhere}
+.askbox .btns{margin-top:16px}.askbox .btns.tall{flex-direction:column-reverse}.askbox .btns.tall>*{flex:none}
+.btn.red{background:var(--red)}
+@media (prefers-reduced-motion:no-preference){.askov{animation:ovin .16s ease-out both}.askbox{animation:askin .2s cubic-bezier(.2,.9,.25,1) both}}
+@keyframes askin{from{transform:scale(.94)}to{transform:none}}
+.selbar .paidb{width:100%}
+/* A money box is a span too: don't dress it like the label above it (it sat 4px in from the other boxes). */
+.f>.mi{margin:0;letter-spacing:normal;text-transform:none;font-size:inherit;font-weight:inherit}

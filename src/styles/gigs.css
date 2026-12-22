@@ -27,5 +27,4 @@
 /* A handful of gig cards fixed in a page (Home's Coming up, a client's gigs, a venue's), then a button to the Gigs tab. */
 .gcards{display:flex;flex-direction:column;gap:10px;padding:2px 0}
 .gomore{width:100%;margin-top:12px}
-.pastbtn{width:calc(100% - 12px)}
 .gtop .top{margin:6px 0 8px}.gtop .chips{margin-top:0}

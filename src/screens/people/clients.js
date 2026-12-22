@@ -19,7 +19,7 @@ VIEWS.client = id => {
   // A preview of a few cards: tap a gig and it opens in the Gigs tab, filtered to this client. "Go to Gigs" opens that filtered list (batch changes live there).
   h += sec("Gigs");
   h += `<div class="seg" style="margin:0 0 10px">${[["hist", "History · " + hist.length], ["up", "Upcoming · " + up.length]].map(([k, l]) => `<button class="${seg === k ? "on" : ""}" ${k === "up" && !up.length ? "disabled" : ""} onclick="ui.cseg['${id}']='${k}';render()">${l}</button>`).join("")}</div>`;
-  h += rows.length ? gigCards(rows, { history: true, ctx: ["client", id], n: 4, more: [rows.length > 4 ? `${rows.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('client','${id}')`] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
+  h += rows.length ? gigCards(rows, { history: true, ctx: ["client", id], n: 4, more: [rows.length > 4 ? `${rows.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('client','${id}','${seg === "up" ? "up" : "past"}')`] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
   // The venues they book you at: worked out from the gigs (plus any you add), each opens its venue page.
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
   h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);
@@ -127,9 +127,9 @@ function clientVenueSave(id) {
   if (!v) return toast("Pick a venue");
   c.venueIds = [...new Set([...(c.venueIds || []), v])]; closeSheet(); save(); toast("Venue added");
 }
-function delClient(id) {
+async function delClient(id) {
   const n = D.gigs.filter(g => g.clientId === id).length;
-  if (!confirm(n ? `Delete this client? Their ${n} gigs stay, with no client.` : "Delete this client?")) return;
+  if (!await ask("Delete this client?", n ? `Their ${n} gig${n === 1 ? " stays" : "s stay"}, with no client.` : "", { yes: "Delete", danger: true })) return;
   D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); closeSheet(); save(); back();
 }
 const ownerOf = (type, id) => type === "v" ? venue(id) : client(id);
@@ -179,4 +179,4 @@ function invEmailsFor(c) {
   if (marked.length) return marked;
   const k = billTo(c); return k ? emailsOf(k).slice(0, 1) : [];
 }
-function delContact(cid, kid, type = "c") { if (!confirm("Delete this contact?")) return; const c = ownerOf(type, cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
+async function delContact(cid, kid, type = "c") { if (!await ask("Delete this contact?", "", { yes: "Delete", danger: true })) return; const c = ownerOf(type, cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }

@@ -8,7 +8,7 @@ function needOpen(key) {
   pushSheet(shead(esc(x.title)) + `<div class="card">${x.html}</div>` +
     (() => {
       const [kind, ref] = key.split(":"), B = (fn, l, main) => `<button class="${main ? "btn" : "btn2"}" style="width:100%;margin-top:${main ? 12 : 8}px" onclick="${fn}">${l}</button>`;
-      if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : ""); }
+      if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : "") + (() => { const n = VG().filter(x => owed(x) > 0).length; return kind !== "lock" && n > 1 ? B("seeUnpaid()", `Go to all ${n} unpaid gigs ›`) : ""; })(); }
       return kind === "check" && client(ref) ? B(`openPeople('client','${ref}')`, `Go to ${esc(client(ref).name)} ›`, 1) : "";
     })() +
     `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until there's a new gig with them" : ""}.</p>` +
@@ -31,6 +31,7 @@ function dismissIt(key, i) {
   closeSheet(); save(); toast("Dismissed" + (i >= 0 ? ": " + D.settings.dismissReasons[i] : ""));
 }
 // Everything that needs you, sorted: 3 = Do first, 2 = Soon, 1 = When you have time (the admin: filling in and tidying up).
+// Client check-ins aren't in here: they live in Marketing, and reach Home only when all of this is done.
 // Home shows the top 3 of each level; the Loose Ends tab (More › Loose Ends) has all of it.
 function needsYou() {
   const t = today();
@@ -43,14 +44,7 @@ function needsYou() {
   });
   // Money stays in the Money tab. Home only says so when something is pressing: payments 30 or more days late.
   const press = moneyNeeds(VG()).filter(x => x.key.startsWith("late:") && x.pri === 2);
-  if (press.length) { const sum = press.reduce((a, x) => a + owed(gig(x.key.slice(5))), 0); add(2, 0, 1, `<div class="row">${doc}<div class="grow"><div class="t1">${press.length} payment${press.length === 1 ? " is" : "s are"} 30+ days late</div><div class="t2">${money(sum)} · the rest of the money to-dos are in Money</div></div><button class="btn sm" onclick="tab('money')">Money</button></div>`); }
-  D.clients.forEach(c => {
-    const s = stats(c.id);
-    if (s.n >= 5 && !s.next && s.last && diff(t, s.last) > 60) {
-      const p = primary(c);
-      add(2, -diff(t, s.last), 1, `<div class="row">${ring(c.name, s.tier)}<div class="grow"><div class="t1">Check in with ${esc(c.name)}</div><div class="t2">Steady client, quiet since ${fshort(s.last)}</div></div>${p && p.phone ? `<a class="btn2 sm" href="${smsHref(p.phone, `Hi ${p.name.split(" ")[0]}! Hope things are good at ${c.name}. Want to get some dates on the calendar?`)}">Text</a>` : ""}</div>`, "check:" + c.id + ":" + s.last, "Check in with " + c.name);
-    }
-  });
+  if (press.length) { const sum = press.reduce((a, x) => a + owed(gig(x.key.slice(5))), 0); add(2, 0, 1, `<div class="row">${doc}<div class="grow"><div class="t1">${press.length} payment${press.length === 1 ? " is" : "s are"} 30+ days late</div><div class="t2">${money(sum)} · see everyone who owes you, mark them paid in one go</div></div><button class="btn sm" onclick="seeUnpaid()">Go to unpaid</button></div>`); }
   // Calendar events still waiting for "gig or not": the ones the AI couldn't call are named first.
   if (CALQ && CALQ.length) { const un = CALQ.filter(isUnsure).length, n = CALQ.length;
     add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `Resume sorting <span class="cnt">${un}</span>` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about. Gig or not?${n > un ? ` · ${n - un} more to sort` : ""}` : "Gig or not?"}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`); }
@@ -91,20 +85,21 @@ VIEWS.home = () => {
     <div style="display:flex;gap:8px;margin:14px 0">${next.call ? `<div class="stat"><div class="k">Call</div><div class="v num" style="font-size:18px">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat"><div class="k">Load-in</div><div class="v num" style="font-size:18px">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat"><div class="k">Plays</div><div class="v num" style="font-size:18px">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
     <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${next.id}')">Go to gig</button></div></div></div>`;
   }
-  h += sec("Money", MON[d.getMonth()]);
-  h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
-  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
-  const N = needsYou();
+  let N = needsYou(); const quiet = !N.length; if (quiet) N = marketingNeeds();   // all caught up: only then the check-ins
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
   h += sec("Needs you", N.length ? N.length : "");
   if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
   // Fixed previews, nothing scrolls inside: the top 3 of each level, then a row that goes to Loose Ends (the whole list).
-  const toLE = `markOrigin();tab2('admin')`;
+  const toLE = `markOrigin();tab2('${quiet ? "marketing" : "admin"}')`, LE = quiet ? "Marketing" : "Loose Ends";
   [3, 2, 1].forEach(pri => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
-    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="${toLE}">Go to Loose Ends ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to Loose Ends", toLE) })}</div>`;
+    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="${toLE}">Go to ${LE} ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to " + LE, toLE) })}</div>`;
   });
+  // Money sits under what needs you: a glance, not a to-do.
+  h += sec("Money", MON[d.getMonth()]);
+  h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
+  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
   // Coming up: a handful of cards fixed in the page. Everything else is in the Gigs tab.
   const allUp = VG().filter(g => g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), up = allUp.filter(g => !next || g.id !== next.id);
   if (up.length) h += sec("Coming up", `${allUp.length} gig${allUp.length === 1 ? "" : "s"}`) + gigCards(up, { n: 5, more: ["Go to Gigs ›", "tab('gigs')"] });
@@ -117,10 +112,10 @@ const needGigs = k => { const r = needRows(VG()).find(x => x.k === k); return r 
 // Gigs fresh from the calendar go through the importer's details sheets (everything at once, a set at a time).
 // Gigs you'd already filled in get a short sheet for just the one thing.
 function needGo(k) { const gs = needGigs(k); if (!gs.length) return render(); if (gs.some(g => g.needsInfo)) { BSKIP = new Set(); batchFill(); } else needSheet(k); }
-function needStop(k) {
+async function needStop(k) {
   const gs = needGigs(k).filter(g => !g.needsInfo), fresh = needGigs(k).length - gs.length;
   if (!gs.length) return toast("These are fresh from your calendar: fill them in first (It's complicated is fine)");
-  if (!confirm(`Stop asking about ${NEED_WORDS[k]} for ${gs.length === 1 ? "this gig" : `these ${gs.length} gigs`}?${fresh ? ` (${fresh} fresh from your calendar still need filling in.)` : ""}\n\nYou can still add ${k === "pay" ? "it" : "one"} on any gig${k === "client" ? "; they're listed under People › Clients › No client" : ""}.`)) return;
+  if (!await ask(`Stop asking about ${NEED_WORDS[k]}?`, `For ${gs.length === 1 ? "this gig" : `these ${gs.length} gigs`}.${fresh ? ` ${fresh} fresh from your calendar still need filling in.` : ""}\nYou can still add ${k === "pay" ? "it" : "one"} on any gig${k === "client" ? "; they're listed under People › Clients › No client" : ""}.`, { yes: "Stop asking" })) return;
   skipNeed(gs, k); closeSheet(); save(); toast(`Stopped asking about ${NEED_WORDS[k]}`);
 }
 let NS = null;
@@ -155,13 +150,13 @@ function laterSheet() {
   const gs = D.gigs.filter(g => g.later && g.status !== "cancelled").sort((a, b) => b.date.localeCompare(a.date));
   if (!gs.length) { closeSheet(); return render(); }
   openSheet(shead("Set aside for later") + `<p class="hint" style="margin:0 4px">Open one, fix what you can, then tap Done. No rush: this is admin.</p>
-    <div class="card" style="margin-top:10px">${gs.map(g => `<button class="row" onclick="closeSheet();openGig('${g.id}')">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(g)}${esc(g.title)}</div><div class="t2">${g.later === "split" ? "Needs its pay split" : "Details to sort out"}</div></div>${ICON.chev || ""}</button>`).join("")}</div>`);
+    <div class="card" style="margin-top:10px">${gs.slice(0, STEP).map(g => `<button class="row" onclick="closeSheet();openGig('${g.id}')">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(g)}${esc(g.title)}</div><div class="t2">${g.later === "split" ? "Needs its pay split" : "Details to sort out"}</div></div>${ICON.chev || ""}</button>`).join("")}</div>${gs.length > STEP ? `<p class="hint" style="margin:8px 4px 0">The ${STEP} most recent of ${gs.length}. The rest move up as you finish these.</p>` : ""}`);
 }
 function clearLater(id) { const g = gig(id); delete g.later; delete g.needsInfo; save(); toast("Done ✓"); }
 function setLater(id, why) { const g = gig(id); g.later = why || "details"; store(JSON.stringify(D)); schedulePush(); }
 // --- tip estimates: check them in one go
 function tipVerify() {
-  const gs = VG().filter(g => g.tips == null && tipEst(g) > 0).sort((a, b) => b.date.localeCompare(a.date)), show = gs.slice(0, 40);
+  const gs = VG().filter(g => g.tips == null && tipEst(g) > 0).sort((a, b) => b.date.localeCompare(a.date)), show = gs.slice(0, STEP);
   if (!gs.length) { closeSheet(); return toast("No tip estimates to check"); }
   openSheet(shead("Tip estimates") + `<p class="hint" style="margin:0 4px">${gs.length} played gig${gs.length === 1 ? "" : "s"} with no tips written down, filled in from your usual. Fix any you remember, then verify. Not sure? Leave them: estimates still count, marked “est.”</p>
     <div class="card" style="margin-top:10px">${show.map(g => `<div class="row" style="gap:8px">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(g)}${esc(g.title)}</div><div class="t2 ell">${esc(subName(g) || (client(g.clientId) || {}).name || "")}</div></div><div style="flex:0 0 96px"><span class="mi sm"><b>$</b><input class="in tv" data-id="${g.id}" value="${tipEst(g)}" inputmode="decimal" aria-label="Tips for ${esc(g.title)}, ${fshort(g.date)}"></span></div></div>`).join("")}</div>

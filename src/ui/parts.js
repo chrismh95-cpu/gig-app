@@ -32,8 +32,17 @@ function capList(key, rows, emptyHtml = "", opts = {}) {
   if (opts.more) return rows.length <= n ? rows.join("") : rows.slice(0, n).join("") + opts.more(rows.length - n);
   if (rows.length <= n + 1) return rows.join("");
   const k = esc(key).replace(/'/g, "&#39;");
-  return ui.open[key] ? rows.join("") + `<button class="row more" onclick="delete ui.open['${k}'];render()">Show less</button>`
-    : rows.slice(0, n).join("") + `<button class="row more" onclick="ui.open['${k}']=1;render()">Show all ${rows.length}</button>`;
+  const on = ui.open[key] || 0, left = rows.length - on;   // opened: 15 at a time
+  if (!on) return rows.slice(0, n).join("") + `<button class="row more" onclick="ui.open['${k}']=${STEP};render()">${rows.length > STEP ? "Show more" : "Show all"} ${rows.length > STEP ? "· " + (rows.length - n) : rows.length}</button>`;
+  return rows.slice(0, on).join("") + (left > 0 ? `<button class="row more" onclick="ui.open['${k}']=${on + STEP};render()">Show more · ${left}</button>` : "") + `<button class="row more" onclick="delete ui.open['${k}'];render()">Show less</button>`;
+}
+// No endless scrolls: a page's own long list (clients, musicians, Loose Ends…) shows 15, then "Show more" adds 15.
+// const cap = capper("clients"); cap.take(rows) for each group, in order, then cap.more() at the end. Reset by tab().
+const STEP = 15;
+function capper(key) {
+  let left = ui.lim[key] || STEP, hid = 0;
+  return { take(rs) { const r = rs.slice(0, left); left -= r.length; hid += rs.length - r.length; return r; },
+    more: () => hid ? `<button class="btn2 gomore" onclick="ui.lim['${key}']=${(ui.lim[key] || STEP) + STEP};render()">Show more · ${hid}</button>` : "" };
 }
 // The "there's more" row at the end of a preview: says how many more and where they live.
 const moreRow = (label, fn) => left => `<button class="row more" onclick="${fn}">${left} more · ${label} ›</button>`;
@@ -47,7 +56,7 @@ function gigRow(g, opts = {}) {
   const sub = opts.history ? `<div class="t2 ell">${who}</div>` : `<div class="t2 ell">${who}${c ? " · " + cname(c) : venueLabel(g) ? " · " + esc(venueLabel(g)) : ""}</div>`;
   const th = takeHome(g), split = payoutTotal(g) > 0;
   const inner = `${cal(g.date)}<div class="grow"><div class="t1 ell">${gno(g)}${lockI(g)}${esc(g.title)}</div>${sub}</div>
-  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(th, gigTier(th))}${split ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${stHTML(status(g))}</div>`;
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${opts.owed ? `<b class="num" style="font-size:16px">${money(owed(g))}</b>` : pill(th, gigTier(th))}${split && !opts.owed ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${stHTML(status(g))}</div>`;
   // Picking gigs for a batch change: the whole card is a checkbox.
   if (opts.sel) return `<label class="row" style="cursor:pointer"><input type="checkbox" class="gsel" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="Pick ${esc(g.title)}, ${fdate(g.date)}">${inner}</label>`;
   return `<button class="row" onclick="openGig('${g.id}'${opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""})">${inner}</button>`;

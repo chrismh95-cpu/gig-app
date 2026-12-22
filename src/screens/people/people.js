@@ -20,36 +20,37 @@ PEOPLE.clients = () => {
   if (ui.clientSort === "tier" && !tiersOn()) ui.clientSort = "az";
   let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["gigs", "Gigs"], ["earned", "Earned"], ...(tiersOn() ? [["tier", "Tier"]] : [])].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
   if (!D.clients.length) return h + `<div class="card" style="margin-top:16px">${empty("No clients yet. Tap + to add one.")}</div>`;
-  const rows = D.clients.map(c => ({ c, s: stats(c.id) }));
+  const rows = D.clients.map(c => ({ c, s: stats(c.id) })), cap = capper("clients");   // 15 at a time
   const row = ({ c, s }) => {
     const when = s.next ? `<div class="t2" style="text-align:right">Next<br><b style="color:var(--ink)">${fshort(s.next)}</b></div>` : s.last ? `<div class="t2" style="text-align:right">Last<br><b style="color:var(--ink)">${fshort(s.last)}</b></div>` : "";
     return `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, s.tier)}<div class="grow"><div class="t1 ell">${cname(c, false)}</div><div class="t2 ell">${clientLine(c, s)}</div></div>${when}</button>`;
   };
   if (ui.clientSort === "earned") {
     rows.sort((a, b) => b.s.earned - a.s.earned || a.c.name.localeCompare(b.c.name));
-    h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div><p class="hint" style="margin:8px 6px">Your take-home from each client, all time (gigs played, after paying others, plus tips).</p>`;
+    h += `<div class="card" style="margin-top:16px">${cap.take(rows).map(row).join("")}</div><p class="hint" style="margin:8px 6px">Your take-home from each client, all time (gigs played, after paying others, plus tips).</p>`;
   } else if (ui.clientSort === "az") {
     rows.sort((a, b) => a.c.name.replace(/^The /, "").localeCompare(b.c.name.replace(/^The /, "")));
-    if (rows.length <= 15) h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div>`;
+    if (rows.length <= 15) h += `<div class="card" style="margin-top:16px">${cap.take(rows).map(row).join("")}</div>`;
     else {
       const groups = {};
-      rows.forEach(r => { const L = r.c.name.replace(/^The /, "")[0].toUpperCase(); (groups[L] = groups[L] || []).push(r); });
+      cap.take(rows).forEach(r => { const L = r.c.name.replace(/^The /, "")[0].toUpperCase(); (groups[L] = groups[L] || []).push(r); });
       for (const [L, rs] of Object.entries(groups)) h += sec(L) + `<div class="card">${rs.map(row).join("")}</div>`;
     }
   } else if (ui.clientSort === "gigs") {
     rows.sort((a, b) => b.s.countAll - a.s.countAll || a.c.name.localeCompare(b.c.name));
-    h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div><p class="hint" style="margin:8px 6px">Most gigs first, all time.</p>`;
+    h += `<div class="card" style="margin-top:16px">${cap.take(rows).map(row).join("")}</div><p class="hint" style="margin:8px 6px">Most gigs first, all time.</p>`;
   } else if (ui.clientSort === "active") {
     const near = s => Math.min(s.next ? diff(s.next, t) : 1e9, s.last ? diff(t, s.last) : 1e9);
     rows.sort((a, b) => near(a.s) - near(b.s));
-    h += `<div class="card" style="margin-top:16px">${rows.map(row).join("")}</div><p class="hint" style="margin:8px 6px">Whoever's last or next gig is closest to today comes first.</p>`;
+    h += `<div class="card" style="margin-top:16px">${cap.take(rows).map(row).join("")}</div><p class="hint" style="margin:8px 6px">Whoever's last or next gig is closest to today comes first.</p>`;
   } else {
     for (const tr of ["diamond", "gold", "silver", "bronze", null]) {
-      const rs = rows.filter(r => r.s.tier === tr);
+      const every = rows.filter(r => r.s.tier === tr), rs = cap.take(every);
       if (!rs.length) continue;
-      h += tr ? `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${rs.length}</span></div>` + tgroup(tr, rs.map(row).join("")) : sec("No gigs in 12 months", rs.length) + `<div class="card">${rs.map(row).join("")}</div>`;
+      h += tr ? `<div class="sec"><span class="c-${tr}" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase">${TNAME[tr]}</span><span>${every.length}</span></div>` + tgroup(tr, rs.map(row).join("")) : sec("No gigs in 12 months", every.length) + `<div class="card">${rs.map(row).join("")}</div>`;
     }
   }
+  h += cap.more();
   // Gigs with no client have a home too (and a way back from "stop asking": open one and give it a client).
   const nc = VG().filter(g => !g.clientId && g.status !== "cancelled").length;
   if (nc) h += `<div class="card" style="margin-top:16px"><button class="row" onclick="seeGigs('client','__none')"><span class="ring r-none"><span>–</span></span><div class="grow"><div class="t1">No client / not applicable</div><div class="t2">${nc} gig${nc === 1 ? "" : "s"}</div></div>${ICON.chev}</button></div>`;
@@ -66,28 +67,30 @@ function musList() {
   const ms = D.musicians.filter(m => !q || [m.name, m.note, ...(m.inst || [])].join(" ").toLowerCase().includes(q));
   const row = m => `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, m.me ? "ink" : null)}<div class="grow"><div class="t1 ell">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2 ell">${instList(m.inst)}${m.inst.length && m.note ? " · " : ""}${esc(m.note)}</div></div>${ICON.chev}</button>`;
   if (!ms.length) return `<div class="card" style="margin-top:16px">${empty("Nobody matches.")}</div>`;
-  if (ui.musSort === "az") return `<div class="card" style="margin-top:16px">${ms.slice().sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</div>`;
-  let h = "";
+  const cap = capper("mus");
+  if (ui.musSort === "az") return `<div class="card" style="margin-top:16px">${cap.take(ms.slice().sort((a, b) => a.name.localeCompare(b.name))).map(row).join("")}</div>` + cap.more();
+  let h = "", rs;
   const solo = ms.filter(m => m.roles.includes("solo"));
-  if (solo.length) h += sec("Solo", "can play a whole gig alone") + `<div class="card">${solo.map(row).join("")}</div>`;
+  if ((rs = cap.take(solo)).length) h += sec("Solo", "can play a whole gig alone") + `<div class="card">${rs.map(row).join("")}</div>`;
   const players = ms.filter(m => m.roles.includes("player"));
   if (players.length) {
     const byI = {};
     players.forEach(m => (m.inst.length ? m.inst : ["Other"]).forEach(i => (byI[i] = byI[i] || []).push(m)));
     const order = ["Vocals", "Guitar", "Bass", "Drums", "Keys", "Piano"];
     const keys = Object.keys(byI).sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
-    h += sec("Players", players.length) + `<div class="card">${keys.map(i => `<div style="display:flex;align-items:center;gap:6px;padding:12px 16px 2px;font-size:13px;font-weight:700;color:var(--mute)">${instIcon(i)}${esc(i)} <span style="font-weight:500">${byI[i].length}</span></div>${byI[i].map(row).join("")}`).join("")}</div>`;
+    const by = keys.map(i => [i, cap.take(byI[i])]).filter(x => x[1].length);
+    if (by.length) h += sec("Players", players.length) + `<div class="card">${by.map(([i, rs]) => `<div style="display:flex;align-items:center;gap:6px;padding:12px 16px 2px;font-size:13px;font-weight:700;color:var(--mute)">${instIcon(i)}${esc(i)} <span style="font-weight:500">${byI[i].length}</span></div>${rs.map(row).join("")}`).join("")}</div>`;
   }
   const snd = ms.filter(m => m.roles.includes("sound"));
-  if (snd.length) h += sec("Sound", snd.length) + `<div class="card">${snd.map(row).join("")}</div>`;
+  if ((rs = cap.take(snd)).length) h += sec("Sound", snd.length) + `<div class="card">${rs.map(row).join("")}</div>`;
   const oth = ms.filter(m => m.roles.includes("other") || !m.roles.length);
-  if (oth.length) h += sec("Other", oth.length) + `<div class="card">${oth.map(row).join("")}</div>`;
-  return h;
+  if ((rs = cap.take(oth)).length) h += sec("Other", oth.length) + `<div class="card">${rs.map(row).join("")}</div>`;
+  return h + cap.more();
 }
 PEOPLE.venues = () => {
   if (!D.venues.length) return `<div class="card" style="margin-top:16px">${empty("No venues yet. Tap + to add one.")}</div>`;
-  const vs = D.venues.slice().sort((a, b) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, "")));
-  return `<div class="card" style="margin-top:16px">${vs.map(v => { const n = VG().filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-${venueTier(v.id) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>`;
+  const cap = capper("venues"), vs = D.venues.slice().sort((a, b) => a.name.replace(/^The /, "").localeCompare(b.name.replace(/^The /, "")));
+  return `<div class="card" style="margin-top:16px">${cap.take(vs).map(v => { const n = VG().filter(g => g.venueId === v.id && g.status !== "cancelled").length; return `<button class="row" onclick="go('venue','${v.id}')"><span class="ring r-${venueTier(v.id) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.address || v.city, v.rooms.length ? v.rooms.length + " rooms" : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }).join("")}</div>` + cap.more();
 };
 PEOPLE.bands = () => {
   if (!D.bands.length) return `<div class="card" style="margin-top:16px">${empty("No bands yet. Tap + to add one (a duo counts).")}</div>`;

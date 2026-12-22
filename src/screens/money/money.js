@@ -38,10 +38,11 @@ VIEWS.money = () => {
   if (MN.length) {
     h += sec("Needs you", MN.length);
     [[2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = MN.filter(x => x.pri === pri); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${capList("mneed" + pri, it.map(needRow))}</div>`; });
-    h += `<p class="hint" style="margin:8px 6px 0">Already got paid in cash that night? Tap the row, go to the gig and hit Mark as paid. Swipe a row left to dismiss it.</p>`;
+    h += `<p class="hint" style="margin:8px 6px 0">Already got paid in cash that night? “Go to unpaid gigs” below marks a batch at once. Swipe a row left to dismiss it.</p>`;
   }
   h += sec("Who owes you", money(owedSum));
   h += `<div class="card">${capList("owe", owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="openGig('${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${gno(g)}${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }), empty("Nobody owes you anything. Nice."))}</div>`;
+  if (owing.length) h += `<button class="btn2 gomore" onclick="seeUnpaid('${act}')">Go to unpaid gigs ›</button><p class="hint" style="margin:6px 6px 0">They open already ticked: untick any you're still waiting on and mark the rest paid in one go.</p>`;
   h += sec("Recent payments");
   h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(p => { const c = client(p.g.clientId); return `<button class="row" onclick="openGig('${p.g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(p.g.title)}</div><div class="t2">${esc(p.method)} · ${fshort(p.date)}${p.note ? " · " + esc(p.note) : ""}</div></div><b class="num">${money(p.amount)}</b></button>`; }), empty("No payments yet."))}</div>`;
   h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;

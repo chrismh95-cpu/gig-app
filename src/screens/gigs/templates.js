@@ -77,13 +77,14 @@ function tplDup(id) {
   const c = { ...JSON.parse(JSON.stringify(D.templates.find(x => x.id === id))), id: "t_" + uid() };
   c.name += " (copy)"; D.templates.push(c); save(); tplForm(c.id); toast("Copy made. Rename it and change the hours.");
 }
-function tplDel(id) { if (!confirm("Delete this template? Gigs made from it stay.")) return; D.templates = D.templates.filter(x => x.id !== id); closeSheet(); save(); }
+async function tplDel(id) { if (!await ask("Delete this template?", "Gigs made from it stay.", { yes: "Delete", danger: true })) return; D.templates = D.templates.filter(x => x.id !== id); closeSheet(); save(); }
 function tplGig(id) { closeSheet(); gigForm(); $("#g_tpl").value = id; tplFill(id); }
 function tplFill(id) {
   const lk = link(id), t = lk ? { title: lk.name, ...lk.d } : D.templates.find(x => x.id === id); if (!t) return;
   const sv = (k, v) => { const e = $("#" + k); if (e) e.value = v == null ? "" : v; };
   sv("g_title", t.title); sv("g_client", t.clientId); sv("g_venueId", t.venueId); fillRooms(t.roomId);
   sv("g_act", t.act); fillLineups(t.lineupId); sv("g_loadIn", t.loadIn); if (t.call) { const w = $("#g_callw"); if (w) w.innerHTML = field("Call time", input("g_call", t.call, 'type="time"')); else sv("g_call", t.call); } if (t.status) sv("g_status", t.status); if (t.terms != null) sv("g_terms", t.terms); sv("g_start", t.start); sv("g_end", t.end); sv("g_pay", t.pay || ""); if (!val("g_notes")) sv("g_notes", t.notes);
+  if ($("#g_cut")) { delete $("#g_cut").dataset.touched; gigCut(); } reqSweep();
 }
 function tplFromGig(gid) {
   const g = gig(gid);

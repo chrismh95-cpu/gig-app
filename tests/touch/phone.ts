@@ -33,6 +33,7 @@ export class Phone {
     await ctx.addInitScript(() => { let s = 12345; Math.random = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; });
     const page = await ctx.newPage(); const ph = new Phone(ctx, page, await ctx.newCDPSession(page));
     page.on("pageerror", e => ph.errors.push(String(e)));
+    page.on("dialog", d => { ph.errors.push("browser pop-up: " + d.message()); d.dismiss(); });   // questions are asked in the app (ask()), never by the browser
     await page.clock.install({ time: new Date("2026-12-22T12:00:00") });
     await page.goto(`http://127.0.0.1:${port}/gig-app/`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML);

@@ -1,7 +1,7 @@
 // Calendar link: your calendar → the app ("gig or not?" cards), the app → your calendar, deleted events.
 // A gig whose event was deleted from your calendar: upcoming or recent ones only (old history stays put).
 // Never touches the calendar itself: the app can't edit or delete your calendar events.
-function calPrune(loaded) {
+async function calPrune(loaded) {
   const from = addD(today(), -30), gone = [];
   for (const c of loaded) {
     if (!c.evs.length) continue; // an empty calendar is more likely a hiccup than a wipe
@@ -9,7 +9,7 @@ function calPrune(loaded) {
     gone.push(...D.gigs.filter(g => g.calSrc === c.src && g.calKey && !keys.has(g.calKey) && g.date >= from && g.status !== "cancelled"));
   }
   if (!gone.length) return 0;
-  if (gone.length > 5 && !confirm(`${gone.length} gigs are no longer in your calendar. Take them out of the app?`)) { gone.forEach(g => g.calSrc = "kept"); return 0; }
+  if (gone.length > 5 && !await ask(`${gone.length} gigs are gone from your calendar`, "Take them out of the app too? Ones you'd filled in are marked Cancelled, not deleted.", { yes: "Take them out", no: "Keep them", must: true })) { gone.forEach(g => g.calSrc = "kept"); return 0; }
   const drop = new Set(gone.filter(g => g.needsInfo).map(g => g.id));
   gone.forEach(g => { if (!drop.has(g.id)) { g.status = "cancelled"; g.notes = `Deleted from your calendar ${fshort(today())}.` + (g.notes ? "\n" + g.notes : ""); } });
   D.gigs = D.gigs.filter(g => !drop.has(g.id));
@@ -41,11 +41,11 @@ async function addCal() {
   catch (e) { toast(e.message); }
 }
 async function removeCal(i) {
-  if (!confirm("Unlink this calendar? Gigs already added stay.")) return;
+  if (!await ask("Unlink this calendar?", "Gigs already added stay.", { yes: "Unlink", danger: true })) return;
   try { const urls = (SYNC.calUrls || []).filter((_, k) => k !== i); const r = await api("/api/calendars", { method: "PUT", body: { urls } }); SYNC.calUrls = r.urls; syncSave(); render(); } catch (e) { toast(e.message); }
 }
 async function resetFeed() {
-  if (!confirm("Make a new link? The old one stops working, so you'll add the new one to Apple Calendar again.")) return;
+  if (!await ask("Make a new link?", "The old one stops working, so you'll add the new one to Apple Calendar again.", { yes: "New link" })) return;
   try { const r = await api("/api/feed/reset", { method: "POST" }); SYNC.feed = r.feed; syncSave(); render(); toast("New link made"); } catch (e) { toast(e.message); }
 }
 // Reopen the sort: every event from the past year, skipped ones included, with what the AI said last time. No new scan.
@@ -80,7 +80,7 @@ async function checkCalendars(manual) {
     const r = await api("/api/calendar-events"), bad = r.calendars.filter(x => !x.ok);
     const loaded = r.calendars.map((x, i) => { if (!x.ok) return null; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => e.src = src); return { src, evs }; }).filter(Boolean);
     const all = loaded.flatMap(c => c.evs);
-    let changed = reconcile(all), pruned = calPrune(loaded);
+    let changed = reconcile(all), pruned = await calPrune(loaded);
     if (changed || pruned) { store(JSON.stringify(D)); schedulePush(); }
     if (pruned) toast(`${pruned} gig${pruned === 1 ? "" : "s"} deleted from your calendar, so marked Cancelled here`);
     CALQ = calCandidates(all);

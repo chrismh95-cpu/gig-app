@@ -65,9 +65,9 @@ function saveVenue(id) {
   if (!id) D.venues.push(v);
   closeSheet(); save(); if (!id) go("venue", v.id);
 }
-function delVenue(id) {
+async function delVenue(id) {
   const n = D.gigs.filter(g => g.venueId === id).length;
-  if (!confirm(n ? `Delete this venue? Its ${n} gigs stay, with no venue.` : "Delete this venue?")) return;
+  if (!await ask("Delete this venue?", n ? `Its ${n} gig${n === 1 ? " stays" : "s stay"}, with no venue.` : "", { yes: "Delete", danger: true })) return;
   D.venues = D.venues.filter(v => v.id !== id); D.gigs.forEach(g => { if (g.venueId === id) { g.venueId = ""; g.roomId = ""; } }); closeSheet(); save(); back();
 }
 function roomForm(vid, rid) {
@@ -81,4 +81,4 @@ function saveRoom(vid, rid) {
   if (rid) Object.assign(v.rooms.find(x => x.id === rid), { name, notes: val("r_notes") }); else v.rooms.push({ id: "r_" + uid(), name, notes: val("r_notes") });
   closeSheet(); save();
 }
-function delRoom(vid, rid) { if (!confirm("Delete this room? Gigs in it stay at the venue.")) return; const v = venue(vid); v.rooms = v.rooms.filter(x => x.id !== rid); D.gigs.forEach(g => { if (g.roomId === rid) g.roomId = ""; }); closeSheet(); save(); }
+async function delRoom(vid, rid) { if (!await ask("Delete this room?", "Gigs in it stay at the venue.", { yes: "Delete", danger: true })) return; const v = venue(vid); v.rooms = v.rooms.filter(x => x.id !== rid); D.gigs.forEach(g => { if (g.roomId === rid) g.roomId = ""; }); closeSheet(); save(); }

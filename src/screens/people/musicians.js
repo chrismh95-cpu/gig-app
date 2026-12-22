@@ -67,8 +67,8 @@ function saveMusician(id) {
   if (!id) D.musicians.push(m);
   closeSheet(); save();
 }
-function delMusician(id) {
-  if (!confirm("Delete this musician? They come out of every lineup and backup list.")) return;
+async function delMusician(id) {
+  if (!await ask("Delete this musician?", "They come out of every lineup and backup list.", { yes: "Delete", danger: true })) return;
   D.musicians = D.musicians.filter(m => m.id !== id);
   D.bands.forEach(b => { b.lineups.forEach(l => l.members = l.members.filter(x => x !== id)); b.backups.forEach(x => x.ids = x.ids.filter(y => y !== id)); });
   closeSheet(); save(); back();

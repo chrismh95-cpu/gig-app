@@ -1,6 +1,7 @@
 // Your account: sign in, sign out, the sync line. (The sync itself is in src/sync.)
 // The sync code lives in src/sync; this is what it calls when it has news for the screens.
-syncHooks({ render, afterPush() { if (nav.tab === "settings" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; } });
+syncHooks({ render, afterPush() { if (nav.tab === "settings" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; },
+  conflict: () => ask("Two different copies", "This phone has changes that aren't online yet, and the online copy changed too (another phone?).\nThe one you don't keep is replaced.", { yes: "Keep online copy", no: "Keep this phone's", must: true }) });
 function accountSheet(mode) {
   const up = mode === "up";
   openSheet(shead(up ? "Create an account" : "Sign in") + `<p class="hint" style="margin:0 4px">${up ? "Your gigs get saved online as well as on this phone, so a lost phone doesn't lose them. Only you can see them." : "Welcome back."}</p>` +
@@ -17,13 +18,13 @@ async function accountGo(mode) {
     ls(TOKEN_KEY, r.token); SYNC = { email: r.email, version: 0, dirty: false }; syncSave();
     const d = await api("/api/data");
     SYNC.version = d.version;
-    if (d.data && (D.settings.sample || !D.gigs.length || confirm(`Your account already has ${d.data.gigs.length} gigs online. Use those?\n\nOK: use the online copy.\nCancel: keep what's on this phone (it replaces the online copy).`))) { D = migrate(d.data); store(JSON.stringify(D)); }
+    if (d.data && (D.settings.sample || !D.gigs.length || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { D = migrate(d.data); store(JSON.stringify(D)); }
     else SYNC.dirty = true;
     syncSave(); closeSheet(); render(); push(); loadMe(); toast(mode === "up" ? "Account created" : "Signed in");
   } catch (e) { b.disabled = false; b.textContent = mode === "up" ? "Create account" : "Sign in"; toast(e.message); }
 }
 async function signOut() {
-  if (SYNC.dirty && !confirm("Some changes aren't online yet. Sign out anyway? They stay on this phone.")) return;
+  if (SYNC.dirty && !await ask("Sign out anyway?", "Some changes aren't online yet. They stay on this phone.", { yes: "Sign out" })) return;
   try { await api("/api/logout", { method: "POST" }); } catch (e) {}
   signOutLocal(); render(); toast("Signed out. Your data is still on this phone.");
 }

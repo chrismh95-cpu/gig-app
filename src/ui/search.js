@@ -28,15 +28,15 @@ function searchAll(q) {
     bands: D.bands.filter(b => hit([b.name, b.short, b.invoiceAs].join(" "))).sort(by) };
 }
 function searchSheet() {
-  pushSheet(shead("Search") + `<label class="f" style="margin-top:0"><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="A gig, a person, a place, a note, #227…" aria-label="Search" oninput="searchDraw()"></label><div id="sr" style="margin-top:12px"></div>`);
+  pushSheet(shead("Search") + `<label class="f srch"><input id="sq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Gigs, people, places…" aria-label="Search" oninput="searchDraw()"></label><div id="sr" style="margin-top:12px"></div>`);
   searchDraw(); setTimeout(() => $("#sq") && $("#sq").focus(), 320);
 }
 function searchDraw() {
   const box = $("#sr"); if (!box) return; const r = searchAll($("#sq").value);
-  if (!r) { box.innerHTML = `<p class="hint" style="margin:0 4px">Finds gigs, clients, venues, musicians and bands. Part of a word is enough.</p>`; return; }
+  if (!r) { box.innerHTML = `<p class="hint" style="margin:0 4px">Finds gigs, clients, venues, musicians and bands, by name, note or number (#227). Part of a word is enough.</p>`; return; }
   const who = (view, x, sub, tier) => `<button class="row" onclick="openPeople('${view}','${x.id}')">${ring(x.name, tier)}<div class="grow" style="min-width:0"><div class="t1 ell">${view === "client" ? cname(x, false) : esc(x.name)}</div>${sub ? `<div class="t2 ell">${esc(sub)}</div>` : ""}</div>${ICON.chev}</button>`;
   const part = (title, rows, cap) => rows.length ? `<div class="kicker" style="margin:14px 6px 6px">${title} · ${rows.length}</div><div class="card">${rows.slice(0, cap).join("")}</div>${rows.length > cap ? `<p class="hint" style="margin:6px 4px 0">Showing ${cap} of ${rows.length}. Type more to narrow it down.</p>` : ""}` : "";
-  const h = part("Gigs", r.gigs.map(g => gigRow(g)), 25) +
+  const h = part("Gigs", r.gigs.map(g => gigRow(g)), STEP) +
     part("Clients", r.clients.map(c => who("client", c, c.kind, tierOf(c.id))), 10) + part("Venues", r.venues.map(v => who("venue", v, v.address, venueTier(v.id))), 10) +
     part("Musicians", r.musicians.map(m => who("musician", m, (m.inst || []).join(", "))), 10) + part("Bands", r.bands.map(b => who("band", b, "")), 10);
   box.innerHTML = h || `<div class="card">${empty("Nothing found. Try fewer letters.")}</div>`;

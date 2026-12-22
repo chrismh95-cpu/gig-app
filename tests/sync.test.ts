@@ -14,8 +14,7 @@ beforeEach(() => {
   mem.clear(); calls = []; answers = []; asked = []; confirmAnswer = true;
   setup({ gigs: [gigOf({ id: "mine", pay: 100 })] });
   vi.stubGlobal("fetch", async (url: string, o: any) => { calls.push({ url, method: o.method, body: o.body && JSON.parse(o.body) }); return answers.shift() ?? { status: 500, ok: false, json: async () => ({}) }; });
-  vi.stubGlobal("confirm", (m: string) => { asked.push(m); return confirmAnswer; });
-  mem.set(TOKEN_KEY, "tok"); setSync({ email: "a@example.com", version: 5, dirty: false }); syncHooks({ render() {}, afterPush() {}, signedOut() {} });
+  mem.set(TOKEN_KEY, "tok"); setSync({ email: "a@example.com", version: 5, dirty: false }); syncHooks({ render() {}, afterPush() {}, signedOut() {}, conflict: async () => { asked.push("which copy?"); return confirmAnswer; } });
 });
 const online = (pay: number) => ({ gigs: [gigOf({ id: "theirs", pay })], clients: [], venues: [], musicians: [], bands: [], settings: { terms: 14, cut: { silver: 225, gold: 500, diamondGig: 750, v: 3 }, lockV: 1 } });
 
@@ -39,11 +38,17 @@ describe("the online copy changed too", () => {
     expect(asked).toEqual([]); expect(getData().gigs[0].id).toBe("theirs"); expect(getSync()).toMatchObject({ version: 9, dirty: false });
   });
   test("same version online: nothing to do", async () => { reply(200, { version: 5, data: online(900) }); await pull(); expect(getData().gigs[0].id).toBe("mine"); expect(calls.length).toBe(1); });
-  test("unsaved changes here: it asks; OK keeps the online copy", async () => {
+  test("unsaved changes here: it asks; Keep online copy takes it", async () => {
     getSync().dirty = true; reply(409, {}); reply(200, { version: 9, data: online(900) }); await push();
     expect(asked.length).toBe(1); expect(getData().gigs[0].id).toBe("theirs"); expect(getSync()).toMatchObject({ version: 9, dirty: false });
   });
-  test("Cancel keeps this phone's copy and replaces the online one", async () => {
+  test("while the question is on screen, another check doesn't ask it again", async () => {
+    let answer: any; syncHooks({ conflict: () => { asked.push("which copy?"); return new Promise(r => answer = r); } });
+    getSync().dirty = true; reply(200, { version: 9, data: online(900) }); const first = pull(); for (let i = 0; i < 20; i++) await Promise.resolve();
+    await pull(); expect(asked.length).toBe(1); expect(calls.length).toBe(1);
+    answer(true); await first; expect(getData().gigs[0].id).toBe("theirs");
+  });
+  test("\"Keep this phone's\" keeps this phone's copy and replaces the online one", async () => {
     getSync().dirty = true; confirmAnswer = false; reply(409, {}); reply(200, { version: 9, data: online(900) }); reply(200, { version: 10 }); await push();
     expect(getData().gigs[0].id).toBe("mine"); expect(calls[2]).toMatchObject({ method: "PUT", body: { base: 9, force: true } }); expect(getSync()).toMatchObject({ version: 10, dirty: false });
   });

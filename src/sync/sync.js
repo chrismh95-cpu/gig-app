@@ -8,7 +8,8 @@ import { migrate } from "../data/migrate";
 import { store } from "../data/storage";
 
 // What the screens do when sync has news. The main script fills these in (syncHooks) when it starts.
-const hooks = { render() {}, afterPush() {}, signedOut() {} };
+// conflict(): this phone and the online copy both changed. Resolves true = keep the online copy, false = keep this phone's.
+const hooks = { render() {}, afterPush() {}, signedOut() {}, conflict: async () => true };
 export function syncHooks(h) { Object.assign(hooks, h); }
 export const DEFAULT_API = "https://gig-app-api.chrismh95.workers.dev";
 export const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API).replace(/\/$/, "");
@@ -32,6 +33,7 @@ export async function api(path, opts = {}) {
 }
 let pushTimer = null;
 let pushing = false;
+let asking = false;   // the conflict question is on screen: don't ask it twice
 export function schedulePush() { if (!signedIn()) return; SYNC.dirty = true; syncSave(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200); }
 export async function push(force) {
   if (!signedIn() || pushing || (!SYNC.dirty && !force)) return;
@@ -45,12 +47,15 @@ export async function push(force) {
   hooks.afterPush();
 }
 export async function pull() {
-  if (!signedIn()) return;
+  if (!signedIn() || asking) return;
   try {
-    const r = await api("/api/data");
+    const r = await api("/api/data"); if (asking) return;
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
     if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
-    if (SYNC.dirty && !confirm("This phone has changes that aren't online yet, and the online copy changed too (another phone?).\n\nOK: keep the online copy (this phone's newest changes are dropped).\nCancel: keep this phone's copy (it replaces the online one).")) { SYNC.version = r.version; syncSave(); return push(true); }
+    if (SYNC.dirty) {
+      asking = true; let online; try { online = await hooks.conflict(); } finally { asking = false; }
+      if (!online) { SYNC.version = r.version; syncSave(); return push(true); }
+    }
     setData(migrate(r.data)); linkInit(); syncSplits(); tidyLocks(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); hooks.render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }

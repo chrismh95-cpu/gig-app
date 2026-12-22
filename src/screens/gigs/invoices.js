@@ -96,7 +96,7 @@ async function sendInvoice(how) {
   if (how === "email") {
     download(file);
     location.href = `mailto:${to.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + "\n\n(PDF attached)")}`;
-    if (confirm("Did you send it? Tap OK to mark this gig as invoiced.\n\nThe PDF was saved: attach it to the email.")) { markSent(v); closeSheet(); }
+    if (await ask("Did you send it?", "The PDF was saved: attach it to the email. Once it's sent, this gig is marked Invoiced.", { yes: "Sent it", no: "Not yet" })) { markSent(v); closeSheet(); }
     return;
   }
   // Save / print PDF

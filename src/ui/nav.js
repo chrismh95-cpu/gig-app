@@ -10,10 +10,10 @@ const TABS = [
 
 // Every kind of page has one home: gigs live in the Gigs tab; clients, venues, musicians and bands in People.
 // Jumping across tabs leaves a "↩ <where you were>" pill (a gig shows as its number: "Gig #227").
-const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Loose Ends", profile: "Profile", settings: "Settings" };
+const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Loose Ends", marketing: "Marketing", profile: "Profile", settings: "Settings" };
 // More tabs: tabs that don't have a spot on the tab bar (yet). They work like the others (pages jump to them, ↩ pills
 // come back from them); the More button stays lit while you're in one, and tapping it goes back to More.
-const MORETABS = ["admin", "profile", "settings"];
+const MORETABS = ["admin", "marketing", "profile", "settings"];
 // Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Loose Ends ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
 const moreTop = title => `<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`;
@@ -46,19 +46,19 @@ function openGig(gid, k, id, keep) {
   if (keep) { nav = { tab: "gigs", stack: [] }; }
   else if (!(nav.tab === "gigs" && !nav.stack.length)) {
     ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; if (k) ui.gf[k] = id;
-    ui.gigSort = "date"; ui.gigPast = !!(gig(gid) && gig(gid).date < today()) || !!k; ui.gigRev = false; SEL.for = "";   // Back lands on a list that has this gig in it
+    ui.gigSort = "date"; ui.gigWhen = k ? "all" : gig(gid) && gig(gid).date < today() ? "past" : "up"; ui.gigRev = false; ui.sortChip = false; ui.gigN = STEP; SEL.for = "";   // Back lands on a list that has this gig in it
     nav = { tab: "gigs", stack: [] };
   }
   ui.focus = gid; ui.tlY = null; go("gig", gid);
 }
 let nav = { tab: "home", stack: [] };
-const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigPast: false, gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigWhen: "up", gigN: 15, lim: {}, gigSort: "date", gigRev: false, sortChip: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
 function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
-addEventListener("popstate", () => { closeSheet(); nav.stack.pop(); render(); });
-// Opening the Gigs tab always starts from the usual view: every gig, by date, no filters, Up next in the middle.
-function tab(t) { SEL.for = ""; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
+addEventListener("popstate", () => { if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
+// Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
+function tab(t) { SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];

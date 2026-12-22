@@ -5,7 +5,7 @@ function importICS(f) {
   const r = new FileReader();
   r.onload = () => {
     let evs; try { evs = parseICS(String(r.result)); } catch (e) { evs = []; }
-    if (!evs.length) return alert("No events found in that file. Export it from Calendar on your Mac (File › Export › Export).");
+    if (!evs.length) return ask("No events in that file", "Export it from Calendar on your Mac: File › Export › Export.", { no: "" });
     const linked = reconcile(evs);
     if (linked) save();
     const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));

@@ -1,15 +1,16 @@
-// More: the tabs that aren't on the tab bar (Loose Ends, Profile, Settings), and what's coming next.
+// More: the tabs that aren't on the tab bar (Loose Ends, Marketing, Profile, Settings), and what's coming next.
 const MT_ICON = {
+  marketing: '<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1 5h2.5l-1-4"/>',
   admin: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M3.5 5l1 1 2-2M3.5 12l1 1 2-2M3.5 19l1 1 2-2"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
 };
 VIEWS.more = () => {
-  const nAll = needsYou().length, s = D.settings;
+  const nAll = needsYou().length, nMk = marketingNeeds().length, s = D.settings;
   const mt = (k, l, sub, n) => `<button class="mtab" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
   let h = `<div class="top"><h1>More</h1></div>`;
   h += sec("More tabs");
-  h += `<div class="mtabs">${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
+  h += `<div class="mtabs">${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
@@ -22,7 +23,9 @@ VIEWS.admin = () => {
   let h = moreTop("Loose Ends");
   h += `<p class="hint" style="margin:-6px 4px 12px">Everything that needs you, in order. Swipe a row left to dismiss it or to stop being asked.</p>`;
   if (!N.length) h += `<div class="card">${empty("All tied up. Nothing to fill in or sort.")}</div>`;
-  [[3, "Do first"], [2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = N.filter(x => x.pri === pri); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${it.map(needRow).join("")}</div>`; });
+  const cap = capper("ends");
+  [[3, "Do first"], [2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = cap.take(N.filter(x => x.pri === pri)); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${it.map(needRow).join("")}</div>`; });
+  h += cap.more();
   if (signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
   return h;
 };
@@ -87,16 +90,20 @@ function exportBackup() {
 function importBackup(f) {
   if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!d.gigs || !d.settings) throw 0; if (!confirm(`Replace everything on this phone with this backup (${d.gigs.length} gigs)?`)) return; D = d; save(); toast("Restored"); } catch (e) { alert("That file isn't a backup from this app."); } };
+  r.onload = async () => {
+    let d; try { const j = JSON.parse(r.result); d = j.data || j; if (!d.gigs || !d.settings) throw 0; } catch (e) { return ask("That's not a backup", "That file isn't a backup from this app.", { no: "" }); }
+    if (!await ask("Restore this backup?", `It has ${d.gigs.length} gigs and replaces everything on this phone.`, { yes: "Replace", danger: true })) return;
+    D = migrate(d); save(); toast("Restored");
+  };
   r.readAsText(f);
 }
 // Wipes all of it: gigs, people, links, what you'd sorted or set aside from your calendar, half-done imports, closed tips.
 // Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
-function startFresh() {
-  if (!confirm("Delete everything and start with an empty app?\n\nGigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar. Your sign-in and calendar link stay, so your calendar's events will show up to sort again.\n\nSave a backup first if you want one.")) return;
+async function startFresh() {
+  if (!await ask("Delete everything?", "Gigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar.\nYour sign-in and calendar link stay, so your calendar's events will show up to sort again.\nSave a backup first if you want one.", { yes: "Delete it all", danger: true })) return;
   const name = D.settings.name; D = blank(); D.settings.name = name;
   CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
   try { localStorage.removeItem(TIPS_KEY); } catch (e) {}
   closeSheet(); save(); tab("home"); checkCalendars();
 }
-function loadSample() { if (!confirm("Replace everything with sample data?")) return; D = sample(); save(); tab("home"); }
+async function loadSample() { if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }

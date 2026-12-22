@@ -6,7 +6,7 @@ function linkRow(g) {
   const l = linkOf(g);
   if (!l) return `<div class="drow"><button class="dl" onclick="linkPick('${g.id}')"><span class="k">Linked</span><span class="v"><span class="add">+ Link with other gigs</span></span></button></div>`;
   const n = linked(l.id).length, sub = subName(g);
-  return `<div class="drow"><button class="dl" onclick="seeGigs('link','${l.id}')"><span class="k">Linked</span><span class="v"><b>${esc(l.name)}</b>${sub ? ` · ${esc(sub)}` : ""} ›<br><span class="t2">${n} gig${n === 1 ? "" : "s"} · change one, or all at once</span></span></button><button class="dchg" onclick="linkSheet('${l.id}')">Edit all</button></div>`;
+  return `<div class="drow"><button class="dl" onclick="seeGigs('link','${l.id}')"><span class="k">Linked</span><span class="v"><b>${esc(l.name)}</b>${sub ? ` · ${esc(sub)}` : ""} ›<br><span class="t2">${n} gig${n === 1 ? "" : "s"} · change one, or all at once</span></span></button><button class="dchg ped" onclick="linkSheet('${l.id}')" aria-label="Edit all ${n} linked gigs">${PENCIL}</button></div>`;
 }
 function linkPick(gid) {
   const g = gig(gid), k = normTitle(g.title), sibs = D.gigs.filter(x => x.id !== gid && !x.linkId && x.status !== "cancelled" && normTitle(x.title) === k && (!g.clientId || !x.clientId || x.clientId === g.clientId));
@@ -37,10 +37,10 @@ function linkAsk() {
     <button class="btn2" style="width:100%;margin-top:10px" onclick="linkCut()">Unlink this gig</button>`;
 }
 function linkOnly() { LK = null; closeSheet(); toast("Saved: only this gig"); }   // the lock was set when you saved
-function linkAll() {
+async function linkAll() {
   const g = gig(LK.gid), l = linkOf(g), n = linked(l.id).length, list = listTxt([...new Set(LK.fields.map(k => LNAME[k]))]), r = ruleOf(l, g);
   const inRule = r && LK.fields.some(k => r.set[k] != null && r.set[k] !== "");
-  if (!confirm(`Change the ${list} on ${inRule ? `the “${r.name}” gigs` : `all ${n} gigs`} linked as “${l.name}”, past and upcoming?\n\nGigs you changed on their own keep theirs.`)) return;
+  if (!await ask(`Change the ${list} on ${inRule ? `the “${r.name}” gigs` : `all ${n} gigs`}?`, `Everything linked as “${l.name}”, past and upcoming. Gigs you changed on their own keep theirs.`, { yes: inRule ? "Change them" : `Change all ${n}` })) return;
   LK.fields.forEach(k => {
     delete g.locks[k]; const v = g[k] ?? "";
     if (k === "title") { l.name = v; linkPush(l, [k]); }
@@ -71,18 +71,18 @@ function linkSheet(id) {
     `<button class="btn2" style="width:100%;margin-top:16px" onclick="seeGigs('link','${id}')">See all ${n} gigs ›</button>
      <button class="btn2 danger" style="width:100%;margin-top:10px" onclick="linkDel('${id}')">Unlink all ${n} gigs</button>`);
 }
-function linkSave(id) {
+async function linkSave(id) {
   const l = link(id), d = l.d, name = val("lk_name"), n = linked(id).length; if (!name) return toast("Add a name");
   const nv = { clientId: val("lk_clientId"), venueId: val("lk_venueId"), act: val("lk_act"), pay: num(val("lk_pay")) || 0, start: val("lk_start"), end: val("lk_end") };
   const ch = Object.keys(nv).filter(k => String(d[k] ?? "") !== String(nv[k])); if (name !== l.name && name !== nameCase(l.name)) ch.push("title");
-  if (ch.length && n > 1 && !confirm(`Change the ${listTxt(ch.map(k => LNAME[k]))} on all ${n} linked gigs, past and upcoming?\n\nGigs you changed on their own keep theirs.`)) return;
+  if (ch.length && n > 1 && !await ask(`Change the ${listTxt(ch.map(k => LNAME[k]))} on all ${n} linked gigs?`, "Past and upcoming. Gigs you changed on their own keep theirs.", { yes: `Change all ${n}` })) return;
   if (ch.includes("venueId")) d.roomId = ""; if (ch.includes("act")) d.lineupId = "";
   Object.assign(d, nv); if (ch.includes("title")) l.name = name;
   const tv = val("lk_terms"); if (tv === "") delete d.terms; else d.terms = +tv;
   l.notes = val("lk_notes"); l.tipFloor = num(val("lk_tip")) || 0;
   linkPush(l, ch); closeSheet(); save(); toast(ch.length ? `Changed ${n} linked gig${n === 1 ? "" : "s"}` : "Saved");
 }
-function linkDel(id) { const n = linked(id).length; if (!confirm(`Unlink all ${n} gigs? They keep their details; they just stop changing together.`)) return; D.gigs.forEach(g => { if (g.linkId === id) { delete g.linkId; delete g.locks; } }); D.links = D.links.filter(l => l.id !== id); if (ui.gf.link === id) { ui.gf.link = ""; ui.gf.sub = ""; } closeSheet(); save(); toast("Unlinked"); }
+async function linkDel(id) { const n = linked(id).length; if (!await ask(`Unlink all ${n} gigs?`, "They keep their details; they just stop changing together.", { yes: "Unlink", danger: true })) return; D.gigs.forEach(g => { if (g.linkId === id) { delete g.linkId; delete g.locks; } }); D.links = D.links.filter(l => l.id !== id); if (ui.gf.link === id) { ui.gf.link = ""; ui.gf.sub = ""; } closeSheet(); save(); toast("Unlinked"); }
 function linkNotes(id) {
   const l = link(id), n = linked(id).length;
   pushSheet(shead("Linked notes") + `<p class="hint" style="margin:0 4px">Shown on all ${n} linked gigs (the alarm code, where to park). For something about one night only, use that gig's own notes.</p>` +

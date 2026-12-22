@@ -15,18 +15,19 @@ function gigHero(g) {
   const inv0 = g.invoice || {}, v = venue(g.venueId), b0 = band(g.act);
   const drow = (label, valueHTML, onclick, extra = "") => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button>${extra}</div>`;
   const lnk = linkOf(g), nl = lnk ? linked(lnk.id).length : 0;
-  const chg = fn => `<button class="dchg" onclick="${fn}">${lnk ? "Linked" : "Change"}</button>`;
+  // Rows that go to another page keep their small ›; a quiet pencil at the end changes them. Every other row: tap it to edit.
+  const chg = (fn, what) => `<button class="dchg ped" onclick="${fn}" aria-label="Change the ${what}${lnk ? " (this gig is linked)" : ""}">${PENCIL}</button>`;
   const lki = (...ks) => ks.some(k => fieldLock(g, k)) ? ` <span class="lk" style="margin:0 0 0 4px" title="Changed on this gig only">${ICON.lock}</span>` : "";
-  return `<div class="metal-card r-${gigTier(th)}"><div>
+  return `<div class="metal-card ghero r-${gigTier(th)}"><div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:22px"><span>${stNote(g)}</span><span style="display:flex;gap:6px;align-items:center">${inv0.number && inv0.sentAt && inv0.number !== g.no ? `<span class="t2">Invoice #${inv0.number}</span>` : ""}${lockI(g)}<span class="gno big" title="Gig number (also its invoice number)">Gig #${g.no || "–"}</span></span></div>
    ${statusBar(g)}
    <button style="display:flex;align-items:center;gap:10px;text-align:left;width:100%" onclick="gigEdit('${g.id}','title')" aria-label="Rename ${esc(g.title)}"><h1 style="font-size:28px;margin:4px 0 8px;min-width:0">${esc(g.title)}${lki("title")}</h1><span class="tpen" aria-hidden="true">${PENCIL}</span></button>
    ${linkRow(g)}
    ${drow("When", `${fdate(g.date)}, ${pd(g.date).getFullYear()}${lki("start", "end", "loadIn", "call")}<br><span class="t2">${ftime(g.start)}${g.end ? "–" + ftime(g.end) : ""}${g.loadIn ? " · load-in " + ftime(g.loadIn) : ""}${g.call ? " · call " + ftime(g.call) : ""}</span>`, `gigEdit('${g.id}','when')`)}
-   ${drow("Client", c ? `<b>${cname(c)}</b> ›${lki("clientId")}` : `<span class="add">+ Add a client</span>`, c ? `openPeople('client','${c.id}')` : `gigEdit('${g.id}','client')`, c ? chg(`gigEdit('${g.id}','client')`) : "")}
-   ${drow("Venue", v ? `<b>${esc(venueLabel(g))}</b> ›${lki("venueId", "roomId")}${addressOf(g) ? `<br><span class="t2">${esc(addressOf(g))}</span>` : ""}` : `<span class="add">+ Add a venue</span>`, v ? `openPeople('venue','${v.id}')` : `gigEdit('${g.id}','venue')`, v ? chg(`gigEdit('${g.id}','venue')`) : "")}
-   ${drow("Playing", b0 ? `<b>${esc(b0.name)}</b> ›${lki("act", "lineupId")}${lu ? `<br><span class="t2">${esc(lu.name)}</span>` : ""}` : esc(actName(g)) + lki("act"), b0 ? `openPeople('band','${b0.id}')` : `gigEdit('${g.id}','who')`, b0 ? chg(`gigEdit('${g.id}','who')`) : "")}
-   ${drow("Pay", `<b class="num">${money(g.pay)}</b>${lki("pay")} <span class="t2">· due ${termsTxt(termsOf(g))}</span>${termsLock(g) ? ` <span class="lk" style="margin:0 0 0 4px" title="Its own payment terms">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
+   ${drow("Client", c ? `<b>${cname(c)}</b>&nbsp;›${lki("clientId")}` : `<span class="add">+ Add a client</span>`, c ? `openPeople('client','${c.id}')` : `gigEdit('${g.id}','client')`, c ? chg(`gigEdit('${g.id}','client')`, "client") : "")}
+   ${drow("Venue", v ? `<b>${esc(venueLabel(g))}</b>&nbsp;›${lki("venueId", "roomId")}${addressOf(g) ? `<br><span class="t2">${esc(addressOf(g))}</span>` : ""}` : `<span class="add">+ Add a venue</span>`, v ? `openPeople('venue','${v.id}')` : `gigEdit('${g.id}','venue')`, v ? chg(`gigEdit('${g.id}','venue')`, "venue") : "")}
+   ${drow("Playing", b0 ? `<b>${esc(b0.name)}</b>&nbsp;›${lki("act", "lineupId")}${lu ? `<br><span class="t2">${esc(lu.name)}</span>` : ""}` : esc(actName(g)) + lki("act"), b0 ? `openPeople('band','${b0.id}')` : `gigEdit('${g.id}','who')`, b0 ? chg(`gigEdit('${g.id}','who')`, "band") : "")}
+   ${drow("Pay", `${b0 || payoutTotal(g) ? `<b class="num">${money(th)}</b> yours · <b class="num">${money(g.pay)}</b> ${b0 ? "band pay" : "gig pay"}` : `<b class="num">${money(g.pay)}</b>`}${lki("pay")}<br><span class="t2">due ${termsTxt(termsOf(g))}</span>${termsLock(g) ? ` <span class="lk" style="margin:0 0 0 4px" title="Its own payment terms">${ICON.lock}</span>` : ""}`, `gigEdit('${g.id}','pay')`)}
    ${g.seriesId ? drow("Repeats", `↻ ${esc(g.repeat || "Repeats")} · ${D.gigs.filter(x => x.seriesId === g.seriesId).length} gigs`, `toast('Delete one or the rest from Delete below')`) : ""}
    ${lnk ? drow("Linked notes", lnk.notes ? esc(lnk.notes) : `<span class="add">+ Notes for all ${nl} linked gigs</span>`, `linkNotes('${lnk.id}')`) : ""}
    ${drow(lnk ? "This gig's notes" : "Notes", g.notes ? esc(g.notes) : `<span class="add">+ Add notes${lnk ? " for this gig only" : ""}</span>`, `gigEdit('${g.id}','notes')`)}
@@ -35,8 +36,8 @@ function gigHero(g) {
 }
 // The gigs a gig page steps through: the Gigs list's filters, in date order.
 function gigSeq() {
-  const f = ui.gf, k = g => g.date + (g.start || "");
-  return VG().filter(g => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub)).sort((a, b) => k(a).localeCompare(k(b)));
+  const k = g => g.date + (g.start || "");
+  return VG().filter(g => gigMatch(g)).sort((a, b) => k(a).localeCompare(k(b)));
 }
 // Step to an earlier / later gig. dx = where the dragged card was (0 for a tap): the new card slides in from there.
 function gigStep(d, dx = 0) {
@@ -129,20 +130,20 @@ function markPaid(id) {
 // Invoiced some other way (their system, a paper invoice, an email from your laptop): mark it so it stops asking.
 function alreadyInvoiced(id) { const g = gig(id); g.invoice = { ...(g.invoice || {}), sentAt: g.date < today() ? g.date : today(), terms: termsOf(g), manual: true }; g.status = "invoiced"; save(); toast("Marked invoiced. Waiting on payment."); }
 // Tapping a status on the gig's card. Paid records the balance; Invoiced marks it invoiced; going back takes those off again.
-function setStatus(id, s) {
+async function setStatus(id, s) {
   const g = gig(id); if (!g || g.status === s) return;
   const paid = paidTotal(g), c = client(g.clientId);
   if (s === "paid") { if ((+g.pay || 0) - paid > 0) return markPaid(id); g.status = "paid"; save(); return toast("Paid ✓"); }
   // Leaving Paid for an earlier status: the payments recorded on the gig would say otherwise, so they come off (asked first).
-  if (g.status === "paid" && paid > 0 && s !== "cancelled") { if (!confirm(`This takes off the ${money(paid)} recorded as paid on this gig. Go ahead?`)) return; g.payments = []; }
+  if (g.status === "paid" && paid > 0 && s !== "cancelled") { if (!await ask("Not paid after all?", `This takes off the ${money(paid)} recorded as paid on this gig.`, { yes: "Take it off" })) return; g.payments = []; }
   if (s === "invoiced") { if (!(g.invoice && g.invoice.sentAt)) return alreadyInvoiced(id); g.status = s; return save(); }
   if (g.invoice && s !== "cancelled") { delete g.invoice.sentAt; delete g.invoice.auto; delete g.invoice.manual; }
   g.status = s; save();
   if (g.status !== s && c && c.autoInvoice) toast(`${c.name} is on auto invoice, so a played gig stays Invoiced`);
 }
-function delGig(id) {
+async function delGig(id) {
   const g = gig(id);
-  if (!g.seriesId) { if (!confirm("Delete this gig?")) return; D.gigs = D.gigs.filter(x => x.id !== id); closeSheet(); save(); back(); return; }
+  if (!g.seriesId) { if (!await ask("Delete this gig?", "", { yes: "Delete", danger: true })) return; D.gigs = D.gigs.filter(x => x.id !== id); closeSheet(); save(); back(); return; }
   const later = D.gigs.filter(x => x.seriesId === g.seriesId && x.date > g.date).length;
   openSheet(shead("Delete gig") + `<p style="margin:0 4px 14px">This gig repeats (${esc(g.repeat || "a series")}).</p>
     <button class="btn" style="width:100%" onclick="delSeries('${id}',false)">Delete this gig only</button>
@@ -153,7 +154,7 @@ function delSeries(id, andLater) {
   D.gigs = D.gigs.filter(x => !(x.id === id || (andLater && x.seriesId === g.seriesId && x.date > g.date)));
   closeSheet(); save(); back();
 }
-function delPayment(id, i) { const g = gig(id); if (!confirm("Remove this payment?")) return; closeSheet(); g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
+async function delPayment(id, i) { const g = gig(id); if (!await ask("Remove this payment?", "", { yes: "Remove", danger: true })) return; closeSheet(); g.payments.splice(i, 1); if (g.status === "paid") g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked"; save(); }
 // Record a payment, or (with i) edit one already logged, "Marked paid" ones included.
 function payForm(id, i) {
   const g = gig(id), bal = Math.max(0, g.pay - paidTotal(g)), p = i != null ? g.payments[i] : { amount: bal, date: today(), method: "Venmo", note: "" };

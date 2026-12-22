@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
-declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
+declare const gigsWhen: any, seeUnpaid: any, gigForm: any, bDates: any, owed: any, ask: any, delGig: any, needsYou: any, marketingNeeds: any; declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
 declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
@@ -167,7 +167,7 @@ describe("reel cards: one tap goes to the gig", () => {
     expect(await page()).toBe("gig:" + c.id); await fine();
   });
   test("scrolling the list never opens a gig, and the page is the only thing that scrolls", async () => {
-    await ph.run(() => { ui.gigPast = true; render(); }); await ph.wait(300);
+    await ph.run(() => { gigsWhen("past"); }); await ph.wait(300);
     const c = (await cards())[1]; await ph.swipe(c.x, c.y, c.x, c.y - 220, 8, 10); await ph.wait(400);
     expect(await page()).toBe("list"); expect(await ph.run(() => scrollY)).toBeGreaterThan(100);
     expect(await ph.run(() => !!document.querySelector("#app .tlbox"))).toBe(false); await fine();
@@ -225,8 +225,9 @@ describe("the gig page: status on top, getting paid right under the card", () =>
     expect(await ph.run(() => document.querySelector("#hsw > .metal-card .stbar .due")!.textContent)).toBe("Invoiced");
     await tapOn("#hsw > .metal-card .stbar button:nth-child(3)"); expect(await st()).toBe("invoiced"); expect(await on()).toEqual(["Invoiced"]);
     await tapOn("#hsw > .metal-card .stbar button:nth-child(4)"); expect(await st()).toBe("paid"); expect(await ph.run((i: string) => gig(i).payments.length, id)).toBe(1);
-    await ph.run(() => { (window as any).confirm = () => true; });
-    await tapOn("#hsw > .metal-card .stbar button:nth-child(2)"); expect(await st()).toBe("booked"); expect(await ph.run((i: string) => [gig(i).payments.length, !!(gig(i).invoice || {}).sentAt], id)).toEqual([0, false]);
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(2)"); expect(await st()).toBe("paid");   // asks first, in the app
+    await tapOn("#ask_no"); expect(await st()).toBe("paid");
+    await tapOn("#hsw > .metal-card .stbar button:nth-child(2)"); await tapOn("#ask_yes"); expect(await st()).toBe("booked"); expect(await ph.run((i: string) => [gig(i).payments.length, !!(gig(i).invoice || {}).sentAt], id)).toEqual([0, false]);
     await tapOn("#hsw > .metal-card .stbar button:nth-child(5)"); expect(await st()).toBe("cancelled"); expect(await on()).toEqual(["Cancelled"]);
   });
   test("Home's big plus opens a new gig, already on Booked", async () => {
@@ -265,16 +266,15 @@ describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", ()
     expect(await ph.run(() => nav.stack.length)).toBe(1); await fine();
   });
   test("the Gigs tab always opens on what's coming up: soonest on top, no filters, no past gigs until you ask", async () => {
-    await ph.run(() => { tab("gigs"); ui.gf.client = D.clients[0].id; ui.gigSort = "pay"; ui.gigPast = true; tab("home"); }); await ph.wait(200);
+    await ph.run(() => { tab("gigs"); ui.gf.client = D.clients[0].id; ui.gigSort = "pay"; ui.gigWhen = "past"; tab("home"); }); await ph.wait(200);
     await ph.run(() => tab("gigs")); await ph.wait(300);
-    expect(await ph.run(() => [ui.gf.client, ui.gigSort, ui.gigPast, ui.gigRev])).toEqual(["", "date", false, false]);
+    expect(await ph.run(() => [ui.gf.client, ui.gigSort, ui.gigWhen, ui.gigRev])).toEqual(["", "date", "up", false]);
     const ds = () => ph.run(() => [...document.querySelectorAll("#glist [data-d]")].map(e => (e as HTMLElement).dataset.d!));
     const d = await ds(); expect(d.length).toBeGreaterThan(1); expect(d.every(x => x >= "2026-12-22")).toBe(true); expect(d).toEqual([...d].sort());
     expect(await ph.run(() => !!(document.querySelector("#glist .tl-i") as HTMLElement).dataset.call)).toBe(true);       // Up next is the first card
-    const b = await ph.run(() => { const e = document.querySelector(".pastbtn")!; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const b = await ph.run(() => { const e = document.querySelector("#g_past")!; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(b.x, b.y);
-    const d2 = await ds(), past = d2.filter(x => x < "2026-12-22"); expect(past.length).toBeGreaterThan(0);
-    expect(d2.slice(0, d.length)).toEqual(d); expect(past).toEqual([...past].sort().reverse()); await fine();   // upcoming unchanged on top, then past, most recent first
+    const d2 = await ds(); expect(d2.length).toBeGreaterThan(0); expect(d2.every(x => x < "2026-12-22")).toBe(true); expect(d2).toEqual([...d2].sort().reverse()); await fine();   // past only, most recent first
   });
 });
 
@@ -381,22 +381,117 @@ describe("Needs you: one row per need, in order; money lives in Money", () => {
     expect((await rows()).some(x => /hasn't paid|^Invoice /.test(x))).toBe(true); await fine();
   });
   test("stop asking: gigs you'd filled in drop off the row, and they're listed under People › Clients › No client", async () => {
-    const n = await ph.run(() => { const gs = D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 3); gs.forEach((g: any) => { g.clientId = ""; delete g.skip; delete g.needsInfo; }); (window as any).confirm = () => true; tab("home"); return needRows(VG()).find((x: any) => x.k === "client").n; });
+    const n = await ph.run(() => { const gs = D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 3); gs.forEach((g: any) => { g.clientId = ""; delete g.skip; delete g.needsInfo; }); tab("home"); return needRows(VG()).find((x: any) => x.k === "client").n; });
     expect(n).toBeGreaterThanOrEqual(3);
-    await ph.run(() => needStop("client")); await ph.wait(300);
+    await ph.run(() => { needStop("client"); }); await ph.wait(200); await ph.run(() => (document.querySelector("#ask_yes") as HTMLElement).click()); await ph.wait(300);
     expect(await ph.run(() => needRows(VG()).some((x: any) => x.k === "client"))).toBe(false);
     await ph.run(() => { ui.people = "clients"; tab("people"); }); await ph.wait(300);
     expect(await ph.run(() => [...document.querySelectorAll("#app .row .t1")].some(e => e.textContent === "No client / not applicable"))).toBe(true); await fine();
   });
 });
 
-describe("More tabs: Loose Ends, Profile, Settings", () => {
+describe("v0.38: the app asks its own questions, needed fields, unpaid in one go, past gigs as a filter", () => {
+  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const show = async (sel: string) => { await ph.run((q: string) => document.querySelector(q)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200); };
+  const type = (id: string, v: string) => ph.run(([i, x]: string[]) => { const e = document.getElementById(i) as HTMLInputElement; e.value = x; e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true })); }, [id, v]);
+  const bad = () => ph.run(() => [...document.querySelectorAll("#sheet .f.req.bad")].map(f => f.querySelector("input,select")!.id));
+  const n = () => ph.run(() => D.gigs.length);
+  // Plenty of played gigs, so the lists are long.
+  const many = () => ph.run(() => { const g0 = D.gigs.find((g: any) => g.status === "paid"); for (let i = 0; i < 30; i++) D.gigs.push({ ...JSON.parse(JSON.stringify(g0)), id: "m" + i, no: 900 + i, date: "2025-" + String(1 + i % 12).padStart(2, "0") + "-1" + i % 10 }); });
+
+  test("deleting asks in the app: outside or Cancel keeps the gig, Delete deletes it, and the page behind doesn't scroll", async () => {
+    await ph.run(() => { const g = D.gigs.find((g: any) => !g.seriesId && g.date > "2026-12-22"); openGig(g.id); }); const was = await n();
+    await ph.run(() => { delGig(nav.stack[0].id); }); await ph.wait(200);
+    expect(await ph.run(() => document.querySelector("#ask_t")!.textContent)).toBe("Delete this gig?");
+    const y = await ph.run(() => scrollY); await ph.swipe(195, 600, 195, 300, 6, 10); await ph.wait(200); expect(await ph.run(() => scrollY)).toBe(y);
+    await ph.down([20, 60]); await ph.wait(30); await ph.up(); await ph.wait(300); expect(await ph.run(() => !!document.querySelector("#ask"))).toBe(false); expect(await n()).toBe(was);
+    await ph.run(() => { delGig(nav.stack[0].id); }); await ph.wait(200); await tapOn("#ask_yes"); expect(await n()).toBe(was - 1); await fine();
+  });
+  test("two questions at once wait their turn; one that must be answered ignores a tap outside", async () => {
+    await ph.run(() => { (window as any).got = []; ask("One", "", { must: true }).then((v: any) => (window as any).got.push(v)); ask("Two").then((v: any) => (window as any).got.push(v)); }); await ph.wait(200);
+    expect(await ph.run(() => [...document.querySelectorAll(".askbox h2")].map(e => e.textContent))).toEqual(["One"]);
+    await ph.down([20, 60]); await ph.wait(30); await ph.up(); await ph.wait(200); expect(await ph.run(() => document.querySelector(".askbox h2")!.textContent)).toBe("One");
+    await tapOn("#ask_yes"); expect(await ph.run(() => document.querySelector(".askbox h2")!.textContent)).toBe("Two"); await tapOn("#ask_no");
+    expect(await ph.run(() => (window as any).got)).toEqual([true, false]);
+  });
+  test("a new gig needs a name, client, pay and take-home: empty ones turn red, clear as you fill them, and then it saves", async () => {
+    await ph.run(() => gigForm()); await ph.wait(400); const was = await n();
+    expect(await bad()).toEqual([]);
+    await tapOn("#sheet .sbtn"); expect(await bad()).toEqual(["g_title", "g_client", "g_pay", "g_cut"]); expect(await n()).toBe(was);
+    await type("g_title", "Test Night"); await type("g_client", "__none"); await type("g_pay", "400"); expect(await bad()).toEqual([]);
+    expect(await ph.run(() => (document.querySelector("#g_cut") as HTMLInputElement).value)).toBe("200");   // the duo's even split
+    await type("g_cut", "999"); await tapOn("#sheet .sbtn"); expect(await bad()).toEqual(["g_cut"]); expect(await n()).toBe(was);   // more than it pays
+    await type("g_cut", "250"); await tapOn("#sheet .sbtn"); expect(await n()).toBe(was + 1);
+    expect(await ph.run(() => { const g = D.gigs.find((g: any) => g.title === "Test Night"); return [g.pay, g.payouts.map((p: any) => [p.name, p.amount]), g.skip.client, g.clientId]; })).toEqual([400, [["Everyone else", 150]], true, ""]); await fine();
+  });
+  test("solo gigs don't ask for a take-home; a free gig is 0; a cleared start time is asked for", async () => {
+    await ph.run(() => gigForm()); await ph.wait(400);
+    await type("g_act", "solo"); await type("g_title", "Free One"); await type("g_client", "__none"); await type("g_pay", "0"); await type("g_start", "");
+    expect(await ph.run(() => (document.querySelector("#g_cutw") as HTMLElement).style.display)).toBe("none");
+    await tapOn("#sheet .sbtn"); expect(await bad()).toEqual(["g_start"]); await type("g_start", "18:00"); await tapOn("#sheet .sbtn");
+    expect(await ph.run(() => { const g = D.gigs.find((g: any) => g.title === "Free One"); return [g.pay, g.skip.pay]; })).toEqual([0, true]);
+  });
+  test("nothing in the New gig pickers is cut off", async () => {
+    await ph.run(() => gigForm()); await ph.wait(400);
+    const cut = await ph.run(() => { const c = document.createElement("canvas").getContext("2d")!; return ["g_status", "g_terms"].flatMap(id => { const s = document.getElementById(id) as HTMLSelectElement, cs = getComputedStyle(s); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const room = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return [...s.options].filter(o => c.measureText(o.text).width > room).map(o => o.text); }); });
+    expect(cut).toEqual([]);
+  });
+  test("Go to unpaid: every unpaid gig ticked, the total follows what's ticked, Mark paid asks and pays them all", async () => {
+    const want = await ph.run(() => { const l = D.gigs.filter((g: any) => owed(g) > 0); return { n: l.length, sum: l.reduce((a: number, g: any) => a + owed(g), 0), first: 0 }; }); expect(want.n).toBeGreaterThan(1);
+    await ph.run(() => tab("money")); await ph.wait(200); await ph.run(() => { const b = [...document.querySelectorAll("#app .gomore")].find(e => /unpaid/.test(e.textContent!))!; b.id = "t_up"; }); await show("#t_up"); await tapOn("#t_up");
+    const state = () => ph.run(() => ({ tab: nav.tab, ticked: document.querySelectorAll("input.gsel:checked").length, all: document.querySelectorAll("input.gsel").length, total: +document.querySelector("#selP .num")!.textContent!.replace(/\D/g, "") }));
+    expect(await state()).toEqual({ tab: "gigs", ticked: want.n, all: want.n, total: want.sum });
+    const one = await ph.run(() => { const i = document.querySelector("input.gsel") as HTMLInputElement; i.click(); return owed(gig(i.value)); }); expect((await state()).total).toBe(want.sum - one);
+    await ph.run(() => (document.querySelector("input.gsel") as HTMLInputElement).click());
+    await tapOn("#selP"); expect(await ph.run(() => document.querySelector("#ask_t")!.textContent)).toBe(`Mark ${want.n} gigs paid?`); await tapOn("#ask_yes");
+    expect(await ph.run(() => D.gigs.filter((g: any) => owed(g) > 0).length)).toBe(0); await fine();
+  });
+  test("long lists stop at 15: Show more adds 15; Show past gigs is a filter that starts at the top", async () => {
+    await many(); await ph.run(() => tab("gigs")); await ph.wait(200);
+    const cards = () => ph.run(() => [...document.querySelectorAll("#glist .tl-i")].map(e => (e as HTMLElement).dataset.d!));
+    await show("#g_past"); await tapOn("#g_past");
+    let c = await cards(); expect(c.length).toBe(15); expect(c.every(d => d < "2026-12-22")).toBe(true); expect(await ph.run(() => scrollY)).toBe(0);
+    await show("#g_more"); const y = await ph.run(() => scrollY); await tapOn("#g_more"); c = await cards(); expect(c.length).toBe(30); expect(Math.abs(await ph.run(() => scrollY) - y)).toBeLessThan(5);
+    await ph.run(() => scrollTo(0, 0)); await tapOn("#c_past"); expect((await cards()).every(d => d >= "2026-12-22")).toBe(true); await fine();
+  });
+  test("coming back from a gig past the first 15 still lands on it", async () => {
+    await many(); await ph.run(() => { tab("gigs"); gigsWhen("past"); const id = gigSeq()[3].id; openGig(id); (window as any).t = id; }); await ph.wait(200);
+    await ph.run(() => history.back()); await ph.wait(400);
+    const at = await ph.run(() => { const e = document.querySelector(`[data-id="${(window as any).t}"]`); return e ? e.getBoundingClientRect().top : -1; }); expect(at).toBeGreaterThan(0); expect(at).toBeLessThan(700);
+  });
+  test("the sort sits above the list once used: a tap flips it, ✕ puts it back", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(200); expect(await ph.run(() => !!document.querySelector("#c_sort"))).toBe(false);
+    const dates = () => ph.run(() => [...document.querySelectorAll("#glist .tl-i")].map(e => (e as HTMLElement).dataset.d!)); const d0 = await dates();
+    await ph.run(() => { filterForm(); (document.querySelector("#sheet [data-k=pay]") as HTMLElement).click(); (document.querySelector("#sheet .seg [data-k=date]") as HTMLElement).click(); closeSheet(); }); await ph.wait(200);
+    await tapOn("#c_sort"); expect(await dates()).toEqual(d0.slice().reverse()); await tapOn("#c_sort"); expect(await dates()).toEqual(d0);
+    expect(await ph.run(() => !!document.querySelector("#c_sort"))).toBe(true); await tapOn(".chip.two button:last-child"); expect(await ph.run(() => !!document.querySelector("#c_sort"))).toBe(false);
+  });
+  test("Home: Needs you, then Money; check-ins live in Marketing and only reach Home when nothing else needs you", async () => {
+    await ph.run(() => tab("home")); await ph.wait(200);
+    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec")].map(e => e.firstChild!.textContent))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
+    const has = () => ph.run(() => /Check in with/.test(document.querySelector("#app")!.textContent!));
+    expect(await ph.run(() => marketingNeeds().length)).toBeGreaterThan(0); expect(await has()).toBe(false);
+    await ph.run(() => tab("marketing")); expect(await has()).toBe(true);
+    await ph.run(() => { D.gigs = D.gigs.filter((g: any) => g.status === "paid"); D.gigs.forEach((g: any, i: number) => { g.title = "Only " + "abcdefghijklmnopqrstuvwxyz"[i % 26] + "xyz"[i % 3] + i; g.tips = 0; g.skip = { client: true, venue: true, pay: true }; }); tab("home"); }); await ph.wait(200);
+    expect(await ph.run(() => needsYou().length)).toBe(0); expect(await has()).toBe(true);
+  });
+  test("importer: cancel one date in a set; it's kept as Cancelled, the rest are filled in", async () => {
+    const ids = await ph.run(() => { const gs = D.gigs.filter((g: any) => g.status === "paid").slice(0, 4); gs.forEach((g: any) => { Object.assign(g, { needsInfo: true, title: "Patio Set", venueId: "", clientId: "", status: "booked", payments: [], linkId: "" }); }); BSKIP = new Set(); BRUN = null; batchFill(); return BG.map((g: any) => g.id); }); await ph.wait(400);
+    expect(await ph.run(() => document.querySelectorAll("#b_dates .dli").length)).toBe(4);
+    await show("#b_dates [data-i='1']"); await tapOn("#b_dates [data-i='1']"); await tapOn("#b_dates [data-i='2']"); await tapOn("#b_dates [data-i='2']");   // cancel two, undo one
+    expect(await ph.run(() => document.querySelector("#b_save")!.textContent)).toBe("Save 3 gigs"); await ph.run(() => (document.querySelector("#b_save") as HTMLElement).click()); await ph.wait(300);
+    const st = await ph.run((l: string[]) => l.map(i => gig(i).status), ids); expect(st[1]).toBe("cancelled"); expect(st.filter(x => x === "cancelled").length).toBe(1);
+    expect(await ph.run((l: string[]) => l.some(i => gig(i).needsInfo), ids)).toBe(false);
+  });
+});
+
+describe("More tabs: Loose Ends, Marketing, Profile, Settings", () => {
   const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Loose Ends", "Profile", "Settings"]);
-    for (const [i, name] of [[1, "Loose Ends"], [2, "Profile"], [3, "Settings"]] as const) {
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Loose Ends", "Marketing", "Profile", "Settings"]);
+    for (const [i, name] of [[1, "Loose Ends"], [2, "Marketing"], [3, "Profile"], [4, "Settings"]] as const) {
       await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }

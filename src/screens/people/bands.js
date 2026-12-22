@@ -54,7 +54,7 @@ function saveBand(id) {
   else { const b = { id: "b_" + uid(), name, short, invoiceAs: val("b_inv") || name, lineups: [{ id: "l_" + uid(), name: val("b_lu") || "Lineup", members: ["me"] }], backups: [] }; D.bands.push(b); closeSheet(); save(); go("band", b.id); return; }
   closeSheet(); save();
 }
-function delBand(id) { if (!confirm("Delete this band? Its gigs stay, marked Solo.")) return; D.bands = D.bands.filter(b => b.id !== id); D.gigs.forEach(g => { if (g.act === id) { g.act = "solo"; g.lineupId = ""; } }); closeSheet(); save(); back(); }
+async function delBand(id) { if (!await ask("Delete this band?", "Its gigs stay, marked Solo.", { yes: "Delete", danger: true })) return; D.bands = D.bands.filter(b => b.id !== id); D.gigs.forEach(g => { if (g.act === id) { g.act = "solo"; g.lineupId = ""; } }); closeSheet(); save(); back(); }
 const musChecks = (sel, ordered) => `<div class="card" id="pick">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${sel.includes(m.id) ? "checked" : ""} ${ordered ? 'onchange="pickOrder(this)"' : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div>${ordered ? `<b class="ord t2" style="color:var(--ink)">${sel.includes(m.id) ? ["1st", "2nd", "3rd", "4th", "5th"][sel.indexOf(m.id)] || "" : ""}</b>` : ""}</label>`).join("")}</div>`;
 let order = [];
 function pickOrder(el) {
@@ -74,7 +74,7 @@ function saveLineup(bid, lid) {
   else { const id = "l_" + uid(); b.lineups.push({ id, name, members }); ui.bandLineup[bid] = id; }
   closeSheet(); save();
 }
-function delLineup(bid, lid) { if (!confirm("Delete this lineup?")) return; const b = band(bid); b.lineups = b.lineups.filter(x => x.id !== lid); closeSheet(); save(); }
+async function delLineup(bid, lid) { if (!await ask("Delete this lineup?", "", { yes: "Delete", danger: true })) return; const b = band(bid); b.lineups = b.lineups.filter(x => x.id !== lid); closeSheet(); save(); }
 function backupForm(bid, i) {
   const b = band(bid), x = i != null ? b.backups[i] : { part: "", ids: [] };
   order = x.ids.slice();
