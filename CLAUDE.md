@@ -15,7 +15,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 
 ## Online copy (v0.4+)
 - `server/` is a Cloudflare Worker + D1 database (`gig-app-api`). Accounts (email + password), sync of the whole data doc with a version number, stored calendar links (fetched by the server), and a private `.ics` feed at `/feed/<token>.ics`.
-- The app talks to `DEFAULT_API` in index.html; `?api=http://localhost:8787` points it at a local `wrangler dev`.
+- The app talks to `DEFAULT_API` (`src/sync/sync.js`). Only a copy running on localhost or 127.0.0.1 can point itself at a local `wrangler dev` with `?api=http://localhost:8787`.
 - The app still works fully offline / signed out; signing in just adds sync.
 - Never commit `.dev.vars`, D1 IDs are fine (not secret). Optional secret `SIGNUP_CODE` limits who can make accounts.
 - Deploy: Cloudflare › Workers › Import repository, root directory `server`.

@@ -1,10 +1,12 @@
 // Upgrading old saved data (and old backups) to today's shape.
 import type { Data } from "../logic/types";
 import { uid } from "../logic/state";
+import { cleanData } from "./clean";
 import { autoInvoice, numberGigs } from "../logic/invoices";
 
 // Brings older saved data up to date. Safe to run every time.
 export function migrate(d) {
+  cleanData(d);
   if (!d.venues) {
     d.venues = []; const by = {};
     d.gigs.forEach(g => {

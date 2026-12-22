@@ -4,3 +4,4 @@ export * from "./migrate";
 export * from "./sample";
 export * from "./load";
 export * from "./coach";
+export * from "./clean";

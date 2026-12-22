@@ -5,7 +5,7 @@ import { gigOf, setup } from "./fixture";
 const mem = new Map<string, string>();
 vi.stubGlobal("location", { search: "" });
 vi.stubGlobal("localStorage", { getItem: (k: string) => mem.has(k) ? mem.get(k) : null, setItem: (k: string, v: string) => void mem.set(k, String(v)), removeItem: (k: string) => void mem.delete(k) });
-const { getSync, pull, push, schedulePush, setSync, signedIn, signOutLocal, syncHooks, TOKEN_KEY } = await import("../src/sync");
+const { getSync, pull, push, schedulePush, setSync, signedIn, signOutLocal, syncHooks, TOKEN_KEY, API, apiFor, DEFAULT_API } = await import("../src/sync");
 const { getData } = await import("../src/logic");
 
 let calls: any[], answers: any[], asked: string[], confirmAnswer: boolean;
@@ -64,4 +64,17 @@ describe("signing out", () => {
     expect(signedIn()).toBe(false); expect(told).toBe(1); expect(getData().gigs[0].id).toBe("mine");
   });
   test("sign out clears the session", () => { signOutLocal(); expect(signedIn()).toBe(false); expect(getSync()).toEqual({}); });
+});
+
+describe("which server the app talks to", () => {
+  const at = (hostname: string, api: string) => apiFor({ hostname, search: "?api=" + encodeURIComponent(api) });
+  test("only a local copy can name another one", () => {
+    for (const h of ["chrismh95-cpu.github.io", "localhost.example.com", "127.0.0.1.example.com", "", "192.168.1.5"]) expect(at(h, "http://localhost:8787")).toBe(DEFAULT_API);
+    expect(at("localhost", "http://localhost:8787/")).toBe("http://localhost:8787"); expect(at("127.0.0.1", "http://localhost:8787")).toBe("http://localhost:8787");
+    expect(apiFor({ hostname: "localhost", search: "" })).toBe(DEFAULT_API); expect(API).toBe(DEFAULT_API);
+  });
+  test("signed in or out, requests from the published address go to the usual server", async () => {
+    vi.resetModules(); vi.stubGlobal("location", { hostname: "chrismh95-cpu.github.io", search: "?api=https://other.test" }); const m = await import("../src/sync");
+    for (const tok of ["tok", null]) { mem.clear(); if (tok) mem.set(TOKEN_KEY, tok); calls = []; reply(200, {}); await m.api("/api/login", { method: "POST", body: {} }); expect(calls[0].url).toBe(DEFAULT_API + "/api/login"); }
+  });
 });

@@ -50,6 +50,7 @@ function impSheet() {
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
     <button class="btn impgo" id="imp_go" onclick="impDo()"></button>`);
+  $("#imp_list").addEventListener("change", e => { const i = e.target.dataset.i; if (i != null) impTick(e.target, IMP.evs[+i]); });
   impList();
 }
 const impState = e => e.have ? "have" : e.later ? "later" : IMP.sel.has(e.key) ? "gig" : "no";
@@ -66,16 +67,16 @@ function impFilters() {
   $("#imp_filters").innerHTML = [["all", "All"], ...(un || IMP.filter === "unsure" ? [["unsure", "AI not sure"]] : []), ["gig", "Gigs"], ["no", "Not gigs"], ["later", "Later"]]
     .map(([k, l]) => `<button class="chip ${k === "unsure" ? "ask " : ""}${IMP.filter === k ? "on" : ""}" data-f="${k}" onclick="IMP.filter='${k}';impList()">${k === "unsure" ? "● " : ""}${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
 }
-function impTick(cb, key) {
-  const e = IMP.evs.find(x => x.key === key); if (!e) return;
-  cb.checked ? IMP.sel.add(key) : IMP.sel.delete(key); delete e.later; e.told = true;
+function impTick(cb, e) {
+  if (!e) return;
+  cb.checked ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true;
   impCount(); impFilters();   // the list itself is left alone: nothing moves under your finger
 }
 function impList() {
   if (IMP.filter === "unsure" && !IMP.evs.some(e => !e.have && isUnsure(e))) IMP.filter = "all";   // the last one answered: back to everything
   impFilters();
-  const shown = impShown(), K = k => esc(k).replace(/'/g, "\\'");
-  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="impTick(this,'${K(e.key)}')">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  const shown = impShown(), at = new Map(IMP.evs.map((e, i) => [e, i]));   // rows carry their place in the list, never calendar text
+  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} data-i="${at.get(e)}">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
   impCount(); impNext();
 }
 function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Step 2: import ${n} gig${n === 1 ? "" : "s"}, then the details ›` : "Nothing checked yet"; b.disabled = !n; }

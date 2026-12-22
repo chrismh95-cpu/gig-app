@@ -12,7 +12,9 @@ import { store } from "../data/storage";
 const hooks = { render() {}, afterPush() {}, signedOut() {}, conflict: async () => true };
 export function syncHooks(h) { Object.assign(hooks, h); }
 export const DEFAULT_API = "https://gig-app-api.chrismh95.workers.dev";
-export const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API).replace(/\/$/, "");
+// The published app always talks to DEFAULT_API. A local copy (localhost or 127.0.0.1) can name a local server with ?api=.
+export const apiFor = loc => (["localhost", "127.0.0.1"].includes(loc.hostname) && new URLSearchParams(loc.search).get("api") || DEFAULT_API).replace(/\/$/, "");
+export const API = apiFor(location);
 export const TOKEN_KEY = "gig-app-token";
 export const SYNC_KEY = "gig-app-sync";
 export const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
