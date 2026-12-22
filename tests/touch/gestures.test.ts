@@ -1,0 +1,179 @@
+// The gestures that must work every time on the phone. Real touch events at iPhone size against the built app.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { Phone, startAll, stopAll } from "./phone";
+
+declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
+let ph: Phone;
+beforeAll(startAll); afterAll(stopAll);
+beforeEach(async () => { ph = await Phone.open(); });
+afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
+
+const SETTLE = 600;
+const fine = async () => expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
+
+describe("gig card: swipe to the next / previous gig", () => {
+  // Opens a gig in the middle of the list (with a yellow banner: the case that once stranded a card) and
+  // returns helpers. pos() = where the open gig sits in date order.
+  async function openMiddle(banner = true) {
+    await ph.run((b: boolean) => { const s = gigSeq(), g = s[Math.floor(s.length / 2)]; if (b) g.needsInfo = true; openGig(g.id); }, banner);
+    await ph.wait(300);
+    const b = await ph.box("#hsw");
+    return { y: b.y + 60, pos: () => ph.run(() => gigSeq().findIndex((g: any) => g.id === nav.stack[nav.stack.length - 1].id)) };
+  }
+  const settled = () => ph.run(() => getComputedStyle(document.querySelector("#hsw")!).transform);
+  const left = (y: number) => ph.swipe(320, y, 60, y), right = (y: number) => ph.swipe(60, y, 330, y);
+
+  test("one swipe left goes to the next gig, right to the previous", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await left(y); await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1);
+    await right(y); await ph.wait(SETTLE); expect(await pos()).toBe(p0);
+    expect(await settled()).toBe("none"); await fine();
+  });
+  test("four fast swipes in a row all count", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    for (let i = 0; i < 4; i++) { await left(y); await ph.wait(40); }
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 4); expect(await settled()).toBe("none"); await fine();
+  });
+  test("fast direction changes: left, right, left ends one gig later", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await left(y); await right(y); await left(y);
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1); expect(await settled()).toBe("none"); await fine();
+  });
+  test("a touch while the new card is still sliding in counts", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await left(y); await ph.wait(60); await left(y);
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 2); await fine();
+  });
+  test("dragging out and back stays on the same gig", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await ph.down([300, y]); for (const x of [260, 200, 150, 200, 260, 295]) { await ph.move([x, y]); await ph.wait(12); } await ph.up();
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0); expect(await settled()).toBe("none"); await fine();
+  });
+  test("the card follows the finger and nothing is redrawn under it", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await ph.run(() => { (window as any).__card = document.querySelector("#hsw"); });
+    await ph.down([300, y]); await ph.move([280, y]); await ph.move([200, y]); await ph.wait(30);
+    const mid = await ph.run(() => ({ same: document.querySelector("#hsw") === (window as any).__card, tx: new DOMMatrix(getComputedStyle(document.querySelector("#hsw")!).transform).m41 }));
+    expect(mid.same).toBe(true); expect(mid.tx).toBeLessThan(-60); expect(mid.tx).toBeGreaterThan(-110);
+    await fine(); // the neighbor cards are clipped even mid-drag
+    await ph.move([60, y]); await ph.up(); await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1);
+  });
+  test("a second finger landing mid-swipe doesn't break it", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await ph.down([300, y, 0]); await ph.move([220, y, 0]);
+    await ph.down([220, y, 0], [100, y + 200, 1]); await ph.move([120, y, 0], [100, y + 220, 1]); await ph.move([60, y, 0], [100, y + 240, 1]);
+    await ph.up([100, y + 240, 1]); await ph.up();
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 1); expect(await settled()).toBe("none"); await fine();
+  });
+  test("a cancelled touch springs back", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await ph.down([300, y]); await ph.move([200, y]); await ph.move([100, y]); await ph.cancel();
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0); expect(await settled()).toBe("none"); await fine();
+  });
+  test("scrolling up and down doesn't change the gig", async () => {
+    const { y, pos } = await openMiddle(); const p0 = await pos();
+    await ph.swipe(200, y + 150, 206, y + 10, 6, 10);
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0); await fine();
+  });
+  test("at the last gig it rubber-bands and stays", async () => {
+    await ph.run(() => { const s = gigSeq(); openGig(s[s.length - 1].id); }); await ph.wait(300);
+    const y = (await ph.box("#hsw")).y + 60, pos = () => ph.run(() => gigSeq().findIndex((g: any) => g.id === nav.stack[nav.stack.length - 1].id)), last = await pos();
+    await left(y); await left(y); await ph.wait(SETTLE);
+    expect(await pos()).toBe(last); expect(await settled()).toBe("none"); await fine();
+    await right(y); await ph.wait(SETTLE); expect(await pos()).toBe(last - 1);
+  });
+  test("works the same on a gig without a banner, and on a small phone", async () => {
+    await ph.close(); ph = await Phone.open("iPhone SE");
+    const { y, pos } = await openMiddle(false); const p0 = await pos();
+    for (let i = 0; i < 3; i++) { await ph.swipe(300, y, 50, y); await ph.wait(40); }
+    await ph.wait(SETTLE); expect(await pos()).toBe(p0 + 3); await fine();
+  });
+});
+
+describe("switch bars: swipe the list underneath", () => {
+  test("Gigs: Past · All · Upcoming, and it stops at the ends", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const b = await ph.box("#tlbox"), seg = () => ph.run(() => ui.gigSeg);
+    expect(await seg()).toBe("all");
+    await ph.swipe(320, b.cy, 60, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("upcoming");
+    await ph.swipe(320, b.cy, 60, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("upcoming");
+    await ph.swipe(60, b.cy, 330, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("all");
+    await ph.swipe(60, b.cy, 330, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("past");
+    await fine();
+  });
+  test("Gigs: the reel still scrolls up and down without switching", async () => {
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    const b = await ph.box("#tlbox"), top0 = await ph.run(() => document.querySelector("#tlbox")!.scrollTop);
+    await ph.swipe(200, b.cy + 100, 204, b.cy - 100, 8, 12); await ph.wait(SETTLE);
+    expect(await ph.run(() => ui.gigSeg)).toBe("all");
+    expect(await ph.run(() => document.querySelector("#tlbox")!.scrollTop)).not.toBe(top0);
+  });
+  test("People: Clients · Venues · Musicians · Bands", async () => {
+    await ph.run(() => tab("people")); await ph.wait(300);
+    const b = await ph.box("#pw"), y = b.y + 120, seg = () => ph.run(() => ui.people), seen = [await seg()];
+    for (let i = 0; i < 3; i++) { await ph.swipe(320, y, 60, y, 6, 8); await ph.wait(SETTLE); seen.push(await seg()); }
+    expect(seen).toEqual(["clients", "venues", "musicians", "bands"]);
+    await ph.swipe(60, y, 330, y, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("musicians"); await fine();
+  });
+  test("Money: swiping the page moves to the next option and the pill follows", async () => {
+    await ph.run(() => tab("money")); await ph.wait(300);
+    const on = () => ph.run(() => document.querySelector("#w-money button.on")!.textContent), b = await ph.box("#mw"), y = b.y + 150, first = await on();
+    await ph.swipe(320, y, 60, y, 6, 8); await ph.wait(SETTLE);
+    expect(await on()).not.toBe(first); await fine();
+  });
+});
+
+describe("sheets", () => {
+  const sheets = () => ph.run(() => document.querySelectorAll("#sheet .ov").length);
+  async function bar() { const b = await ph.box("#sheet .ov:last-child .shtop"); return { x: b.cx, y: b.y + 12 }; }
+  test("dragging the top bar down closes it", async () => {
+    await ph.run(() => { tab("gigs"); filterForm(); }); await ph.wait(400); expect(await sheets()).toBe(1);
+    const { x, y } = await bar();
+    await ph.down([x, y]); for (const d of [30, 80, 140, 200]) { await ph.move([x, y + d]); await ph.wait(40); } await ph.wait(250); await ph.up();
+    await ph.wait(SETTLE); expect(await sheets()).toBe(0);
+  });
+  test("a short, slow drag springs back and the sheet stays", async () => {
+    await ph.run(() => { tab("gigs"); filterForm(); }); await ph.wait(400);
+    const { x, y } = await bar();
+    await ph.down([x, y]); for (const d of [10, 25, 40, 50]) { await ph.move([x, y + d]); await ph.wait(60); } await ph.wait(300); await ph.up();
+    await ph.wait(SETTLE); expect(await sheets()).toBe(1);
+    expect(await ph.run(() => getComputedStyle(document.querySelector("#sheet .sheet")!).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
+  });
+  test("a quick flick down closes it too", async () => {
+    await ph.run(() => { tab("gigs"); filterForm(); }); await ph.wait(400);
+    const { x, y } = await bar();
+    // A flick is judged by speed. Stop the page's clock so the speed doesn't depend on how fast this computer is.
+    await ph.page.clock.pauseAt(new Date("2026-12-22T12:01:00"));
+    await ph.swipe(x, y, x, y + 70, 3, 0); await ph.page.clock.runFor(400);
+    expect(await sheets()).toBe(0);
+  });
+  test("with two stacked, only the top one closes", async () => {
+    await ph.run(() => { tab("gigs"); filterForm(); pushSheet(shead("On top") + "<p>Second sheet</p>"); }); await ph.wait(500); expect(await sheets()).toBe(2);
+    const { x, y } = await bar();
+    await ph.down([x, y]); for (const d of [30, 80, 140, 200]) { await ph.move([x, y + d]); await ph.wait(40); } await ph.wait(250); await ph.up();
+    await ph.wait(SETTLE); expect(await sheets()).toBe(1);
+  });
+  test("the page behind a sheet doesn't scroll", async () => {
+    await ph.run(() => { tab("more"); }); await ph.wait(200); await ph.run(() => { scrollTo(0, 200); filterForm(); }); await ph.wait(400);
+    const y0 = await ph.run(() => scrollY), b = await ph.box("#sheet .ov");
+    await ph.swipe(200, b.y + 40, 200, b.y + 5, 4, 10); await ph.swipe(200, b.y + 20, 200, b.y + 140, 6, 10);
+    await ph.wait(300); expect(await ph.run(() => scrollY)).toBe(y0);
+  });
+});
+
+describe("tab bar and page width", () => {
+  test("a tab switches the moment it's touched", async () => {
+    const b = await ph.box('#tabs button[data-t="money"]');
+    await ph.down([b.cx, b.cy]); await ph.wait(50);
+    expect(await ph.run(() => nav.tab)).toBe("money");
+    await ph.up();
+  });
+  test("no screen is ever wider than the phone", async () => {
+    for (const device of ["iPhone SE", "iPhone 14", "iPhone 14 Pro Max"]) {
+      await ph.close(); ph = await Phone.open(device);
+      for (const t of ["home", "gigs", "people", "money", "more"]) { await ph.run((t: string) => tab(t), t); await ph.wait(150); expect({ device, t, ...(await ph.sideways()) }).toEqual({ device, t, wider: 0, scrolledX: 0, canPan: 0 }); }
+      await ph.run(() => { const s = gigSeq(); s[3].needsInfo = true; openGig(s[3].id); }); await ph.wait(200); expect({ device, t: "gig", ...(await ph.sideways()) }).toEqual({ device, t: "gig", wider: 0, scrolledX: 0, canPan: 0 });
+      for (const [k, list] of [["client", "clients"], ["venue", "venues"], ["band", "bands"]]) { await ph.run(([k, list]: string[]) => openPeople(k, D[list][0].id), [k, list]); await ph.wait(150); expect({ device, t: k, ...(await ph.sideways()) }).toEqual({ device, t: k, wider: 0, scrolledX: 0, canPan: 0 }); }
+    }
+  });
+});

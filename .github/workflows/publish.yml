@@ -26,6 +26,9 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      # Real touch events against the built app at iPhone size. A broken gesture stops the publish.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:touch
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
