@@ -6,6 +6,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - One file app: `index.html`. Bump `VERSION` in `sw.js` and in `index.html` with every change so phones get the new copy.
 - Data lives on the phone (localStorage key `gig-app-data`) and, if signed in, in the online copy; keep its shape compatible so old backups still load.
 - Never commit real gigs, money or contacts. Sample data only.
+- Professional / Fable review: when Christopher asks for one, or says the app is pretty much done, use the `pro-review` skill (`.claude/skills/pro-review/SKILL.md`). Report only. This repo is public, so findings go in the private Builds repo, never here.
 
 ## Online copy (v0.4+)
 - `server/` is a Cloudflare Worker + D1 database (`gig-app-api`). Accounts (email + password), sync of the whole data doc with a version number, stored calendar links (fetched by the server), and a private `.ics` feed at `/feed/<token>.ics`.
