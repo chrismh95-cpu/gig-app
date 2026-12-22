@@ -62,14 +62,20 @@ function feed(data) {
 // The prompts, the two-step flow and the model settings live in sort.js. This is the part that talks to Claude.
 // The Claude API key lives only here (Cloudflare secret ANTHROPIC_API_KEY). Each user gets AI_CALLS_PER_MONTH sorts a month
 // (one sort = the first pass plus the second look); set a monthly spend limit in the Claude Console as the backstop.
-function aiCaller(env) {
+// bill.spent turns true once Claude has done work that costs money: it answered (even if the answer is no use), or the line
+// dropped or timed out and there's no telling. Only a request Claude turned down with an error (an HTTP status) is free.
+function aiCaller(env, bill) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
   return async (task, system, user, schema) => {
     const t = aiTask(env, task);
     const params = { model: t.model, max_tokens: 16000, output_config: { effort: t.effort, format: { type: "json_schema", schema } }, system, messages: [{ role: "user", content: user }] };
     // Haiku has no server-side fallback for a declined request; the bigger models do.
-    const r = /haiku/.test(t.model) ? await client.messages.create(params)
-      : await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+    let r;
+    try {
+      r = /haiku/.test(t.model) ? await client.messages.create(params)
+        : await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+    } catch (e) { if (!(e.status >= 400)) bill.spent = true; throw e; }
+    bill.spent = true;
     if (r.stop_reason !== "end_turn") throw new Error("ai-incomplete"); // refused, cut off, or didn't fit the answer format
     return JSON.parse(r.content.filter(x => x.type === "text").map(x => x.text).join(""));
   };
@@ -108,11 +114,14 @@ export default {
         if (busy && Date.now() - busy.since < 180e3) return E("Already sorting. Give it a minute.", 409);
         await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(lock, Date.now()).run();
         const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(lock).run();
-        // Count the try before calling, so retries can't run up the bill; give it back if the call fails.
-        const bump = d => env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?, ?, ?) ON CONFLICT (user_id, month) DO UPDATE SET calls = calls + ?").bind(u.id, month, Math.max(d, 0), d).run();
-        await bump(1);
-        try { const out = await sortEvents(aiCaller(env), b); await unlock(); return R({ ...out, left: aiCap(env) - used - 1 }); }
-        catch (e) { await bump(-1); await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself.", 502); }
+        // Count the try before calling, so retries can't run up the bill; give it back only if nothing was charged.
+        await env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?, ?, 1) ON CONFLICT (user_id, month) DO UPDATE SET calls = calls + 1").bind(u.id, month).run();
+        const bill = { spent: false };
+        try { const out = await sortEvents(aiCaller(env, bill), b); await unlock(); return R({ ...out, left: aiCap(env) - used - 1 }); }
+        catch (e) {
+          if (!bill.spent) await env.DB.prepare("UPDATE ai_usage SET calls = calls - 1 WHERE user_id = ? AND month = ? AND calls > 0").bind(u.id, month).run();
+          await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself." + (bill.spent ? " This one counts toward this month's sorts." : ""), 502);
+        }
       }
       if (path === "/api/data" && req.method === "GET") return R({ data: u.data ? JSON.parse(u.data) : null, version: u.version, updated: u.updated });
       if (path === "/api/data" && req.method === "PUT") {

@@ -40,7 +40,7 @@ async function aiSortQueue() {
     IMP.qs = impQuestions(IMP.evs);
     IMP.ai = true; IMP.resume = false; IMP.filter = "all";
     impSheet();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); loadMe(); }   // a failed try can still count: show what's really left
   finally { AIBUSY = false; busy(false); }
 }
 const aiButton = () => SYNC.ai ? `<button class="btn" style="width:100%;margin-top:12px" ${AIBUSY ? "disabled" : ""} onclick="this.disabled=true;aiSortQueue()">✨ Sort with AI${SYNC.aiLeft != null ? ` <span style="opacity:.7;font-weight:500">· ${SYNC.aiLeft} left this month</span>` : ""}</button><p class="hint" style="margin:8px 2px 0">What the AI gets: each event's title, times, place and notes, plus your client, venue and band names. They go to Claude, made by a company called Anthropic.</p>` : "";
