@@ -4,8 +4,9 @@
 
 The live gig app (no name picked yet: call it "Gig App"). Design decisions, questions and mockups live in the Builds repo, `gig-app/` folder (its CLAUDE.md is the source for what to build). Read that first.
 
-- Live at https://chrismh95-cpu.github.io/gig-app/ (GitHub Pages, main branch, root).
-- One file app: `index.html`. Bump `VERSION` in `sw.js` and in `index.html` with every change so phones get the new copy.
+- Live at https://chrismh95-cpu.github.io/gig-app/ (GitHub Pages).
+- One file app: `index.html` (being split into parts, Dec 22: plan in Builds `gig-app/SPLIT-PLAN.md`; see "The split" at the bottom). Bump `VERSION` in `sw.js` and in `index.html` with every change so phones get the new copy (the build fails if the two disagree).
+- Built with Vite: `npm run build` → `dist/`. `.github/workflows/publish.yml` builds and publishes on every push to main (GitHub Pages source = GitHub Actions). `npm run dev` for a local copy.
 - Data lives on the phone (localStorage key `gig-app-data`) and, if signed in, in the online copy; keep its shape compatible so old backups still load.
 - Never commit real gigs, money or contacts. Sample data only.
 - Professional / Fable review: when Christopher asks for one, or says the app is pretty much done, use the `pro-review` skill (`.claude/skills/pro-review/SKILL.md`). Report only. This repo is public, so findings go in the private Builds repo, never here.
@@ -156,3 +157,8 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Templates → links: `linkInit()` (on load and after pull) converts `D.templates` once (kept in `D.templatesOld`); `findTemplate()` now returns a link-shaped template so calendar events with a link's name are added and linked on their own; batch import has "Link these gigs" (`b_link`). Home suggests "Link N “X” gigs?" for 3+ unlinked gigs with the same name and client (`linkGroup`, dismissable).
 - Tips: `g.tips` set = verified (even 0); unset on a played gig = estimate `tipEst(g)` (link tip rule → link `tipFloor` → `settings.tipFloor`); `tipsOf(g)` feeds `takeHome`. "est." on the gig; Home "N tip estimates to check" → `tipVerify()`. Tax export asks (`exportAsk`): verified tips / all tips / none.
 - Backup: backup/v0.22-before-v0.23.
+
+## The split (started Dec 22, v0.24; no features or design changes during it)
+- Backup: backup/v0.23-before-split.
+- Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). `sw.js`, the manifest and icons still sit at the repo root and are copied into `dist/` by `vite.config.js` (`STATIC`); they move to `public/` once Pages is confirmed on GitHub Actions.
+- Next: step 2 styles → `src/styles/`, step 3 `src/logic/` (TypeScript) with tests, step 4 `data/` + `sync/`, step 5 `ui/` then screens, step 6 phone-size gesture tests.
