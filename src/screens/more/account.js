@@ -18,9 +18,12 @@ async function accountGo(mode) {
     ls(TOKEN_KEY, r.token); SYNC = { email: r.email, version: 0, dirty: false }; syncSave();
     const d = await api("/api/data");
     SYNC.version = d.version;
-    if (d.data && (D.settings.sample || !D.gigs.length || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { D = migrate(d.data); store(JSON.stringify(D)); }
+    // Clients, bands and venues typed into the startup wizard count as something to lose, not just gigs.
+    const mine = !D.settings.sample && (D.gigs.length || D.clients.length || D.bands.length || D.venues.length);
+    if (d.data && (!mine || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { D = migrate(d.data); store(JSON.stringify(D)); }
     else SYNC.dirty = true;
-    syncSave(); closeSheet(); render(); push(); loadMe(); toast(mode === "up" ? "Account created" : "Signed in");
+    const back = !!$("#calstart");   // came from "Bring in your calendar": carry on there
+    syncSave(); closeSheet(); render(); push(); loadMe().then(() => { if (back && !$("#sheet").innerHTML) calStart(); }); suSignedIn(); toast(mode === "up" ? "Account created" : "Signed in");
   } catch (e) { b.disabled = false; b.textContent = mode === "up" ? "Create account" : "Sign in"; toast(e.message); }
 }
 async function signOut() {

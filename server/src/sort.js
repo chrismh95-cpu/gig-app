@@ -23,7 +23,8 @@ const RULE_END = `REMEMBER THE MOST IMPORTANT RULE: when in doubt, answer "not_s
 
 const WHAT_IS_A_GIG = `A gig is paid music work: playing a show, wedding, party, private event, residency, happy hour, festival set, or a sound/tech job.
 Not gigs: meetings, appointments, rehearsals, lessons (taking or teaching), travel, errands, personal plans, reminders, birthdays.
-Words the musician says mean a gig are strong signs of a gig. Their band names are strong signs of a gig or a rehearsal: read the rest of the event to tell which, and if you can't, it is "not_sure".`;
+Words the musician says mean a gig are strong signs of a gig. Their band names are strong signs of a gig or a rehearsal: read the rest of the event to tell which, and if you can't, it is "not_sure".
+Known clients and known venues are strong signs of a gig too. This is the one exception to the bare-name rule: a title that is just the name of a known client or known venue is a "gig", unless the event says otherwise ("Lunch with", "Call", "Meeting", "Drop off").`;
 
 export const SORT_PROMPT = `${RULE}
 
@@ -39,7 +40,8 @@ For each line set "gig":
 Give a short "why" (under 10 words), e.g. "venue and a $ amount", "clearly a dentist appointment", "just a name, can't tell".
 
 Give every line that is "gig" or "not_sure" a short "group" name. Lines that are the same kind of gig for the same client or place get the SAME group name, even when titles differ a bit ("Corner Tap", "Lupine @ Corner Tap", "Happy hour - Corner Tap"). Different places or clients get different groups. "not_gig" lines get group "".
-Then for each group, guess the client (a business or person who pays; prefer a name from the known clients list; "" if unknown), the venue (prefer the known venues list or the event location; "" if unknown), the usual pay as a number (from "$" amounts in the title or notes; 0 if none), and a short note (under 12 words) saying why these belong together.
+Then for each group, guess the client (a business or person who pays; prefer a name from the known clients list; "" if unknown), the venue (prefer the known venues list or the event location; "" if unknown), which of the musician's own bands plays it (exactly as written in the bands list; "" if none is named), the usual pay as a number (from "$" amounts in the title or notes; 0 if none), and a short note (under 12 words) saying why these belong together.
+When something matches a known client, venue or band, even loosely ("Harbor Lights" for "Harbor Lights Agency", a nickname, a typo), answer with the known name exactly as written. If "Who books where" names the client for a venue, use that client.
 Band names the musician plays in are not clients.
 
 ${RULE_END}`;
@@ -65,7 +67,7 @@ export const SORT_SCHEMA = {
   type: "object", additionalProperties: false, required: ["items", "groups"],
   properties: {
     items: { type: "array", items: ITEM({ group: { type: "string" } }) },
-    groups: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "client", "venue", "pay", "note"], properties: { name: { type: "string" }, client: { type: "string" }, venue: { type: "string" }, pay: { type: "number" }, note: { type: "string" } } } },
+    groups: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "client", "venue", "band", "pay", "note"], properties: { name: { type: "string" }, client: { type: "string" }, venue: { type: "string" }, band: { type: "string" }, pay: { type: "number" }, note: { type: "string" } } } },
   },
 };
 export const SECOND_SCHEMA = { type: "object", additionalProperties: false, required: ["items"], properties: { items: { type: "array", items: ITEM({}) } } };
@@ -77,9 +79,9 @@ const SHOW = { gig: "yes", not_gig: "no", not_sure: "maybe" }; // the words the 
 // Sorts the events. `call` runs one AI request and returns the parsed answer; it may throw.
 // Returns { items: [{id, gig: yes|no|maybe, sure, why, group, by}], groups, stats }.
 export async function sortEvents(call, b) {
-  const list = a => (Array.isArray(a) ? a : []).slice(0, 200).map(x => clip(x, 80)).join("; ") || "none";
+  const list = a => (Array.isArray(a) ? a : []).slice(0, 200).map(x => clip(x, 160)).join("; ") || "none";
   const evs = (b.items || []).slice(0, 400).map(i => ({ id: clip(i.id, 8), title: clip(i.title, 120), times: +i.n || 1, when: clip(i.when, 80), time: clip(i.time, 30), place: clip(i.place, 120), notes: clip(i.notes, 200), pay: +i.pay || 0 }));
-  const about = `Bands I play in: ${list(b.bands)}\nWords that mean a gig: ${list(b.gigWords)}\nKnown clients: ${list(b.clients)}\nKnown venues: ${list(b.venues)}`;
+  const about = `Bands I play in: ${list(b.bands)}\nWords that mean a gig: ${list(b.gigWords)}\nKnown clients: ${list(b.clients)}\nKnown venues: ${list(b.venues)}\nWho books where: ${list(b.pairs)}`;
   const ask = l => `${about}\n\nEvents:\n${l.map(e => JSON.stringify(e)).join("\n")}`;
 
   // First pass: every event. If this call fails outright the whole sort fails (nothing gets marked), same as before.

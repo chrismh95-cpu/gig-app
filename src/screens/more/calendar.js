@@ -35,9 +35,9 @@ function calHTML() {
     <p class="hint" style="margin:10px 0 0">Keep this link to yourself: anyone with it can see your gigs. <button class="back" style="padding:0;font-size:13px" onclick="resetFeed()">Make a new link</button></p>` : `<p class="hint">Loading…</p>`}
   </div>`;
 }
-async function addCal() {
-  const u = val("cal_new"); if (!u) return toast("Paste a link first");
-  try { const r = await api("/api/calendars", { method: "PUT", body: { urls: [...(SYNC.calUrls || []), u] } }); SYNC.calUrls = r.urls; syncSave(); render(); toast("Calendar linked"); checkCalendars(true); }
+async function addCal(id = "cal_new") {
+  const u = val(id); if (!u) return toast("Paste a link first");
+  try { const r = await api("/api/calendars", { method: "PUT", body: { urls: [...(SYNC.calUrls || []), u] } }); SYNC.calUrls = r.urls; syncSave(); render(); if ($("#calstart")) calStart(); toast("Calendar linked"); checkCalendars(true); }
   catch (e) { toast(e.message); }
 }
 async function removeCal(i) {
@@ -85,7 +85,7 @@ async function checkCalendars(manual) {
     if (pruned) toast(`${pruned} gig${pruned === 1 ? "" : "s"} deleted from your calendar, so marked Cancelled here`);
     CALQ = calCandidates(all);
     // Events that match a template are clearly gigs: add them without asking.
-    const auto = CALQ.filter(e => { const L = e.location ? splitLocation(e.location).name.toLowerCase() : "", v = L && D.venues.find(x => x.name.toLowerCase() === L); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
+    const auto = CALQ.filter(e => { const v = e.location && matchIn(splitLocation(e.location).name, D.venues); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
     if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added to your linked gigs"); }
     if (manual) { if (CALQ.length) calSort(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
     if (!$("#sheet").innerHTML) render();

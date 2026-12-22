@@ -15,9 +15,11 @@ async function aiSort(evs) {
   const items = send.map((l, i) => ({ id: String(i), title: l[0].title, n: l.length, when: l.length > 1 ? `${l[0].date} to ${l[l.length - 1].date}, mostly ${mode(l.map(e => dayName(e.date)))}` : `${l[0].date} (${dayName(l[0].date)})`,
     time: l[0].start ? ftime(l[0].start) + (l[0].end ? "–" + ftime(l[0].end) : "") : "all day", place: (l[0].location || "").split("\n").join(", "), notes: (l[0].desc || "").slice(0, 200), pay: l[0].pay || 0 }));
   if (items.length) {
-    const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name), gigWords: D.cal.gigWords || [] } });
+    const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name),
+      // Who books you where, so "Lakeside Inn" comes back with its agency.
+      pairs: D.venues.flatMap(v => bookersOf(v.id).map(id => client(id)).filter(c => c && c.name !== v.name).map(c => `${v.name} is booked by ${c.name}`)), gigWords: D.cal.gigWords || [] } });
     D.cal.aiGroups = D.cal.aiGroups || {};
-    (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, pay: g.pay, note: g.note });
+    (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, band: g.band || "", pay: g.pay, note: g.note });
     (r.items || []).forEach(x => { const l = send[+x.id]; if (l) kept[kindKey(l[0])] = { gig: x.gig, sure: x.sure !== false, why: x.why || "", group: x.gig === "no" ? "" : x.group }; });
     SYNC.aiLeft = r.left; syncSave();
   }

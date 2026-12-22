@@ -74,7 +74,10 @@ VIEWS.home = () => {
   const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
   const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
   let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0" class="grow">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus big" aria-label="Add a gig" onclick="gigForm()">${ICON.plus}</button></div>`;
-  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. When you're ready, More › Settings › Start fresh.</div>`;
+  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. <button class="lnk" style="display:block;padding:6px 0 0" onclick="suFromSample()">Set up my own ›</button></div>`;
+  h += setupRow();
+  // Brand new: nothing to show but the way in.
+  if (!D.gigs.length && !needsYou().length) return h + firstGig();
   if (next) {
     const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
     h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");

@@ -44,9 +44,10 @@ describe("old backups still load", () => {
 });
 
 describe("what the app opens with", () => {
-  test("nothing saved: sample data", () => { fakeStorage(); const d = loadSaved(); expect(d.settings.sample).toBe(true); expect(d.gigs.length).toBeGreaterThan(20); });
+  test("nothing saved: an empty app with the startup wizard still to run", () => { fakeStorage(); const d = loadSaved(); expect(d.settings.sample).toBe(false); expect(d.gigs.length).toBe(0); expect(d.settings.name).toBe(""); expect(d.setup).toEqual({}); });
+  test("data from before the wizard never gets the wizard on its own", () => { expect(migrate(sample()).setup).toBeUndefined(); });
   test("your saved copy", () => { fakeStorage(); const b = blank(); b.settings.name = "Kept"; store(JSON.stringify(b)); expect(loadSaved().settings.name).toBe("Kept"); });
-  test("a broken saved copy falls back to sample data instead of a blank screen", () => { const m = fakeStorage(); m.set(KEY, "{not json"); expect(loadSaved().settings.sample).toBe(true); });
+  test("a broken saved copy opens an empty app, and the unreadable copy is kept to one side", () => { const m = fakeStorage(); m.set(KEY, "{not json"); expect(loadSaved().gigs).toEqual([]); expect(m.get(KEY + "-unreadable")).toBe("{not json"); });
   test("data saved under the old working name is moved over once", () => {
     const m = fakeStorage(); const b = blank(); b.settings.name = "Old"; m.set("gig" + "ger-data", JSON.stringify(b));
     expect(loadSaved().settings.name).toBe("Old"); expect(m.has("gig" + "ger-data")).toBe(false); expect(m.has(KEY)).toBe(true);

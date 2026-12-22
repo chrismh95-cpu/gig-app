@@ -22,7 +22,8 @@ function impShown() {
 // Top: one next step at a time (AI's questions). Below: the full checklist, filterable.
 const gigWords = () => (D.cal.gigWords || []).map(w => w.toLowerCase()).filter(Boolean);
 const hasGigWord = e => gigWords().some(w => (e.title + " " + (e.desc || "")).toLowerCase().includes(w));
-const looksLikeGig = e => !!(e.location || e.pay || hasGigWord(e));
+// Naming a client, venue or band you already have counts too.
+const looksLikeGig = e => { if (e.location || e.pay || hasGigWord(e)) return true; const m = guessGig(e); return !!(m.clientId || m.venueId || m.act); };
 // One kind of event = same name at the same place (a weekly residency is one kind). The AI's answer is kept per kind.
 const kindKey = e => normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase();
 function kindsOf(evs) {
@@ -122,11 +123,13 @@ function addCalGig(e, act) {
   let venueId = "";
   if (e.location) {
     const L = splitLocation(e.location);
-    let v = D.venues.find(x => x.name.toLowerCase() === L.name.toLowerCase());
+    let v = matchIn(L.name, D.venues);   // "Corner Tap, 12 Main St" is the Corner Tap you already have
     if (!v) { v = newVenue({ name: L.name, address: L.address }); D.venues.push(v); }
     venueId = v.id;
   }
   const g = { id: uid(), calKey: e.key, calSrc: e.src || "file", aiGroup: (e.ai && e.ai.group) || undefined, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay || 0, status: "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: [], payouts: [], invoice: null };
+  // No place in the event: the title may name one. And a band in the title is who played.
+  const m = guessGig({ title: e.title, location: e.location, venueId }); if (!venueId) g.venueId = m.venueId; if (m.act) g.act = m.act;
   const t = findTemplate(g);
   if (t) { applyTemplate(g, t); setPaid(g, g.date < addD(today(), -60)); } else g.needsInfo = true;
   D.gigs.push(g);

@@ -71,6 +71,16 @@ describe("two-step sort", () => {
   });
 });
 
+describe("your own clients, venues and bands", () => {
+  it("both passes get the names and who books where; the band comes back with the group", async () => {
+    const ai = fake({ sort: { items: [{ id: "0", gig: "not_sure", why: "", group: "Inn" }], groups: [{ name: "Inn", client: "Harbor Lights Agency", venue: "Lakeside Inn", band: "Lupine Friday", pay: 0, note: "" }] }, second_look: { items: [] } });
+    const r = await sortEvents(ai.call, { ...body(ev("0", "LF inn")), pairs: ["Lakeside Inn is booked by Harbor Lights Agency"] });
+    ai.asked.forEach(a => expect(a.user).toContain("Who books where: Lakeside Inn is booked by Harbor Lights Agency"));
+    expect(r.groups[0].band).toBe("Lupine Friday"); expect(byId(r)["0"].gig).toBe("maybe");
+  });
+  it("an older app that doesn't send who books where still works", async () => { const ai = fake({ sort: { items: [], groups: [] }, second_look: { items: [] } }); await sortEvents(ai.call, body(ev("0", "X"))); expect(ai.asked[0].user).toContain("Who books where: none"); });
+});
+
 describe("failures are safe: never 'not a gig'", () => {
   it("an event the first pass left out or answered strangely is unsure", async () => {
     const ai = fake({ sort: { items: [{ id: "0", gig: "nope", why: "", group: "" }], groups: [] }, second_look: { items: [] } });

@@ -4,5 +4,6 @@ if (!D.settings.splitV) { D.gigs.forEach(g => delete g.splitLock); D.settings.sp
 linkInit();
 syncSplits(); tidyLocks();
 render();
+if (setupDue()) setupOpen();
 if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

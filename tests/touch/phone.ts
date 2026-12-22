@@ -26,7 +26,8 @@ type Pt = [x: number, y: number, id?: number];
 export class Phone {
   errors: string[] = [];
   constructor(public ctx: BrowserContext, public page: Page, private cdp: CDPSession) {}
-  static async open(device = "iPhone 14") {
+  // fresh = a brand-new phone: nothing saved, so the startup wizard is up. Otherwise the made-up gigs are loaded.
+  static async open(device = "iPhone 14", fresh = false) {
     const ctx = await browser.newContext({ ...devices[device], serviceWorkers: "block" });
     await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
     // Same made-up ids every run.
@@ -37,6 +38,7 @@ export class Phone {
     await page.clock.install({ time: new Date("2026-12-22T12:00:00") });
     await page.goto(`http://127.0.0.1:${port}/gig-app/`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML);
+    if (!fresh) await page.evaluate("suSample()");
     return ph;
   }
   close() { return this.ctx.close(); }

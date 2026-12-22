@@ -1,4 +1,4 @@
-// More: the tabs that aren't on the tab bar (Loose Ends, Marketing, Profile, Settings), and what's coming next.
+// More: the tabs that aren't on the tab bar (Coach, Loose Ends, Marketing, Profile, Settings), and what's coming next.
 const MT_ICON = {
   marketing: '<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1 5h2.5l-1-4"/>',
   admin: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M3.5 5l1 1 2-2M3.5 12l1 1 2-2M3.5 19l1 1 2-2"/>',
@@ -10,7 +10,8 @@ VIEWS.more = () => {
   const mt = (k, l, sub, n) => `<button class="mtab" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
   let h = `<div class="top"><h1>More</h1></div>`;
   h += sec("More tabs");
-  h += `<div class="mtabs">${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
+  const c1 = D.coach && D.coach.quiz && nextUp(1)[0];
+  h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
@@ -43,7 +44,11 @@ VIEWS.settings = () => {
   const s = D.settings, c = s.cut;
   let h = moreTop("Settings");
   h += sec("How you work");
-  h += `<div class="card pad"><div class="seg">${[["lead", "Lead"], ["play", "Play"], ["both", "Both"]].map(([k, l]) => `<button class="${s.mode === k ? "on" : ""}" ${k === "lead" ? "" : "disabled"}>${l}</button>`).join("")}</div><p class="hint" style="margin:10px 2px 0"><b>Lead:</b> you book gigs and run bands. <b>Play</b> (for hired players: bands you play in, who owes you) and <b>Both</b> are coming.</p></div>`;
+  const sw = (on, js, t, sub) => `<label class="check" style="padding:12px 0 0"><input type="checkbox" ${on ? "checked" : ""} onchange="${js}"><div class="grow"><div class="t1">${t}</div><div class="t2">${sub}</div></div></label>`;
+  h += `<div class="card pad">${field("You play", select("s_plays", [...(s.plays ? [] : [["", "Not picked yet"]]), ...PLAYS], s.plays || "", 'onchange="D.settings.plays=this.value;save()"'))}
+   <label class="f"><span>How much to keep track of</span></label><div class="seg">${LEVELS.map(([k, l]) => `<button class="${(s.level || "advanced") === k ? "on" : ""}" aria-pressed="${(s.level || "advanced") === k}" onclick="D.settings.level='${k}';save()">${l}</button>`).join("")}</div><p class="hint" style="margin:8px 2px 0">Drummer Mode is for those who need things a little more… simple. Your pick is saved; for now both show everything.</p>
+   ${sw(!s.coachOff, "D.settings.coachOff=!this.checked;save()", "Show Coach", "The guide to getting and playing gigs, in More")}${sw(!s.pickyOff, "D.settings.pickyOff=!this.checked;save()", "Tips from Picky", "The guitar pick. Unlike some office supplies, it stays gone when you ask")}
+   <button class="btn2" style="width:100%;margin-top:14px" onclick="setupOpen(true)">Run setup again</button><p class="hint" style="margin:6px 2px 0">Adds to what you have. Nothing gets deleted.</p></div>`;
   h += sec("Online copy") + accountHTML();
   h += sec("Calendar") + calHTML();
   h += sec("Your usuals");
@@ -101,9 +106,9 @@ function importBackup(f) {
 // Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
 async function startFresh() {
   if (!await ask("Delete everything?", "Gigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar.\nYour sign-in and calendar link stay, so your calendar's events will show up to sort again.\nSave a backup first if you want one.", { yes: "Delete it all", danger: true })) return;
-  const name = D.settings.name; D = blank(); D.settings.name = name;
+  const name = D.settings.name; D = blank(); D.settings.name = name; suMe().name = name || "Me";
   CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
   try { localStorage.removeItem(TIPS_KEY); } catch (e) {}
-  closeSheet(); save(); tab("home"); checkCalendars();
+  closeSheet(); save(); tab("home"); setupOpen(true); checkCalendars();
 }
 async function loadSample() { if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }

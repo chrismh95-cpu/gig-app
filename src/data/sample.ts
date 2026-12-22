@@ -84,9 +84,11 @@ export function sample() {
       cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
   };
 }
+// An empty app. `setup` is where the startup wizard keeps its place (no `done` in it = it still needs to run).
 export function blank() {
-  const d = sample();
-  d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [d.musicians[0]];
-  Object.assign(d.settings, { business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
+  const d: any = sample();
+  d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [{ ...d.musicians[0], name: "Me", roles: ["player"], inst: [], note: "" }];
+  Object.assign(d.settings, { name: "", business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
+  d.setup = {};
   return d;
 }

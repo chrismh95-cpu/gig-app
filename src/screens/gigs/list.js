@@ -33,6 +33,7 @@ VIEWS.gigs = () => {
   // Under the list, as real buttons: more of the same, or the other side of today (a filter, back at the top).
   const other = when === "up" && past.length ? `<button class="btn2" id="g_past" onclick="gigsWhen('past')">Show past gigs · ${past.length}</button>` : when === "past" ? `<button class="btn2" id="g_up" onclick="gigsWhen('up')">Show coming up · ${up.length}</button>` : "";
   const foot = (left || other) && !(f.owed) ? `<div class="btns gfoot">${left ? `<button class="btn2" id="g_more" onclick="ui.gigN+=${STEP};render()">Show more gigs · ${left}</button>` : ""}${other}</div>` : "";
+  if (!D.gigs.length) return h.replace(/<div class="chips gchips"[\s\S]*$/, "</div>") + firstGig();   // no gigs at all: the way in, not an empty list with filters
   if (!list.length) return h + `<div class="card" style="margin-top:16px;min-height:160px">${empty(f.owed ? "Nobody owes you anything. Nice." : nf ? (when === "up" && past.length ? "Nothing coming up matches these filters." : "No gigs match these filters.") : when === "past" ? "No past gigs yet." : "No upcoming gigs. Tap + to add one.")}</div>` + foot;
   const next = up.filter(live).sort(asc)[0], last = past.filter(g => live(g) && g.status !== "inquiry").sort((a, b) => asc(b, a))[0];
   const call = g => next && g.id === next.id ? ` data-next data-call="Up next · ${esc(relDays(g.date))}" class="card tl-i call-next tb-${gigTier(takeHome(g))}"`

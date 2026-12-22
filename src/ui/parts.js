@@ -128,9 +128,9 @@ const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, 
 const TIPS_KEY = "gig-app-tips";
 const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
 function tipOff(k, el) { const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
-const tip = (k, html, pop) => tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">♪</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
+const tip = (k, html, pop) => D.settings.pickyOff || tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
 let TIMER = null;
 function slowTip(ms, k, html, where) {
   clearTimeout(TIMER);
-  TIMER = setTimeout(() => { const box = document.getElementById(where); if (box && box.isConnected && !box.querySelector(".tip")) box.insertAdjacentHTML("afterbegin", tip(k, html, true)); }, ms);
+  TIMER = setTimeout(() => { const box = document.getElementById(where); if (box && box.isConnected && !D.settings.pickyOff && !box.querySelector(".tip")) box.insertAdjacentHTML("afterbegin", tip(k, html, true)); }, ms);
 }

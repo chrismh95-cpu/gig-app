@@ -15,12 +15,13 @@ addEventListener("touchend", e => {
 }, { passive: false });
 // 2) Nothing scrolls behind a sheet: a drag on a sheet that has nothing to scroll is ignored.
 // (Listens on the sheet layer only, so ordinary page and reel scrolling never waits on it.)
-$("#sheet").addEventListener("touchmove", e => {
-  const ov = e.target.closest && e.target.closest(".ov"); if (!ov) return;
+function stayPut(e) {
+  const ov = e.target.closest && e.target.closest(".ov,.wiz"); if (!ov) return;
   let el = e.target;
   for (; el && el !== ov; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) return; }
   if (e.cancelable) e.preventDefault();
-}, { passive: false });
+}
+$("#sheet").addEventListener("touchmove", stayPut, { passive: false });   // the full-screen wizards add it to themselves
 // 3) The keyboard: sheets fit the screen above it, and a hide-keyboard button shows while it's up.
 const typing = () => { const a = document.activeElement; return a && (a.matches("textarea") || a.matches("input") && !/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type)); };
 function fitViewport() {

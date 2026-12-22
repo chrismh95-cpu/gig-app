@@ -1,0 +1,76 @@
+/* Picky, the full-screen wizards, the empty app, bringing in a calendar, and Coach. */
+.pk{flex:none;display:block}
+.pks{display:flex;gap:14px;align-items:center;text-align:left}
+.pkb{position:relative;flex:1;min-width:0;background:#fff;border-radius:18px;padding:12px 15px;font-size:15px;line-height:1.4;box-shadow:var(--sh)}
+.pkb::before{content:"";position:absolute;left:-6px;top:50%;width:14px;height:14px;margin-top:-7px;background:inherit;border-radius:3px;transform:rotate(45deg)}
+.card .pkb{background:var(--field);box-shadow:none}
+.tip .who{background:none;border-radius:0;width:30px;height:32px}
+@media (prefers-reduced-motion:no-preference){.pks.hop .pk{animation:pkhop .42s cubic-bezier(.3,.7,.3,1)}}
+@keyframes pkhop{35%{transform:translateY(-9px) rotate(-7deg)}70%{transform:translateY(0) rotate(4deg)}}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Wizards: over the tab bar, under the pop-ups (so signing in can open on top). Fits above the keyboard like the pop-ups do. */
+.wiz{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:15;background:var(--bg);display:flex;flex-direction:column}
+.wiz>*{width:100%;max-width:520px;margin:0 auto}
+html.wizon,html.wizon body{overflow:hidden}
+.wz-top{flex:none;display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 8px) 16px 4px}
+.wz-top .back{min-height:44px}
+progress{appearance:none;-webkit-appearance:none;border:0;flex:1;min-width:0;height:8px;border-radius:99px;overflow:hidden;background:#DEDEE5}
+progress::-webkit-progress-bar{background:transparent}
+progress::-webkit-progress-value{background:var(--ink);border-radius:99px;transition:inline-size .3s}
+progress::-moz-progress-bar{background:var(--ink);border-radius:99px}
+.wz-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:12px 16px 24px}
+.wz-body h1{font-size:28px;margin:20px 4px 14px;outline:none;text-wrap:balance}
+.wz-body .pks{min-height:88px}
+.wz-sub{margin:-6px 4px 14px;color:#4A4A52;font-size:15px}
+.wz-note{margin:14px 6px 0}
+.wz-foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px)}
+.wz-foot .btn{width:100%;min-height:54px;font-size:17px}
+html.kb .wz-foot{padding-bottom:10px}
+@media (prefers-reduced-motion:no-preference){.wz-body.fw{animation:wzf .24s cubic-bezier(.2,.8,.2,1)}.wz-body.bk{animation:wzb .24s cubic-bezier(.2,.8,.2,1)}}
+@keyframes wzf{from{opacity:0;transform:translateX(28px)}}@keyframes wzb{from{opacity:0;transform:translateX(-28px)}}
+.wz-pts{list-style:none;margin:0 4px 22px;padding:0;font-size:16px;color:#4A4A52}.wz-pts li{padding:8px 0}.wz-pts b{color:var(--ink)}
+.wz-alt{width:100%;margin-top:8px;min-height:44px}
+.wz-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wz-more{margin-top:18px}.wz-more summary{list-style:none;cursor:pointer;color:var(--blue);font-weight:600;padding:12px 4px}.wz-more summary::-webkit-details-marker{display:none}.wz-more summary::before{content:"+ "}.wz-more[open] summary::before{content:"– "}
+/* Answers. The whole card is the target; the picked one is solid ink. */
+.opts{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:14px 16px;min-height:60px;box-shadow:0 0 0 1px #DADAE0;cursor:pointer;transition:background-color .15s,color .15s}
+.opt input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.opt .t1,.opt .t2{display:block}.opt .t1{font-size:17px;font-weight:700}.opt .t2{font-size:14px;line-height:1.35}
+.opt:has(:checked){background:var(--ink);color:#fff;box-shadow:0 0 0 1px var(--ink)}.opt:has(:checked) .t2{color:#C9C9D2}.opt:has(:checked) input{accent-color:#fff}
+.opt:has(:focus-visible),.ochip:has(:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.ochips{flex-direction:row;flex-wrap:wrap;gap:8px}
+.ochip{position:relative;cursor:pointer;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #DADAE0;font-weight:600;font-size:15px}
+.ochip input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}.ochip span{display:block;padding:11px 15px}
+.ochip:has(:checked){background:var(--ink);color:#fff;box-shadow:none}
+.qadd{display:flex;gap:10px;margin-top:8px}.qadd .in{flex:1;min-width:0}.qadd .btn{min-width:72px}
+/* No gigs yet */
+.fgig{padding:22px 18px 18px;margin-top:8px}.fgig>h2{margin-bottom:4px}.fgig>p{margin:0 0 18px;color:#4A4A52}
+.btns.tall{flex-direction:column;margin-top:18px}.btns.tall>*{flex:none;min-height:50px}
+/* Bring in your calendar: three steps, only the current one is open */
+.csteps{list-style:none;margin:16px 0 0;padding:4px 16px;background:#fff;border-radius:20px;box-shadow:var(--sh)}
+.csteps>li{display:flex;gap:12px;padding:14px 0}.csteps>li+li{border-top:1px solid var(--line)}
+.csteps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--field);color:var(--mute);display:flex;align-items:center;justify-content:center;font-size:14px}
+.csteps .now .n{background:var(--ink);color:#fff}.csteps .ok .n{background:var(--green);color:#fff}.csteps .t1{padding-top:4px}.csteps li:not(.now) .t1{color:var(--mute)}.csteps .now .t1{color:var(--ink)}
+.csteps p{margin:4px 0 12px;font-size:15px;color:#4A4A52}.csteps ol ol,.csteps div>ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
+/* Coach */
+.mtab.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}.mtab.wide .pk{margin:-4px 0}
+.cnext{padding:18px}.cnext h2{margin:4px 0 8px;font-size:26px;text-wrap:balance}.cnext p{margin:0 0 16px}.cnext .btn{width:100%}
+/* The set list: paper, marker, a strip of gaffer tape. The one loud thing on the page. */
+.setl{position:relative;margin:34px 4px 6px;background:#FFFEFA;padding:30px 16px 14px;box-shadow:0 1px 2px rgba(20,20,40,.12),0 12px 26px rgba(20,20,40,.12)}
+.setl::before{content:"";position:absolute;top:-13px;left:50%;width:112px;height:26px;margin-left:-56px;background:#2B2B31;transform:rotate(-2deg);clip-path:polygon(0 8%,2% 0,98% 4%,100% 30%,98% 60%,100% 100%,3% 96%,0 70%,2% 40%)}
+.setl h2{font-size:17px;font-weight:600;margin:0 0 6px;color:var(--mute)}.setl h3{font-family:var(--hf);font-weight:600;font-size:17px;color:var(--mute);margin:18px 0 4px}.setl h3 span{font:500 13px Inter,-apple-system,sans-serif}
+.sl{display:flex;align-items:baseline;gap:10px;width:100%;min-height:48px;padding:8px 0;text-align:left;font-family:var(--hf);font-weight:800;font-size:22px;line-height:1.15;letter-spacing:-.01em}
+.sl .n{flex:none;width:20px}.sl small{flex:none;font:600 13px Inter,-apple-system,sans-serif;letter-spacing:0;color:var(--mute)}
+.sl.now small{color:var(--blue)}.sl.off{color:#77777F}.sl.off .grow{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--ink)}
+.sl:active{opacity:.6}
+.chead{margin:10px 4px 16px}.chead h1{font-size:30px;text-wrap:balance}.chead>.t2{margin:0 0 4px}.cgoal{margin:10px 0 8px;font-size:16px}.cprog{display:block;width:100%;margin-top:14px}
+.cprog::-webkit-progress-value{background:var(--green)}.cprog::-moz-progress-bar{background:var(--green)}
+.cm-c{flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px #CFCFD6;display:flex;align-items:center;justify-content:center}.cm-c.on{background:var(--ink);color:#fff;box-shadow:none}.cm-c svg{width:14px;height:14px}
+.ci{padding:4px 16px}.ci+.ci{border-top:1px solid var(--line)}.ci label{display:flex;gap:14px;align-items:flex-start;padding:12px 0;cursor:pointer;min-height:48px}.ci input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.ci .grow>.t1,.ci .grow>.t2{display:block}.ci .t2{font-size:14px;line-height:1.4;margin-top:3px}.ci label:has(:checked) .t1{color:var(--mute)}.ci>.btn2{margin:0 0 14px 38px}
+.ci.pk{display:flex;align-items:center}.ci.pk label{flex:1;align-items:center}
+.ctake{margin:16px 0;padding:14px 16px;border-radius:18px;border:2px dashed #D0D0D8;color:var(--mute)}.ctake b{color:var(--ink)}.ctake p{margin:4px 0 0;font-size:15px}
+.cans{margin-top:16px;text-align:center}.cans b{font-family:var(--hf);font-size:36px;line-height:1.1}.cans p{margin:4px 0 0;color:#4A4A52}
+.su-v+.su-v{border-top:1px solid var(--line)}.su-v .f{margin:-6px 0 0;padding:0 16px 14px}.su-v .f select{background-color:var(--field);box-shadow:none}
+.csteps .btns>*{min-width:0;padding-left:8px;padding-right:8px}

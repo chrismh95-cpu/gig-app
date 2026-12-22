@@ -7,3 +7,6 @@ export * from "./invoices";
 export * from "./links";
 export * from "./calendar";
 export * from "./needs";
+export * from "./modes";
+export * from "./match";
+export * from "./coach";

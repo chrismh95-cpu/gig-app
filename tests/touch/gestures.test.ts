@@ -490,8 +490,8 @@ describe("More tabs: Loose Ends, Marketing, Profile, Settings", () => {
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Loose Ends", "Marketing", "Profile", "Settings"]);
-    for (const [i, name] of [[1, "Loose Ends"], [2, "Marketing"], [3, "Profile"], [4, "Settings"]] as const) {
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Loose Ends", "Marketing", "Profile", "Settings"]);
+    for (const [i, name] of [[1, "Coach"], [2, "Loose Ends"], [3, "Marketing"], [4, "Profile"], [5, "Settings"]] as const) {
       await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }

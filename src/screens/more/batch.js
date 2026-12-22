@@ -51,12 +51,13 @@ function batchDetails() {
   const n = BG.length, f = BG[0], t = today(), old = addD(t, -60);
   const prev = D.gigs.filter(g => !g.needsInfo && g.status !== "cancelled" && groupKey(g) === groupKey(f)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const ai = (D.cal.aiGroups || {})[f.aiGroup] || {};
-  const aiClient = ai.client && D.clients.find(c => c.name.toLowerCase() === ai.client.toLowerCase());
-  const aiVenue = ai.venue && D.venues.find(v => v.name.toLowerCase() === ai.venue.toLowerCase());
+  // Your own list first: what the AI named, then what the title and place say (no AI needed). Only a clear, single match counts.
+  const own = guessGig(f), aiClient = matchIn(ai.client, D.clients) || client(own.clientId), aiVenue = matchIn(ai.venue, D.venues) || venue(own.venueId), aiBand = matchIn(ai.band, D.bands) || band(own.act);
   const pay = mode(BG.map(g => g.pay || "")) || (prev ? prev.pay : "") || ai.pay || "";
   const clientId = prev ? prev.clientId : aiClient ? aiClient.id : ai.client ? "__new" : "";
   const venueId = f.venueId || (aiVenue ? aiVenue.id : "");
-  const act = prev ? prev.act : f.act;
+  const act = prev ? prev.act : aiBand ? aiBand.id : f.act;
+  const found = prev ? [] : [...new Set([client(clientId), venue(venueId), aiBand].filter(Boolean).map(x => x.name))];
   const nOld = BG.filter(g => g.date < old).length, nRecent = BG.filter(g => g.date >= old && g.date < t).length, nUp = BG.filter(g => g.date >= t).length;
   const clients = [["", "Don't know yet"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"], ["__new", "+ New client…"]];
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
@@ -65,7 +66,7 @@ function batchDetails() {
     `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><div class="t1" id="b_titlet" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="pencil sm" id="b_pen" onclick="bRename()" aria-label="Rename">${PENCIL}</button></div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
       <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
-      ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
+      ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : found.length ? `<span class="tag ap" style="margin-top:8px">Matched to yours: ${esc(found.join(", "))}</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
     (n > 1 ? `<div id="b_dates"></div>` : "") +
     (n > 1 ? `<div class="kicker" style="margin:14px 4px 0">First: who it's for and where · all ${n}</div>` : "") +
     field("Client", select("b_client", clients, clientId, `onchange="showNew('b_newc',this.value==='__new','b_newname')"`)) +
