@@ -283,6 +283,19 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 110 rule tests (`tests/match.test.ts` new), 67 gesture tests (`tests/touch/setup.test.ts` new). `Phone.open(device, true)` = a brand-new phone; otherwise it loads the sample data. Run the two gesture files side by side.
 - Backup: backup/v0.38-before-v0.39.
 
+## v0.40 – v0.41: account and import hardening, before sharing with friends (Dec 22)
+- **Loaded data is tidied first** (`cleanData` in `src/data/clean.ts`, first thing in `migrate`): ids are plain letters, digits, - and _; dates, times and counts hold only what those can have. Real data comes through unchanged. **Rule: text from calendars, typed names or backups never goes inside an inline handler.** Use an id, a list index or a data attribute with a listener (see `impList`).
+- **Server accounts live in `server/src/accounts.js`** (`openAccounts` = signed out, `myAccount` = signed in). Database changes are only ever `CREATE TABLE IF NOT EXISTS` (new: `session_seen`, `reset_codes`), so old data works and going back a version works.
+- Settings › Online copy: Change password (signs out other devices), Sign out everywhere, Delete my account (then keep or erase the phone's copy). A wrong current password is a 403, never a 401 (`api()` signs you out on a 401).
+- Sign-ins end after 90 days without use (`SESSION_DAYS`); ones from before count from Dec 22 2026 (`SEEN_SINCE`).
+- **Reset codes:** the account whose email is in the Cloudflare secret `OWNER_EMAIL` sees "Reset code for a friend". The code works once, for an hour, and signs the friend's other devices out. No `OWNER_EMAIL` = the feature is off, and nobody can sign up with that email.
+- Limits are 10 tries per 15 minutes (`tooMany`): per email for signing in, per person for "your current password", per place (`fromWhere`) for invite and reset codes.
+- Notes about who sees what sit at sign-up, the AI button, the home address and calendar linking (`CAL_NOTE`). Keep them true when a feature changes what's sent.
+- **Sample data** is clearly made up and marked `demo: true`. `leaveSample(d)` = an empty app plus whatever you added yourself (`null` for an older, unmarked sample: ask). Used when signing up or in, Start fresh, Set up my own, and when a calendar event becomes a gig. The sample can't be loaded while signed in. No real names in anything the app shows (a test checks).
+- AI sorts: a failed one is given back only when Claude turned the request down with an error; an answer that couldn't be used, or a dropped line, counts.
+- Tests: 139 rule tests (the real server code on an in-memory database: `tests/server.ts`, with `tests/fake-ai.ts` for the AI library), 83 gesture tests (`imported.test.ts`, `account.test.ts` new).
+- Backup: backup/v0.39-before-v0.40.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).
