@@ -1,0 +1,123 @@
+// Calendar link: your calendar → the app ("gig or not?" cards), the app → your calendar, deleted events.
+// A gig whose event was deleted from your calendar: upcoming or recent ones only (old history stays put).
+// Never touches the calendar itself: the app can't edit or delete your calendar events.
+function calPrune(loaded) {
+  const from = addD(today(), -30), gone = [];
+  for (const c of loaded) {
+    if (!c.evs.length) continue; // an empty calendar is more likely a hiccup than a wipe
+    const keys = new Set(c.evs.map(e => e.key));
+    gone.push(...D.gigs.filter(g => g.calSrc === c.src && g.calKey && !keys.has(g.calKey) && g.date >= from && g.status !== "cancelled"));
+  }
+  if (!gone.length) return 0;
+  if (gone.length > 5 && !confirm(`${gone.length} gigs are no longer in your calendar. Take them out of the app?`)) { gone.forEach(g => g.calSrc = "kept"); return 0; }
+  const drop = new Set(gone.filter(g => g.needsInfo).map(g => g.id));
+  gone.forEach(g => { if (!drop.has(g.id)) { g.status = "cancelled"; g.notes = `Deleted from your calendar ${fshort(today())}.` + (g.notes ? "\n" + g.notes : ""); } });
+  D.gigs = D.gigs.filter(g => !drop.has(g.id));
+  return gone.length;
+}
+let CALQ = null; // calendar events waiting for "gig or not?"
+function calHTML() {
+  if (!signedIn()) return `<div class="card pad soon"><div class="t1">Link your calendar</div><div class="t2">Create an account above first.</div></div>`;
+  const urls = SYNC.calUrls || [], c = D.cal, webcal = SYNC.feed ? SYNC.feed.replace(/^https?:/, "webcal:") : "";
+  return `<div class="card pad"><div class="t1">Your calendar → this app</div>
+    <p class="hint" style="margin:4px 0 0">New events show up in Needs you, and you swipe: gig or not. Get the link on your iPhone: Calendar › Calendars › ⓘ next to a calendar › turn on Public Calendar › Share Link › Copy.</p>
+    ${urls.map((u, i) => `<div class="row" style="padding:10px 0"><div class="grow"><div class="t1">${/icloud/.test(u) ? "iCloud calendar" : esc(new URL(u).hostname)}</div><div class="t2">…${esc(u.slice(-10))}</div></div><button class="btn2 sm danger" onclick="removeCal(${i})">Unlink</button></div>`).join("")}
+    ${field("Paste a calendar link", input("cal_new", "", 'placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
+    <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>
+    <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.skipAllDay ? "checked" : ""} onchange="D.cal.skipAllDay=this.checked;save()"><div class="grow"><div class="t1">Ignore all-day events</div><div class="t2">Birthdays, holidays, days off</div></div></label>
+    ${field("Ignore events with these words", input("cal_words", c.skipWords.join(", "), 'onchange="D.cal.skipWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
+    ${field("Count as gigs when they have these words", input("cal_gwords", (c.gigWords || []).join(", "), 'onchange="D.cal.gigWords=this.value.split(\',\').map(x=>x.trim()).filter(Boolean);save()"'))}
+  </div>
+  <div class="card pad" style="margin-top:12px"><div class="t1">This app → your calendar</div>
+    <p class="hint" style="margin:4px 0 12px">Your gigs show up in Apple Calendar (and anything that reads it, like your Life dashboard) and stay up to date by themselves. Holds show as "HOLD:". Inquiries and cancelled gigs stay out. Gigs that came from your calendar aren't sent back, so nothing shows up twice.</p>
+    ${webcal ? `<div class="btns"><a class="btn" href="${esc(webcal)}">Add to Apple Calendar</a><button class="btn2" onclick="navigator.clipboard.writeText('${esc(SYNC.feed)}').then(()=>toast('Link copied'))">Copy link</button></div>
+    <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.feedAll ? "checked" : ""} onchange="D.cal.feedAll=this.checked;save()"><div class="grow"><div class="t1">Also send gigs that came from my calendar</div><div class="t2">Only if you hide that calendar. Otherwise you'll see those gigs twice.</div></div></label>
+    <p class="hint" style="margin:10px 0 0">Keep this link to yourself: anyone with it can see your gigs. <button class="back" style="padding:0;font-size:13px" onclick="resetFeed()">Make a new link</button></p>` : `<p class="hint">Loading…</p>`}
+  </div>`;
+}
+async function addCal() {
+  const u = val("cal_new"); if (!u) return toast("Paste a link first");
+  try { const r = await api("/api/calendars", { method: "PUT", body: { urls: [...(SYNC.calUrls || []), u] } }); SYNC.calUrls = r.urls; syncSave(); render(); toast("Calendar linked"); checkCalendars(true); }
+  catch (e) { toast(e.message); }
+}
+async function removeCal(i) {
+  if (!confirm("Unlink this calendar? Gigs already added stay.")) return;
+  try { const urls = (SYNC.calUrls || []).filter((_, k) => k !== i); const r = await api("/api/calendars", { method: "PUT", body: { urls } }); SYNC.calUrls = r.urls; syncSave(); render(); } catch (e) { toast(e.message); }
+}
+async function resetFeed() {
+  if (!confirm("Make a new link? The old one stops working, so you'll add the new one to Apple Calendar again.")) return;
+  try { const r = await api("/api/feed/reset", { method: "POST" }); SYNC.feed = r.feed; syncSave(); render(); toast("New link made"); } catch (e) { toast(e.message); }
+}
+function calCandidates(evs) {
+  if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
+  const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, words = c.skipWords.map(w => w.toLowerCase()), from = addD(today(), -365);
+  const seenKeys = new Set();
+  return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && !have.has(e.key) && !c.seen[e.key] && !(c.skipAllDay && !e.start) && (hasGigWord(e) || !words.some(w => (e.title + " " + e.location).toLowerCase().includes(w))); })
+    .map(e => ({ ...e, pay: guessPay(e), have: false }));
+}
+async function checkCalendars(manual) {
+  if (!signedIn() || !(SYNC.calUrls || []).length) return;
+  try {
+    const r = await api("/api/calendar-events"), bad = r.calendars.filter(x => !x.ok);
+    const loaded = r.calendars.map((x, i) => { if (!x.ok) return null; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => e.src = src); return { src, evs }; }).filter(Boolean);
+    const all = loaded.flatMap(c => c.evs);
+    let changed = reconcile(all), pruned = calPrune(loaded);
+    if (changed || pruned) { store(JSON.stringify(D)); schedulePush(); }
+    if (pruned) toast(`${pruned} gig${pruned === 1 ? "" : "s"} deleted from your calendar, so marked Cancelled here`);
+    CALQ = calCandidates(all);
+    // Events that match a template are clearly gigs: add them without asking.
+    const auto = CALQ.filter(e => { const L = e.location ? splitLocation(e.location).name.toLowerCase() : "", v = L && D.venues.find(x => x.name.toLowerCase() === L); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
+    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added to your linked gigs"); }
+    if (manual) { if (CALQ.length) calSort(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
+    if (!$("#sheet").innerHTML) render();
+  } catch (e) { if (manual) toast(e.message); }
+}
+function calReview() {
+  REOPEN = calReview;
+  if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
+  const e = CALQ[0], likely = looksLikeGig(e), word = (e.title.match(/[A-Za-z][A-Za-z'’]+/) || [""])[0];
+  openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+    `<p class="hint" style="margin:0 4px">${CALQ.length} to go. Swipe right for a gig, left for not.</p>
+    <div id="calcard" class="card pad" style="touch-action:pan-y;margin-top:12px;user-select:none">
+      <div style="display:flex;gap:12px;align-items:center">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1" style="font-size:19px;font-weight:800">${esc(e.title)}</div><div class="t2">${relDays(e.date)} · ${fdate(e.date)}${e.start ? " · " + ftime(e.start) : ""}</div></div>${e.pay ? pill(e.pay, gigTier(e.pay)) : ""}</div>
+      ${e.location ? `<div class="t2" style="margin-top:10px;display:flex;gap:6px">${ICON.pin}<span>${esc(e.location.split("\n").join(", "))}</span></div>` : ""}
+      ${likely ? `<span class="tag ap" style="margin-top:10px">Looks like a gig</span>` : ""}
+    </div>
+    ${field("If it's a gig, who's playing", select("cr_act", actOpts(), D.cal.lastAct || "solo", 'onchange="actPick(this)"'))}
+    <div class="btns" style="margin-top:14px"><button class="btn2" onclick="calDecide(false)">✕ Not a gig</button><button class="btn" onclick="calDecide(true)">✓ Gig</button></div>
+    ${word ? `<button class="back" style="width:100%;justify-content:center;margin-top:8px" onclick="calNever('${esc(word).replace(/'/g, "\\'")}')">Never show events with “${esc(word)}”</button>` : ""}
+    <button class="back" style="width:100%;justify-content:center" onclick="calBulk()">See all ${CALQ.length} as a list</button>${aiButton()}`);
+  swipeCard($("#calcard"));
+}
+function calDecide(isGig) {
+  const e = CALQ.shift(), act = val("cr_act") || "solo";
+  D.cal.seen[e.key] = isGig ? "gig" : "no";
+  let g = null;
+  if (isGig) { D.cal.lastAct = act; g = addCalGig(e, act); }
+  store(JSON.stringify(D)); schedulePush();
+  calReview();
+  if (g) toast(g.tplId ? "Added, filled in from “" + ((D.templates.find(t => t.id === g.tplId) || {}).name || "template") + "”" : "Added: " + e.title);
+}
+function calNever(word) {
+  if (!confirm(`Hide every event with "${word}" in it, now and from now on? You can change this in More.`)) return;
+  D.cal.skipWords.push(word); const w = word.toLowerCase();
+  CALQ = CALQ.filter(e => !(e.title + " " + e.location).toLowerCase().includes(w));
+  store(JSON.stringify(D)); schedulePush(); calReview();
+}
+function calSort() { if (CALQ.length > 8) calBulk(); else calReview(); }
+function calBulk() {
+  IMP = { evs: CALQ.slice(), q: "", range: "all", fromCal: true, filter: "all", qs: [] };
+  IMP.evs.forEach(e => delete e.later);
+  IMP.sel = new Set(IMP.evs.filter(looksLikeGig).map(e => e.key));
+  impSheet();
+}
+function swipeCard(el) {
+  let x0 = null, dx = 0;
+  el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; dx = 0; el.style.transition = "none"; }, { passive: true });
+  el.addEventListener("touchmove", e => { if (x0 === null) return; dx = e.touches[0].clientX - x0; el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; el.style.boxShadow = dx > 40 ? "0 0 0 3px var(--green)" : dx < -40 ? "0 0 0 3px var(--red)" : ""; }, { passive: true });
+  el.addEventListener("touchend", () => {
+    el.style.transition = "transform .2s"; x0 = null;
+    if (Math.abs(dx) > 90) { el.style.transform = `translateX(${dx > 0 ? 500 : -500}px)`; setTimeout(() => calDecide(dx > 0), 150); }
+    else { el.style.transform = ""; el.style.boxShadow = ""; }
+  });
+}

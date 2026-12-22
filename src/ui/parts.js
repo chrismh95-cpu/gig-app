@@ -1,0 +1,94 @@
+// Small building blocks every screen uses: gig numbers, status dots, date boxes, rings, pills, gig rows, form fields, detail rows, helper tips, toasts.
+const gno = (g, cls = "") => g && g.no ? `<span class="gno ${cls}">#${g.no}</span>` : "";
+const gigLabel = g => g.no ? "Gig #" + g.no : g.title;
+function status(g) {
+  if (g.status === "paid") return { c: "ink", w: "Paid" };
+  if (g.status === "invoiced") return isLate(g) ? { c: "red", w: "Late · " + diff(today(), dueDate(g)) + "d" } : { c: "blue", w: g.invoice && (g.invoice.auto || g.invoice.manual) ? "Awaiting payment" : "Invoiced" };
+  if (g.status === "booked" && g.date < today()) return { c: "yellow", w: "Not paid yet" };
+  return { booked: { c: "green", w: "Booked" }, hold: { c: "yellow", w: "On hold" }, inquiry: { c: "gray", w: "Inquiry" }, cancelled: { c: "red", w: "Cancelled" } }[g.status] || { c: "gray", w: g.status };
+}
+const stHTML = s => s.c === "ink" ? `<span class="st ink">${ICON.check}${s.w}</span>` : `<span class="st"><span class="dot d-${s.c}"></span>${esc(s.w)}</span>`;
+// Each month has its own color (Dec ≠ Jan, Jun ≠ Jul), so you can see a new month start while scrolling. All dark enough for white text.
+// Elementary-school-calendar rules (Christopher's): Sep is yellow, Jun orange, Jul 4th-of-July red, Oct orange…
+// [color, text on it, text on the light page]. Yellow and orange months get dark text so they stay readable.
+const MPAL = [["#2F5D8A", "#fff", "#2F5D8A"], ["#A63A68", "#fff", "#A63A68"], ["#2E7D4F", "#fff", "#2E7D4F"], ["#6A4FB0", "#fff", "#6A4FB0"], ["#E8B321", "#17171C", "#7A5A00"], ["#F5891F", "#17171C", "#A24F00"],
+  ["#D21F2C", "#fff", "#D21F2C"], ["#17767E", "#fff", "#17767E"], ["#F6CB2C", "#17171C", "#7D6200"], ["#B9520F", "#fff", "#B9520F"], ["#7A3E2E", "#fff", "#7A3E2E"], ["#1E6B45", "#fff", "#1E6B45"]];
+const MCOL = MPAL.map(m => m[0]), MTXT = MPAL.map(m => m[2]);
+const cal = s => { const d = pd(s), m = MPAL[d.getMonth()]; return `<span class="cal" aria-hidden="true"><b style="--mc:${m[0]};color:${m[1]}">${MON[d.getMonth()]}</b><i class="num">${d.getDate()}</i><u>${d.getFullYear()}</u></span>`; };
+const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` style="width:${size}px;height:${size}px"` : ""}><span${size ? ` style="font-size:${Math.round(size / 3)}px"` : ""}>${esc(initials(name))}</span></span>`;
+const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
+const sec = (l, r = "") => `<div class="sec">${l}<span>${r}</span></div>`;
+const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
+const backBtn = label => `<div class="backrow"><button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>${originPill()}</div>`;
+const empty = t => `<div class="empty">${t}</div>`;
+const medal = t => ""; // v0.12: badges dropped; client names are tinted bronze / silver / gold / icy blue instead
+const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${esc(c.name)}</span>` : "";
+// Lists inside a page show 3 rows (4 if there are exactly 4), then "Show all". Opened, they scroll inside their own box.
+function capList(key, rows, emptyHtml = "") {
+  if (!rows.length) return emptyHtml;
+  if (rows.length <= 4) return rows.join("");
+  if (!ui.open[key]) return rows.slice(0, 3).join("") + `<button class="row more" onclick="ui.open['${key}']=1;render()">Show all ${rows.length}</button>`;
+  return `<div class="capbox">${rows.join("")}</div><button class="row more" onclick="ui.open['${key}']=0;render()">Show less</button>`;
+}
+// Bands go by their initials on gig rows (Lupine Friday = LF) so the client still fits. Editable on the band.
+const bandShort = b => b.short || initials(b.name, 4).replace(/[^A-Z0-9]/g, "") || b.name;
+const whoPlayed = g => { const b = band(g.act); return b ? bandShort(b) : actName(g); };
+function gigRow(g, opts = {}) {
+  const c = client(g.clientId);
+  // Second line: who played, then the client (the venue only when there's no client).
+  const who = `<span style="color:var(--ink);font-weight:600">${esc(whoPlayed(g))}</span>`;
+  const sub = opts.history ? `<div class="t2 ell">${who}</div>` : `<div class="t2 ell">${who}${c ? " · " + cname(c) : venueLabel(g) ? " · " + esc(venueLabel(g)) : ""}</div>`;
+  const th = takeHome(g), split = payoutTotal(g) > 0;
+  const inner = `${cal(g.date)}<div class="grow"><div class="t1 ell">${gno(g)}${lockI(g)}${esc(g.title)}</div>${sub}</div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill(th, gigTier(th))}${split ? `<span class="t2 num" style="margin:-3px 2px 0">of ${money(g.pay)}</span>` : ""}${stHTML(status(g))}</div>`;
+  // Picking gigs for a batch change: the whole card is a checkbox.
+  if (opts.sel) return `<label class="row" style="cursor:pointer"><input type="checkbox" class="gsel" value="${g.id}" ${SEL.ids.has(g.id) ? "checked" : ""} onchange="selTog(this.value,this.checked)" style="width:22px;height:22px;flex:none;accent-color:var(--ink)" aria-label="Pick ${esc(g.title)}, ${fdate(g.date)}">${inner}</label>`;
+  return `<button class="row" onclick="openGig('${g.id}'${opts.ctx ? `,'${opts.ctx[0]}','${opts.ctx[1]}'` : ""})">${inner}</button>`;
+}
+function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeTop()">Close</button>`}</div>`;
+// Proper Case: every word starts with a capital ("christopher hall" → "Christopher Hall", "jess Moreno" → "Jess Moreno").
+// Never lowercases anything you typed (McDonald, DJ stay as they are). Small joining words stay small mid-name ("Bar of the Lake").
+const SMALLW = new Set(["of", "the", "and", "at", "on", "in", "for", "a", "an", "to", "by", "or", "de", "la", "del", "da", "van", "von", "der"]);
+const nameCase = v => !v || /@|:\/\/|www\./.test(v) ? v : v.replace(/(^|[\s\-/&(])([a-z])([^\s\-/&(]*)/g, (m, a, b, rest, at) => at > 0 && a === " " && SMALLW.has(b + rest) ? m : a + b.toUpperCase() + rest);
+const val = id => { const e = document.getElementById(id); if (!e) return ""; const v = e.value.trim(); return e.dataset && "name" in e.dataset ? nameCase(v) : v; };
+const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}</label>`;
+// Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
+const NAMEY = /(^|_)(name|newname|newvname|pname|lu|inv|city|title|room|newroom|role|part|inst|pinst|kind|business|checkTo|address|newvaddr|newtag|from|to|contact)$/;
+const input = (id, v, attrs = "") => `<input id="${id}" value="${esc(v)}" ${NAMEY.test(id) && !/type=/.test(attrs) ? 'autocapitalize="words" data-name ' : ""}${attrs}>`;
+// A money box: "$" inside, number keypad, big numbers.
+const moneyIn = (id, v, attrs = "") => `<span class="mi"><b>$</b><input id="${id}" value="${esc(v === 0 ? "" : v ?? "")}" inputmode="decimal" autocomplete="off" ${attrs}></span>`;
+// $ / % switch for amounts (the number keypad has no % key).
+const unitT = (id, pct) => `<div class="unit" id="${id}" role="group" aria-label="Dollars or percent"><button type="button" class="${pct ? "" : "on"}" aria-pressed="${!pct}" onclick="unitSet(this)">$</button><button type="button" class="${pct ? "on" : ""}" aria-pressed="${!!pct}" onclick="unitSet(this)">%</button></div>`;
+function unitSet(b) { [...b.parentNode.children].forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); if (PO && $("#po_lines")) poRead(); }
+const isPct = id => { const e = $("#" + id + " .on"); return !!e && e.textContent === "%"; };
+const num = v => +String(v || "").replace(/[$,\s]/g, "") || 0;
+const select = (id, opts, cur, attrs = "") => `<select id="${id}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+// Tap-to-edit detail rows for People pages (venue, musician, band), same look as the gig page.
+const prow = (label, valueHTML, onclick) => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button></div>`;
+const ph = t => `<span class="add">+ ${t}</span>`;
+const PENCIL = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/></svg>`;
+const pencil = (fn, what) => `<button class="pencil" onclick="${fn}" aria-label="Edit ${esc(what)}">${PENCIL}</button>`;
+// Short stat labels you can tap to see what they mean.
+const HELP = {
+  c30: "Gig pay for the gigs you played for them in the last 30 days, paid or not.",
+  cytd: "Gig pay for the gigs you've played for them since January 1.",
+  cowe: "What they still owe you: played gigs not paid in full yet.",
+  cavg: "Your average take-home per gig with them over the last 12 months (gig pay minus what you paid others, plus tips). This sets their tier.",
+  cpm: "Your take-home from them over the last 12 months, divided by 12.",
+  cp12: "How many gigs you've played for them in the last 12 months.",
+};
+const statBtn = (key, k, v, style = "", light) => `<button class="stat${light ? " lite" : ""}" style="text-align:left${ui.help === key ? ";box-shadow:inset 0 0 0 2px var(--blue)" : ""}" onclick="ui.help=ui.help==='${key}'?'':'${key}';render()" aria-expanded="${ui.help === key}"><div class="k">${k} <span style="opacity:.6" aria-hidden="true">ⓘ</span></div><div class="v num" style="${style}">${v}</div></button>`;
+const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin:8px 4px 0;color:var(--ink)">${HELP[ui.help]}</p>` : "";
+const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, locked to this gig" aria-label="Locked">${ICON.lock}</span>` : "";
+// A friendly nudge, never a blocker. Each tip can be closed for good (✕). Tips that wait for you to get stuck use
+// a timer: if a screen that should take ~2 minutes has been open much longer, the helper offers the shortcut.
+const TIPS_KEY = "gig-app-tips";
+const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
+function tipOff(k, el) { const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
+const tip = (k, html, pop) => tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">♪</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
+let TIMER = null;
+function slowTip(ms, k, html, where) {
+  clearTimeout(TIMER);
+  TIMER = setTimeout(() => { const box = document.getElementById(where); if (box && box.isConnected && !box.querySelector(".tip")) box.insertAdjacentHTML("afterbegin", tip(k, html, true)); }, ms);
+}

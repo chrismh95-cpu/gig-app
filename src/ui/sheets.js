@@ -1,0 +1,55 @@
+// Slide-up sheets: stacking, closing, dragging the top bar down to close, coming back to the sheet you were on.
+// Sheets stack. openSheet() fills the top sheet (or opens one); pushSheet() opens a new one ON TOP, leaving the one
+// underneath exactly as it was (typing, scroll, checkboxes). closeTop() goes back to it; closeSheet() closes them all.
+const layers = () => [...$("#sheet").children];
+function pushSheet(html) {
+  layers().forEach(l => l.classList.add("under"));
+  const o = document.createElement("div");
+  o.className = "ov enter";
+  o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"></div>`;
+  o.addEventListener("click", e => { if (e.target === o) closeTop(); });
+  $("#sheet").appendChild(o);
+  if (html != null) openSheet(html);
+  return o;
+}
+function openSheet(html) {
+  const ls = layers(), o = ls[ls.length - 1] || pushSheet(), s = o.querySelector(".sheet");
+  // Re-drawing the same sheet (a toggle, a new row) keeps your place; a different sheet starts at the top.
+  const title = s.querySelector("h2"), same = title && html.includes(`<h2>${title.innerHTML}</h2>`), y = s.scrollTop;
+  // The grab handle, the title and Close stay frozen at the top while the sheet scrolls.
+  const m = html.match(/^<div class="shead">[\s\S]*?<\/h2>[\s\S]*?<\/div>/);
+  s.innerHTML = `<div class="shtop"><div class="grab"></div>${m ? m[0] : ""}</div>${m ? html.slice(m[0].length) : html}`;
+  s.scrollTop = same ? y : 0;
+}
+function closeTop() {
+  const ls = layers(); if (ls.length <= 1) return closeSheet();
+  ls[ls.length - 1].remove(); ls[ls.length - 2].classList.remove("under");
+}
+function closeSheet() { $("#sheet").innerHTML = ""; }
+// Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Close and tapping outside still work.
+let sd = null;
+addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".shtop"); if (!t || e.touches.length > 1) return sd = null; const s = t.closest(".sheet"); sd = { s, y: e.touches[0].clientY, dy: 0, t: Date.now() }; }, { passive: true });
+addEventListener("touchmove", e => { if (!sd) return; sd.dy = Math.max(0, e.touches[0].clientY - sd.y); if (sd.dy > 4) { sd.s.style.transition = "none"; sd.s.style.transform = `translateY(${sd.dy}px)`; } }, { passive: true });
+addEventListener("touchend", () => {
+  if (!sd) return; const { s, dy, t } = sd; sd = null; if (dy <= 4) return;
+  s.style.transition = ""; const fling = dy > 30 && dy / Math.max(1, Date.now() - t) > 0.6;
+  if (dy > 110 || fling) { s.style.transform = "translateY(110%)"; setTimeout(closeTop, 200); } else s.style.transform = "";
+});
+// A sheet can open another sheet (say, a new group while sorting a gig) and come back with what you'd typed still there.
+let REOPEN = null; // older code still sets this; sheets now stack instead of being re-drawn
+function sheetPush() { pushSheet(); }
+// Close the sheet on top and hand its result to the one underneath (say, the new group gets picked).
+function sheetPop(patch = {}) {
+  closeTop();
+  Object.entries(patch).forEach(([k, v]) => {
+    const e = document.getElementById(k); if (!e) return;
+    if (e.tagName === "SELECT" && v && ![...e.options].some(o => o.value === v)) {
+      const thing = band(v) || client(v) || venue(v) || {}, o = new Option(thing.name || v, v), nw = [...e.options].find(o => o.value === "__new");
+      e.insertBefore(o, nw || null);
+    }
+    if (e.value !== String(v)) { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }
+  });
+}
+// Edit one piece of a venue, musician or band from its page (no pencil, no big form).
+const partSheet = (title, body, save) => pushSheet(shead(title) + body + `<button class="btn sbtn" onclick="${save}">Save</button>`);
+const has = k => !!document.getElementById(k);

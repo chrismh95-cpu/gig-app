@@ -1,5 +1,5 @@
 import { defineConfig, build } from "vite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // src/logic, src/data and src/sync are written as modules (so they can be tested), but the main script is still one classic
@@ -25,19 +25,39 @@ function partsAsGlobals() {
   };
 }
 
+// The screens and shared UI are plain script parts (src/app, src/ui, src/screens), not modules yet: they share
+// globals and the HTML they draw calls functions by name (onclick="..."). The build glues them together, in the
+// order listed in src/app/order.json, into the one script the page has always had. Order matters only for code
+// that runs as the page loads (touch listeners: feel, then sheets, then swipe; start.js last).
+function mainScript() {
+  return {
+    name: "main-script",
+    transformIndexHtml() {
+      const files = JSON.parse(readFileSync("src/app/order.json", "utf8"));
+      // A part that isn't in the list would silently never load: stop the build instead.
+      const onDisk = ["app", "ui", "screens"].flatMap(d => readdirSync("src/" + d, { recursive: true }).filter(f => String(f).endsWith(".js")).map(f => d + "/" + String(f).replaceAll("\\", "/")));
+      const lost = onDisk.filter(f => !files.includes(f));
+      if (lost.length) throw new Error("Not listed in src/app/order.json: " + lost.join(", "));
+      const code = '"use strict";\n' + files.map(f => readFileSync("src/" + f, "utf8")).join("");
+      if (code.includes("</script")) throw new Error("main script contains </script");
+      return [{ tag: "script", children: "\n" + code, injectTo: "body" }];
+    },
+  };
+}
+
 export default defineConfig({
   base: "./", // the app lives at /gig-app/, so every address stays relative
   // Everything in public/ (service worker, manifest, icons) is copied next to index.html unchanged.
   build: { outDir: "dist", emptyOutDir: true, cssMinify: false },
   // Phones still get one index.html: the build puts the styles back inside it.
-  plugins: [partsAsGlobals(), viteSingleFile({ removeViteModuleLoader: true }), {
+  plugins: [partsAsGlobals(), mainScript(), viteSingleFile({ removeViteModuleLoader: true }), {
     // The version number lives in two places. Stop the build if they disagree,
     // or phones would keep the old copy.
     name: "check-version",
     buildStart() {
-      const app = /VERSION = "([\d.]+)"/.exec(readFileSync("index.html", "utf8"))?.[1];
+      const app = /VERSION = "([\d.]+)"/.exec(readFileSync("src/app/base.js", "utf8"))?.[1];
       const sw = /VERSION = "v([\d.]+)"/.exec(readFileSync("public/sw.js", "utf8"))?.[1];
-      if (!app || app !== sw) throw new Error(`VERSION mismatch: index.html has ${app}, public/sw.js has ${sw}`);
+      if (!app || app !== sw) throw new Error(`VERSION mismatch: src/app/base.js has ${app}, public/sw.js has ${sw}`);
     },
   }],
 });

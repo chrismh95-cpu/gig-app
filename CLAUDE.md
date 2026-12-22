@@ -5,7 +5,7 @@
 The live gig app (no name picked yet: call it "Gig App"). Design decisions, questions and mockups live in the Builds repo, `gig-app/` folder (its CLAUDE.md is the source for what to build). Read that first.
 
 - Live at https://chrismh95-cpu.github.io/gig-app/ (GitHub Pages).
-- One file app: `index.html` (being split into parts, Dec 22: plan in Builds `gig-app/SPLIT-PLAN.md`; see "The split" at the bottom). Bump `VERSION` in `public/sw.js` and in `index.html` with every change so phones get the new copy (the build fails if the two disagree).
+- The app is split into parts under `src/` (Dec 22: plan in Builds `gig-app/SPLIT-PLAN.md`; map in "The split" at the bottom). `index.html` is only the shell; phones still download one built file. The version sections below name functions, not files: search `src/` for the name. Bump `VERSION` in `public/sw.js` and in `src/app/base.js` with every change so phones get the new copy (the build fails if the two disagree).
 - Built with Vite: `npm run build` → `dist/`. `.github/workflows/publish.yml` builds and publishes on every push to main (GitHub Pages source = GitHub Actions). `npm run dev` for a local copy.
 - Data lives on the phone (localStorage key `gig-app-data`) and, if signed in, in the online copy; keep its shape compatible so old backups still load.
 - Never commit real gigs, money or contacts. Sample data only.
@@ -170,4 +170,10 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
   - `src/globals.js` is what `vite.config.js` › `partsAsGlobals` bundles (`GigParts`): logic + data + sync.
   - 70 tests now (adds `tests/data.test.ts`: old backups load, opening with nothing / broken / old-name data; `tests/sync.test.ts`: push, pull and both answers to the conflict question, with a fake server).
   - `tools/compare/same-sync.cjs`: two phones per build against a local `wrangler dev` (sign up, sign in, edits both ways, both conflict answers, reload, sign out). The calendar link and AI sorter were not exercised.
-- Next: step 5 `ui/` then screens (the main script becomes modules; inline `onclick` handlers need their functions kept global), step 6 phone-size gesture tests in CI.
+- Step 5 (v0.28): the main script is cut into parts. `index.html` is an empty shell.
+  - `src/app/`: `base.js` (VERSION, `$`, `esc`), `data.js` (`D = loadSaved()`, `save()`), `start.js` (boot, runs last), `order.json` (the load order).
+  - `src/ui/`: `icons`, `parts` (rows, pills, date boxes, form fields, tips, toast), `nav` (tabs, stack, ↩ pill, `render`, `VIEWS`), `feel` (first-tap, keyboard), `sheets`, `swipe` (the engine, date wheel, switch bars).
+  - `src/screens/`: `home/home`, `gigs/` (`list`, `gig-page`, `gig-form`, `payouts`, `links`, `templates`, `invoices`, `drive`), `people/` (`people`, `clients`, `venues`, `musicians`, `bands`), `money/money`, `more/` (`more`, `account`, `calendar`, `import`, `batch`, `ai`).
+  - These are **script parts, not modules**: no import/export, they share globals, and the HTML they draw calls functions by name (`onclick="save()"`). `vite.config.js` › `mainScript` glues them in `order.json` order into the one classic script the page always had (a part missing from the list fails the build). Every top-level statement moved as it was; order only matters for code that runs at load: touch listeners must stay feel → sheets → swipe, `start.js` last, and a `const` must be loaded before load-time code uses it.
+  - A part can graduate to a real, testable module later the way logic/data/sync did (move it under `src/globals.js`); anything called from an `onclick` must stay a global. `impShown` is defined twice in `screens/more/import.js` (the second wins), as it was.
+- Next: step 6, phone-size gesture tests that run in the Publish workflow (the `tools/compare/same-touch.cjs` moves become permanent tests).

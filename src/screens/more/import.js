@@ -1,0 +1,115 @@
+// Importing a calendar file and the sort assistant (gig or not, the big ones first).
+let IMP = null;
+function importICS(f) {
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let evs; try { evs = parseICS(String(r.result)); } catch (e) { evs = []; }
+    if (!evs.length) return alert("No events found in that file. Export it from Calendar on your Mac (File › Export › Export).");
+    const linked = reconcile(evs);
+    if (linked) save();
+    const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean));
+    IMP = { evs: evs.map(e => ({ ...e, have: have.has(e.key), pay: guessPay(e) })), q: "", range: "year", filter: "all", qs: [] };
+    IMP.sel = new Set(IMP.evs.filter(e => !e.have && looksLikeGig(e)).map(e => e.key)); // events with a place or a $ amount look like gigs
+    impSheet();
+  };
+  r.readAsText(f);
+}
+function impShown() {
+  const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase();
+  return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)));
+}
+// Top: one next step at a time (AI's questions). Below: the full checklist, filterable.
+const gigWords = () => (D.cal.gigWords || []).map(w => w.toLowerCase()).filter(Boolean);
+const hasGigWord = e => gigWords().some(w => (e.title + " " + (e.desc || "")).toLowerCase().includes(w));
+const looksLikeGig = e => !!(e.location || e.pay || hasGigWord(e));
+function kindsOf(evs) {
+  const by = new Map();
+  evs.forEach(e => { const k = normTitle(e.title) + "|" + (e.location || "").split("\n")[0].toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
+  return [...by.values()].map(l => l.sort((a, b) => a.date.localeCompare(b.date))).sort((a, b) => b.length - a.length);
+}
+const kindWhen = l => { const d = l.map(e => DOW[pd(e.date).getDay()]), day = mode(d); return l.length > 1 ? `${d.filter(x => x === day).length > l.length * .7 ? "Every " + day + " · " : ""}${l.length} times · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}` : `${fdate(l[0].date)}`; };
+function impSheet() {
+  REOPEN = () => impSheet();
+  if (!IMP.filter) IMP.filter = "all";
+  openSheet(shead(IMP.fromCal ? "Gig or not?" : "Import from calendar", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+    `<div id="imp_next"></div>
+    <div class="seg" style="margin-top:14px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this));impList()">${l}</button>`).join("")}</div>
+    <div class="chips" id="imp_filters"></div>
+    <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
+    <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
+    <div id="imp_list" style="margin-top:10px"></div>
+    <button class="btn" id="imp_go" style="width:100%;margin-top:16px;position:sticky;bottom:8px" onclick="impDo()"></button>`);
+  impList();
+}
+const impState = e => e.have ? "have" : e.later ? "later" : IMP.sel.has(e.key) ? "gig" : "no";
+const isUnsure = e => e.ai && (e.ai.gig === "maybe" || !e.ai.sure);
+function impShown() {
+  const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase(), f = IMP.filter;
+  return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)) &&
+    (f === "all" || (f === "unsure" ? isUnsure(e) && !e.have : impState(e) === f)));
+}
+function impList() {
+  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? isUnsure(e) : impState(e) === k)).length;
+  $("#imp_filters").innerHTML = [["all", "All"], ["gig", "Gigs"], ["no", "Not gigs"], ...(IMP.ai ? [["unsure", "AI not sure"]] : []), ["later", "Later"]]
+    .map(([k, l]) => `<button class="chip ${IMP.filter === k ? "on" : ""}" onclick="IMP.filter='${k}';impList()">${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
+  const shown = impShown(), K = k => esc(k).replace(/'/g, "\\'");
+  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} onchange="this.checked?IMP.sel.add('${K(e.key)}'):IMP.sel.delete('${K(e.key)}');delete IMP.evs.find(x=>x.key==='${K(e.key)}').later;impCount()">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  impCount(); impNext();
+}
+function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Import ${n} gig${n === 1 ? "" : "s"}, then the details` : "Nothing checked yet"; b.disabled = !n; } }
+// The next step card at the top.
+function impNext() {
+  const box = $("#imp_next"); if (!box) return;
+  const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length;
+  if (!IMP.ai) {
+    box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">${IMP.evs.filter(e => !e.have).length} events to sort</div>
+      <p class="hint" style="margin:4px 0 0">${SYNC.ai ? "Let AI take the first pass: it checks the gigs it's sure about and asks you about the rest, biggest first." : "Events with a place, a “$300”-style amount or one of your gig words are checked. Fix the rest, then import."}</p>${aiButton()}</div>`;
+    return;
+  }
+  const q = IMP.qs[0];
+  if (!q) {
+    const later = IMP.evs.filter(e => e.later).length;
+    box.innerHTML = `<div class="card pad"><div class="kicker" style="margin:0">Step 1 of 2 done</div><div class="t1" style="font-weight:800;font-size:18px">${nGig} gigs, ${IMP.evs.filter(e => !e.have && !IMP.sel.has(e.key) && !e.later).length} not gigs${later ? `, ${later} for later` : ""}</div>
+      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p></div>`;
+    return;
+  }
+  const l = q.evs, e = l[0], n = IMP.qs.length, sureN = IMP.evs.filter(x => !x.have && !isUnsure(x) && IMP.sel.has(x.key)).length;
+  const lead = q.ask === "no" ? "I'm pretty sure this isn't a gig. Double-check?" : q.ask === "yes" ? "I think this is a gig, but I'm not sure." : "Is this a gig?";
+  box.innerHTML = `<div class="card pad" style="box-shadow:0 0 0 2px var(--ink),var(--sh)"><div class="kicker" style="margin:0">${IMP.qDone ? "" : `I'm sure about ${sureN} gigs already. `}${n} question${n === 1 ? "" : "s"} left</div>
+    <div class="t2" style="margin-top:6px">${lead}</div>
+    <div class="t1" style="font-size:19px;font-weight:800;margin-top:2px">${esc(e.title)}</div>
+    <div class="t2">${esc(kindWhen(l))}${e.start ? " · " + ftime(e.start) : ""}</div>
+    ${e.location ? `<div class="t2">${esc(e.location.split("\n")[0])}</div>` : ""}
+    ${e.ai && e.ai.why ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(e.ai.why)}</span>` : ""}
+    <div class="btns" style="margin-top:12px"><button class="btn2" onclick="impAnswer('no')">✕ Not a gig</button><button class="btn" onclick="impAnswer('gig')">✓ Gig${l.length > 1 ? "s" : ""}</button></div>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="impAnswer('later')">Revisit later (it's complicated)</button></div>`;
+}
+function impAnswer(a) {
+  const q = IMP.qs.shift(); IMP.qDone = true;
+  q.evs.forEach(e => { delete e.later; if (a === "gig") IMP.sel.add(e.key); else { IMP.sel.delete(e.key); if (a === "later") e.later = true; } });
+  impList();
+}
+function addCalGig(e, act) {
+  let venueId = "";
+  if (e.location) {
+    const L = splitLocation(e.location);
+    let v = D.venues.find(x => x.name.toLowerCase() === L.name.toLowerCase());
+    if (!v) { v = newVenue({ name: L.name, address: L.address }); D.venues.push(v); }
+    venueId = v.id;
+  }
+  const g = { id: uid(), calKey: e.key, calSrc: e.src || "file", aiGroup: (e.ai && e.ai.group) || undefined, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay || 0, status: "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: [], payouts: [], invoice: null };
+  const t = findTemplate(g);
+  if (t) { applyTemplate(g, t); setPaid(g, g.date < addD(today(), -60)); } else g.needsInfo = true;
+  D.gigs.push(g);
+  if (D.settings.sample) D.settings.sample = false;
+  return g;
+}
+function impDo() {
+  let n = 0;
+  IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
+  if (IMP.fromCal) { IMP.evs.forEach(e => { if (!e.later) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => e.later); }
+  save(); toast(n + " gigs added");
+  BRUN = null;
+  if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }
+}
