@@ -25,149 +25,17 @@
 <script>
 "use strict";
 // ---------- Storage ----------
-// One JSON blob in localStorage under KEY. Keep the shape stable so backups stay readable.
-const KEY = "gig-app-data", VERSION = "0.26";
-const OLD_KEY = "gig" + "ger-data"; // data saved under the old working name; moved over once, then deleted
+const VERSION = "0.27";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let mem = null;
-function store(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { if (v === undefined) return mem; mem = v; } }
 
 // ---------- Dates ----------
 
 // ---------- Sample data (relative to today, so it always looks current) ----------
-function sample() {
-  const A = n => addD(today(), n);
-  const M = (id, name, roles, inst, note, phone) => ({ id, name, roles, inst, note, phone: phone || "", email: "" });
-  const musicians = [
-    { ...M("me", "Christopher", ["solo", "player", "sound"], ["Vocals", "Guitar"], "Christopher Sings"), me: true },
-    M("m_ains", "Ainsley", ["player"], ["Vocals"], "Lupine Friday", "530-555-0101"),
-    M("m_ruth", "Ruth Haley", ["solo"], ["Vocals", "Keys"], "covers for Ainsley", "530-555-0102"),
-    M("m_marco", "Marco Bellini", ["player"], ["Guitar"], "$150 / 3 hr", "530-555-0103"),
-    M("m_sam", "Sam Oduya", ["player"], ["Guitar"], "reads charts", "530-555-0104"),
-    M("m_vic", "Victor Alvarez", ["player"], ["Bass"], "has a van", "530-555-0105"),
-    M("m_jess", "Jess Okafor", ["player"], ["Bass"], "weddings", "530-555-0106"),
-    M("m_dana", "Dana Reyes", ["player"], ["Drums"], "cajón too", "530-555-0107"),
-    M("m_pete", "Pete Tran", ["player"], ["Drums"], "", "530-555-0108"),
-    M("m_leo", "Leo Park", ["player"], ["Keys"], "", "530-555-0109"),
-    M("m_kai", "Kai Mendes", ["sound"], [], "owns a PA, 2 tops + sub", "530-555-0110"),
-    M("m_rosa", "Rosa Lin", ["other"], [], "photographer", "530-555-0111"),
-  ];
-  const bands = [
-    { id: "b_lf", name: "Lupine Friday", lineups: [{ id: "l_duo", name: "Duo", members: ["me", "m_ains"] }, { id: "l_full", name: "Full band", members: ["me", "m_ains", "m_vic", "m_dana"] }],
-      backups: [{ part: "Bass", ids: ["m_jess"] }, { part: "Drums", ids: ["m_pete", "m_dana"] }, { part: "Guitar", ids: ["m_marco", "m_sam"] }] },
-    { id: "b_vh", name: "Virginia Ham Band", lineups: [{ id: "l_5", name: "5-piece", members: ["me", "m_sam", "m_vic", "m_pete", "m_leo"] }], backups: [{ part: "Drums", ids: ["m_dana"] }] },
-  ];
-  const C = (id, name, kind, contacts) => ({ id, name, kind, city: "South Lake Tahoe", contacts: contacts.map(c => ({ id: uid(), ...c })), notes: "" });
-  const clients = [
-    C("c_drift", "The Driftwood Bar", "Bar", [{ name: "Jess Moreno", role: "Owner", phone: "530-555-0120", email: "", note: "prefers text", tags: ["Primary"] }, { name: "Dana Kerr", role: "Bookkeeper", phone: "", email: "books@example.com", tags: ["Accounts payable"] }, { name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }]),
-    C("c_harbor", "Harbor Lights Agency", "Agency", [{ name: "Marty Hendricks", role: "Booker", phone: "530-555-0130", email: "marty@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_alpine", "Alpine Events Co.", "Planner", [{ name: "Priya Shah", role: "Planner", phone: "530-555-0140", email: "priya@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_corner", "Corner Tap", "Bar", [{ name: "Rob Diaz", role: "Owner", phone: "530-555-0150", email: "", tags: ["Primary"] }]),
-    C("c_lake", "Lakeview Lodge", "Hotel", [{ name: "Amy Cho", role: "Events", phone: "530-555-0160", email: "events@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_blue", "Bluebird Café", "Restaurant", [{ name: "Nina Ross", role: "Owner", phone: "530-555-0170", email: "nina@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_emer", "Emerald Bay Weddings", "Planner", [{ name: "Gwen Ford", role: "Planner", phone: "530-555-0180", email: "gwen@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_reyes", "Reyes residence", "Private", [{ name: "Carla Reyes", role: "Host", phone: "530-555-0190", email: "", tags: ["Primary"] }]),
-    C("c_ml", "Morgan & Lee wedding", "Private", [{ name: "Sara Morgan", role: "Bride", phone: "530-555-0195", email: "sara@example.com", tags: ["Primary", "Accounts payable"] }]),
-  ];
-  const gigs = [];
-  let inv = 1001;
-  const G = (title, clientId, off, pay, status, act, lineupId, x = {}) => {
-    const g = { id: uid(), title, clientId, date: A(off), start: x.start || "19:00", end: x.end || "22:00", loadIn: x.loadIn || "", venue: x.venue || "", address: x.address || "", pay, status, act, lineupId: lineupId || "", notes: x.notes || "", payments: [], invoice: null };
-    const lu = lineupId && bands.flatMap(b => b.lineups).find(l => l.id === lineupId);
-    g.payouts = lu ? lu.members.filter(m => m !== "me").map(m => ({ name: musicians.find(x => x.id === m).name, amount: Math.round(pay / lu.members.length) })) : [];
-    if (status === "paid") g.payments.push({ amount: pay, method: x.method || "Venmo", date: A(off + (x.late || 0)) });
-    if (status === "invoiced") g.invoice = { number: inv++, sentAt: A(off + 1), terms: 14, items: null };
-    if (x.deposit) g.payments.push({ amount: x.deposit, method: "Venmo", date: A(-19), note: "Deposit" });
-    gigs.push(g);
-  };
-  const drift = { venue: "The Driftwood Bar", address: "Hwy 50, South Lake Tahoe", start: "20:00", end: "23:00", loadIn: "18:30" };
-  [-26, -40, -54, -68, -82, -110, -138, -166, -194, -222, -250, -306].forEach((o, i) => G("Saturday night", "c_drift", o, 300, "paid", i % 2 ? "solo" : "b_lf", i % 2 ? "" : "l_duo", { ...drift, method: i % 3 ? "Cash" : "Venmo" }));
-  G("Saturday night", "c_drift", -12, 300, "booked", "b_lf", "l_duo", drift);
-  G("Holiday show", "c_drift", 5, 300, "booked", "b_lf", "l_full", { ...drift, notes: "Full band. Tom has the stage key." });
-  [-20, -75, -130, -200, -280].forEach(o => G("Hotel lobby set", "c_harbor", o, 350, "paid", "solo", "", { venue: "Lakeside Inn", start: "17:00", end: "20:00", method: "Check" }));
-  G("Summer gala", "c_harbor", -330, 1200, "paid", "b_lf", "l_full", { venue: "Hendricks residence" });
-  G("Company holiday party", "c_harbor", 3, 1500, "booked", "b_lf", "l_full", { venue: "Hendricks residence", address: "Pioneer Trail, South Lake Tahoe", loadIn: "17:30", deposit: 500, notes: "Day-of: Marty. Dress: festive." });
-  G("New Year's gala", "c_alpine", 10, 2400, "booked", "b_vh", "l_5", { venue: "Edgewood ballroom", start: "21:00", end: "00:30", loadIn: "18:00" });
-  G("Summer wedding ceremony", "c_alpine", -175, 1400, "paid", "solo", "", { venue: "Valhalla" });
-  G("Corporate retreat", "c_alpine", -300, 1800, "paid", "solo", "", { venue: "Heavenly lodge" });
-  [-85, -120, -150, -180, -210, -240].forEach(o => G("Friday happy hour", "c_corner", o, 275, "paid", "solo", "", { venue: "Corner Tap", start: "17:00", end: "20:00", method: "Cash" }));
-  G("Lodge dinner set", "c_lake", 19, 550, "hold", "b_lf", "l_duo", { venue: "Lakeview Lodge" });
-  G("Lodge dinner set", "c_lake", -60, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
-  G("Lodge dinner set", "c_lake", -95, 550, "paid", "b_lf", "l_duo", { venue: "Lakeview Lodge", method: "Check" });
-  G("Sunday brunch", "c_blue", -40, 300, "invoiced", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
-  G("Sunday brunch", "c_blue", -150, 300, "paid", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
-  G("Sunday brunch", "c_blue", 33, 250, "cancelled", "solo", "", { venue: "Bluebird Café", start: "10:00", end: "13:00" });
-  G("Ceremony + cocktail hour", "c_emer", -120, 1600, "paid", "b_lf", "l_duo", { venue: "Emerald Bay" });
-  G("Ceremony", "c_emer", -260, 1400, "paid", "b_lf", "l_duo", { venue: "Vikingsholm" });
-  G("40th birthday", "c_reyes", 26, 900, "inquiry", "b_lf", "l_full", {});
-  G("Wedding reception", "c_ml", -2, 2400, "invoiced", "b_lf", "l_full", { venue: "Camp Richardson", start: "17:00", end: "22:00" });
-  const d = migrate({ musicians, bands, clients, gigs });
-  const V = n => d.venues.find(v => v.name === n);
-  Object.assign(V("The Driftwood Bar"), { pa: "yes", paNote: "2 small mains, 4-ch mixer", power: "2 outlets behind the stage, one circuit", stage: "Corner riser. Fits a duo, tight for 4", loadIn: "Back door off the alley. Park in the lot after 6", contacts: [{ id: uid(), name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }] });
-  const inn = V("Lakeside Inn");
-  Object.assign(inn, { address: "Lake Tahoe Blvd, South Lake Tahoe", pa: "no", power: "Plenty, both rooms", loadIn: "Valet will hold the van 20 minutes",
-    rooms: [{ id: "r_" + uid(), name: "Lobby bar", notes: "Acoustic only, keep it low" }, { id: "r_" + uid(), name: "Sunset Grill", notes: "Patio in summer, bring the small PA" }] });
-  d.gigs.filter(g => g.venueId === inn.id).forEach((g, i) => g.roomId = inn.rooms[i % 2].id);
-  Object.assign(V("Edgewood ballroom"), { pa: "yes", paNote: "Full house system + tech", stage: "Real stage, 24x16", power: "Stage power, 3 circuits" });
-  return {
-    v: 1, ...d,
-    settings: { name: "Christopher", business: "Lupine Friday", email: "booking@example.com", phone: "530-555-0100", venmo: "@lupinefriday-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
-      cut: { silver: 225, gold: 500, diamondGig: 750, v: 3 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
-  };
-}
-function blank() {
-  const d = sample();
-  d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [d.musicians[0]];
-  Object.assign(d.settings, { business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
-  return d;
-}
-// Brings older saved data up to date. Safe to run every time.
-function migrate(d) {
-  if (!d.venues) {
-    d.venues = []; const by = {};
-    d.gigs.forEach(g => {
-      if (!g.venue || g.venueId) return;
-      let v = by[g.venue.toLowerCase()];
-      if (!v) { v = newVenue({ name: g.venue, address: g.address || "" }); by[g.venue.toLowerCase()] = v; d.venues.push(v); }
-      g.venueId = v.id; if (!v.address && g.address) v.address = g.address;
-    });
-  }
-  d.gigs.forEach(g => { if (g.venueId === undefined) g.venueId = ""; if (g.roomId === undefined) g.roomId = ""; if (!g.payouts) g.payouts = []; });
-  if (d.settings && d.settings.home === undefined) d.settings.home = "";
-  if (!d.cal) d.cal = { seen: {}, skipWords: ["meeting", "zoom", "dentist", "doctor"], skipAllDay: true, lastAct: "solo" };
-  if (d.cal.feedAll === undefined) d.cal.feedAll = false;
-  if (!d.templates) d.templates = [];
-  if (!d.cal.aiGroups) d.cal.aiGroups = {};
-  if (!d.cal.gigWords) d.cal.gigWords = ["wedding", "ceremony", "reception", "retirement", "birthday", "banquet", "gala", "party"];
-  (d.bands || []).forEach(b => { if (!b.invoiceAs) b.invoiceAs = b.name; if (!b.rules) b.rules = []; });
-  if (!d.dismissed) d.dismissed = {};
-  if (!d.links) d.links = [];
-  if (d.settings && !d.settings.dismissReasons) d.settings.dismissReasons = ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"];
-  (d.clients || []).forEach(c => { if (c.autoInvoice === undefined) c.autoInvoice = false; });
-  // v0.11: new tier cutoffs on your take-home (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).
-  // v0.14: Christopher's cutoffs: silver over $225, gold over $500, diamond = a gig with a take-home over $750.
-  if (d.settings && d.settings.cut && (d.settings.cut.v || 0) < 3) Object.assign(d.settings.cut, { silver: 225, gold: 500, diamondGig: 750, v: 3 });
-  // v0.11: contacts can have several phones and emails; emails marked for invoices get every quick invoice.
-  [...(d.clients || []), ...(d.venues || [])].forEach(o => (o.contacts || []).forEach(k => {
-    if (!k.phones) k.phones = k.phone ? [k.phone] : [];
-    if (!k.emails) k.emails = k.email ? [k.email] : [];
-    if (!k.invEmails) k.invEmails = [];
-  }));
-  // v0.18: payment terms pass down from the client. A gig's own terms that just repeat your usual aren't a lock.
-  if (d.settings && !d.settings.lockV) { d.gigs.forEach(g => { if (g.terms != null && (g.terms === "" || +g.terms === +d.settings.terms)) delete g.terms; }); d.settings.lockV = 1; }
-  numberGigs(d);
-  autoInvoice(d);
-  return d;
-}
 const gno = (g, cls = "") => g && g.no ? `<span class="gno ${cls}">#${g.no}</span>` : "";
 const gigLabel = g => g.no ? "Gig #" + g.no : g.title;
-const newVenue = x => ({ id: "v_" + uid(), name: "", address: "", city: "", rooms: [], contacts: [], pa: "", paNote: "", power: "", stage: "", loadIn: "", notes: "", ...x });
 // D (the saved data) and the rules that read it live in src/logic; the build puts them in ahead of this script.
-try { if (!store()) { const old = localStorage.getItem(OLD_KEY); if (old) { store(old); localStorage.removeItem(OLD_KEY); } } } catch (e) {}
-try { D = JSON.parse(store()); } catch (e) {}
-if (!D || !D.gigs) D = sample();
-D = migrate(D);
+D = loadSaved();
 function save() { if (!D.links) D.links = []; numberGigs(D); syncSplits(); autoInvoice(D); store(JSON.stringify(D)); render(); schedulePush(); }
 // Auto invoice on: every past unpaid gig of theirs is "awaiting payment" (autoInvoice() does it on save). Off: those go back to "not invoiced".
 function setAutoInv(cid, on) {
@@ -2354,7 +2222,6 @@ function tipVerify() {
 function tipVerifySave() { let n = 0; document.querySelectorAll(".tv").forEach(i => { const g = gig(i.dataset.id); if (g) { g.tips = num(i.value); n++; } }); closeSheet(); save(); toast(`Verified tips on ${n} gig${n === 1 ? "" : "s"}`); }
 
 // ---------- Templates (old; links took over. Kept so old data still loads) ----------
-const newTpl = x => ({ id: "t_" + uid(), name: "", title: "", match: "", clientId: "", venueId: "", roomId: "", act: "solo", lineupId: "", loadIn: "", start: "19:00", end: "22:00", pay: 0, payouts: [], notes: "", ...x });
 function applyTemplate(g, t) {
   Object.assign(g, { clientId: t.clientId || g.clientId, act: t.act || g.act, lineupId: t.lineupId || "", pay: +t.pay || g.pay, payouts: JSON.parse(JSON.stringify(t.payouts || [])), tplId: t.id });
   if (!g.venueId) g.venueId = t.venueId || "";
@@ -2666,46 +2533,8 @@ function calPrune(loaded) {
 }
 
 // ---------- Online copy: account and sync ----------
-// The app still works from the phone's own copy; when signed in, every save also goes to the server.
-const DEFAULT_API = "https://gig-app-api.chrismh95.workers.dev";
-const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API).replace(/\/$/, "");
-const TOKEN_KEY = "gig-app-token", SYNC_KEY = "gig-app-sync";
-const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-let SYNC = (() => { try { return JSON.parse(ls(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
-const signedIn = () => !!ls(TOKEN_KEY);
-const syncSave = () => ls(SYNC_KEY, JSON.stringify(SYNC));
-async function api(path, opts = {}) {
-  let r;
-  try { r = await fetch(API + path, { method: opts.method || "GET", headers: { "content-type": "application/json", ...(ls(TOKEN_KEY) ? { authorization: "Bearer " + ls(TOKEN_KEY) } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined }); }
-  catch (e) { throw new Error("No connection to the server"); }
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && !/login|signup/.test(path)) { signOutLocal(); render(); }
-  if (!r.ok && r.status !== 409) throw new Error(j.error || "The server didn't answer");
-  return { status: r.status, ...j };
-}
-let pushTimer = null, pushing = false;
-function schedulePush() { if (!signedIn()) return; SYNC.dirty = true; syncSave(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200); }
-async function push(force) {
-  if (!signedIn() || pushing || (!SYNC.dirty && !force)) return;
-  pushing = true;
-  try {
-    const r = await api("/api/data", { method: "PUT", body: { data: D, base: SYNC.version || 0, force: !!force } });
-    pushing = false;
-    if (r.status === 409) return pull();
-    Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave();
-  } catch (e) { pushing = false; SYNC.err = e.message; syncSave(); }
-  if (nav.tab === "more" && !nav.stack.length && !$("#sheet").innerHTML) render();
-}
-async function pull() {
-  if (!signedIn()) return;
-  try {
-    const r = await api("/api/data");
-    if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
-    if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
-    if (SYNC.dirty && !confirm("This phone has changes that aren't online yet, and the online copy changed too (another phone?).\n\nOK: keep the online copy (this phone's newest changes are dropped).\nCancel: keep this phone's copy (it replaces the online one).")) { SYNC.version = r.version; syncSave(); return push(true); }
-    D = migrate(r.data); linkInit(); syncSplits(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); render();
-  } catch (e) { SYNC.err = e.message; syncSave(); }
-}
+// The sync code lives in src/sync; this is what it calls when it has news for the screens.
+syncHooks({ render, afterPush() { if (nav.tab === "more" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; } });
 function accountSheet(mode) {
   const up = mode === "up";
   openSheet(shead(up ? "Create an account" : "Sign in") + `<p class="hint" style="margin:0 4px">${up ? "Your gigs get saved online as well as on this phone, so a lost phone doesn't lose them. Only you can see them." : "Welcome back."}</p>` +
@@ -2727,7 +2556,6 @@ async function accountGo(mode) {
     syncSave(); closeSheet(); render(); push(); loadMe(); toast(mode === "up" ? "Account created" : "Signed in");
   } catch (e) { b.disabled = false; b.textContent = mode === "up" ? "Create account" : "Sign in"; toast(e.message); }
 }
-function signOutLocal() { ls(TOKEN_KEY, null); SYNC = {}; syncSave(); CALQ = null; }
 async function signOut() {
   if (SYNC.dirty && !confirm("Some changes aren't online yet. Sign out anyway? They stay on this phone.")) return;
   try { await api("/api/logout", { method: "POST" }); } catch (e) {}

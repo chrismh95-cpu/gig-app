@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { setup } from "./fixture";
+import { blank, KEY, loadSaved, migrate, sample, store } from "../src/data";
+
+function fakeStorage() {
+  const m = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => m.has(k) ? m.get(k) : null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k) });
+  return m;
+}
+beforeEach(() => { setup(); });
+
+describe("old backups still load", () => {
+  test("a v0.1-style backup (venue as text, no payouts, single phone/email) is brought up to date", () => {
+    const old: any = { gigs: [{ id: "g1", title: "Bar gig", date: "2026-05-01", venue: "The Bar", address: "1 Lake Rd", pay: 200, status: "paid", act: "solo" }, { id: "g2", title: "Bar gig", date: "2026-06-01", venue: "the bar", pay: 200, status: "booked", act: "solo" }],
+      clients: [{ id: "c1", name: "Bar", contacts: [{ name: "Sam", phone: "555-0100", email: "sam@example.com" }] }], musicians: [], bands: [{ id: "b1", name: "LF", lineups: [] }],
+      settings: { terms: 14, cut: { silver: 200, gold: 350 }, nextInv: 1001 } };
+    const d = migrate(old);
+    expect(d.venues.length).toBe(1); expect(d.venues[0]).toMatchObject({ name: "The Bar", address: "1 Lake Rd" });
+    expect(d.gigs.every(g => g.venueId === d.venues[0].id && g.roomId === "" && Array.isArray(g.payouts))).toBe(true);
+    expect(d.clients[0].contacts[0]).toMatchObject({ phones: ["555-0100"], emails: ["sam@example.com"], invEmails: [] });
+    expect(d.clients[0].autoInvoice).toBe(false); expect(d.bands[0]).toMatchObject({ invoiceAs: "LF", rules: [] });
+    expect(d.settings.cut).toMatchObject({ silver: 225, gold: 500, diamondGig: 750, v: 3 });
+    expect(d.gigs.map(g => g.no)).toEqual([1, 2]); expect(d.links).toEqual([]); expect(d.cal.skipAllDay).toBe(true);
+  });
+  test("running it again changes nothing", () => {
+    const d = migrate(sample()); const once = JSON.stringify(d);
+    expect(JSON.stringify(migrate(d))).toBe(once);
+  });
+  test("cutoffs you already have (v3) are left alone", () => {
+    const d = sample(); d.settings.cut = { silver: 300, gold: 600, diamondGig: 900, v: 3 };
+    expect(migrate(d).settings.cut).toEqual({ silver: 300, gold: 600, diamondGig: 900, v: 3 });
+  });
+  test("a gig's terms that just repeat your usual aren't a lock (once)", () => {
+    const d = sample(); delete d.settings.lockV; d.settings.terms = 14; d.gigs[0].terms = 14; d.gigs[1].terms = 30;
+    migrate(d); expect(d.gigs[0].terms).toBeUndefined(); expect(d.gigs[1].terms).toBe(30); expect(d.settings.lockV).toBe(1);
+  });
+});
+
+describe("what the app opens with", () => {
+  test("nothing saved: sample data", () => { fakeStorage(); const d = loadSaved(); expect(d.settings.sample).toBe(true); expect(d.gigs.length).toBeGreaterThan(20); });
+  test("your saved copy", () => { fakeStorage(); const b = blank(); b.settings.name = "Kept"; store(JSON.stringify(b)); expect(loadSaved().settings.name).toBe("Kept"); });
+  test("a broken saved copy falls back to sample data instead of a blank screen", () => { const m = fakeStorage(); m.set(KEY, "{not json"); expect(loadSaved().settings.sample).toBe(true); });
+  test("data saved under the old working name is moved over once", () => {
+    const m = fakeStorage(); const b = blank(); b.settings.name = "Old"; m.set("gig" + "ger-data", JSON.stringify(b));
+    expect(loadSaved().settings.name).toBe("Old"); expect(m.has("gig" + "ger-data")).toBe(false); expect(m.has(KEY)).toBe(true);
+  });
+  test("an empty app has no gigs, clients, venues or bands, and only you as a musician", () => {
+    const b = blank(); expect([b.gigs, b.clients, b.venues, b.bands].map(x => x.length)).toEqual([0, 0, 0, 0]); expect(b.musicians.length).toBe(1); expect(b.settings.sample).toBe(false);
+  });
+});

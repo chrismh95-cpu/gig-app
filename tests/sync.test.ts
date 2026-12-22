@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { gigOf, setup } from "./fixture";
+
+// The sync code reads the page address and localStorage when it loads, so fake those first.
+const mem = new Map<string, string>();
+vi.stubGlobal("location", { search: "" });
+vi.stubGlobal("localStorage", { getItem: (k: string) => mem.has(k) ? mem.get(k) : null, setItem: (k: string, v: string) => void mem.set(k, String(v)), removeItem: (k: string) => void mem.delete(k) });
+const { getSync, pull, push, schedulePush, setSync, signedIn, signOutLocal, syncHooks, TOKEN_KEY } = await import("../src/sync");
+const { getData } = await import("../src/logic");
+
+let calls: any[], answers: any[], asked: string[], confirmAnswer: boolean;
+const reply = (status: number, body: any) => answers.push({ status, ok: status < 400, json: async () => body });
+beforeEach(() => {
+  mem.clear(); calls = []; answers = []; asked = []; confirmAnswer = true;
+  setup({ gigs: [gigOf({ id: "mine", pay: 100 })] });
+  vi.stubGlobal("fetch", async (url: string, o: any) => { calls.push({ url, method: o.method, body: o.body && JSON.parse(o.body) }); return answers.shift() ?? { status: 500, ok: false, json: async () => ({}) }; });
+  vi.stubGlobal("confirm", (m: string) => { asked.push(m); return confirmAnswer; });
+  mem.set(TOKEN_KEY, "tok"); setSync({ email: "a@example.com", version: 5, dirty: false }); syncHooks({ render() {}, afterPush() {}, signedOut() {} });
+});
+const online = (pay: number) => ({ gigs: [gigOf({ id: "theirs", pay })], clients: [], venues: [], musicians: [], bands: [], settings: { terms: 14, cut: { silver: 225, gold: 500, diamondGig: 750, v: 3 }, lockV: 1 } });
+
+describe("saving online", () => {
+  test("signed out: nothing is sent", async () => { mem.delete(TOKEN_KEY); schedulePush(); await push(true); expect(calls).toEqual([]); expect(signedIn()).toBe(false); });
+  test("nothing changed: nothing is sent", async () => { await push(); expect(calls).toEqual([]); });
+  test("a change is sent with the version it was based on", async () => {
+    getSync().dirty = true; reply(200, { version: 6 }); await push();
+    expect(calls[0]).toMatchObject({ method: "PUT", body: { base: 5, force: false } }); expect(calls[0].body.data.gigs[0].id).toBe("mine");
+    expect(getSync()).toMatchObject({ version: 6, dirty: false, err: "" });
+  });
+  test("no connection: the change stays marked as not saved, with the reason", async () => {
+    getSync().dirty = true; vi.stubGlobal("fetch", async () => { throw new Error("offline"); }); await push();
+    expect(getSync()).toMatchObject({ dirty: true, err: "No connection to the server", version: 5 });
+  });
+});
+
+describe("the online copy changed too", () => {
+  test("nothing unsaved here: take the online copy without asking", async () => {
+    reply(200, { version: 9, data: online(900) }); await pull();
+    expect(asked).toEqual([]); expect(getData().gigs[0].id).toBe("theirs"); expect(getSync()).toMatchObject({ version: 9, dirty: false });
+  });
+  test("same version online: nothing to do", async () => { reply(200, { version: 5, data: online(900) }); await pull(); expect(getData().gigs[0].id).toBe("mine"); expect(calls.length).toBe(1); });
+  test("unsaved changes here: it asks; OK keeps the online copy", async () => {
+    getSync().dirty = true; reply(409, {}); reply(200, { version: 9, data: online(900) }); await push();
+    expect(asked.length).toBe(1); expect(getData().gigs[0].id).toBe("theirs"); expect(getSync()).toMatchObject({ version: 9, dirty: false });
+  });
+  test("Cancel keeps this phone's copy and replaces the online one", async () => {
+    getSync().dirty = true; confirmAnswer = false; reply(409, {}); reply(200, { version: 9, data: online(900) }); reply(200, { version: 10 }); await push();
+    expect(getData().gigs[0].id).toBe("mine"); expect(calls[2]).toMatchObject({ method: "PUT", body: { base: 9, force: true } }); expect(getSync()).toMatchObject({ version: 10, dirty: false });
+  });
+  test("an empty account gets this phone's copy", async () => {
+    reply(200, { version: 0, data: null }); reply(200, { version: 1 }); await pull();
+    expect(calls[1]).toMatchObject({ method: "PUT" }); expect(getSync().version).toBe(1);
+  });
+});
+
+describe("signing out", () => {
+  test("a rejected session signs this phone out; the data stays", async () => {
+    let told = 0; syncHooks({ signedOut() { told++; } }); reply(401, {}); await pull();
+    expect(signedIn()).toBe(false); expect(told).toBe(1); expect(getData().gigs[0].id).toBe("mine");
+  });
+  test("sign out clears the session", () => { signOutLocal(); expect(signedIn()).toBe(false); expect(getSync()).toEqual({}); });
+});

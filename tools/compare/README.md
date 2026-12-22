@@ -9,4 +9,6 @@ that holds a `gig-app/` copy of each `dist/`), then:
 - `node tools/compare/same-touch.cjs`: real touch events (CDP) at iPhone size: fast chained swipes on a bannered
   gig, out-and-back, a second finger, a touch mid-animation, the switch bar, dragging a sheet closed.
 
+- `node tools/compare/same-sync.cjs`: signed-in sync with two phones per build; needs the local server (see the top of the file).
+
 The only expected difference is the version number on More.
