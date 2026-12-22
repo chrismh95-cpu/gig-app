@@ -26,3 +26,8 @@
 .mline::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--mc);opacity:.4}
 .nowline{display:flex;align-items:center;gap:10px;margin:8px 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .nowline::before,.nowline::after{content:"";flex:1;height:1.5px;background:var(--ink);opacity:.25;border-radius:1px}
+/* Gigs tab (v0.35): the cards sit in the page itself, no window and no slot tilt, so there's only one thing to scroll. */
+.glist .tl{padding:14px 0 0}
+.glist .tl-i{animation:none}
+.pastbtn{width:calc(100% - 12px)}
+.gtop .top{margin:6px 0 8px}.gtop .chips{margin-top:0}

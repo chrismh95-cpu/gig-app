@@ -94,23 +94,6 @@ describe("gig card: swipe to the next / previous gig", () => {
 });
 
 describe("switch bars: swipe the list underneath", () => {
-  test("Gigs: Past · All · Upcoming, and it stops at the ends", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const b = await ph.box("#tlbox"), seg = () => ph.run(() => ui.gigSeg);
-    expect(await seg()).toBe("all");
-    await ph.swipe(320, b.cy, 60, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("upcoming");
-    await ph.swipe(320, b.cy, 60, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("upcoming");
-    await ph.swipe(60, b.cy, 330, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("all");
-    await ph.swipe(60, b.cy, 330, b.cy, 6, 8); await ph.wait(SETTLE); expect(await seg()).toBe("past");
-    await fine();
-  });
-  test("Gigs: the reel still scrolls up and down without switching", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const b = await ph.box("#tlbox"), top0 = await ph.run(() => document.querySelector("#tlbox")!.scrollTop);
-    await ph.swipe(200, b.cy + 100, 204, b.cy - 100, 8, 12); await ph.wait(SETTLE);
-    expect(await ph.run(() => ui.gigSeg)).toBe("all");
-    expect(await ph.run(() => document.querySelector("#tlbox")!.scrollTop)).not.toBe(top0);
-  });
   test("People: Clients · Venues · Musicians · Bands", async () => {
     await ph.run(() => tab("people")); await ph.wait(300);
     const b = await ph.box("#pw"), y = b.y + 120, seg = () => ph.run(() => ui.people), seen = [await seg()];
@@ -168,18 +151,20 @@ describe("reel cards: one tap goes to the gig", () => {
   const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
   const page = () => ph.run(() => { const t = nav.stack[nav.stack.length - 1]; return t ? t.view + ":" + t.id : "list"; });
   // Cards fully inside the Gigs reel, with the middle of each.
-  const cards = () => ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(); return [...document.querySelectorAll("#tlbox .tl-i")].map(e => { const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: (e as HTMLElement).dataset.id!, x: r.x + r.width / 2, y: r.y + r.height / 2, vis: r.top + r.height / 2 > b.top + 12 && r.top + r.height / 2 < b.bottom - 12 }; }).filter(c => c.vis); });   // cards whose middle is in the reel window
+  const cards = () => ph.run(() => { const b = { top: 120, bottom: innerHeight - 110 }; return [...document.querySelectorAll("#glist .tl-i")].map(e => { const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: (e as HTMLElement).dataset.id!, x: r.x + r.width / 2, y: r.y + r.height / 2, vis: r.top + r.height / 2 > b.top + 12 && r.top + r.height / 2 < b.bottom - 12 }; }).filter(c => c.vis); });   // cards whose middle is in the reel window
+  beforeEach(async () => { await ph.run(() => tab("gigs")); await ph.wait(300); });
   test("a tap on a card opens the gig; nothing opens up in place", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
     const c = (await cards())[0]; await tapAt(c.x, c.y);
     expect(await page()).toBe("gig:" + c.id); await fine();
   });
-  test("scrolling the reel never opens a gig", async () => {
-    await ph.run(() => tab("gigs")); await ph.wait(300);
-    const c = (await cards())[1]; await ph.swipe(c.x, c.y, c.x, c.y - 120, 8, 10); await ph.wait(400);
-    expect(await page()).toBe("list");
+  test("scrolling the list never opens a gig, and the page is the only thing that scrolls", async () => {
+    await ph.run(() => { ui.gigPast = true; render(); }); await ph.wait(300);
+    const c = (await cards())[1]; await ph.swipe(c.x, c.y, c.x, c.y - 220, 8, 10); await ph.wait(400);
+    expect(await page()).toBe("list"); expect(await ph.run(() => scrollY)).toBeGreaterThan(100);
+    expect(await ph.run(() => !!document.querySelector("#app .tlbox"))).toBe(false); await fine();
   });
   test("Home's Coming up reel works the same", async () => {
+    await ph.run(() => tab("home")); await ph.wait(200);
     const c = await ph.run(() => { const e = document.querySelector(".tlbox .tl-i") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.querySelector(".row")!.getBoundingClientRect(); return { id: e.dataset.id, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await ph.wait(200); await tapAt(c.x, c.y);
     expect(await page()).toBe("gig:" + c.id); await fine();
@@ -227,11 +212,17 @@ describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", ()
     expect(await ph.run(() => document.querySelector("#sheet")!.children.length)).toBe(0);
     expect(await ph.run(() => nav.stack.length)).toBe(1); await fine();
   });
-  test("opening the Gigs tab always goes back to every gig, by date, no filters, Up next in view", async () => {
-    await ph.run(() => { tab("gigs"); ui.gf.client = D.clients[0].id; ui.gigSort = "pay"; ui.gigSeg = "past"; tab("home"); }); await ph.wait(200);
-    const t = await ph.box('#tabs button[data-t="gigs"]'); await ph.down([t.cx, t.cy]); await ph.up(); await ph.wait(400);
-    expect(await ph.run(() => [ui.gf.client, ui.gigSort, ui.gigSeg, ui.gigRev])).toEqual(["", "date", "all", false]);
-    expect(await ph.run(() => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), n = document.querySelector("#tlbox [data-next]")!.getBoundingClientRect(); return n.top >= b.top && n.bottom <= b.bottom; })).toBe(true);
+  test("the Gigs tab always opens on what's coming up: soonest on top, no filters, no past gigs until you ask", async () => {
+    await ph.run(() => { tab("gigs"); ui.gf.client = D.clients[0].id; ui.gigSort = "pay"; ui.gigPast = true; tab("home"); }); await ph.wait(200);
+    await ph.run(() => tab("gigs")); await ph.wait(300);
+    expect(await ph.run(() => [ui.gf.client, ui.gigSort, ui.gigPast, ui.gigRev])).toEqual(["", "date", false, false]);
+    const ds = () => ph.run(() => [...document.querySelectorAll("#glist [data-d]")].map(e => (e as HTMLElement).dataset.d!));
+    const d = await ds(); expect(d.length).toBeGreaterThan(1); expect(d.every(x => x >= "2026-12-22")).toBe(true); expect(d).toEqual([...d].sort());
+    expect(await ph.run(() => !!(document.querySelector("#glist .tl-i") as HTMLElement).dataset.call)).toBe(true);       // Up next is the first card
+    const b = await ph.run(() => { const e = document.querySelector(".pastbtn")!; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await ph.wait(200); await tapAt(b.x, b.y);
+    const d2 = await ds(), past = d2.filter(x => x < "2026-12-22"); expect(past.length).toBeGreaterThan(0);
+    expect(d2.slice(0, d.length)).toEqual(d); expect(past).toEqual([...past].sort().reverse()); await fine();   // upcoming unchanged on top, then past, most recent first
   });
 });
 
@@ -255,9 +246,10 @@ describe("linked gigs", () => {
   test("the Linked row opens Gigs filtered, with a ↩ pill back to the gig you were on", async () => {
     const id = await openLinked(); await ph.wait(300);
     await ph.run((gid: string) => seeGigs("link", gig(gid).linkId), id); await ph.wait(400);
-    const pill = await ph.box(".opill"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toMatch(/^↩ Gig #/);
-    // The reel opens on the gig you came from.
-    expect(await ph.run((gid: string) => { const b = document.querySelector("#tlbox")!.getBoundingClientRect(), r = document.querySelector(`#tlbox [data-id="${gid}"]`)!.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; }, id)).toBe(true);
+    expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toMatch(/^↩ Gig #/);
+    // The list opens on the gig you came from; the pill is at the top of the page.
+    expect(await ph.run((gid: string) => { const r = document.querySelector(`#glist [data-id="${gid}"]`)!.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, id)).toBe(true);
+    await ph.run(() => scrollTo(0, 0)); await ph.wait(200); const pill = await ph.box(".opill");
     await ph.down([pill.x + pill.w / 2, pill.y + pill.h / 2]); await ph.up(); await ph.wait(400);
     expect(await ph.run(() => nav.stack[nav.stack.length - 1].id)).toBe(id); await fine();
   });

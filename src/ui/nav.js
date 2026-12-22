@@ -40,13 +40,13 @@ function openGig(gid, k, id, keep) {
   if (keep) { nav = { tab: "gigs", stack: [] }; }
   else if (!(nav.tab === "gigs" && !nav.stack.length)) {
     ui.gf = { client: "", venue: "", act: "", min: "", max: "" }; if (k) ui.gf[k] = id;
-    ui.gigSort = "date"; ui.gigSeg = "all"; ui.gigRev = false; SEL.for = "";
+    ui.gigSort = "date"; ui.gigPast = !!(gig(gid) && gig(gid).date < today()) || !!k; ui.gigRev = false; SEL.for = "";   // Back lands on a list that has this gig in it
     nav = { tab: "gigs", stack: [] };
   }
   ui.focus = gid; ui.tlY = null; go("gig", gid);
 }
 let nav = { tab: "home", stack: [] };
-const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigSeg: "all", gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigPast: false, gigSort: "date", gigRev: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
 function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }

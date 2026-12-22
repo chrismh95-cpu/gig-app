@@ -222,6 +222,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 92 rule tests, 38 gesture tests (one-tap reel, list window scroll + kept place, need rows on Home vs Money, stop asking + No client row, open AI questions kept and re-asked, centered-not-focused new boxes, rename Done).
 - Backup: backup/v0.33-before-v0.34.
 
+## v0.35: Gigs tab is a plain upcoming list, no window (Dec 22, round 16)
+- **The slot-machine window is gone from the Gigs tab** (`#tlbox`, the Past · All · Upcoming bar `w-gigs` and its swipe zone, the "Today" line, the tilt). `VIEWS.gigs` draws the cards (same `.tl-i` look, Up next / Last played labels, month lines) straight into the page in `#glist`: the page is the only thing that scrolls. `.glist .tl-i{animation:none}`.
+- **Default = coming up, soonest on top.** Past gigs are an archive: `ui.gigPast` (off on every visit, `gigsReset`), turned on by the quiet "Show past gigs · N" button at the end of the list, "Include past gigs" in Sort & filter, a calendar jump to a past day, `seeGigs` (a client's / venue's / band's / link's gigs bring their history), or `openGig` on a past gig. Past gigs follow the upcoming ones under a "Past gigs · most recent first" line. `ui.gigSeg` is gone.
+- **One control row:** "N coming up" (or the active filter chips, each ✕ to remove; "Past ✕", "Pay ✕" when on), then Select and **Sort & filter** (`filterForm`: Date · Pay · Tier at the top, `gSort(btn)` re-sorts the list behind without redrawing the sheet; tap the active one to flip). The sort chips row is gone.
+- `fitGigs()` now only puts the page on the gig you came back from (`ui.focus`, `scrollIntoView`) or at the top; `ui.tlY` unused. `calGo` scrolls the page. `REELH()` is only for the reels that remain (Home's Coming up, client and venue pages: unchanged this round).
+- Tried and dropped: a sticky title bar (html and body both hide sideways overflow, which stops `position:sticky` working; not worth touching that guard).
+- Tests: 92 rule tests, 36 gesture tests (the two Past · All · Upcoming swipe tests went with the bar; new: Gigs opens on upcoming only, Show past gigs adds them below, only the page scrolls).
+- Backup: backup/v0.34-before-v0.35.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).
