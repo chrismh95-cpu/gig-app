@@ -17,7 +17,7 @@ function sayText() {
   return `${hi}! ${am}. ${does}. Are you booking music at ${at}? Here's a quick video of ${us}: ${link}`;
 }
 function saySheet() {
-  pushSheet(shead("Ask for a gig") + `<div class="seg" id="cs_k">${[["text", "Text or DM"], ["email", "Email"], ["door", "In person"], ["nudge", "Follow-up"]].map(([k, l]) => `<button data-k="${k}" class="${CSAY.k === k ? "on" : ""}" onclick="sayKind(this)">${l}</button>`).join("")}</div>
+  pushSheet(shead("Ask for a gig") + `<div class="seg" id="cs_k">${[["text", "Text"], ["email", "Email"], ["door", "In person"], ["nudge", "Nudge"]].map(([k, l]) => `<button data-k="${k}" class="${CSAY.k === k ? "on" : ""}" onclick="sayKind(this)">${l}</button>`).join("")}</div>
     <div class="f2">${field("Their name", input("sy_who", CSAY.who, 'placeholder="If you know it" oninput="sayFill()"'))}${field("The place", input("sy_at", CSAY.at, 'placeholder="Corner Tap" oninput="sayFill()"'))}</div>
     ${field("Link to your video", input("sy_link", CSAY.link, 'type="url" autocapitalize="off" autocorrect="off" placeholder="Paste it here" oninput="sayFill()"'))}
     <label class="f"><span>Your message (change anything)</span><textarea id="sy_out" rows="8"></textarea></label>

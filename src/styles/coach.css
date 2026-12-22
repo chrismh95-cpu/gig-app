@@ -74,3 +74,4 @@ html.kb .wz-foot{padding-bottom:10px}
 .cans{margin-top:16px;text-align:center}.cans b{font-family:var(--hf);font-size:36px;line-height:1.1}.cans p{margin:4px 0 0;color:#4A4A52}
 .su-v+.su-v{border-top:1px solid var(--line)}.su-v .f{margin:-6px 0 0;padding:0 16px 14px}.su-v .f select{background-color:var(--field);box-shadow:none}
 .csteps .btns>*{min-width:0;padding-left:8px;padding-right:8px}
+#cs_k button{min-width:0;font-size:13.5px}
