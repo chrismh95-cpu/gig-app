@@ -7,7 +7,7 @@ function pushSheet(html) {
   const o = document.createElement("div");
   o.className = "ov enter";
   o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"></div>`;
-  o.addEventListener("click", e => { if (e.target === o) closeTop(); });
+  o.addEventListener("click", e => { if (e.target === o) leaveTop(); });
   $("#sheet").appendChild(o); layersInert();
   if (html != null) openSheet(html);
   return o;
@@ -19,23 +19,28 @@ function openSheet(html) {
   // The grab handle, the title and Close stay frozen at the top while the sheet scrolls.
   const m = html.match(/^<div class="shead">[\s\S]*?<\/h2>[\s\S]*?<\/div>/);
   s.innerHTML = `<div class="shtop"><div class="grab"></div>${m ? m[0] : ""}</div>${m ? html.slice(m[0].length) : html}`;
+  if (!same) o.was = undefined;
+  // A pop-up you can save: its way out without saving says Cancel (ui/keep.js).
+  const x = s.querySelector(".shtop .back"); if (x && x.textContent === "Close" && keepBtn(o)) x.textContent = "Cancel";
   s.scrollTop = same ? y : 0; fitSoon();
 }
-// A sheet can say what leaving it means (o.dismiss): Close, a tap outside and a drag down all end up here.
+// A sheet can say what leaving it means (o.dismiss): Cancel, a tap outside and a drag down all end up here (the last two by way
+// of leaveTop in keep.js, which saves first if you typed something).
 function closeTop() {
   const ls = layers(), top = ls[ls.length - 1], d = top && top.dismiss; if (d) top.dismiss = null;
   if (ls.length <= 1) closeSheet(); else { top.remove(); ls[ls.length - 2].classList.remove("under"); layersInert(); }
   if (d) d();
 }
 function closeSheet() { if (!layers().length) return; PK = null; $("#sheet").innerHTML = ""; layersInert(); }
-// Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Close and tapping outside still work.
+// Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Same as tapping outside.
 let sd = null;
 addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".shtop"); if (!t || e.touches.length > 1) return sd = null; const s = t.closest(".sheet"); sd = { s, y: e.touches[0].clientY, dy: 0, t: Date.now() }; }, { passive: true });
 addEventListener("touchmove", e => { if (!sd) return; sd.dy = Math.max(0, e.touches[0].clientY - sd.y); if (sd.dy > 4) { sd.s.style.transition = "none"; sd.s.style.transform = `translateY(${sd.dy}px)`; } }, { passive: true });
 addEventListener("touchend", () => {
   if (!sd) return; const { s, dy, t } = sd; sd = null; if (dy <= 4) return;
   s.style.transition = ""; const fling = dy > 30 && dy / Math.max(1, Date.now() - t) > 0.6;
-  if (dy > 110 || fling) { s.style.transform = "translateY(110%)"; setTimeout(closeTop, 200); } else s.style.transform = "";
+  if ((dy > 110 || fling) && typedIn(s.parentNode)) { s.style.transform = ""; leaveTop(); }
+  else if (dy > 110 || fling) { leaveBox(); s.style.transform = "translateY(110%)"; setTimeout(closeTop, 200); } else s.style.transform = "";
 });
 // A sheet can open another sheet (say, a new group while sorting a gig) and come back with what you'd typed still there.
 let REOPEN = null; // older code still sets this; sheets now stack instead of being re-drawn

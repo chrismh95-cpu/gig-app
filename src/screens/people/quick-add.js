@@ -84,10 +84,13 @@ function qbHold() { if ($("#qb_rows") && !WZ) QBD = QB.rows.filter(r => r.txt.tr
 // Signing in lands here once it's known what's switched on: the photo button turns up without starting over.
 function qbSigned() { const e = $("#qb_rd"); if (e) { e.innerHTML = readBtn("clients"); qbFoot(); } else if (QBD && !$("#sheet").innerHTML) quickClients(); }
 function quickClients() {
+  const n = val("c_name"); if (n && !QBD) QBD = [{ txt: n }];   // a name already typed in New client comes along
   openSheet(shead("Add a few clients") + pickySays("One client per box. Put in whatever you know, with commas between. I'll sort out what's what.", "hi") +
-    `<div id="qb_rows" style="margin-top:12px"></div><button type="button" class="lnk" onclick="qbMore()">+ Another client</button><div id="qb_ai"></div><div id="qb_rd">${readBtn("clients")}</div><button class="btn sbtn" id="qb_go" onclick="quickSave()"></button>`);
+    `<div id="qb_rows" style="margin-top:12px"></div><button type="button" class="lnk" onclick="qbMore()">+ Another client</button><div id="qb_ai"></div><div id="qb_rd">${readBtn("clients")}</div><button class="btn sbtn" data-keep="clients" id="qb_go" onclick="quickSave()"></button>`);
   qbOpen(QBD || []); QBD = null; $("#sheet .ov:last-child").addEventListener("input", qbFoot);
 }
+// Left with clients in the boxes: they're added. Ones the AI read off a photo are asked about first: you check those yourself.
+async function qbLeave() { if (!QB.found || await ask(`Add ${$("#qb_go").textContent.replace(/^Add /, "these ")}?`, "They came from your photo or file.", { yes: "Add them", no: "Don't add", must: true })) quickSave(); else closeTop(); }
 function quickSave() { document.querySelectorAll("#qb_rows textarea").forEach((e, i) => QB.rows[i].txt = e.value); const no = QB.rows.findIndex(r => r.txt.trim() && !qbMain(r)); if (no >= 0) { $("#qb_" + no).scrollIntoView({ block: "center" }); return toast("Who is that? Add a name to that box"); }
   const all = QB.rows.filter(r => r.txt.trim()).length, n = qbSave(); closeSheet(); save(); toast(`${plural(n, "client")} added${all > n ? `, ${all - n} updated` : ""}`); }
 
@@ -149,7 +152,7 @@ async function readFiles(kind, fs) {
   if (kind === "gigs") return readGigs(r);
   const found = [...cards, ...r.clients.map(aiPieces)]; if (!found.length) return ask("No clients in there", "I couldn't find anyone who books music. A sharper photo might help.", { no: "" });
   if (QB !== q || !$("#qb_rows")) return;
-  const keep = q.rows.filter(x => x.txt.trim()); qbOpen([...keep, ...found.map(p => ({ txt: p.map(x => x.t).join(", "), read: p }))], q.live); toast(`${plural(found.length, "client")} found. Check them, then add.`);
+  const keep = q.rows.filter(x => x.txt.trim()); qbOpen([...keep, ...found.map(p => ({ txt: p.map(x => x.t).join(", "), read: p }))], q.live); QB.found = true; toast(`${plural(found.length, "client")} found. Check them, then add.`);
 }
 // Gigs read from a page go through the same check-and-fill-in steps as a calendar. They get no calendar key, so a calendar
 // linked later finds them as gigs you typed in, not as something it owns.

@@ -14,6 +14,7 @@
   "ui/pick.js",
   "ui/wizard.js",
   "ui/tour.js",
+  "ui/keep.js",
   "screens/home/home.js",
   "screens/gigs/list.js",
   "screens/gigs/gig-page.js",

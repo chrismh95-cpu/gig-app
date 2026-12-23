@@ -24,7 +24,7 @@ function batchGroups() {
 function batchFill() {
   const gr = batchGroups();
   if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; sortLeave(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
-  BG = gr[0]; BG.left = gr.length; BG.off = new Set(); BG.all = false;
+  const o = topLayer(); if (o) o.was = undefined; BG = gr[0]; BG.left = gr.length; BG.off = new Set(); BG.all = false;
   batchDetails();
   const sh = $("#sheet .ov:last-child .sheet"); if (sh) sh.scrollTop = 0;   // each new set starts at the top
 }
@@ -62,9 +62,9 @@ function batchDetails() {
   const clients = [["", "Don't know yet"], ["__new", "+ New client…"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"]];
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
   const acts = actOpts().filter(([v]) => v !== "__new");
-  openSheet(shead("The details", `<button class="back" onclick="sortLeave()">Later</button>`) + bProgress() +
+  openSheet(shead("The details", `<button class="back" onclick="bLeave()">Later</button>`) + bProgress() +
     `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><div class="t1" id="b_titlet" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="pencil sm" id="b_pen" onclick="bRename()" aria-label="Rename">${PENCIL}</button></div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
-      <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
+      <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'data-own enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
       ${prev ? `<span class="tag ap" style="margin-top:8px">Filled in from your last one (${fshort(prev.date)})</span>` : found.length ? `<span class="tag ap" style="margin-top:8px">Matched to yours: ${esc(found.join(", "))}</span>` : ai.note ? `<span class="tag primary" style="margin-top:8px">AI: ${esc(ai.note)}</span>` : ""}</div>` +
     (n > 1 ? `<div id="b_dates"></div>` : "") +
@@ -93,7 +93,7 @@ function batchDetails() {
     (nUp ? `<p class="hint" style="margin:10px 4px 0">Upcoming, so they stay Booked: <span id="b_nup">${nUp}</span>.</p>` : "") +
     (BG.every(g => g.linkId) ? "" : ck("b_link", n >= 2, "Link these gigs", "These and future ones can be edited in one place, and changes apply everywhere.")) +
     `<p class="hint" style="margin:12px 4px 0">* Don't know something? Leave it blank. It's not the end of the world, but your money reports will be less accurate without it.</p>
-    <div class="btns sbar"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" id="b_save" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
+    <div class="btns sbar"><button class="btn2" onclick="BG.forEach(g=>BSKIP.add(g.id));batchFill()">Skip for now</button><button class="btn" id="b_save" data-keep="batch" onclick="batchSave()">Save ${n} gig${n === 1 ? "" : "s"}</button></div>`);
   // Lots of gigs: say up front that the lineup doesn't have to be perfect.
   if (n >= 10) $("#b_tipbox").innerHTML = tip("bx-many", `${n} gigs is a lot to sort one by one. If the lineup changed and you can't tell which was which, tap <b>It's complicated</b> and just put in your take-home. <button class="lnk" style="padding:0" onclick="bMode($('#b_seg [data-k=cx]'))">Use It's complicated</button>`);
   // Stuck for a while? Offer the shortcut.
@@ -129,6 +129,12 @@ function bMode(b) {
   document.querySelectorAll("#b_same label.f > span").forEach(sp => { if (/^Gig pay/.test(sp.textContent)) sp.textContent = BG.length > 1 ? (k === "diff" ? "Gig pay, the rest" : "Gig pay, each") : "Gig pay"; });
   if (k === "cx") { clearTimeout(TIMER); document.querySelectorAll("#b_tipbox .tip").forEach(t => t.remove()); }
   if (k === "diff") { const a = val("b_act"); if (a && a !== "__new") document.querySelectorAll("[id^=b_a_]").forEach(s => { if (!s.dataset.touched) s.value = a; }); }
+}
+// Leaving a set with something filled in. Saving finishes the whole set (maybe 50 gigs), so this one asks.
+async function bLeave() {
+  const was = BG, n = BG.length; leaveBox();
+  if (typedIn(topLayer()) && await ask("Save what you filled in?", `It goes on ${n === 1 ? "this gig" : `all ${n} gigs`} called “${BG[0].title}”.`, { yes: "Save", no: "Don't save", must: true })) { batchSave(); if (BG === was && $("#b_save")) return; }
+  sortLeave();
 }
 function batchSave() {
   let clientId = val("b_client"), venueId = val("b_venue");

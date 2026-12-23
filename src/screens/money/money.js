@@ -115,12 +115,12 @@ VIEWS.invset = () => {
   return backBtn("Invoices") + `<div class="chead"><h1>How your invoices go out</h1>${savedMark("invset")}</div>${pickySays("This starts out the same as your profile. Change something here and only your invoices change. Handy if you have an LLC.", "wink")}
     <div class="card pad" style="margin-top:14px;padding-top:4px">${IVF.map(([k, l, at]) => field(l + (o[k] !== undefined ? " (only on invoices)" : ""), input("iv_" + k, invSet(k), at))).join("")}${field("Note on every invoice", `<textarea id="iv_note" rows="2" placeholder="Thanks for having us!">${esc(invSet("note"))}</textarea>`)}
     <div class="f2">${field("Usually due", select("iv_terms", TERMS, s.terms))}${field("Next gig #", input("iv_no", s.nextNo, 'type="number" inputmode="numeric"'))}</div><p class="hint" style="margin:6px 4px 0">These two are the same numbers as in <button class="lnk" style="padding:0" onclick="goSpot('profile','#p_usual')">your profile</button>. A client, a gig or an invoice can have its own.</p>
-    <button class="btn" style="width:100%;margin-top:14px" onclick="invSetSave()">Save</button>${own.length ? `<button class="btn2" id="iv_same" style="width:100%;margin-top:10px" onclick="delete D.settings.inv;save();toast('Same as your profile again')">Go back to my profile's</button>` : ""}</div>
+    <button class="btn" style="width:100%;margin-top:14px" data-save="invset" data-scope="iv_" onclick="invSetSave()">Save</button>${own.length ? `<button class="btn2" id="iv_same" style="width:100%;margin-top:10px" onclick="delete D.settings.inv;save();toast('Same as your profile again')">Go back to my profile's</button>` : ""}</div>
     <p class="hint" style="margin:10px 6px 0">Band gigs go out under the band's own invoice name (People › Bands), with the rest from here. Each invoice can still be changed before you send it.</p>`;
 };
 // Only what differs from the profile is kept, so everything else keeps following it.
-function invSetSave() {
+function invSetSave(quiet) {
   const s = D.settings, o = {}; IVF.forEach(([k]) => { const v = val("iv_" + k); if (v !== (s[k] || "")) o[k] = v; }); const n = val("iv_note"); if (n) o.note = n;
   if (Object.keys(o).length) s.inv = o; else delete s.inv;
-  s.terms = +val("iv_terms"); s.nextNo = +val("iv_no") || s.nextNo; saveStamp("invset"); save(); toast("Saved");
+  s.terms = +val("iv_terms"); s.nextNo = +val("iv_no") || s.nextNo; kept("invset", quiet);
 }

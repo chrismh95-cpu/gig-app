@@ -181,7 +181,7 @@ function propPick() {
   return shead("Pick which gigs", `<button class="back" onclick="openSheet(propAsk())">Back</button>`) +
     `<div class="chips" style="margin:0 0 10px"><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=i.dataset.d>='${t}')">Upcoming only</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=true)">All</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=false)">None</button></div>
     <div class="card">${gs.map(x => `<label class="check"><input type="checkbox" class="ppick" value="${x.id}" data-d="${x.date}" ${x.date >= t ? "checked" : ""}>${cal(x.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(x)}${esc(x.title)}${vis(x) ? "" : ` <span class="t2">(far ahead, hidden)</span>`}</div><div class="t2">${stHTML(status(x))}</div></div>${pill(takeHome(x), gigTier(takeHome(x)))}</label>`).join("")}</div>
-    <button class="btn sbtn" onclick="propApply([...document.querySelectorAll('.ppick:checked')].map(i=>i.value))">Change the picked gigs</button>`;
+    <button class="btn sbtn" data-nokeep onclick="propApply([...document.querySelectorAll('.ppick:checked')].map(i=>i.value))">Change the picked gigs</button>`;
 }
 function propApply(ids) {
   const src = gig(PROP.from); let n = 0;
