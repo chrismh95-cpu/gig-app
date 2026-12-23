@@ -6,28 +6,31 @@
 @font-face{font-family:"Fredoka";font-weight:700;font-style:normal;font-display:swap;src:url("./fonts/fredoka-latin-700-normal.woff2") format("woff2")}
 
 /* ---- The colors, by role ---- */
-html[data-look=jukebox]{--night:#3A0D16;--night2:#5E1726;
+html[data-look=jukebox]{--night:#4A0716;--night2:#8A0F30;--ray:#BC1A42;
  --hf:"Lilita One","Fredoka",-apple-system,system-ui,sans-serif;--lf:"Fredoka",-apple-system,system-ui,sans-serif;font-synthesis:none;
  --bg:#FAEFD9;--bg0:rgba(250,239,217,0);--ink:#2E1217;--mute:#7A5650;--line:#F3E6D0;--field:#F8EBD4;
- --surf:#FFFCF5;--fill:#64182A;--track:#EBD7BB;--soft:#FBF1DF;--edge:#DDC5A8;--ink2:#5B3A38;--faint:#A07C70;
+ --surf:#FFFCF5;--fill:#6E0D28;--track:#EBD7BB;--soft:#FBF1DF;--edge:#DDC5A8;--ink2:#5B3A38;--faint:#A07C70;
  --wash:#FFE3C9;--bar:rgba(250,239,217,.9);--g-none:linear-gradient(135deg,#CDBDB2,#F6EEE8 40%,#B9A69B 60%,#E6DAD1);
  --t-home:#B3155F;--t-gigs:#B3470A;--t-people:#7B3BA8;--t-money:#1F7547;--t-more:#0B7370;
  --pk1:#FF4FA3;--pk2:#D41C74;--tl1:#19C2B8;--link:#0A716D;
  --blue:#2B69D6;--green:#27A83A;--red:#E5342B;--yellow:#F2B705;--gray:#9C9595;
  --tube:linear-gradient(90deg,#FF3F9A 0,#FF9CCB 22%,#FFE9F4 34%,#FF7DBB 46%,#5FE6DD 60%,#E2FFFB 70%,#46D9CF 82%,#12B3AA 100%);
  --rim:#EFE6E1;--side:rgba(110,24,44,.15),rgba(110,24,44,.04) 10px,transparent 24px,transparent calc(100% - 24px),rgba(110,24,44,.04) calc(100% - 10px),rgba(110,24,44,.15);
- --g-ink:linear-gradient(#8E3247 0,#711C31 46%,#561021 54%,#6E1D30 100%);
+ --g-ink:linear-gradient(#97213F 0,#720F2A 46%,#54081C 54%,#701330 100%);--g-btn:var(--g-ink);--on-btn:#fff;
  --g-white:linear-gradient(#fff 0,#F7F5F3 42%,#DDD8D5 53%,#ECE8E6 66%,#fff 100%);
  --candy:inset 0 2px 1.5px rgba(255,255,255,.5),inset 0 9px 9px -7px rgba(255,255,255,.55),inset 0 -5px 7px -2px rgba(0,0,0,.3);
  --chrome:inset 0 1px 0 #fff,inset 0 -3px 4px -1px rgba(96,80,82,.26),0 0 0 1.5px #BFB0AB,0 2px 5px rgba(74,22,30,.18);
  --sh:0 0 0 1px rgba(120,60,40,.07),0 2px 3px rgba(92,34,30,.07),0 9px 20px rgba(92,34,30,.1)}
-html[data-look=jukebox].dark{--night:#240810;--night2:#451220;
+html[data-look=jukebox].dark{--night:#2C040D;--night2:#660B24;--ray:#94132F;
  --bg:#1B0B0F;--bg0:rgba(27,11,15,0);--ink:#FFF0DB;--mute:#C6A69B;--line:#40222A;--field:#3B1D25;
- --surf:#2B1319;--fill:#8A2C44;--track:#40202A;--soft:#371A21;--edge:#64404A;--ink2:#E8D0C2;--faint:#A27C78;
+ --surf:#2B1319;--fill:#8E1838;--track:#40202A;--soft:#371A21;--edge:#64404A;--ink2:#E8D0C2;--faint:#A27C78;
  --wash:#3D1522;--bar:rgba(27,11,15,.9);--g-none:linear-gradient(135deg,#5B4549,#8C767A 40%,#473438 60%,#6B5559);
  --link:#5FE3DA;--blue:#8DBAFF;--bluef:#2F6FDE;--red:#FF7A6E;--redf:#DC3429;--green:#2FB342;--gray:#A19797;--warn:#F0BE4A;
  --badbg:#4B1512;--baded:#7E3029;--rim:#B9A3A6;--side:rgba(0,0,0,.4),rgba(0,0,0,.1) 10px,transparent 24px,transparent calc(100% - 24px),rgba(0,0,0,.1) calc(100% - 10px),rgba(0,0,0,.4);
- --g-ink:linear-gradient(#B04A64 0,#8F2F48 46%,#74203A 54%,#8C3049 100%);
+ --g-ink:linear-gradient(#B02A4E 0,#8A1433 46%,#6A0A24 54%,#881A38 100%);
+ /* In the dark the main button is a cream title strip: a cherry one sat too close to the red of "79 days late". */
+ --g-btn:linear-gradient(#FFFBF0 0,#F9EACB 46%,#E6CC9E 54%,#F7E6C4 100%);--on-btn:#4A0716;
+ --t-home:#D42E80;--t-gigs:#CC6218;--t-people:#9550CC;--t-money:#26935A;--t-more:#148F89;
  --g-white:linear-gradient(#6B454F 0,#523039 40%,#3C1F27 52%,#4A2932 64%,#5A3640 100%);
  --candy:inset 0 2px 1.5px rgba(255,255,255,.38),inset 0 9px 9px -7px rgba(255,255,255,.42),inset 0 -5px 7px -2px rgba(0,0,0,.38);
  --chrome:inset 0 1px 0 rgba(255,235,225,.34),inset 0 -3px 4px -1px rgba(0,0,0,.35),0 0 0 1.5px #7D5C64,0 2px 5px rgba(0,0,0,.35);
@@ -38,18 +41,11 @@ html[data-look=jukebox]:not(.dark) :is(.paper,.setl,#print){color:#17171C;--bg:#
 
 /* ---- (a) The frame ---- */
 html[data-look=jukebox],html[data-look=jukebox] body{background:var(--night)}
-/* The page: cream countertop with a few flecks in it, warmer at both edges. */
-html[data-look=jukebox] body::before{background:
- linear-gradient(90deg,var(--side)),
- radial-gradient(circle at 12px 18px,rgba(214,28,116,.13) 0 1.3px,transparent 1.8px) 0 0/74px 82px,
- radial-gradient(circle at 51px 60px,rgba(10,140,134,.15) 0 1.3px,transparent 1.8px) 0 0/61px 97px,var(--bg)}
-html[data-look=jukebox].dark body::before{background:
- linear-gradient(90deg,var(--side)),
- radial-gradient(circle at 12px 18px,rgba(255,79,163,.17) 0 1.2px,transparent 1.7px) 0 0/74px 82px,
- radial-gradient(circle at 51px 60px,rgba(60,220,208,.16) 0 1.2px,transparent 1.7px) 0 0/61px 97px,var(--bg)}
+/* The page: a cream countertop, warmer at both edges. */
+html[data-look=jukebox] body::before{background:linear-gradient(90deg,var(--side)),var(--bg)}
 /* The top: a cherry vinyl booth, its ribs fading in under a flat edge (the phone's clock strip is that same flat color). */
 html[data-look=jukebox] .nh::before,html[data-look=jukebox] .wz-top{background:linear-gradient(var(--night) 0,transparent 78%),
- repeating-linear-gradient(90deg,rgba(0,0,0,.34) 0,rgba(0,0,0,.05) 5px,rgba(255,190,190,.1) 13px,rgba(0,0,0,.04) 21px,rgba(0,0,0,.34) 26px),linear-gradient(var(--night),var(--night2))}
+ repeating-linear-gradient(90deg,rgba(20,0,5,.42) 0,rgba(20,0,5,.05) 5px,rgba(255,120,145,.24) 12px,rgba(255,120,145,.08) 16px,rgba(20,0,5,.05) 21px,rgba(20,0,5,.42) 26px),linear-gradient(var(--night),var(--night2))}
 /* The shoulders: chrome, a lit tube, chrome. The page lies under it. */
 html[data-look=jukebox] .nh::after{border-top:5px solid transparent;border-radius:30px 30px 0 0;
  background:linear-gradient(90deg,var(--side)) padding-box,linear-gradient(var(--wash),var(--bg)) padding-box,var(--tube) border-box;
@@ -58,11 +54,11 @@ html[data-look=jukebox] .nh h1{padding-bottom:.16em;margin-bottom:-.16em;backgro
 html[data-look=jukebox] :is(.nh .kicker,.rb-onnight,.dv-as){color:#F5D9CC}
 html[data-look=jukebox] :is(.nh .back,.wz-top .back){color:#FFE3D2}
 html[data-look=jukebox] .nh .opill{color:#fff;background:rgba(255,226,214,.17);box-shadow:inset 0 0 0 1.5px rgba(255,226,214,.3)}
-html[data-look=jukebox] .nh .plus:not(.alt){background:linear-gradient(#fff 0,#F6F2EF 40%,#D5CAC4 52%,#EBE3DE 64%,#fff 100%);color:#5A1526;box-shadow:inset 0 1px 0 #fff,0 0 0 2px rgba(255,255,255,.28),0 0 16px rgba(255,79,163,.5),0 3px 7px rgba(0,0,0,.4)}
+html[data-look=jukebox] .nh .plus:not(.alt){background:linear-gradient(#fff 0,#F6F2EF 40%,#D5CAC4 52%,#EBE3DE 64%,#fff 100%);color:#6E0D28;box-shadow:inset 0 1px 0 #fff,0 0 0 2px rgba(255,255,255,.28),0 0 16px rgba(255,79,163,.5),0 3px 7px rgba(0,0,0,.4)}
 html[data-look=jukebox] .nh .plus.alt{background:linear-gradient(rgba(255,235,228,.3) 0,rgba(255,235,228,.16) 49%,rgba(255,235,228,.08) 51%,rgba(255,235,228,.16) 100%);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,232,224,.36)}
 /* The tab bar: chrome selector keys in a cherry bar, the lit one glowing pink. */
-html[data-look=jukebox] nav.tabs{background:linear-gradient(#7A2236 0,#4B101E 50%,#38090F 52%,#4E1220 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #E3D6CF,0 0 0 3px #8D7270,0 10px 24px rgba(60,12,20,.45)}
-html[data-look=jukebox].dark nav.tabs{background:linear-gradient(#5E1A2B 0,#360B15 50%,#26060C 52%,#3A0D18 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 2px #978288,0 10px 24px rgba(0,0,0,.6)}
+html[data-look=jukebox] nav.tabs{background:linear-gradient(#A81A3E 0,#650A22 50%,#490616 52%,#6A0D26 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #E3D6CF,0 0 0 3px #8D7270,0 10px 24px rgba(60,12,20,.45)}
+html[data-look=jukebox].dark nav.tabs{background:linear-gradient(#7E1530 0,#450818 50%,#2F040E 52%,#4C0A1C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 2px #978288,0 10px 24px rgba(0,0,0,.6)}
 html[data-look=jukebox] nav.tabs button{font-family:var(--lf);font-weight:500;color:#4A141F;background:linear-gradient(#fff 0,#F2ECE8 38%,#CFC2BB 52%,#E4DAD4 66%,#FBF7F4 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(110,70,64,.35),0 1px 2px rgba(0,0,0,.5)}
 html[data-look=jukebox] nav.tabs button.on{color:#fff;font-weight:700;background:radial-gradient(70% 55% at 50% 4%,rgba(255,255,255,.5),transparent),linear-gradient(#EE3D92 0,#D41C74 50%,#BE1164 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 4px rgba(90,0,44,.4),0 0 0 1.5px #FFC3DF,0 0 14px 2px rgba(255,79,163,.8);text-shadow:0 1px 1px rgba(110,0,54,.5)}
 html[data-look=jukebox] nav.tabs svg{stroke-width:2.4}
@@ -81,9 +77,10 @@ html[data-look=jukebox] .ra-q>b{font-size:17px;line-height:21px}html[data-look=j
 html[data-look=jukebox] :is(.t2,.hint){font-family:Inter,-apple-system,system-ui,sans-serif;word-spacing:normal}
 html[data-look=jukebox] .w-s.c b{font-family:var(--hf)}
 html[data-look=jukebox] .cal i{font-family:var(--hf);font-size:20px;line-height:21.6px}
-/* Section headings: a sign, not a label. Same height as before. */
+/* Section headings: a sign, not a label. Same height as before. In the dark: cream letters, lit from behind in the page's color. */
 html[data-look=jukebox] .sec{font-family:var(--hf);font-size:18px;line-height:18.2px;letter-spacing:.01em;text-transform:none}
 html[data-look=jukebox] .sec span{font-family:var(--lf);font-weight:500;font-size:14px}
+html[data-look=jukebox].dark .sec{color:#FFEBCB;text-shadow:0 0 14px color-mix(in srgb,var(--tc) 80%,#fff)}html[data-look=jukebox].dark .sec>*{text-shadow:none}
 html[data-look=jukebox] .kicker{font-size:15px;line-height:18.2px;letter-spacing:.01em;text-transform:none;font-weight:500}
 html[data-look=jukebox] .f>span{font-family:var(--lf);font-size:14px;line-height:16.8px;letter-spacing:0;text-transform:none;font-weight:500}
 html[data-look=jukebox] .f>.mi{font-size:inherit;line-height:inherit;font-weight:inherit;font-family:inherit}
@@ -100,20 +97,20 @@ html[data-look=jukebox] .metal-card{border-radius:28px}html[data-look=jukebox] .
 html[data-look=jukebox] .card>.swipe:first-child{border-top-left-radius:26px;border-top-right-radius:26px}html[data-look=jukebox] .card>.swipe:last-child{border-bottom-left-radius:26px;border-bottom-right-radius:26px}
 html[data-look=jukebox] .card>.rb-pull:first-child{border-radius:26px 26px 0 0}html[data-look=jukebox] .card>.rb-pull:last-child{border-radius:0 0 26px 26px}html[data-look=jukebox] .card>.rb-pull:only-child{border-radius:26px}
 html[data-look=jukebox] .card>.row:first-child{border-top-left-radius:26px;border-top-right-radius:26px}html[data-look=jukebox] .card>.row:last-child{border-bottom-left-radius:26px;border-bottom-right-radius:26px}
-/* A gig is a title strip in the jukebox's window: a fine line just inside the card's edge. */
-html[data-look=jukebox] .tl-i>.row{box-shadow:inset 0 0 0 4px var(--surf),inset 0 0 0 5.5px color-mix(in srgb,#C2476B 34%,var(--surf))}
+/* Only the gig that's up next wears a lit frame; the others are plain cards. */
 html[data-look=jukebox] .tl-i[data-call]{outline:3px solid var(--cc);box-shadow:0 0 0 3px var(--bg),0 0 20px 4px color-mix(in srgb,var(--cc) 55%,transparent)}
 html[data-look=jukebox] .call-next{--cc:var(--pk2)}html[data-look=jukebox].dark .call-next{--cc:#D9287C}html[data-look=jukebox] .call-last{--cc:var(--fill)}
 html[data-look=jukebox] .tl-i[data-call]::before{font-family:var(--lf);font-weight:700;text-transform:none;letter-spacing:.01em;font-size:12.5px;line-height:15.4px;box-shadow:0 0 0 3px var(--bg),inset 0 1px 0 rgba(255,255,255,.55)}
 html[data-look=jukebox] .cal{border-radius:14px;box-shadow:0 0 0 1.5px var(--edge),0 3px 5px rgba(92,34,30,.13)}
 html[data-look=jukebox] .cal b{letter-spacing:.05em;background-image:linear-gradient(rgba(255,255,255,.42) 0,rgba(255,255,255,.12) 46%,rgba(0,0,0,.1) 54%,transparent 100%)}
 /* The gig's number is the button you'd press to play it. */
-html[data-look=jukebox] .gno{color:var(--ink);background:var(--g-white);box-shadow:0 0 0 1px var(--edge),inset 0 1px 0 rgba(255,255,255,.5)}
+html[data-look=jukebox] .gno{color:var(--ink);background:var(--g-white);box-shadow:inset 0 0 0 1px var(--edge)}
 html[data-look=jukebox] .mtab,html[data-look=jukebox] .rb-pre{border-radius:24px}html[data-look=jukebox] .mtab.slim{border-radius:22px}
 html[data-look=jukebox] :is(.mt-i,.dv-i){border-radius:50%!important}
 html[data-look=jukebox] :is(.mtab .mt-i,.ring.doc span,.dv-i,.dv-h>b){background:radial-gradient(75% 48% at 50% 8%,rgba(255,255,255,.7),rgba(255,255,255,0)),radial-gradient(80% 50% at 50% 104%,rgba(255,255,255,.34),transparent),var(--mc,var(--tc));box-shadow:inset 0 -3px 5px rgba(0,0,0,.24),0 2px 5px rgba(92,34,30,.28)}
 html[data-look=jukebox] .ring.doc span{background:radial-gradient(75% 48% at 50% 8%,rgba(255,255,255,.7),rgba(255,255,255,0)),radial-gradient(80% 50% at 50% 104%,rgba(255,255,255,.34),transparent),var(--tc)}
-html[data-look=jukebox] .mt-admin{--mc:var(--t-home)}html[data-look=jukebox] .mt-options{--mc:var(--t-more)}html[data-look=jukebox] .mt-settings{--mc:#7A3B33}html[data-look=jukebox] #dv_door .mt-i{--mc:#7A3B33}
+html[data-look=jukebox] .mt-admin{--mc:#2C5FB8}html[data-look=jukebox] .mt-options{--mc:var(--t-more)}html[data-look=jukebox] .mt-settings{--mc:#7A3B33}html[data-look=jukebox] #dv_door .mt-i{--mc:#7A3B33}
+html[data-look=jukebox] .mt-i .cnt{box-shadow:0 0 0 3px var(--surf)}
 html[data-look=jukebox] .stat{background:linear-gradient(#FFF7E8,#F7E6CA);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(150,90,50,.14);border-radius:16px}
 html[data-look=jukebox] .stat.lite{background:var(--surf);box-shadow:var(--sh)}
 html[data-look=jukebox] .s-call{background:linear-gradient(#E4F8F5,#C2EBE6)}html[data-look=jukebox] .s-load{background:linear-gradient(#FFF0E0,#FBD9BA)}html[data-look=jukebox] .s-play{background:linear-gradient(#FFEAF3,#FBCFE2)}html[data-look=jukebox] .s-drive{background:linear-gradient(#F6ECFC,#E3CFF3)}
@@ -123,11 +120,11 @@ html[data-look=jukebox].dark .s-call{background:linear-gradient(#17474A,#12383B)
 
 /* ---- (c) Buttons and boxes ---- */
 html[data-look=jukebox] :is(.btn,.btn2){border-radius:999px;letter-spacing:.012em}
-html[data-look=jukebox] .btn{background:var(--g-ink);box-shadow:var(--candy),0 2px 5px rgba(74,14,28,.35)}
-html[data-look=jukebox] .btn.sbtn,html[data-look=jukebox] .impgo{box-shadow:var(--candy),0 0 0 3px var(--bg),0 8px 20px rgba(74,14,28,.4)}
-html[data-look=jukebox] :is(.btn.red,.chip.clr){background:linear-gradient(#FF7468 0,#EF4238 46%,#D92B21 54%,#E5392F 100%)}
+html[data-look=jukebox] .btn{color:var(--on-btn);background:var(--g-btn);box-shadow:var(--candy),0 2px 5px rgba(74,14,28,.35)}
+html[data-look=jukebox] .btn.sbtn,html[data-look=jukebox] .impgo{box-shadow:var(--candy),0 8px 18px rgba(74,14,28,.34)}
+html[data-look=jukebox] :is(.btn.red,.chip.clr){color:#fff;background:linear-gradient(#FF7468 0,#EF4238 46%,#D92B21 54%,#E5392F 100%)}
 html[data-look=jukebox] :is(.btn2,.plus.alt){background:var(--g-white);box-shadow:var(--chrome)}
-html[data-look=jukebox] :where(.sheet,.wiz,.askbox) .plus:not(.alt){background:var(--g-ink);box-shadow:var(--candy)}
+html[data-look=jukebox] :where(.sheet,.wiz,.askbox) .plus:not(.alt){color:var(--on-btn);background:var(--g-btn);box-shadow:var(--candy)}
 html[data-look=jukebox] .chip{font-weight:500;box-shadow:inset 0 0 0 1.5px var(--edge);background:var(--surf)}
 html[data-look=jukebox] .chip.on{background:var(--g-ink);box-shadow:var(--candy)}
 html[data-look=jukebox] .chip.clr{box-shadow:var(--candy)}
@@ -137,6 +134,12 @@ html[data-look=jukebox] .unit{border-radius:16px}html[data-look=jukebox] .unit b
 html[data-look=jukebox] .stbar{border-radius:16px}html[data-look=jukebox] .stbar button{border-radius:13px}
 html[data-look=jukebox] :is(.seg button.on,.unit button.on,.sg-hl,.w-win){background:var(--g-white);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 0 1.5px var(--tl1),0 0 9px rgba(25,194,184,.5)}
 html[data-look=jukebox].dark :is(.seg button.on,.unit button.on,.sg-hl,.w-win){box-shadow:inset 0 1px 0 rgba(255,235,225,.3),0 0 0 1.5px #2FD0C6,0 0 11px rgba(47,208,198,.55)}
+/* "+ Flyer" is a button like "Say hi" (drawn into the row's own spare room). A card that waits on something stays solid, its instruction readable. */
+html[data-look=jukebox] .row>b.add{font-family:var(--lf);font-weight:700;font-size:14px;padding:9px 11px;margin:-9px -4px -9px -6px;border-radius:999px;background:var(--g-white);box-shadow:var(--chrome);white-space:nowrap}
+html[data-look=jukebox] .row>span.num{font-family:var(--lf)}
+html[data-look=jukebox] .soon{opacity:1;background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--edge)}html[data-look=jukebox] .soon .t1{color:var(--mute)}html[data-look=jukebox] .soon .t2{color:var(--ink2)}
+/* The narrower letters let a small phone's switch keep even keys, with the whole word on the lit one. */
+@media (max-width:350px){html[data-look=jukebox] .row>b.add{padding:9px;margin:-9px -5px -9px -6px}html[data-look=jukebox] .segbar:not(.many) button{flex:1 1 0;padding:0 2px;font-size:12.5px}html[data-look=jukebox] .cbtns:has(>:nth-child(4))>*{font-size:12px;letter-spacing:0;word-spacing:0}}
 html[data-look=jukebox] .switch i{box-shadow:inset 0 2px 4px rgba(60,20,20,.24)}
 html[data-look=jukebox].dark .switch i{background:#5C3841}html[data-look=jukebox] .switch input:checked+i{background:var(--green)}
 html[data-look=jukebox] .switch i::after{background:radial-gradient(circle at 35% 28%,#fff 0 18%,#EDE5E0 55%,#CFC3BC 100%)}
@@ -154,13 +157,14 @@ html[data-look=jukebox] :where(button,a,input,select,textarea,summary,[tabindex]
 html[data-look=jukebox] .btn:active{box-shadow:inset 0 3px 7px rgba(0,0,0,.4)}
 html[data-look=jukebox] .btn2:active{box-shadow:inset 0 3px 7px rgba(92,34,30,.3),0 0 0 1.5px var(--edge)}
 
-/* ---- (d) Home's big card and a gig's card: a record with the month's color on its label, a sunburst behind it, the time in neon ---- */
-html[data-look=jukebox] .nh.ra-stage::before{background:linear-gradient(var(--night) calc(env(safe-area-inset-top) + 8px),transparent calc(env(safe-area-inset-top) + 130px)),conic-gradient(from 20deg at 101% calc(env(safe-area-inset-top) + 172px),transparent 0 292deg,rgba(255,240,230,.0) 292deg,rgba(255,240,230,.17) 304deg,transparent 318deg),radial-gradient(circle at 101% calc(env(safe-area-inset-top) + 172px),#F8E9D6 0 5.3px,#1A0D10 6.2px 7px,color-mix(in srgb,var(--mc) 78%,#fff) 7.9px,color-mix(in srgb,var(--mc) 72%,#2A060F) 26.4px 37px,#F2DCC8 37.8px 38.7px,#120A0C 39.6px,#1C1114 46.6px,#4A363B 47.5px,#150B0D 48.4px,#1C1114 55.4px,#4A363B 56.3px,#150B0D 57.2px,#1C1114 65.1px,#4A363B 66px,#150B0D 66.9px,#1C1114 73.9px,#4A363B 74.8px,#150B0D 75.7px,#1C1114 83.6px,#4A363B 84.5px,#150B0D 85.4px,#1C1114 92.4px,#4A363B 93.3px,#150B0D 94.2px,#1C1114 100.3px,#7D5F66 102.1px,rgba(20,4,8,.5) 103px,transparent 112.6px),radial-gradient(circle at 101% calc(env(safe-area-inset-top) + 172px),transparent 110px,var(--night2) 330px),repeating-conic-gradient(from 4deg at 101% calc(env(safe-area-inset-top) + 172px),#8F2B43 0 8deg,transparent 8deg 16deg),linear-gradient(var(--night),var(--night2))}
-html[data-look=jukebox] .ra-card{border-radius:28px;background:conic-gradient(from 20deg at 101% 148px,transparent 0 292deg,rgba(255,240,230,.0) 292deg,rgba(255,240,230,.17) 304deg,transparent 318deg),radial-gradient(circle at 101% 148px,#F8E9D6 0 4.4px,#1A0D10 5.3px 6.2px,color-mix(in srgb,var(--mc) 78%,#fff) 7px,color-mix(in srgb,var(--mc) 72%,#2A060F) 22px 30.8px,#F2DCC8 31.7px 32.6px,#120A0C 33.4px,#1C1114 39.6px,#4A363B 39.6px,#150B0D 40.5px,#1C1114 46.6px,#4A363B 47.5px,#150B0D 48.4px,#1C1114 54.6px,#4A363B 55.4px,#150B0D 56.3px,#1C1114 62.5px,#4A363B 62.5px,#150B0D 63.4px,#1C1114 70.4px,#4A363B 71.3px,#150B0D 71.3px,#1C1114 77.4px,#4A363B 78.3px,#150B0D 79.2px,#1C1114 84.5px,#7D5F66 85.4px,rgba(20,4,8,.5) 86.2px,transparent 95px),radial-gradient(circle at 101% 148px,transparent 92px,var(--night2) 277px),repeating-conic-gradient(from 4deg at 101% 148px,#8F2B43 0 8deg,transparent 8deg 16deg),linear-gradient(var(--night),var(--night2));box-shadow:inset 0 0 0 2px var(--rim),inset 0 0 0 4px rgba(40,6,14,.75),0 8px 18px rgba(60,12,20,.3)}
+/* ---- (d) Home's big card and a gig's card: a record with a cream label (never a color that could be a status), a sunburst behind it, the time in neon.
+   The record ends above the line with the venue's name, so a long one has the whole width. ---- */
+html[data-look=jukebox] .nh.ra-stage::before{background:linear-gradient(var(--night) calc(env(safe-area-inset-top) + 8px),transparent calc(env(safe-area-inset-top) + 130px)),conic-gradient(from 20deg at 102% calc(env(safe-area-inset-top) + 160px),transparent 0 292deg,rgba(255,240,230,0) 292deg,rgba(255,240,230,.17) 304deg,transparent 318deg),radial-gradient(circle at 102% calc(env(safe-area-inset-top) + 160px),#1A0D10 0 4.1px,#C9A889 5.5px,#FFF3DC 6.8px 15.5px,#F9E8CB 24.1px,#A3173A 25.5px 27.3px,#F6E2BF 28.7px 33.2px,#120A0C 34.6px,#1C1114 41.0px,#54404A 41.8px,#150B0D 42.8px,#1C1114 49.0px,#54404A 49.8px,#150B0D 50.8px,#1C1114 57.0px,#54404A 57.8px,#150B0D 58.8px,#1C1114 65.0px,#54404A 65.8px,#150B0D 66.8px,#1C1114 73.0px,#54404A 73.8px,#150B0D 74.8px,#1C1114 81.0px,#54404A 81.8px,#150B0D 82.8px,#1C1114 87.8px,#8A6A72 89.6px,rgba(20,0,5,.5) 90.5px,transparent 100.1px),radial-gradient(circle at 102% calc(env(safe-area-inset-top) + 160px),transparent 95.5px,var(--night2) 327.6px),repeating-conic-gradient(from 4deg at 102% calc(env(safe-area-inset-top) + 160px),var(--ray) 0 8deg,transparent 8deg 16deg),linear-gradient(var(--night),var(--night2))}
+html[data-look=jukebox] .ra-card{border-radius:28px;background:conic-gradient(from 20deg at 102% 124px,transparent 0 292deg,rgba(255,240,230,0) 292deg,rgba(255,240,230,.17) 304deg,transparent 318deg),radial-gradient(circle at 102% 124px,#1A0D10 0 3.2px,#C9A889 4.3px,#FFF3DC 5.4px 12.2px,#F9E8CB 19.1px,#A3173A 20.2px 21.6px,#F6E2BF 22.7px 26.3px,#120A0C 27.4px,#1C1114 32.4px,#54404A 33.0px,#150B0D 33.8px,#1C1114 38.7px,#54404A 39.4px,#150B0D 40.2px,#1C1114 45.1px,#54404A 45.7px,#150B0D 46.5px,#1C1114 51.4px,#54404A 52.1px,#150B0D 52.8px,#1C1114 57.7px,#54404A 58.4px,#150B0D 59.2px,#1C1114 64.1px,#54404A 64.7px,#150B0D 65.5px,#1C1114 69.5px,#8A6A72 70.9px,rgba(20,0,5,.5) 71.6px,transparent 79.2px),radial-gradient(circle at 102% 124px,transparent 75.6px,var(--night2) 259.2px),repeating-conic-gradient(from 4deg at 102% 124px,var(--ray) 0 8deg,transparent 8deg 16deg),linear-gradient(var(--night),var(--night2));box-shadow:inset 0 0 0 2px var(--rim),inset 0 0 0 4px rgba(40,6,14,.75),0 8px 18px rgba(60,12,20,.3)}
 html[data-look=jukebox] .ra-time{color:#FFF4E2;letter-spacing:-.01em;text-shadow:0 0 1px #fff,0 0 12px rgba(255,79,163,.75),0 0 30px rgba(255,79,163,.6)}
 html[data-look=jukebox] .ra-time small{letter-spacing:0}
 html[data-look=jukebox] :is(.ra-date,.ra-sub,.ra-pay span,.ra-card .ra-q .ra-no){color:#F9DFD0}
-html[data-look=jukebox] :is(.ra-foot .btn2,.ra-card .ra-q .btn2){color:#3A0D16;background:linear-gradient(#fff 0,#F7F5F3 42%,#DDD8D5 53%,#ECE8E6 66%,#fff 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 4px -1px rgba(96,80,82,.3),0 0 0 1.5px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.4)}
+html[data-look=jukebox] :is(.ra-foot .btn2,.ra-card .ra-q .btn2){color:#4A0716;background:linear-gradient(#fff 0,#F7F5F3 42%,#DDD8D5 53%,#ECE8E6 66%,#fff 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 4px -1px rgba(96,80,82,.3),0 0 0 1.5px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.4)}
 html[data-look=jukebox] .ra-st{background:rgba(40,6,14,.5);box-shadow:inset 0 0 0 1.5px rgba(255,226,214,.35)}
 
 /* ---- (e) Pop-ups, the app's questions, messages, the wizard ---- */
@@ -168,17 +172,20 @@ html[data-look=jukebox] .ov{background:rgba(38,6,14,.52)}html[data-look=jukebox]
 html[data-look=jukebox] .sheet,html[data-look=jukebox].dark .sheet{border-radius:28px 28px 0 0;box-shadow:0 -1.5px 0 #EFE6E1,0 -5.5px 0 #FF5CAA,0 -7px 0 #EFE6E1,0 -8px 26px rgba(255,79,163,.55)}
 html[data-look=jukebox] .grab{background:linear-gradient(#fff,#B9ABA6 60%,#E7DFDB);box-shadow:0 0 0 1px rgba(92,34,30,.25)}
 html[data-look=jukebox] .askbox{border-radius:28px;box-shadow:0 0 0 1.5px #EFE6E1,0 0 0 5.5px #FF5CAA,0 0 0 7px #EFE6E1,0 0 34px 6px rgba(255,79,163,.5),0 24px 60px rgba(30,0,8,.5)}
-html[data-look=jukebox] .toast,html[data-look=jukebox].dark .toast,html[data-look=jukebox] .rb-undo{color:#FFF4E6;background:linear-gradient(#7A2236,#4B101E 55%,#541424);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #E3D6CF,0 0 18px rgba(255,79,163,.35),0 10px 26px rgba(40,6,14,.45)}
+html[data-look=jukebox] .toast,html[data-look=jukebox].dark .toast,html[data-look=jukebox] .rb-undo{color:#FFF4E6;background:linear-gradient(#A81A3E,#5E0A20 55%,#6E0D28);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #E3D6CF,0 0 18px rgba(255,79,163,.35),0 10px 26px rgba(40,6,14,.45)}
 html[data-look=jukebox] .toast{border-radius:22px}html[data-look=jukebox] .rb-undo{border-radius:26px}
 html[data-look=jukebox] .rb-undo .lnk{color:#8FF1E9}
-html[data-look=jukebox] .toast.ra-bar .btn2{color:#3A0D16;background:linear-gradient(#fff,#DDD8D5 53%,#fff)}
+html[data-look=jukebox] .toast.ra-bar .btn2{color:#4A0716;background:linear-gradient(#fff,#DDD8D5 53%,#fff)}
 html[data-look=jukebox] .wiz{background:var(--night2)}
-html[data-look=jukebox] .wz-body{border-radius:28px 28px 0 0;background:linear-gradient(var(--wash),var(--bg) 300px);box-shadow:0 -1.5px 0 #EFE6E1,0 -5.5px 0 #FF5CAA,0 -7px 0 #EFE6E1,0 -6px 24px rgba(255,79,163,.6)}
-html[data-look=jukebox].typing .wz-body{border-radius:0;box-shadow:none}
+html[data-look=jukebox] .wz-body:not(.rc-body){margin-top:-5px;border-top:5px solid transparent;border-radius:30px 30px 0 0;background:linear-gradient(var(--wash),var(--bg) 300px) padding-box,var(--tube) border-box;box-shadow:inset 0 2px 0 var(--rim),0 -1.5px 0 var(--rim),-70px -6px 22px -12px rgba(255,79,163,.75),70px -6px 22px -12px rgba(40,214,204,.6)}
+html[data-look=jukebox].typing .wz-body:not(.rc-body){margin-top:0;border-top:0;border-radius:0;box-shadow:none}
 html[data-look=jukebox] .wz-top progress{background:rgba(255,226,214,.22)}html[data-look=jukebox] .wz-top progress::-webkit-progress-value{background:linear-gradient(90deg,#FF3F9A,#FF9CCB)}html[data-look=jukebox] .wz-top progress::-moz-progress-bar{background:#FF6FB3}
 html[data-look=jukebox] .opt{border-radius:22px;box-shadow:0 0 0 1.5px var(--edge)}html[data-look=jukebox] .pyr .opt{border-radius:20px}
 html[data-look=jukebox] .opt:has(:checked){background:var(--fill);box-shadow:inset 0 2px 1.5px rgba(255,255,255,.35),inset 0 -5px 8px -2px rgba(0,0,0,.3),0 0 0 2px var(--tl1),0 0 12px rgba(25,194,184,.45)}html[data-look=jukebox] .opt:has(:checked) .t2{color:#F6D9CE}
-html[data-look=jukebox] .pyr .opt:has(~ .opt :checked){background:#8A4152}html[data-look=jukebox] .pyr .opt:has(~ .opt :checked) .t2{color:#FCE6DC}
+/* The round choices are the selector's push buttons: chrome until picked, then lit. */
+html[data-look=jukebox] .opts:not(.pyr *) .opt input[type=radio]{appearance:none;-webkit-appearance:none;border-radius:50%;background:radial-gradient(circle at 38% 28%,#fff 0 14%,#EDE5E0 46%,#B9ABA6 100%);box-shadow:0 0 0 1.5px var(--edge),inset 0 -2px 3px rgba(96,60,62,.35),0 1px 2px rgba(74,22,30,.3)}
+html[data-look=jukebox] .opts:not(.pyr *) .opt input[type=radio]:checked{background:radial-gradient(circle at 38% 26%,#fff 0 12%,#9FF6EE 34%,#19C2B8 78%);box-shadow:0 0 0 2px #fff,0 0 10px 2px rgba(80,240,228,.8)}
+html[data-look=jukebox] .pyr .opt:has(~ .opt :checked){background:#95304E}html[data-look=jukebox] .pyr .opt:has(~ .opt :checked) .t2{color:#FCE6DC}
 html[data-look=jukebox] .ochip{box-shadow:0 0 0 1.5px var(--edge)}html[data-look=jukebox] .ochip:has(:checked){background:var(--fill);box-shadow:var(--candy)}
 html[data-look=jukebox] :is(.tip,.pkb){border-radius:20px}html[data-look=jukebox] .tip{box-shadow:0 0 0 1.5px var(--edge),0 4px 14px rgba(92,34,30,.1)}
 
@@ -187,7 +194,9 @@ html[data-look=jukebox] .dot{box-shadow:inset 0 -1px 2px rgba(0,0,0,.22),0 0 0 .
 html[data-look=jukebox] .stbar .on{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.45),inset 0 -3px 4px -1px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.2)}
 html[data-look=jukebox] .stbar .s-ink{background:#1C1214}html[data-look=jukebox].dark .stbar .s-ink{background:#0C0507;box-shadow:inset 0 0 0 1.5px #8D7277}
 /* A person or a place is a 45: black vinyl, a cherry label, the metal it plays in around the edge. */
-html[data-look=jukebox]:not(.ra-simple) .ring:is(.r-bronze,.r-silver,.r-gold,.r-diamond,.r-ink):not(.doc) span{color:#fff;background:radial-gradient(circle,#7A2338 0 52%,#0E0709 54% 57%,transparent 59%),repeating-radial-gradient(circle,#181012 0 1.2px,#3A2B2F 1.2px 2.4px)}
+html[data-look=jukebox]:not(.ra-simple) .ring:is(.r-bronze,.r-silver,.r-gold,.r-diamond,.r-ink):not(.doc) span{color:#fff;background:radial-gradient(circle,#8E1234 0 52%,#0E0709 54% 57%,transparent 59%),repeating-radial-gradient(circle,#181012 0 1.2px,#3A2B2F 1.2px 2.4px)}
+html[data-look=jukebox]:not(.dark,.ra-simple) .ring:is(.r-bronze,.r-silver,.r-gold){box-shadow:0 0 0 1px color-mix(in srgb,var(--mc) 62%,#2A1410),0 2px 6px var(--mg)}
+html[data-look=jukebox]:not(.dark,.ra-simple) .ring.r-silver{--g-silver:linear-gradient(135deg,#7F8793,#F4F6FA 28%,#69717E 50%,#D3D9E2 72%,#8A929F)}html[data-look=jukebox]:not(.dark,.ra-simple) .ring.r-gold{--g-gold:linear-gradient(135deg,#C28E14,#FFE993 28%,#A57500 50%,#F6D25F 72%,#C28E14)}html[data-look=jukebox]:not(.dark,.ra-simple) .ring.r-bronze{--g-bronze:linear-gradient(135deg,#A0602A,#F3C392 28%,#86461A 50%,#E0A468 72%,#A5642D)}
 html[data-look=jukebox] .ring span{font-family:var(--lf);font-weight:700}
 html[data-look=jukebox] .tile{border-radius:24px;box-shadow:inset 0 2px 2px rgba(255,255,255,.5),inset 0 -8px 12px -4px rgba(0,0,0,.32),0 0 0 1.5px rgba(255,255,255,.5),0 6px 14px rgba(92,34,30,.22)}
 html[data-look=jukebox].dark .tile{box-shadow:inset 0 2px 2px rgba(255,255,255,.4),inset 0 -8px 12px -4px rgba(0,0,0,.4),0 0 0 1.5px rgba(255,226,214,.2)}
@@ -200,17 +209,19 @@ html[data-look=jukebox] :is(.fk-bar i b,.ra-br i,.rb-bar i){background-image:lin
 html[data-look=jukebox] .ntiles button{border-radius:18px;background:linear-gradient(rgba(255,255,255,.4) 0,rgba(255,255,255,.08) 48%,transparent 52%),var(--tc);box-shadow:var(--candy)}html[data-look=jukebox] .ntiles button:disabled{background:var(--track);box-shadow:none}
 
 /* ---- (g) The rest ---- */
-html[data-look=jukebox] .rb-door,html[data-look=jukebox] .rb-pre.on{background:linear-gradient(rgba(255,255,255,.2) 0,rgba(255,255,255,.05) 49%,transparent 51%),linear-gradient(150deg,#7D2439,#4B101E);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px #E3D6CF,0 0 0 3px rgba(92,34,30,.4),0 7px 16px rgba(74,14,28,.25)}
+html[data-look=jukebox] .rb-door,html[data-look=jukebox] .rb-pre.on{background:linear-gradient(rgba(255,255,255,.2) 0,rgba(255,255,255,.05) 49%,transparent 51%),linear-gradient(150deg,#AC1B40,#5A081E);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px #E3D6CF,0 0 0 3px rgba(92,34,30,.4),0 7px 16px rgba(74,14,28,.25)}
 html[data-look=jukebox].dark :is(.rb-door,.rb-pre.on){box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1.5px #B9A3A6}
 html[data-look=jukebox] :is(.rb-door .t2,.rb-pre.on span){color:#F9DFD0}html[data-look=jukebox] .rb-door .chev{color:#F9DFD0}
 html[data-look=jukebox] .rb-door{border-radius:26px}
 html[data-look=jukebox] .rb-dials i{background:#35091A}html[data-look=jukebox] .rb-dials i::after{background:#B98F98}html[data-look=jukebox] .rb-dials i.on{background:linear-gradient(rgba(255,255,255,.45),transparent 60%),var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 7px var(--c)}html[data-look=jukebox] .rb-dials i.on::after{background:#fff}
-html[data-look=jukebox] .rb-pullb{background:linear-gradient(90deg,#4B101E,#7D2439)}
+html[data-look=jukebox] .rb-pullb{background:linear-gradient(90deg,#5A081E,#A31A3D)}
 html[data-look=jukebox] .rb-mi{background:radial-gradient(75% 48% at 50% 8%,rgba(255,255,255,.35),transparent),var(--fill);color:#fff;border-radius:50%}
 html[data-look=jukebox] .mgrp::before{background:linear-gradient(135deg,#C2476B 0,#FFD9E8 24%,#D9638A 48%,#FFE9F1 70%,#C2476B 100%)}html[data-look=jukebox].dark .mgrp>b{color:#FFB4D3}
 html[data-look=jukebox] .opill{border-radius:999px}html[data-look=jukebox]:not(.dark) :is(.opill,.tag.primary,.rec){color:#0A5F5C;background:#CFF0EA}html[data-look=jukebox].dark :is(.tag.primary,.rec){color:#9CF0E8;background:#134548}html[data-look=jukebox]:not(.dark) .nh .opill,html[data-look=jukebox].dark .nh .opill{color:#fff;background:rgba(255,226,214,.17)}
 html[data-look=jukebox] .cj-d.now span{background:var(--pk2)}html[data-look=jukebox] .cj-d{border-radius:14px}
-html[data-look=jukebox] .dw-tabs{background:#4B101E}html[data-look=jukebox] .dw-tabs i{color:#F9DFD0}html[data-look=jukebox] .dw-tabs .on{background:#D41C74;color:#fff}html[data-look=jukebox].dark .dw-m{background:#1B0B0F}
+html[data-look=jukebox] .dw-tabs{background:#5A081E}html[data-look=jukebox] .dw-tabs i{color:#F9DFD0}html[data-look=jukebox] .dw-tabs .on{background:#D41C74;color:#fff}html[data-look=jukebox].dark .dw-m{background:#1B0B0F}
 html[data-look=jukebox] :is(.rb-owe-t>b,.row>b.num,.fk-bar strong,.ra-br b){font-family:var(--hf);letter-spacing:.01em}html[data-look=jukebox] .fk-bar strong small,html[data-look=jukebox] .sec span b{font-family:var(--lf);font-weight:500}
 html[data-look=jukebox] .ra-t{border-radius:20px}html[data-look=jukebox] .ra-t.on{outline-color:var(--tl1)}
 html[data-look=jukebox] :is(.snake rect,.tring rect){stroke:var(--tl1)}
+html[data-look=jukebox] .fk-cmore>summary{border-radius:24px;padding-left:16px;padding-right:16px}html[data-look=jukebox] .fk-cmore>summary svg{color:var(--faint)}
+html[data-look=jukebox] .pk-o[aria-pressed=true] .t1{font-weight:700}
