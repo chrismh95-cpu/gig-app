@@ -185,7 +185,7 @@ describe("reel cards: one tap goes to the gig", () => {
 });
 
 describe("lists inside a page are fixed previews: no windows", () => {
-  const tapOn = async (sel: string) => { await ph.run((q: string) => document.querySelector(q)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((q: string) => document.querySelector(q)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const longMoney = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22").slice(0, 9).forEach((g: any, i: number) => { g.title = "Odd Job " + i; g.clientId = "c_x" + i; g.linkId = ""; g.status = "booked"; g.payments = []; g.invoice = { sentAt: "2026-06-01", terms: 14 }; }); tab("money"); });
   test("a long list shows a few rows, then Show all opens it in the page; a finger on it scrolls the page", async () => {
     await longMoney(); await ph.wait(300);
@@ -208,7 +208,7 @@ describe("lists inside a page are fixed previews: no windows", () => {
 });
 
 describe("the gig page: status on top, getting paid right under the card", () => {
-  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const on = () => ph.run(() => [...document.querySelectorAll("#hsw > .metal-card .stbar .on")].map(e => e.textContent));
   const open = (pick: string) => ph.run((k: string) => { const t = "2026-12-22", g = D.gigs.find((g: any) => k === "past" ? g.status === "booked" && g.date < t && g.pay > 0 && !(D.clients.find((c: any) => c.id === g.clientId) || {}).autoInvoice : g.status === "booked" && g.date > t); openGig(g.id); return g.id; }, pick);
   test("every gig has exactly one status picked, out of five, and On hold is gone", async () => {
@@ -327,7 +327,7 @@ describe("importer: sorting and the details sheet", () => {
     impSheet();
   });
   const chips = () => ph.run(() => [...document.querySelectorAll("#imp_filters .chip")].map(c => c.textContent));
-  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
+  const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
   test("AI not sure comes first and is open to start with, empties as you answer, then goes away; step 2 has a second button up top", async () => {
     await sorted(); await ph.wait(400);
     expect(await ph.run(() => IMP.filter)).toBe("unsure"); expect(await chips()).toEqual(["● AI not sure · 3", "All", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
@@ -420,7 +420,7 @@ describe("Needs you: one row per need, in order; money lives in Money", () => {
 });
 
 describe("v0.38: the app asks its own questions, needed fields, unpaid in one go, past gigs as a filter", () => {
-  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const show = async (sel: string) => { await ph.run((q: string) => document.querySelector(q)!.scrollIntoView({ block: "center" }), sel); await ph.wait(200); };
   const type = (id: string, v: string) => ph.run(([i, x]: string[]) => { const e = document.getElementById(i) as HTMLInputElement; e.value = x; e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true })); }, [id, v]);
   const bad = () => ph.run(() => [...document.querySelectorAll("#sheet .f.req.bad")].map(f => f.querySelector("input,select")!.id));
@@ -515,7 +515,7 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
 });
 
 describe("More tabs: Loose Ends, Marketing, Profile, Settings", () => {
-  const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
+  const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);

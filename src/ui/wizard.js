@@ -10,16 +10,14 @@ const wizStep = () => WZ.def.steps.find(s => s.id === WZ.id);
 function wizOpen(def, at) {
   wizClose();
   const el = document.createElement("div"); el.id = "wiz"; el.className = "wiz"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "wz_t");
-  document.body.appendChild(el); document.documentElement.classList.add("wizon");
-  ["app", "tabs"].forEach(i => document.getElementById(i).inert = true);
+  document.body.appendChild(el); layersInert();
   el.addEventListener("touchmove", stayPut, { passive: false });
   el.addEventListener("input", wizFoot); el.addEventListener("change", wizFoot);
   WZ = { def, id: null };
   const l = wizSteps(); wizGo((l.find(s => s.id === at) || l[0]).id);
 }
 function wizClose() {
-  const el = $("#wiz"); if (el) el.remove(); WZ = null; document.documentElement.classList.remove("wizon");
-  ["app", "tabs"].forEach(i => document.getElementById(i).inert = false);
+  const el = $("#wiz"); if (el) el.remove(); WZ = null; layersInert();
 }
 function wizGo(id, back) {
   const l = wizSteps(), i = l.findIndex(s => s.id === id), s = l[i]; WZ.id = id; WZ.def.at(id);

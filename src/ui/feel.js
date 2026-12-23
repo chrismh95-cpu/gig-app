@@ -22,35 +22,51 @@ function stayPut(e) {
   if (e.cancelable) e.preventDefault();
 }
 $("#sheet").addEventListener("touchmove", stayPut, { passive: false });   // the full-screen wizards add it to themselves
-// 3) The keyboard: sheets fit the screen above it, and a hide-keyboard button shows while it's up.
-const typing = () => { const a = document.activeElement; return a && (a.matches("textarea") || a.matches("input") && !/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type)); };
+// 3) The keyboard. Two marks on <html>, and every frozen bar in the app follows them (styles: the "keyboard" block in sheets.css):
+//    .typing = you're in a box that brings up a keyboard. Set the moment you tap in, before the keyboard moves: nothing floats.
+//    .kb     = the keyboard is up (measured): pop-ups fit the space above it and the box you're in is centered there.
+// Measured against the tallest the screen has been at this width. Never compare with innerHeight: in a Safari tab it stays
+// put when the keyboard opens, but in the app opened from the home screen it shrinks along with it, so the two always match.
+const NOKEYS = /^(checkbox|radio|button|submit|reset|file|range|color)$/, PICKER = /^(date|time|month|week|datetime-local)$/;
+const typing = () => { const a = document.activeElement; return !!a && (a.matches("textarea") || a.matches("input") && !NOKEYS.test(a.type)); };
+const touchPhone = matchMedia("(pointer:coarse)"), TALL = {};
+let kbFor = null;   // the box the keyboard has been up for: if it then goes away and the box is still active (Android's back button), the bars return
 function fitViewport() {
-  const vv = window.visualViewport, r = document.documentElement; if (!vv) return;
-  const kb = innerHeight - vv.height > 120 && typing();
+  const vv = window.visualViewport, r = document.documentElement, a = document.activeElement; if (!vv) return;
+  const w = Math.round(vv.width), t = typing(); TALL[w] = Math.max(TALL[w] || 0, vv.height);
+  const kb = t && TALL[w] - vv.height > 120; if (kb) kbFor = a; else if (kbFor !== a) kbFor = null;
   r.classList.toggle("kb", kb);
-  if (kb) { r.style.setProperty("--vvh", vv.height + "px"); r.style.setProperty("--vvt", vv.offsetTop + "px"); }
-  else { r.style.removeProperty("--vvh"); r.style.removeProperty("--vvt"); }
+  r.classList.toggle("typing", kb || t && touchPhone.matches && !PICKER.test(a.type) && !kbFor);
+  const set = (k, v) => kb ? r.style.setProperty(k, v + "px") : r.style.removeProperty(k);
+  set("--vvh", vv.height); set("--vvt", vv.offsetTop); set("--kbh", Math.max(0, innerHeight - vv.height));
 }
-// In a pop-up or a wizard, the box you're typing in sits in the middle of the space left above the keyboard. Runs once the
-// keyboard has settled (and again if it changes size), never while you scroll.
+const fitSoon = () => setTimeout(fitViewport, 50);   // after a redraw or a closed pop-up: a box that's gone doesn't always say so
+// The box you're typing in sits in the middle of the space left above the keyboard, in pop-ups, wizards and plain pages. Runs once
+// the keyboard has settled (and again if it changes size), never while you scroll. A box taller than the space lines up with its top.
 let ctT = null;
 function centerTyping() {
-  const e = document.activeElement, s = e && e.closest && e.closest(".wz-body,.sheet"); if (!s || !typing() || !document.documentElement.classList.contains("kb")) return;
-  const r = s.getBoundingClientRect(), b = e.getBoundingClientRect(), head = s.querySelector(":scope > .shtop"), top = r.top + (head ? head.offsetHeight : 0);
-  s.scrollBy({ top: b.top + b.height / 2 - (top + r.bottom) / 2, behavior: "smooth" });
+  fitViewport(); const e = document.activeElement; if (!typing() || !document.documentElement.classList.contains("kb")) return;
+  const s = e.closest(".wz-body,.sheet"), vv = visualViewport, b = e.getBoundingClientRect(), r = s ? s.getBoundingClientRect() : { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+  const top = b.height > r.bottom - r.top - 24 ? b.top - r.top - 12 : b.top + b.height / 2 - (r.top + r.bottom) / 2;
+  if (Math.abs(top) > 2) (s || window).scrollBy({ top, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
 }
 const centerSoon = ms => { clearTimeout(ctT); ctT = setTimeout(centerTyping, ms); };
-if (window.visualViewport) visualViewport.addEventListener("resize", () => centerSoon(120));
-addEventListener("focusin", e => { if (e.target.closest && e.target.closest(".wz-body,.sheet")) centerSoon(document.documentElement.classList.contains("kb") ? 90 : 420); });
-if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewport); visualViewport.addEventListener("scroll", fitViewport); }
-addEventListener("focusin", () => setTimeout(fitViewport, 50));
+addEventListener("touchmove", () => clearTimeout(ctT), { passive: true });   // your finger wins
+if (window.visualViewport) { visualViewport.addEventListener("resize", () => { fitViewport(); centerSoon(120); }); visualViewport.addEventListener("scroll", fitViewport); fitViewport(); }
+addEventListener("focusin", () => { fitViewport(); if (typing()) centerSoon(document.documentElement.classList.contains("kb") ? 90 : 420); });
+// 4) Only the layer on top can be used: the keyboard's up / down arrows (and a screen reader) can't wander into a page behind a pop-up.
+function layersInert() {
+  const wiz = $("#wiz"), ls = layers(), asked = !!$("#ask"), set = (e, on) => { if (e && e.inert !== on) e.inert = on; };
+  set($("#app"), !!wiz || !!ls.length || asked); set($("#tabs"), !!wiz || !!ls.length || asked); set(wiz, !!ls.length || asked);
+  ls.forEach((l, i) => set(l, asked || i < ls.length - 1)); fitSoon();
+}
 // Proper Case shows as you type (whatever the keyboard does), as long as you're typing at the end of the box.
 addEventListener("input", e => {
   const t = e.target; if (e.isComposing || !t.dataset || !("name" in t.dataset) || !t.value || t.selectionStart !== t.value.length) return;
   const v = nameCase(t.value); if (v !== t.value) t.value = v;
 });
 addEventListener("focusout", e => {
-  setTimeout(fitViewport, 50);
+  fitSoon();
   const t = e.target; // Proper Case for names, venues, roles, titles ("jess moreno" becomes "Jess Moreno")
   if (t.dataset && "name" in t.dataset && t.value) t.value = nameCase(t.value);
 });

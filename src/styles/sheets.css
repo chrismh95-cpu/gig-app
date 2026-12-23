@@ -8,8 +8,8 @@
 @media (prefers-reduced-motion:no-preference){.ov.enter{animation:ovin .22s ease-out both}.ov.enter>.sheet{animation:sheetin .34s cubic-bezier(.2,.9,.25,1) both}}
 @keyframes ovin{from{background:rgba(20,20,28,0)}}@keyframes sheetin{from{transform:translateY(100%)}}
 /* The main button of a sheet floats at the bottom while you scroll, so it's always one tap away. */
-.sbtn{position:sticky;bottom:12px;z-index:3;width:100%;margin-top:18px;box-shadow:0 8px 22px rgba(20,20,40,.22)}
-.sbar{position:sticky;bottom:10px;z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:rgba(242,242,245,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
+.sbtn{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:3;width:100%;margin-top:18px;box-shadow:0 8px 22px rgba(20,20,40,.22)}
+.sbar{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:rgba(242,242,245,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
 /* Press feedback: everything you can tap gives a little. */
 .btn,.btn2,.chip,.plus,.tile,.seg button{transition:transform .15s ease-out,background-color .15s,box-shadow .15s}
 .btn:active,.btn2:active,.chip:active,.plus:active,.tile:active{transform:scale(.96)}
@@ -55,18 +55,16 @@ button.row:active,label.check:active{background:rgba(20,20,40,.04)}
 .bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#D4D4DC;min-height:2px}
 .bars .now i{background:linear-gradient(180deg,#5BCF4F,#259F29)}
 /* With a sheet open, toasts show at the top so they never cover its Save button. */
-body:has(#sheet .ov) .toast{top:calc(env(safe-area-inset-top) + 12px);bottom:auto}
+body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
-/* While the keyboard is up, the frozen button bar stops floating over what you're typing: it waits at the end of the sheet. */
-html.kb .sheet .sbar{position:static}
 /* "Not a gig" on a batch card */
 .ngbtn{flex:none;align-self:flex-start;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:800;color:var(--red);background:#fff;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--red) 55%,#fff)}
 /* Sort assistant: the "AI not sure" chip is loud while anything still waits on you (yellow = waiting on someone), and the step 2 button can't be missed. */
 .chip.ask{background:var(--yellow);color:var(--ink);font-weight:800;box-shadow:0 0 0 2px var(--ink)}
 .chip.ask.on{background:var(--ink);color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
-.impgo{width:100%;margin-top:16px;position:sticky;bottom:8px;min-height:54px;font-size:16px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(0,0,0,.3)}
+.impgo{width:100%;margin-top:16px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));min-height:54px;font-size:16px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(0,0,0,.3)}
 .impgo:disabled{opacity:1;background:#C9C9D0}
 .pencil.sm{width:30px;height:30px;border-radius:10px;margin-top:-2px}.pencil.sm svg{width:15px;height:15px}
 /* Needed boxes: a small * by the label; red with a reason when left empty. */
@@ -89,3 +87,14 @@ html.kb .sheet .sbar{position:static}
 .selbar .paidb{width:100%}
 /* A money box is a span too: don't dress it like the label above it (it sat 4px in from the other boxes). */
 .f>.mi{margin:0;letter-spacing:normal;text-transform:none;font-size:inherit;font-weight:inherit}
+/* ---- The keyboard. While you type, nothing floats: this block is the one place that says so (marks set in ui/feel.js). ----
+   In pop-ups the frozen title and buttons go back to their own spot in the pop-up (same size, so nothing jumps) and scroll with it;
+   the tab bar, the Select bar and a wizard's top and bottom rows step aside. A new frozen bar must be added here (a test looks for strays). */
+html.typing :is(.shtop,.sbtn,.sbar:not(.selfix),.impgo){position:static}
+html.typing :is(nav.tabs,.selfix,.wz-top,.wz-foot){display:none}
+/* The space the top row leaves goes into the scrolling part, so nothing shifts under your finger when it goes or comes back. */
+html.typing .wz-body{padding-top:calc(env(safe-area-inset-top) + 68px)}
+html.typing body .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}
+/* Room to bring any box to the middle while the keyboard is up. */
+html.kb .wz-body,html.kb .sheet:not(:has(#sq)){padding-bottom:calc(var(--vvh,600px)*.5)}
+html.kb #app{padding-bottom:calc(var(--kbh,0px) + var(--vvh,600px)*.5)}

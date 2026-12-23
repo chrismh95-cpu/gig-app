@@ -80,7 +80,7 @@ function focusEnd(id) {
   const e = typeof id === "string" ? document.getElementById(id) : id; if (!e) return;
   e.focus({ preventScroll: true });
   try { const n = e.value.length; e.setSelectionRange(n, n); } catch (x) { /* some boxes (email, number) have no cursor to place */ }
-  setTimeout(() => { if (document.activeElement === e) centerOn(e); }, 320);   // after the keyboard has settled
+  setTimeout(() => { if (document.activeElement === e && !document.documentElement.classList.contains("kb")) centerOn(e); }, 320);   // with the keyboard up, centerTyping does it
 }
 // Bring a box to the middle of what's visible (the sheet already shrinks to sit above the keyboard when it's up).
 // No cursor, no keyboard: a box that opens with a suggested name in it is usually right as it is.

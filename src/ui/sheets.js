@@ -8,7 +8,7 @@ function pushSheet(html) {
   o.className = "ov enter";
   o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"></div>`;
   o.addEventListener("click", e => { if (e.target === o) closeTop(); });
-  $("#sheet").appendChild(o);
+  $("#sheet").appendChild(o); layersInert();
   if (html != null) openSheet(html);
   return o;
 }
@@ -19,15 +19,15 @@ function openSheet(html) {
   // The grab handle, the title and Close stay frozen at the top while the sheet scrolls.
   const m = html.match(/^<div class="shead">[\s\S]*?<\/h2>[\s\S]*?<\/div>/);
   s.innerHTML = `<div class="shtop"><div class="grab"></div>${m ? m[0] : ""}</div>${m ? html.slice(m[0].length) : html}`;
-  s.scrollTop = same ? y : 0;
+  s.scrollTop = same ? y : 0; fitSoon();
 }
 // A sheet can say what leaving it means (o.dismiss): Close, a tap outside and a drag down all end up here.
 function closeTop() {
   const ls = layers(), top = ls[ls.length - 1], d = top && top.dismiss; if (d) top.dismiss = null;
-  if (ls.length <= 1) closeSheet(); else { top.remove(); ls[ls.length - 2].classList.remove("under"); }
+  if (ls.length <= 1) closeSheet(); else { top.remove(); ls[ls.length - 2].classList.remove("under"); layersInert(); }
   if (d) d();
 }
-function closeSheet() { $("#sheet").innerHTML = ""; }
+function closeSheet() { if (!layers().length) return; $("#sheet").innerHTML = ""; layersInert(); }
 // Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Close and tapping outside still work.
 let sd = null;
 addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".shtop"); if (!t || e.touches.length > 1) return sd = null; const s = t.closest(".sheet"); sd = { s, y: e.touches[0].clientY, dy: 0, t: Date.now() }; }, { passive: true });
@@ -66,10 +66,10 @@ function askShow(title, body, { yes = "OK", no = "Cancel", danger = false, must 
   return new Promise(done => {
     const o = document.createElement("div"); o.className = "askov"; o.id = "ask";
     o.innerHTML = `<div class="askbox" role="alertdialog" aria-modal="true" aria-labelledby="ask_t"><h2 id="ask_t">${esc(title)}</h2>${String(body).split("\n").filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join("")}<div class="btns${(yes + no).length > 24 ? " tall" : ""}">${no ? `<button class="btn2" id="ask_no">${esc(no)}</button>` : ""}<button class="btn${danger ? " red" : ""}" id="ask_yes">${esc(yes)}</button></div></div>`;
-    ASK = { must, end(v) { ASK = null; o.remove(); done(v); } };
+    ASK = { must, end(v) { ASK = null; o.remove(); layersInert(); done(v); } };
     o.addEventListener("click", e => { if (e.target.closest("#ask_yes")) ASK.end(true); else if (e.target.closest("#ask_no") || (e.target === o && !must)) ASK.end(false); });
     o.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    document.body.appendChild(o);
+    document.body.appendChild(o); layersInert();
   });
 }

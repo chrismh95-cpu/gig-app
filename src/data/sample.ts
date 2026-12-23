@@ -82,7 +82,7 @@ export function sample() {
   [d.gigs, d.clients, d.venues, d.bands, d.musicians].forEach(l => l.forEach((x: any) => { if (!x.me) x.demo = true; }));
   return {
     v: 1, ...d,
-    settings: { name: "Sunny", business: "Sunny Sample Music", email: "booking@example.com", phone: "530-555-0100", venmo: "@sunnysample-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
+    settings: { dismissReasons: ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"], name: "Sunny", business: "Sunny Sample Music", email: "booking@example.com", phone: "530-555-0100", venmo: "@sunnysample-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
       cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
   };
 }

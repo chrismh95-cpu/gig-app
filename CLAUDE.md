@@ -312,6 +312,16 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 140 rule tests, 92 gesture tests.
 - Backup: backup/v0.39-before-v0.40 (v0.40 to v0.42 ship together).
 
+## v0.43: the keyboard, everywhere (Dec 23)
+- **While you type, nothing floats.** Two marks on `<html>`, set in `ui/feel.js` (`fitViewport`): `.typing` (in a box that brings up a keyboard; set on focus, before the keyboard moves) and `.kb` (keyboard measured as up). The "keyboard" block at the end of `sheets.css` is the one place that says what each frozen bar does. **A new frozen bar must be added there**; `tests/touch/keyboard.test.ts` fails on any stray.
+- Pop-up title and Save bars go back to their own spot in the pop-up (no jump). Tab bar, Select bar and a wizard's top and bottom rows hide.
+- **Why it broke:** opened from the home screen, an iPhone shrinks `innerHeight` along with `visualViewport.height`; in a Safari tab only the second shrinks. Measure against the tallest height seen at that width (`TALL`), never against `innerHeight`.
+- `centerTyping` centers the active box in pop-ups, wizards and plain pages (Settings, Profile). A finger that starts scrolling cancels it.
+- `layersInert()`: only the top layer is usable, so the keyboard's up / down arrows can't reach a page behind a pop-up. Call it whenever a layer opens or closes. Pages are never locked with `overflow:hidden`.
+- Not done on purpose: moving pop-ups to the browser's own `<dialog>` (it changes stacking and what gets focused on open; no gain for a phone app today).
+- New text boxes on a new page or pop-up: add the place to `PLACES` in `keyboard.test.ts`. `Phone.keyboard(up, "tab" | "home")` pretends both ways; test both.
+- Fixed: dismissing a Needs you row right after Start fresh or loading the sample (`dismissReasons` was only added on reopening).
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

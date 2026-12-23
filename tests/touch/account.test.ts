@@ -5,7 +5,7 @@ declare const tab: any, accountSheet: any, signedIn: any, closeSheet: any, rende
 let ph: Phone, asked: any[], online: any;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
-const tapOn = async (sel: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(350); };
+const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(350); };
 const row = async (text: string) => { await ph.run((t: string) => { document.querySelector("#t_row")?.removeAttribute("id"); [...document.querySelectorAll("#app .row, #sheet .back")].find(e => e.textContent!.includes(t))!.id = "t_row"; }, text); await tapOn("#t_row"); };
 const type = (s: string, v: string) => ph.page.fill(s, v), title = () => ph.run(() => document.querySelector(".ov:last-child h2")?.textContent), q = () => ph.run(() => document.querySelector("#ask_t")?.textContent), toastText = () => ph.run(() => document.querySelector(".toast")?.textContent);
 const last = (path: string) => asked.filter(a => a.path === path).pop()?.body;

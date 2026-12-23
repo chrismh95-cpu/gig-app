@@ -57,6 +57,16 @@ export class Phone {
     for (let i = 1; i <= steps; i++) { await this.move([x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps]); await this.wait(gap); }
     await this.up();
   }
+  // Bars step aside while you type. To use one, a person taps Done on the keyboard first; this does the same when `sel` is hidden.
+  done(sel: string) { return this.run((s: string) => { const e = document.querySelector(s); if (e && !e.getClientRects().length) (document.activeElement as HTMLElement)?.blur(); return new Promise<void>(r => setTimeout(r, 70)); }, sel); }
+  // A pretend keyboard, both ways an iPhone reports one. "tab" (a Safari tab): only the visible part shrinks.
+  // "home" (opened from the home screen): the whole window shrinks with it, so innerHeight and the visible height always match.
+  async keyboard(up: boolean, how: "tab" | "home" = "tab") {
+    const s = this.full ||= this.page.viewportSize()!;
+    if (how === "home") await this.page.setViewportSize({ width: s.width, height: up ? s.height - 300 : s.height });
+    else await this.run((up: boolean) => { if (up) Object.defineProperty(visualViewport, "height", { value: innerHeight - 300, configurable: true }); else delete (visualViewport as any).height; visualViewport!.dispatchEvent(new Event("resize")); }, up);
+  }
+  private full?: { width: number; height: number };
   // The page must never be wider than the screen or scrolled sideways.
   // "canPan" tries to push the page sideways the way a stray finger would: html and body hide sideways overflow,
   // but anything sticking out past the edge can still be panned to on an iPhone unless it's clipped.

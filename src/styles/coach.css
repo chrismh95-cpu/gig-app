@@ -11,7 +11,6 @@
 /* Wizards: over the tab bar, under the pop-ups (so signing in can open on top). Fits above the keyboard like the pop-ups do. */
 .wiz{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:15;background:var(--bg);display:flex;flex-direction:column}
 .wiz>*{width:100%;max-width:520px;margin:0 auto}
-html.wizon,html.wizon body{overflow:hidden}
 .wz-top{flex:none;display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 8px) 16px 4px}
 .wz-top .back{min-height:44px}
 progress{appearance:none;-webkit-appearance:none;border:0;flex:1;min-width:0;height:8px;border-radius:99px;overflow:hidden;background:#DEDEE5}
@@ -25,7 +24,6 @@ progress::-moz-progress-bar{background:var(--ink);border-radius:99px}
 .wz-note{margin:14px 6px 0}
 .wz-foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px)}
 .wz-foot .btn{width:100%;min-height:54px;font-size:17px}
-html.kb .wz-foot{padding-bottom:10px}
 @media (prefers-reduced-motion:no-preference){.wz-body.fw{animation:wzf .24s cubic-bezier(.2,.8,.2,1)}.wz-body.bk{animation:wzb .24s cubic-bezier(.2,.8,.2,1)}}
 @keyframes wzf{from{opacity:0;transform:translateX(28px)}}@keyframes wzb{from{opacity:0;transform:translateX(-28px)}}
 .wz-pts{list-style:none;margin:0 4px 22px;padding:0;font-size:16px;color:#4A4A52}.wz-pts li{padding:8px 0}.wz-pts b{color:var(--ink)}
@@ -87,8 +85,6 @@ html.kb .wz-foot{padding-bottom:10px}
 .su-bc{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-bottom:10px;text-align:left}.su-bc .t1,.su-bc .t2{display:block}
 .su-b .wz-tags{margin:2px 0 10px}
 .gtip{margin:0 0 14px}.gtip .tip{margin-top:0}
-/* Room to bring any box to the middle while the keyboard is up. */
-html.kb .wz-body,html.kb .sheet:not(:has(#sq)){padding-bottom:calc(var(--vvh,600px)*.45)}
 /* Importer: one line per kind of event, its dates tucked under it. */
 .ig+.ig,.ig+.check,.check+.ig{border-top:1px solid var(--line)}.ig .check input{flex:none}
 .ig-t{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px}.ig-t .t1,.ig-t .t2{display:block}.ig-t svg{transition:transform .18s;transform:rotate(90deg)}.ig-t[aria-expanded=true] svg{transform:rotate(-90deg)}

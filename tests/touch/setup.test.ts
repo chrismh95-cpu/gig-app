@@ -5,7 +5,7 @@ declare const sample: any, D: any, tab: any, nav: any, go: any, setupOpen: any, 
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
-const tapOn = async (sel: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(330); };
+const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(330); };
 const next = () => tapOn("#wz_next"), pick = (v: string) => tapOn(`#wiz input[value="${v}"]`), type = (s: string, v: string) => ph.page.fill(s, v);
 const q = () => ph.run(() => document.querySelector("#wz_t")?.textContent), say = () => ph.run(() => document.querySelector("#wz_say .pkb")!.textContent), btn = () => ph.run(() => document.querySelector("#wz_next")!.textContent);
 // The levels that show as picked: the one you tapped and everything above it.
@@ -75,7 +75,7 @@ test("the box you're typing in sits in the middle of the space above the keyboar
   ph = await Phone.open("iPhone 14", true);
   // A pretend keyboard: the visible part of the screen shrinks, the way an iPhone reports it.
   const keyboard = (up: boolean) => ph.run((up: boolean) => { const h = up ? innerHeight - 300 : innerHeight; Object.defineProperty(visualViewport, "height", { value: h, configurable: true }); visualViewport!.dispatchEvent(new Event("resize")); }, up);
-  const off = (sel: string, box: string) => ph.run(([s, b]: string[]) => { const e = document.querySelector(s)!.getBoundingClientRect(), r = document.querySelector(b)!.getBoundingClientRect(), h = document.querySelector(b + " > .shtop") as HTMLElement | null, top = r.top + (h ? h.offsetHeight : 0); return Math.round(Math.abs(e.top + e.height / 2 - (top + r.bottom) / 2)); }, [sel, box]);
+  const off = (sel: string, box: string) => ph.run(([s, b]: string[]) => { const e = document.querySelector(s)!.getBoundingClientRect(), r = document.querySelector(b)!.getBoundingClientRect(); return Math.round(Math.abs(e.top + e.height / 2 - (r.top + r.bottom) / 2)); }, [sel, box]);
   for (const [at, id] of [["bands", "#su_band"], ["bands", "#su_person"], ["clients", "#su_client"]]) { await ph.run((a: string) => { D.setup.at = a; setupOpen(); }, at); await ph.wait(300); await ph.page.focus(id); await keyboard(true); await ph.wait(900); expect({ id, off: await off(id, ".wz-body") }).toEqual({ id, off: expect.toSatisfy((n: number) => n < 12) }); await ph.run(() => (document.activeElement as HTMLElement).blur()); await keyboard(false); await ph.wait(200); }
   await ph.close(); ph = await Phone.open(); await ph.run(() => { const g = D.gigs.find((g: any) => g.date < "2026-12-01"); g.needsInfo = true; batchFill(); const s = document.querySelector("#b_client") as any; s.value = "__new"; s.dispatchEvent(new Event("change", { bubbles: true })); }); await ph.wait(500);
   await ph.page.focus("#b_newname"); await keyboard(true); await ph.wait(900); expect(await off("#b_newname", "#sheet .sheet")).toBeLessThan(12); await fine();

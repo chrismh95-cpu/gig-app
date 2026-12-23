@@ -5,7 +5,7 @@ declare const importICS: any, impList: any, tab: any, go: any, sample: any, migr
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
-const tapOn = async (sel: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
+const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
 const ODD = `x');window.__ran=1;('"><img src=x onerror=window.__ran=1>&#39;);window.__ran=1;(&#39;[{\\`;
 
 test("a calendar event with an odd UID ticks and unticks like any other, and stays text", async () => {

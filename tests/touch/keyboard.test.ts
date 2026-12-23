@@ -1,0 +1,74 @@
+// The keyboard: while you type nothing floats, and the box you're in sits in the middle of the space above the keyboard.
+// Goes through every text box on every page and pop-up, both ways an iPhone reports its keyboard (see Phone.keyboard).
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { Phone, startAll, stopAll } from "./phone";
+let ph: Phone;
+beforeAll(startAll); afterAll(stopAll);
+afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
+const js = (code: string) => ph.run((c: string) => { (window as any).eval(c); }, code);
+
+// Everything still pinned to the screen that you can see. Pop-ups, wizards and messages are the layers themselves, not bars.
+const pinned = () => ph.run(() => [...document.querySelectorAll("body *")].filter(e => /fixed|sticky/.test(getComputedStyle(e).position) && e.getClientRects().length && !e.matches(".ov,.wiz,.toast,.askov")).map(e => e.id || e.className || e.tagName));
+// Where the active box ended up: fully visible, and centered unless the page is already at its very top.
+const where = () => ph.run(() => {
+  const e = document.activeElement!, s = e.closest(".wz-body,.sheet"), b = e.getBoundingClientRect(), vv = visualViewport!, r = s ? s.getBoundingClientRect() : { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
+  const mid = Math.abs(b.top + b.height / 2 - (r.top + r.bottom) / 2) < 14, atTop = (s ? s.scrollTop : scrollY) < 2 && b.top + b.height / 2 < (r.top + r.bottom) / 2;
+  return { seen: b.top >= r.top - 1 && b.bottom <= vv.offsetTop + vv.height + 1, ok: mid || atTop, tall: b.height > r.bottom - r.top - 24 };
+});
+const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length)`;
+
+const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clients[0].id`, V = `D.venues[0].id`, M = `D.musicians[0].id`, B = `D.bands[0].id`;
+const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
+const PLACES: [string, string][] = [
+  ["Settings", `tab("settings")`], ["Profile", `tab("profile")`],
+  ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
+  ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
+  ["Tips", `tipsForm(${G})`], ["Payment", `payForm(${G})`], ["Pay split", `payoutForm(${G})`], ["Template", `tplForm()`],
+  ["Gigs that need pay", `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,3).forEach(g=>{g.pay=0;g.status="booked";delete g.skip});needSheet("pay")`],
+  ["Import details", `${fresh};batchFill()`], ["Import details, rename", `${fresh};batchFill();document.querySelector("#b_ren").style.display="flex"`],
+  ["Import details, some different and new names", `${fresh};batchFill();document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
+  ["Stop asking", `dismissForm(Object.keys(NEEDS).find(k=>!k.startsWith("need:")),true)`],
+  ["New client", `clientForm()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
+  ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
+  ["New musician", `musicianForm()`], ["Musician phone", `musEdit(${M},"phone")`], ["New band", `bandForm()`], ["Band wizard", `groupWizard()`], ["Lineup", `lineupForm(${B})`], ["Split rule", `ruleForm(${B});RF.kind="between";rfKind()`],
+  ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],
+  ["Ask for a gig", `saySheet()`], ["Songs", `songSheet()`], ["Rate", `rateSheet()`], ["Packing", `packSheet()`],
+  ...["you", "bands", "clients"].map(p => ["Startup " + p, `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()`] as [string, string]),
+];
+describe.each(["tab", "home"] as const)("every text box, keyboard reported the %s way", how => {
+  test.each([0, 1, 2, 3])("part %i of 4", async part => {
+    ph = await Phone.open(part % 2 ? "iPhone SE" : "iPhone 14"); let boxes = 0; const bad: string[] = [];
+    for (const [name, open] of PLACES.filter((_, i) => i % 4 === part)) {
+      await js(`closeSheet();wizClose();tab("home");${open}`).catch(e => { throw new Error(name + ": " + e.message); }); await ph.wait(380);
+      const n = await ph.run((q: string) => (window as any).eval(q).length, BOXES); if (!n) bad.push(name + ": no boxes found");
+      for (let i = 0; i < n; i++) {
+        const id = await ph.run(([q, i]: any[]) => { const e = (window as any).eval(q)[i]; if (!e) return ""; e.focus(); return e.id || e.className || e.type; }, [BOXES, i]); if (!id) continue; boxes++;
+        const early = await pinned(); await ph.keyboard(true, how); await ph.wait(620);
+        const w = await where(), p = await pinned(), kb = await ph.run(() => document.documentElement.classList.contains("kb"));
+        if (early.length || p.length || !kb || !(w.tall || w.seen && w.ok)) bad.push(`${name} › ${id}: ${JSON.stringify({ early, p, kb, ...w })}`);
+        await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.keyboard(false, how); await ph.wait(90);
+      }
+      const left = await ph.run(() => document.documentElement.className); if (/typing|kb/.test(left)) bad.push(name + ": still thinks you're typing");
+    }
+    expect(bad).toEqual([]); expect(boxes).toBeGreaterThan(8); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
+  }, 120000);
+});
+test("the bars come back: after Done, after a pop-up closes with the keyboard up, and when only the keyboard is put away", async () => {
+  ph = await Phone.open(); const cls = () => ph.run(() => /typing|kb/.test(document.documentElement.className)), up = async (s: string) => { await ph.page.focus(s); await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true); };
+  await js(`${fresh};batchFill();document.querySelector("#b_newc").style.display="block"`); await ph.wait(400); expect(await pinned()).toContain("btns sbar");
+  await up("#b_newname"); expect(await pinned()).toEqual([]);
+  await ph.keyboard(false, "home"); await ph.wait(100); expect(await cls()).toBe(false); expect(await pinned()).toContain("btns sbar");   // Android's back button: the box is still active
+  await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true);
+  await js("closeSheet()"); await ph.keyboard(false, "home"); await ph.wait(150); expect(await cls()).toBe(false); expect(await pinned()).toContain("tabs");
+  await js(`tab("settings")`); await ph.page.focus("#s_nextNo"); expect(await pinned()).toEqual([]); await js(`tab("home")`); await ph.wait(150); expect(await pinned()).toContain("tabs");   // the box was redrawn away
+});
+test("your finger wins: scrolling right after tapping a box isn't pulled back to the middle", async () => {
+  ph = await Phone.open(); await js("gigForm()"); await ph.wait(400); await ph.page.focus("#g_title"); await ph.keyboard(true, "home"); await ph.wait(60);
+  await ph.swipe(200, 300, 200, 120, 6, 10); await ph.wait(150); const y = await ph.run(() => document.querySelector(".sheet")!.scrollTop); await ph.wait(700);
+  expect(y).toBeGreaterThan(60); expect(await ph.run(() => document.querySelector(".sheet")!.scrollTop)).toBeGreaterThanOrEqual(y);
+});
+test("only the layer on top can be typed in: the keyboard's arrows can't wander behind a pop-up", async () => {
+  ph = await Phone.open(); const on = () => ph.run(() => ["#app", "#tabs", ...[...document.querySelectorAll("#sheet .ov")].map((_, i) => `#sheet .ov:nth-child(${i + 1})`)].filter(s => !(document.querySelector(s) as any).inert));
+  expect(await on()).toEqual(["#app", "#tabs"]); await js("gigForm()"); expect(await on()).toEqual(["#sheet .ov:nth-child(1)"]); await js("groupWizard()"); expect(await on()).toEqual(["#sheet .ov:nth-child(2)"]);
+  await js(`ask("Sure?")`); await ph.wait(50); expect(await on()).toEqual([]); await js("ASK.end(false)"); expect(await on()).toEqual(["#sheet .ov:nth-child(2)"]); await js("closeTop()"); expect(await on()).toEqual(["#sheet .ov:nth-child(1)"]); await js("closeTop()"); expect(await on()).toEqual(["#app", "#tabs"]);
+});
