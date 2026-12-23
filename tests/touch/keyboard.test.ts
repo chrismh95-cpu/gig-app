@@ -20,7 +20,7 @@ const where = () => ph.run(() => {
   const c = s || document.scrollingElement!, atEnd = c.scrollTop + c.clientHeight >= c.scrollHeight - 2 && b.top + b.height / 2 > (r.top + r.bottom) / 2;
   return { seen: b.top >= r.top - 1 && b.bottom <= vv.offsetTop + vv.height + 1, ok: mid || atTop || atEnd, tall: b.height > r.bottom - r.top - 24 };
 });
-const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length&&!e.closest("details:not([open])"))`;
+const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"&&!e.closest("details:not([open])"))`;   // a box you can't see can't be typed in
 
 const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clients[0].id`, V = `D.venues[0].id`, M = `D.musicians[0].id`, B = `D.bands[0].id`;
 const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
@@ -29,7 +29,9 @@ const NOT_C = /^(Import details|Stop asking|Startup)/;
 const PLACES: [string, string][] = ([
   ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`], ["Flyer", `tab("flyers");flyNew("dates")`],
   ...only("a", [...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();ra_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();ra_addAll()`], ["Nudge", `ra_nudge(${G})`], ["Say hi", `ra_hello(${C})`], ["Tidy up", `${fresh};batchFill()`]]),
-  ...only("f", [...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();fk_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();fk_addAll()`], ["Tidy up", `${fresh};batchFill()`]]),
+  ...only("f", [
+    ["Startup name, sideman", 'D.setup={at:"name"};D.settings.plays="hired";setupOpen()'],
+    ["Got paid, no pay yet", 'const g=D.gigs.find(g=>g.date<"2026-12-01"&&g.status!=="cancelled");g.status="booked";g.pay=0;g.payments=[];rb_paid(g.id)'],...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();fk_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();fk_addAll()`], ["Tidy up", `${fresh};batchFill()`]]),
   ...only("b", [["New gig, the rest", `gigForm();document.querySelector("#sheet details.rb-more").open=true`]]),
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),

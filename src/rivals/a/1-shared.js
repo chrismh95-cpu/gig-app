@@ -4,11 +4,12 @@ const RA = { settled: {}, undo: null, at: "" };
 const ra_simple = () => D.settings.level === "simple";
 const ra_now = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 // Has it been played? Yesterday and before, or today once it's over.
-const ra_played = g => g.date < today() || g.date === today() && !!(g.end || g.start) && !((g.end || "") && g.start && g.end < g.start) && (g.end || g.start) <= ra_now();
+// With no end time, a gig today counts as played four hours after it starts (never at the minute it starts).
+const ra_played = g => { const t = today(); if (g.date !== t) return g.date < t; if (g.end) return !(g.start && g.end < g.start) && g.end <= ra_now(); if (!g.start) return false; const h = +g.start.slice(0, 2) + 4; return h < 24 && String(h).padStart(2, "0") + g.start.slice(2) <= ra_now(); };
 const ra_left = g => ["booked", "invoiced"].includes(g.status) && (+g.pay || 0) > 0 && ra_played(g) ? Math.max(0, +g.pay - paidTotal(g)) : 0;
 // The one question a gig asks, if any.
 function ra_step(g) {
-  if (RA.settled[g.id]) return "settled";
+  if (RA.settled[g.id]) { if (g.status === RA.st) return "settled"; RA.settled = {}; RA.undo = null; ra_barOff(); }   // changed since (status row, another payment): the "done" line and its Undo no longer hold
   if (g.status === "inquiry") return "lock";
   return ra_left(g) > 0 ? "paid" : "";
 }
@@ -31,11 +32,11 @@ function ra_pay(id, method) {
 function ra_set(id, s, word) { const g = gig(id); ra_keep(g); g.status = s; ra_done(id, word); }
 // The card stays where it is and says what happened, until you go to another page.
 function ra_done(id, word) {
-  RA.settled = { [id]: word }; RA.at = ra_here(); closeSheet(); save(); if (!document.querySelector("#app .ra-q.done")) ra_bar(word);
+  RA.settled = { [id]: word }; RA.at = ra_here(); RA.st = gig(id).status; closeSheet(); save(); if (!document.querySelector("#app .ra-q.done")) ra_bar(word);
 }
 function ra_undo() {
   const u = RA.undo; if (!u) return; const i = D.gigs.findIndex(g => g.id === u.id);
-  if (i >= 0) D.gigs[i] = JSON.parse(u.was); RA.undo = null; RA.settled = {}; ra_barOff(); save(); toast("Undone");
+  if (i >= 0) { const was = JSON.parse(u.was); D.gigs[i].status = was.status; D.gigs[i].payments = was.payments || []; } RA.undo = null;   /* only what the tap changed: tips or notes added since stay */ RA.settled = {}; ra_barOff(); save(); toast("Undone");
 }
 const ra_barOff = () => document.querySelectorAll(".ra-bar").forEach(x => x.remove());
 function ra_bar(word) {

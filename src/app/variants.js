@@ -59,10 +59,10 @@ function vBoot() {
     Object.assign(VIEWS, p.views || {});
     Object.entries(p.fns || {}).forEach(([k, f]) => {
       if (typeof window[k] !== "function" || typeof f !== "function") return console.error(`piece ${c}/${a}: ${k} can't be replaced (not a top-level function)`);
-      if (took[k]) console.error(`pieces ${took[k]} and ${c}/${a} both replace ${k}`);
+      if (took[k] && window[k] !== f) console.error(`pieces ${took[k]} and ${c}/${a} both replace ${k}`);
       took[k] = c + "/" + a; window[k] = f;
     });
-    (p.needs || []).forEach(n => { if (vPick(n) !== c) console.error(`piece ${c}/${a} needs ${c}/${n}, which isn't vRunning`); });
+    (p.needs || []).forEach(n => { const run = (VPIECES[n] || {})[vPick(n)] || {}, own = (VPIECES[n] || {})[c] || {}; if (vPick(n) !== c && run.like !== c && own.like !== vPick(n) && !(run.like && run.like === own.like)) console.error(`piece ${c}/${a} needs ${c}/${n}, which isn't vRunning`); });
   });
   Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
   // Picky's tips and tours describe today's app. Off for the testers, and wherever any page isn't today's (they'd point at things that moved).

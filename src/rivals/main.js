@@ -8,8 +8,8 @@ VWHOLE.push(
   { code: "0", label: "Today's app", note: "The live app, to compare against." },
   { code: "f", label: "The Frankenstein", note: "The best page of each, sewn onto Your call." },
 );
-// What each page's A · B bar offers in the main version, in order. Only mixes that were walked through page by page (tests/touch/mix.test.ts).
-Object.assign(VLINEUP, {
+// What each page's A · B bar offers while "b" is the main version, in order (another main version needs its own list). Only mixes that were walked through page by page (tests/touch/mix.test.ts).
+if (VMAIN.code === "b") Object.assign(VLINEUP, {
   nav: ["b"], setup: ["b"], needs: ["b"], money: ["b"], more: ["b"],
   home: ["b", "a", "c"], gigs: ["b", "a"], gig: ["b", "a"], add: ["b", "a", "c"], people: ["b", "a", "c"],
   import: ["0", "a"],

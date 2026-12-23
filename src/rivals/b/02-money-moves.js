@@ -31,10 +31,10 @@ function rb_hi(cid) {
   handOff(tel || !em ? "sms" : "mail", tel || em || "", msg, "Some dates?");
   rb_undo("In touch with " + c.name + " today", () => { const x = client(cid); if (x) { was ? x.reached = was : delete x.reached; } save(); });
 }
-// Clients with nothing booked who you haven't played for (or been in touch with) in 45 days or more, best ones first.
+// Clients it's time to check in with: the same rule as Needs you and Follow-up (campDue), so every page names the same people. Best ones first.
 function rb_quiet() {
   const t = today();
-  return D.clients.map(c => ({ c, s: stats(c.id) })).filter(({ c, s }) => s.last && !s.next && diff(t, s.last) > 45 && !(c.reached && diff(t, c.reached) < 30) && campOf(c.id).kind !== "never").sort((a, b) => b.s.countAll - a.s.countAll || b.s.last.localeCompare(a.s.last));
+  return D.clients.map(c => ({ c, s: stats(c.id) })).filter(({ c, s }) => { const due = s.last && campDue(c.id, s, t); return due && !D.dismissed[due.key]; }).sort((a, b) => b.s.countAll - a.s.countAll || b.s.last.localeCompare(a.s.last));
 }
 const rb_ago = d => { const n = diff(today(), d); return n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : n < 700 ? `${Math.round(n / 30.4)} months ago` : `${Math.round(n / 365)} years ago`; };
 const rb_quietRow = ({ c, s }) => `<div class="row rb-q"><button class="row-in grow" onclick="openPeople('client','${c.id}')"><span class="grow"><span class="t1 ell">${esc(c.name)}</span><span class="t2 ell">Last gig ${rb_ago(s.last)}</span></span></button><button class="btn sm" onclick="rb_hi('${c.id}')">Say hi</button></div>`;
@@ -45,7 +45,8 @@ function rb_oweRow(g) {
   return `<div class="rb-owe"><button class="rb-owe-t" onclick="openGig('${g.id}')"><span class="grow"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2">${when}${late ? ` · <b class="rb-late">${plural(late, "day")} late</b>` : ""}</span></span><b class="num">${money(owed(g))}</b></button>
     <div class="btns"><button class="btn2" onclick="rb_nudge('${g.id}')">${g.nudged ? `${ICON.check} Nudged ${g.nudged === today() ? "today" : fshort(g.nudged)}` : `${ICON.msg} Nudge`}</button><button class="btn" onclick="rb_paid('${g.id}')">Got paid</button></div></div>`;
 }
-const rb_owing = (gs = VG()) => gs.filter(g => owed(g) > 0).sort((a, b) => b.date.localeCompare(a.date));
+// Late ones first, the longest overdue on top; then the newest gig.
+const rb_owing = (gs = VG()) => gs.filter(g => owed(g) > 0).sort((a, b) => isLate(b) - isLate(a) || (isLate(a) ? dueDate(a).localeCompare(dueDate(b)) : b.date.localeCompare(a.date)));
 // ---- Did this month beat last month? By what came in; with no pay written down, by how many gigs. ----
 function rb_vs(gs = VG(), go = true) {
   const t = today(), m = t.slice(0, 7), d = pd(m + "-01"); d.setMonth(d.getMonth() - 1); const p = iso(d).slice(0, 7), nm = x => MONTHS[+x.slice(5) - 1];

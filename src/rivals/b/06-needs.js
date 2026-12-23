@@ -41,7 +41,7 @@ function rb_admin() {
   return h;
 }
 function rb_ask(k) { const on = rb_on(k), back = rb_snap(); if (on) rb_put(k, false); else { if (RB_NEEDS[k]) rb_put(RB_NEEDS[k], true); rb_put(k, true); } if (on) rb_undo(`${rb_are(k)} off`, back, 1); }
-function rb_pileDone() { const ids = rb_freshGigs().map(g => g.id); ids.forEach(id => delete gig(id).needsInfo); save(); rb_undo(`${plural(ids.length, "gig")} left as they are`, () => { ids.forEach(id => { const g = gig(id); if (g) g.needsInfo = true; }); save(); }); }
+function rb_pileDone() { const gs = rb_freshGigs(), ids = gs.map(g => g.id), was = gs.map(g => JSON.stringify(g.skip || null)); ids.forEach(id => { const g = gig(id); delete g.needsInfo; markBlank(g); if (!+g.pay) skipNeed([g], "pay"); }); save();   /* "fine as they are" means it: nothing left blank is asked about after */ rb_undo(`${plural(ids.length, "gig")} left as they are`, () => { ids.forEach((id, i) => { const g = gig(id); if (g) { g.needsInfo = true; const k = JSON.parse(was[i]); if (k) g.skip = k; else delete g.skip; } }); save(); }); }
 // The details pop-up for a pile: the questions about things you don't track are gone, and each question left can be switched off right there.
 function rb_batchDetails() {
   rb_was.batchDetails(); const sh = $("#sheet .ov:last-child .sheet"), fld = id => { const e = document.getElementById(id); return e && e.closest(".f"); }, hide = e => { if (e) e.style.display = "none"; }; if (!sh) return;

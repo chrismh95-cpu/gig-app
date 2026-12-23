@@ -36,12 +36,12 @@ test("a brand-new sideman gets through setup: return moves on, and who calls the
   await tap("#wiz .opt", "other people's bands"); expect(await text("#wiz")).toContain("What should we call you?");
   await tap("#su_name"); await ph.page.keyboard.type("casey"); await ph.page.keyboard.press("Enter"); await ph.wait(150);
   expect(await js("document.activeElement.id")).toBe("su_who");
-  await ph.page.keyboard.type("marty, the wet socks"); await ph.page.keyboard.press("Enter"); await ph.wait(400);
+  await ph.page.keyboard.type("marty, katie and the kickbacks"); await ph.page.keyboard.press("Enter"); await ph.wait(400);
   expect(await text("#wiz")).toContain("Where are your gigs now?");
   await tap("#wiz .opt", "Nothing booked");
   expect(await js("!!document.querySelector('#wiz')")).toBe(false);
   expect(await text()).toContain("Hey Casey"); expect(await text()).toContain("No gigs yet");
-  expect(await js("[D.settings.level, D.settings.plays, D.clients.map(c => c.name).join('|')].join()")).toBe("simple,hired,Marty|The Wet Socks");
+  expect(await js("[D.settings.level, D.settings.plays, D.clients.map(c => c.name).join('|')].join()")).toBe("simple,hired,Marty|Katie and The Kickbacks");   // only a comma splits: "and" can be part of a name
   await sound("after setup");
 }, 60000);
 
@@ -155,12 +155,15 @@ test("a gig's card swipes to the next one, three fast in a row, in both modes", 
 test("forty imported gigs on one screen, and what's left blank isn't asked about again", async () => {
   await as("C"); await js("batchFill()"); await ph.wait(400);
   expect(await text("#sheet")).toContain("40 gigs to tidy up"); const n = await js<number>("document.querySelectorAll('.ra-pl').length"); expect(n).toBeGreaterThan(3);
-  expect(await js("[...document.querySelectorAll('.ra-pl select')].map(s => s.selectedOptions[0].textContent).join('|')")).toContain("Crooked Barrel|");
+  expect(await js("[...document.querySelectorAll('.ra-pl select')].map(s => s.selectedOptions[0].textContent).join('|')")).toContain("The Soggy Paddle|Lantern Chapel|Crooked Barrel Winery|No client");   // played there again and again: the place is who books you; one-offs start on No client
   expect(await js("document.querySelector('#fk_quiet').checked")).toBe(true);
   await tap("#fk_pp_0"); await ph.page.keyboard.type("150"); await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn"); await ph.wait(300);
+  expect(await text("#ask"), "asked once, in words, about the recent ones").toContain("Are the newer ones paid too?"); expect(await js("D.gigs.filter(g => g.needsInfo).length")).toBe(40);
+  await tap("#ask_yes"); await ph.wait(300);
   expect(await js("D.gigs.filter(g => g.needsInfo).length")).toBe(0); expect(await js("D.gigs.filter(g => g.pay === 150).length")).toBe(20);
   expect(await js("needsYou().filter(x => /^need:(client|pay|venue|who|paid|contacts)/.test(x.nid || '')).map(x => x.nid).join()"), "nothing left to ask about these gigs or the clients it made").toBe("");
-  expect(await js("D.clients.some(c => c.name === 'Crooked Barrel')")).toBe(true); await sound("tidied");
+  expect(await js("D.clients.some(c => c.name === 'Crooked Barrel Winery')")).toBe(true);
+  expect(await js("[D.gigs.filter(g => g.pay === 150 && g.date < today() && g.status !== 'paid').length, D.gigs.filter(g => g.pay === 150 && g.date >= today() && g.status === 'paid').length].join()"), "All paid: every played one, the recent ones too, and none that's still to come").toBe("0,0"); await sound("tidied");
 }, 60000);
 
 test("the tidy-up keeps what you typed if you leave it, and saves nothing until you say so", async () => {
@@ -190,3 +193,86 @@ for (const [who, dev] of [["B", "iPhone SE"], ["D", "iPhone 14"], ["C", "iPhone 
     for (const x of ["openMoney('month','2026-12')", "D.clients[0] && openPeople('client', D.clients[0].id)", "D.venues[0] && openPeople('venue', D.venues[0].id)", "D.bands[0] && openPeople('band', D.bands[0].id)"]) { await js(x); await ph.wait(60); await sound(`${who} ${x}`); }
   }
 }, 120000);
+
+// ---- After the review ----
+test("say a gig: a name isn't read as a date, band words aren't a client, and whoever is named books it", async () => {
+  await as("D");
+  const R = (t: string) => js<any>(`(() => { const r = fk_read(${JSON.stringify(t)}); return { d: r.date, s: r.start, e: r.end || "", p: r.pay, pl: r.place || (venue(r.venueId) || {}).name, c: (client(r.clientId) || {}).name || r.newClient || "", lu: !!r.lineupId }; })()`);
+  expect(await R("Mark 9 to 12 Saturday at the Rusty Nail $150")).toMatchObject({ d: "2026-12-26", s: "21:00", e: "00:00", p: 150, pl: "The Rusty Nail", c: "Mark" });
+  expect(await R("Rising Sun Tavern Friday 8pm $200")).toMatchObject({ d: "2026-12-25", s: "20:00", pl: "Rising Sun Tavern", c: "" });
+  expect(await R("High Noon Saloon Sat 9pm 250")).toMatchObject({ d: "2026-12-26", s: "21:00", p: 250, pl: "High Noon Saloon", c: "" });
+  expect(await R("Full band Saturday 7 to 10 Harbor Green $800")).toMatchObject({ pl: "Harbor Green", c: "", lu: true });
+  expect(await R("Blue Heron Fri 8pm, 3 hours, $300")).toMatchObject({ s: "20:00", e: "23:00", p: 300, c: "" });
+  expect(await R("Blue Heron NYE 9pm $500 NYE")).toMatchObject({ d: "2026-12-31", p: 500, c: "" });
+  expect(await R("Marty called: Friday 9pm at the Otter, 150")).toMatchObject({ pl: "The Otter", c: "Marty", p: 150 });
+  await ph.close(); await as("B");
+  expect(await R("Lorna Sat 8pm Pine Harbor Ballroom 300")).toMatchObject({ c: "Lorna Quill", pl: "Pine Harbor Ballroom" });   // named in words beats the place's usual booker
+  expect(await R("Friday 9pm Leaky Otter for Gus 150")).toMatchObject({ c: "Gus Tanner", pl: "The Leaky Otter", p: 150 });
+  // What you don't track isn't written behind your back; your words are kept in the notes instead.
+  await js("trackSet('clients', true); trackSet('pay', true)"); await ph.wait(250); const nc = await js<number>("D.clients.length");
+  await tap(".plus.big"); await tap("#fk_say_note"); await ph.page.keyboard.type("Zed Quimby this Saturday 9 to 12 at the Leaky Otter, 150");
+  expect(await text("#fk_got")).not.toMatch(/Booked by|\$150/); await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn");
+  expect(await js("(() => { const g = D.gigs[D.gigs.length - 1]; return [D.clients.length, g.pay, g.clientId || '', /Zed Quimby/.test(g.notes)].join(); })()")).toBe(`${nc},0,,true`); await sound("said, with clients and pay off");
+}, 60000);
+
+test("All the details takes along everything the sentence understood, the new client too", async () => {
+  await as("D"); await tap(".plus.big"); await tap("#fk_say_note"); await ph.page.keyboard.type("Zed Quimby this Saturday 9 to 12 at the Rusty Nail, 150, call 8:30");
+  await ph.run(() => (document.activeElement as HTMLElement)?.blur()); await ph.wait(150); await tap("#sheet button", "All the details"); await ph.wait(300);
+  expect(await js("[val('g_date'), val('g_start'), val('g_client'), document.querySelector('#g_newname').value, val('g_venueId'), document.querySelector('#g_newvname').value, num(val('g_pay')), (document.querySelector('#g_call') || {}).value].join('|')")).toBe("2026-12-26|21:00|__new|Zed Quimby|__new|The Rusty Nail|150|20:30");
+  expect(await js("typedIn(topLayer())"), "what was carried over counts as typed").toBe(true); await sound("all the details");
+}, 60000);
+
+test("Undo after one tap takes back only the payment, and can be read on the dark card", async () => {
+  await as("D"); const id = await js("rb_owing().find(g => ra_step(g) === 'paid').id"), was = await js(`gig('${id}').status + (gig('${id}').payments || []).length`); await js(`openGig('${id}')`); await ph.wait(200);
+  await tap("#hsw .ra-card .ra-q .btn2", "Cash");
+  expect(await js("(() => { const e = document.querySelector('#hsw .ra-card .ra-q.done button'), c = getComputedStyle(e); return c.color === 'rgb(255, 255, 255)' && c.backgroundColor !== 'rgb(255, 255, 255)'; })()"), "white words on a see-through chip").toBe(true);
+  await js(`gig('${id}').tips = 40; save()`); await ph.wait(250);
+  await tap("#hsw .ra-card .ra-q.done button", "Undo");
+  expect(await js(`(() => { const g = gig('${id}'); return g.tips + '|' + g.status + (g.payments || []).length; })()`)).toBe("40|" + was);
+  // Paid again, then changed somewhere else: the "paid, by Venmo" line and its Undo don't linger.
+  await tap("#hsw .ra-card .ra-q .btn2", "Venmo"); expect(await text("#hsw .ra-card")).toContain("by Venmo");
+  await js(`(() => { const g = gig('${id}'); g.status = 'booked'; g.payments = []; save(); })()`); await ph.wait(250);
+  expect(await text("#hsw .ra-card")).not.toContain("by Venmo"); expect(await text("#hsw .ra-card")).toContain("Got paid?"); await sound("undo, narrowly");
+}, 60000);
+
+test("tonight's gig stays on top once it starts, a cancelled gig says so, and a gig booked on its own page isn't Just played", async () => {
+  await as("D"); const id = await js("VG().find(g => g.date === today() && g.status !== 'cancelled').id");
+  await js(`(() => { const g = gig('${id}'); g.start = '12:00'; g.end = ''; save(); })()`); await ph.wait(250);
+  expect(await text("header.nh")).toMatch(/Today[\s\S]*STARTED[\s\S]*12\s*PM/i); expect(await js(`!!document.querySelector('.fk-just[data-id="${id}"]')`)).toBe(false);
+  const c = await js("VG().find(g => g.date > today() && g.status === 'booked').id"); await js(`gig('${c}').status = 'cancelled'; save(); openGig('${c}')`); await ph.wait(250);
+  const card = await text("#hsw .ra-card"); expect(card).toMatch(/CANCELLED/i); expect(card).not.toContain("Directions"); expect(card).not.toMatch(/for you|take-home|band pay/);
+  const q = await js("VG().find(g => g.status === 'inquiry' && g.date > today()).id"); await js(`openGig('${q}')`); await ph.wait(250); await tap("#hsw .ra-card .ra-q .btn2", "Book it");
+  await tap("#tabs button", "Home"); expect(await js(`!!document.querySelector('.fk-just[data-id="${q}"]')`)).toBe(false); await sound("cards that say what's true");
+}, 60000);
+
+test("with pay switched off nothing talks in dollars, and I book my own gigs starts without bands", async () => {
+  await as("B"); await js("rb_put('pay', false)"); await ph.wait(300);
+  const m = await text("[data-s=month]"); expect(m).not.toContain("$"); expect(m).toMatch(/gig/);
+  await js("tab('gigs'); gigsWhen('past')"); await ph.wait(250); const rows = await text("#glist"); expect(rows).not.toContain("Not paid yet"); expect(rows).toContain("Played");
+  await js(`openGig(VG().filter(g => g.date < today() && g.status === 'booked')[0].id)`); await ph.wait(250); expect(await text()).not.toContain("Not paid yet"); await sound("pay off");
+  await ph.close(); ph = await Phone.open("iPhone 14", true);
+  await tap("#wiz .opt", "I book my own gigs"); expect(await js("[D.settings.level, rb_on('bands'), rb_on('splits'), rb_on('clients'), rb_on('invoices')].join()")).toBe("advanced,false,false,true,true");
+}, 60000);
+
+test("the tidy-up asks a band leader who played, and Some were different opens with what you typed", async () => {
+  await as("C"); await js("batchFill()"); await ph.wait(400); expect(await js("!!document.querySelector('.fk-pa')"), "no bands: not asked").toBe(false);
+  await tap("#fk_pp_0"); await ph.page.keyboard.type("150"); await ph.run(() => (document.activeElement as HTMLElement)?.blur()); await ph.wait(150);
+  await tap("#sheet .ra-odd", "Some were different"); await ph.wait(350);
+  expect(await js("[num(val('b_pay')), val('b_client'), document.querySelector('#b_newname').value].join('|')")).toBe("150|__new|The Soggy Paddle"); await sound("carried into the details");
+  await ph.close(); await as("D");
+  await js("VG().filter(g => g.date < today() && g.act !== 'solo').slice(0, 3).forEach(g => { g.needsInfo = true; g.title = 'Dock Party'; g.calKey = 'k' + g.id; }); save(); batchFill()"); await ph.wait(400);
+  expect(await js("(() => { const e = document.querySelector('.fk-pa'); return !!e && e.value !== 'solo'; })()"), "starts on the band, not Solo").toBe(true);
+  await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn"); await ph.wait(300); if (await js("!!document.querySelector('#ask_yes')")) { await tap("#ask_yes"); await ph.wait(300); }
+  expect(await js("D.gigs.filter(g => g.title === 'Dock Party').map(g => g.act !== 'solo' && !g.needsInfo).join()")).toBe("true,true,true"); await sound("who played");
+}, 60000);
+
+test("They're fine as they are means it, and Money's Fill in lands on a pay box", async () => {
+  await as("C"); await js("needsGo()"); await ph.wait(300); await tap("#app button", "They're fine as they are"); await ph.wait(300);
+  expect(await js("allNeeds().filter(x => /^need:(client|pay|venue)/.test(x.nid || '')).length")).toBe(0);
+  await tap(".rb-undo button", "Undo"); await ph.wait(300); expect(await js("[D.gigs.filter(g => g.needsInfo).length, D.gigs.filter(g => g.skip && Object.keys(g.skip).length).length].join()")).toBe("40,0");
+  await ph.close(); await as("D");
+  await js("(() => { D.gigs.forEach(g => { if (g.date < today() && +g.pay && g.status !== 'cancelled') { g.payments = [{ amount: g.pay, method: 'Cash', date: g.date, note: '' }]; g.status = 'paid'; } }); const g = VG().filter(g => g.date < today() && g.status === 'paid')[0]; g.pay = 0; g.payments = []; g.status = 'invoiced'; delete g.skip; save(); tab('money'); })()"); await ph.wait(300);
+  expect((await text()).match(/no pay/g)!.length, "said once").toBeLessThanOrEqual(2); await tap("#app .rb-quietline button", "Fill in"); await ph.wait(350);
+  expect(await js("!!document.querySelector('#sheet #g_pay')"), "the gig's own pay box, not an empty list").toBe(true); await sound("fill in");
+}, 60000);
+

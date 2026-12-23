@@ -67,7 +67,7 @@ function rb_notNow() {
   closeSheet(); save(); rb_undo("Hidden for a week", back, 1);
 }
 function rb_dont(k) {
-  const back = rb_snap(), pile = !!$("#b_save"), typed = pile ? [...document.querySelectorAll("#sheet [id^=b_]")].filter(e => "value" in e && e.type !== "checkbox" && e.tagName !== "BUTTON").map(e => [e.id, e.value]) : []; closeSheet(); rb_put(k, false); if (pile) { batchFill(); typed.forEach(([id, v]) => { const e = document.getElementById(id); if (e && e.closest(".f") && e.closest(".f").style.display !== "none") e.value = v; }); }   // told from inside the details pop-up: carry on there, one question fewer
+  const back = rb_snap(), pile = !!$("#b_save"), typed = pile ? [...document.querySelectorAll("#sheet [id^=b_]")].filter(e => "value" in e && e.type !== "checkbox" && e.tagName !== "BUTTON").map(e => [e.id, e.value]) : []; closeSheet(); rb_put(k, false); if (pile) { BG ? batchDetails() : batchFill(); typed.forEach(([id, v]) => { const e = document.getElementById(id); if (e && e.closest(".f") && e.closest(".f").style.display !== "none") e.value = v; }); }   // told from inside the details pop-up: carry on there, one question fewer
   rb_undo(`${rb_are(k)} off`, back, 1);
 }
 function rb_gone() { const k = RB_M.key; closeTop(); if (k.startsWith("need:")) { const n = k.slice(5), gs = needGigs(n).filter(g => !g.needsInfo), was = gs.map(rb_back); skipNeed(gs, n); save(); return rb_undo(`Not asking about ${NEED_WORDS[n]} on ${plural(gs.length, "gig")}`, () => was.forEach(f => f()), 1); } D.dismissed[k] = { at: today(), reason: "" }; save(); rb_undo("Done with that one", () => { delete D.dismissed[k]; save(); }, 1); }
@@ -80,7 +80,7 @@ function rb_undo(msg, back, where) {
   document.body.appendChild(e); RB_U = { back, e, at: nav.tab, t: setTimeout(rb_undoEnd, 9000) };
 }
 function rb_undoEnd() { if (RB_U) { clearTimeout(RB_U.t); RB_U.e.remove(); RB_U = null; } }
-function rb_undoDo() { const u = RB_U; rb_undoEnd(); if (u && u.back) { const pile = !!$("#b_save"); closeSheet(); u.back(); if (pile) batchFill(); toast("Put back"); } }
+function rb_undoDo() { const u = RB_U; rb_undoEnd(); if (u && u.back) { const pile = !!$("#b_save"); closeSheet(); u.back(); if (pile) BG ? batchDetails() : batchFill(); toast("Put back"); } }
 function rb_goTrack() { rb_undoEnd(); markOrigin(); closeSheet(); tab2("track"); }
 // A page about something that's off: says so, and switches it back on right there.
 const rb_offCard = k => `<div class="card pad rb-off"><h2>${esc(rb_are(k))} off</h2><p>Everything you had is still here.</p><button class="btn" onclick="rb_put('${k}',true)">Turn back on</button></div>`;

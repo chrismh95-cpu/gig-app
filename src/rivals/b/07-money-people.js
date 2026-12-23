@@ -24,7 +24,8 @@ function rb_money() {
   const blank = VG().filter(g => counts(g) && g.date < t && !+g.pay && !(g.skip && g.skip.pay)).length;
   if (blank) h += `<div class="card pad rb-quietline"><span class="grow">${plural(blank, "played gig")} with no pay written down.</span><button class="btn2 sm" onclick="${rb_freshGigs().length ? "batchFill()" : "needSheet('pay')"}">Fill in</button></div>`;
   if (pays.length) h += sec("Recent payments") + `<div class="card">${capList("pays", pays.slice(0, 50).map(payRow))}</div><div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div>`;
-  else if (!owing.length && !blank) h += `<div class="card pad"><p style="margin:0">Mark a gig paid and it shows up here.</p></div>`;
+  else if (!D.gigs.length) h += firstGig();
+  else if (!owing.length && !blank) h += `<div class="card pad" style="margin-top:12px"><p style="margin:0">Mark a gig paid and it shows up here.</p></div>`;
   return h + (sw ? "</div></div>" : "");
 }
 const rb_month = m => rb_dom(rb_V.month(m), f => { if (!rb_on("expenses")) { rb_cut(f, "Expenses"); rb_cut(f, "Spent"); const t = [...f.querySelectorAll(".tile")].find(e => /^Spent/.test(e.textContent.trim())); if (t) t.remove(); } });
