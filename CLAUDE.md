@@ -360,7 +360,14 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **The page is a rounded sheet on the dark:** `.nh::before` = the dark, `.nh::after` = the sheet's shoulders and a blue wash fading down, `body::before` = the page with a faint blue shade at both edges (the "frame"). Wizards match (`.wz-body`). On screens wider than 520px the sides stay navy.
 - **Next gig card swipes** (`nextDeck`, `homeCard`, `homeStep` in `home.js`): same engine as the gig page (`data-sw="gig"`, plus `data-home` and `data-gap="9"`, so the neighbors' edges peek in). `ui.homeGig` = the one showing, reset by `tab("home")`. Past cards show Expenses instead of Directions and never look up a drive.
 - `renderSoon()` (swipe.js): use it instead of `render()` for anything that arrives on its own; it waits until no finger is down.
-- Backup: v0.47 is commit tag `v0.47` on main.
+- Backup: backup/v0.47-before-v0.48.
+
+## v0.49: contacts, who gets which emails, invoice settings (Dec 23, round 25, part 2)
+- The **Accounts payable** tag is now **Invoicing** everywhere (musicians read the old one as a bill to pay); `migrate` renames it in saved data and backups.
+- **Needs you › People:** "N clients need a contact" (`contactNeeds()`: a gig in the last year or coming up, and no phone or email on anyone). `contactSheet()` lists them, Add returns to the list (`CNEXT`), Skip sets `client.noContact`.
+- **Who gets which emails** (`mailSheet(cid)`, client page): per email, Invoices (`k.invEmails`) and Everything else (`k.otherEmails`); All emails ticks both. `mailFor(c)` feeds the page's Email button; `invEmailsFor(c)` the invoices. Nobody ticked = Invoicing / Primary, as before.
+- **Invoices page** (`openMoney("invoices")`) with a cog → `VIEWS.invset`. `D.settings.inv` holds only what differs from the profile; read everything on an invoice through `invSet(k)` / `invMe()`, never `D.settings` directly. "Usually due" and "Next gig #" there are the same numbers as in Settings.
+- Backup: backup/v0.48-before-v0.49.
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.

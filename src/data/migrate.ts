@@ -31,6 +31,10 @@ export function migrate(d) {
   if (!d.links) d.links = [];
   if (!d.expenses) d.expenses = [];
   if (!d.gear) d.gear = [];
+  // v0.49: "Accounts payable" read like a bill to pay. The tag is "Invoicing" now.
+  const tagFix = (l: any) => Array.isArray(l) ? [...new Set(l.map(t => t === "Accounts payable" ? "Invoicing" : t))] : l;
+  if (d.settings) d.settings.tags = tagFix(d.settings.tags);
+  [...(d.clients || []), ...(d.venues || [])].forEach(o => (o.contacts || []).forEach(k => { if (k.tags) k.tags = tagFix(k.tags); }));
   if (d.settings && !d.settings.dismissReasons) d.settings.dismissReasons = ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"];
   (d.clients || []).forEach(c => { if (c.autoInvoice === undefined) c.autoInvoice = false; });
   // v0.11: new tier cutoffs on your take-home (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).
