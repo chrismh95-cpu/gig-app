@@ -103,7 +103,7 @@ html[data-look=jukebox] .card>.row:first-child{border-top-left-radius:26px;borde
 /* A gig is a title strip in the jukebox's window: a fine line just inside the card's edge. */
 html[data-look=jukebox] .tl-i>.row{box-shadow:inset 0 0 0 4px var(--surf),inset 0 0 0 5.5px color-mix(in srgb,#C2476B 34%,var(--surf))}
 html[data-look=jukebox] .tl-i[data-call]{outline:3px solid var(--cc);box-shadow:0 0 0 3px var(--bg),0 0 20px 4px color-mix(in srgb,var(--cc) 55%,transparent)}
-html[data-look=jukebox] .call-next{--cc:var(--pk2)}html[data-look=jukebox].dark .call-next{--cc:#E83A8E}html[data-look=jukebox] .call-last{--cc:var(--fill)}
+html[data-look=jukebox] .call-next{--cc:var(--pk2)}html[data-look=jukebox].dark .call-next{--cc:#D9287C}html[data-look=jukebox] .call-last{--cc:var(--fill)}
 html[data-look=jukebox] .tl-i[data-call]::before{font-family:var(--lf);font-weight:700;text-transform:none;letter-spacing:.01em;font-size:12.5px;line-height:15.4px;box-shadow:0 0 0 3px var(--bg),inset 0 1px 0 rgba(255,255,255,.55)}
 html[data-look=jukebox] .cal{border-radius:14px;box-shadow:0 0 0 1.5px var(--edge),0 3px 5px rgba(92,34,30,.13)}
 html[data-look=jukebox] .cal b{letter-spacing:.05em;background-image:linear-gradient(rgba(255,255,255,.42) 0,rgba(255,255,255,.12) 46%,rgba(0,0,0,.1) 54%,transparent 100%)}
@@ -142,7 +142,10 @@ html[data-look=jukebox].dark .switch i{background:#5C3841}html[data-look=jukebox
 html[data-look=jukebox] .switch i::after{background:radial-gradient(circle at 35% 28%,#fff 0 18%,#EDE5E0 55%,#CFC3BC 100%)}
 html[data-look=jukebox] :is(.f input,.f select,.f textarea,.in,.ra-pf input){border-radius:18px;background-color:var(--surf);box-shadow:0 0 0 1.5px var(--edge),inset 0 2px 3px rgba(92,34,20,.07)}
 html[data-look=jukebox] :is(.f input,.f select,.f textarea,.in,.ra-pf input):focus{box-shadow:0 0 0 2.5px var(--tl1),0 0 14px rgba(25,194,184,.45)}
-html[data-look=jukebox] :is(.lnk:not(.ra-no,.rb-dots,.danger),.more,.sec .back,.dl .add,.dchg:not(.ped),.tipl,.dw,.wz-more summary,.soonbox summary,.rb-more>summary,.rb-where.lnk,.rb-quietline .lnk,.sheet .back,.w-s i){color:var(--link)}
+html[data-look=jukebox] :is(.lnk:not(.ra-no,.rb-dots,.danger),.more,.sec .back,.dl .add,.dchg:not(.ped),.tipl,.dw,.wz-more summary,.soonbox summary,.rb-more>summary,.rb-where.lnk,.rb-quietline .lnk,.sheet .back,.selbar .back,.w-s i){color:var(--link)}
+html[data-look=jukebox] #app :is(.hint,.t2) .lnk{font-family:Inter,-apple-system,system-ui,sans-serif;letter-spacing:normal;word-spacing:normal;font-weight:600}
+html[data-look=jukebox] :is(.fl-looks [aria-pressed=true] canvas,.fl-cols [aria-pressed=true]){outline-color:var(--tl1)}
+html[data-look=jukebox] :is(.snake rect,.tring:not(.bar) rect){stroke:var(--pk2)}html[data-look=jukebox] .tring.bar rect{stroke:var(--pk1)}
 html[data-look=jukebox] :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--tl1)}
 /* A springy press: down fast, back with a bounce. Not on anything that sits inside a swipe. */
 @media (prefers-reduced-motion:no-preference){
