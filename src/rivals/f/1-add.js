@@ -21,6 +21,8 @@ const FK_NOTNAME = /^(every|each|weekly|monthly|solo|duo|trio|quartet|quintet|fu
 const FK_PLACEY = /\b(bar|pub|tavern|taproom|tap|grill|grille|cafe|club|lounge|hall|barn|ballroom|brewery|brewing|brewhouse|winery|vineyard|cellars?|inn|hotel|lodge|resort|church|chapel|theater|theatre|room|house|park|center|centre|restaurant|bistro|kitchen|saloon|cantina|casino|legion|vfw|elks|roadhouse|diner|distillery|marina|pier|ranch|farm)\b/i;
 // One of yours by its name, or by a whole word of it when only one fits ("Quill" is Lorna Quill, "Stone Meadow" is Stone Meadow Barn).
 const fk_own = (x, L) => { const p = plain(x), l = p.length > 2 ? L.filter(y => (" " + plain(y.name) + " ").includes(" " + p + " ")) : []; return matchIn(x, L) || (l.length === 1 ? l[0] : null); };
+// What's left of a few words once a client's name is taken out of them.
+const fk_minus = (s, n) => { const w = plain(n).split(" "); return String(s).split(/\s+/).filter(x => !w.includes(plain(x))).join(" ").replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.'’)]+$/g, "").trim(); };
 // A's reader finds the day, the times, the pay and the place. This sorts out the words left over:
 // one of your clients or places first (a first name is enough), the name of a gig you've played before, a bandmate or a lineup word
 // (never a person), and only then a new name, and only if it looks like one. Words nothing used send the sentence to the notes.
@@ -28,6 +30,9 @@ function fk_read(text) {
   const src = String(text || ""), nocaps = !/[A-Z]/.test(src); let body = src, lead = "", named = null, tclient = "", tvenue = "", moved = false;
   const lm = new RegExp("^\\s*([A-Z][\\w'’.-]*(?:\\s+[A-Z][\\w'’.-]*)?)\\s+(?:called|asked|texted|emailed|messaged|says|said|wants|needs)\\b\\s*[:,-]?\\s*", nocaps ? "i" : "").exec(src);
   if (lm) { lead = nameCase(lm[1]); body = src.slice(lm[0].length); }   // "Marty called: Blue Heron, the 28th…"
+  // "…, booked by Jo": said outright, so Jo is who booked it.
+  const bm = lead ? null : new RegExp("[,;.]?\\s*\\b(?:booked|hired|set up|arranged)\\s+(?:by|through|via)\\s+([A-Z][\\w'’.-]*(?:\\s+[A-Z][\\w'’.-]*)?)", nocaps ? "i" : "").exec(body);
+  if (bm) { lead = nameCase(bm[1]); body = body.slice(0, bm.index) + body.slice(bm.index + bm[0].length); }
   const r = ra_read(body); if (r.said) r.said = src.trim();
   const cl = x => fk_own(x, D.clients), ve = x => fk_own(x, D.venues), said = !!matchIn(body, D.clients);   // said = the words name a client of yours outright
   const lw = ["solo", "duo", "trio", "quartet", "full band", ...D.bands.flatMap(b => [b.name, b.short, ...(b.lineups || []).map(l => l.name)])].filter(Boolean).map(fk_low);
@@ -44,7 +49,7 @@ function fk_read(text) {
     const v = ve(r.place), c = !v && !r.at && cl(r.place), gs = !v && !c && !r.at && old(r.place);
     if (v) { r.venueId = v.id; delete r.place; }
     else if (isLu(r.place) && !r.at) { delete r.place; moved = true; }
-    else if (c) { named = c; delete r.place; moved = true; }
+    else if (c) { named = c; const left = fk_minus(r.place, c.name); delete r.place; moved = true; if (left) rest.unshift(left); }   // "Gus Tanner Blue Heron": Gus booked it, the Blue Heron is where
     else if (gs && (tvenue || gs.some(g => g.venueId))) { delete r.place; moved = true; }
   }
   const cands = [];
@@ -63,7 +68,7 @@ function fk_read(text) {
   if (lead) { const c = cl(lead), v = !c && ve(lead); if (c) named = c; else if (v) { const o = guessGig({ title: lead }); if (!r.venueId) { r.venueId = v.id; delete r.place; } if (!r.clientId && o.clientId) r.clientId = o.clientId; lead = ""; } }
   const evt = r.title && RA_EVENT.test(r.title);
   if (!r.venueId && !r.place && tvenue) r.venueId = tvenue;
-  if (!r.venueId && !r.place && moved && !evt && cands.length) r.place = cands.shift();   // what was taken for the place wasn't: the next name is where
+  if (!r.venueId && !r.place && !evt && cands.length && (moved || named && cands.length === 1 && namey(cands[0]))) r.place = cands.shift();   // what was taken for the place wasn't, or the one name left after your client's: that's where
   if (named) r.clientId = named.id;                          // a name in the words beats the place's usual booker
   else if (!said && tclient) r.clientId = tclient;
   else if (!r.clientId) {

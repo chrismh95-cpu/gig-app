@@ -87,13 +87,18 @@ test("Home: tonight on the dark with the start labelled, then short parts in a f
   await as("D");
   expect(await text("header.nh")).toMatch(/Tonight[\s\S]*STARTS[\s\S]*7\s*PM[\s\S]*Starling Hall[\s\S]*your take-home/i);
   const parts = await js<string[]>("[...document.querySelectorAll('.fk-s')].map(e => e.dataset.s)");
-  expect(parts).toEqual(["just", "owed", "needs", "up", "month", "quiet"]);
-  expect(await js("[document.querySelectorAll('[data-s=up] .tl-i').length, document.querySelectorAll('[data-s=owed] .fk-owe').length, document.querySelectorAll('[data-s=needs] .row').length <= 3, document.querySelectorAll('[data-s=quiet] .rb-q').length].join()")).toBe("3,2,true,2");
+  expect(parts, "the month lives on Money and the quiet clients on People: not said twice").toEqual(["just", "owed", "needs", "up"]);
+  expect(await js("[document.querySelectorAll('[data-s=up] .tl-i').length, document.querySelectorAll('[data-s=owed] .fk-owe').length, document.querySelectorAll('[data-s=needs] .row').length <= 3].join()")).toBe("3,2,true");
+  // The question is the card's first words, and its answers are the next thing down (no label row between).
+  expect(await text("[data-s=just] .fk-just .t1")).toMatch(/^Got paid\? /); expect(await js("document.querySelectorAll('[data-s=just] .ra-q > b').length")).toBe(0);
+  expect(await text("header.nh")).toMatch(/Be there 6 PM/); expect(await text("header.nh")).toMatch(/your take-home of \$4,800/);
+  // A gig that's already asking "Got paid?" isn't also a row under Needs you; this year's tiles say the weekday.
+  expect(await text("[data-s=needs]")).not.toContain("Brewery Night"); expect(await text("[data-s=up] .cal")).toMatch(/Thu/);
   expect(await text("[data-s=needs]")).not.toMatch(/Link \d/); expect(await js("needsYou().some(x => (x.key || '').startsWith('link:'))")).toBe(false);
   expect(await js("document.documentElement.scrollHeight")).toBeLessThan(2000);
   await sound("leader's Home");
   await ph.close(); await as("B");
-  expect(await js<string[]>("[...document.querySelectorAll('.fk-s')].map(e => e.dataset.s)")).toEqual(["just", "up", "month"]);
+  expect(await js<string[]>("[...document.querySelectorAll('.fk-s')].map(e => e.dataset.s)")).toEqual(["just", "up"]);
   expect(await text("header.nh")).toMatch(/for you/); await sound("drummer's Home");
 }, 60000);
 
@@ -247,7 +252,7 @@ test("tonight's gig stays on top once it starts, a cancelled gig says so, and a 
 
 test("with pay switched off nothing talks in dollars, and I book my own gigs starts without bands", async () => {
   await as("B"); await js("rb_put('pay', false)"); await ph.wait(300);
-  const m = await text("[data-s=month]"); expect(m).not.toContain("$"); expect(m).toMatch(/gig/);
+  expect(await text()).not.toContain("$"); await js("tab('gigs')"); await ph.wait(250); expect(await text("#gsum")).toMatch(/\d+ coming up · \d+ left in December/);
   await js("tab('gigs'); gigsWhen('past')"); await ph.wait(250); const rows = await text("#glist"); expect(rows).not.toContain("Not paid yet"); expect(rows).toContain("Played");
   await js(`openGig(VG().filter(g => g.date < today() && g.status === 'booked')[0].id)`); await ph.wait(250); expect(await text()).not.toContain("Not paid yet"); await sound("pay off");
   await ph.close(); ph = await Phone.open("iPhone 14", true);
@@ -276,3 +281,43 @@ test("They're fine as they are means it, and Money's Fill in lands on a pay box"
   expect(await js("!!document.querySelector('#sheet #g_pay')"), "the gig's own pay box, not an empty list").toBe(true); await sound("fill in");
 }, 60000);
 
+
+test("fix round 1: who owes you leads Money and every row says where it stands; the month says so far and what's booked", async () => {
+  await as("D"); await js("tab('money')"); await ph.wait(300);
+  expect(await js("(() => { const o = document.querySelector('#owes'), m = document.querySelector('.rb-first'); return !!(o.compareDocumentPosition(m) & 4); })()"), "who owes you is above the month").toBe(true);
+  expect(await js("document.querySelectorAll('#owes + .card .fk-owe').length")).toBe(5);
+  const owe = await text("#owes + .card"); expect(owe).toMatch(/79 days late/); expect(owe).toMatch(/due Jan 13/);
+  const m = await text(".rb-first"); expect(m).toMatch(/so far/); expect(m).toMatch(/\+\$1,888 booked/); expect(m).toMatch(/paid or not/);
+  expect(await text("#m_year")).toMatch(/what came in/i); await sound("money");
+  // People: quiet the longest first, each with how many gigs.
+  await js("tab('people')"); await ph.wait(300); const q = await js<string[]>("[...document.querySelectorAll('.rb-q .t2')].map(e => e.textContent)");
+  if (q.length > 1) { const mo = q.map(x => +(/(\d+) months? ago/.exec(x) || [0, 0])[1]); expect([...mo].sort((a, b) => b - a)).toEqual(mo); expect(q.some(x => /gigs so far/.test(x))).toBe(true); }
+}, 60000);
+
+test("fix round 1: the tidy-up has a way to stop being asked who booked you, and Undo brings the column back", async () => {
+  await as("C"); await js("batchFill()"); await ph.wait(400);
+  expect(await js("document.querySelectorAll('#sheet [id^=fk_pc_]').length > 0"), "asked who booked them").toBe(true);
+  await tap("#sheet .fk-noask"); await ph.wait(300);
+  expect(await js("[rb_on('clients'), document.querySelectorAll('#sheet [id^=fk_pc_]').length, !!document.querySelector('#sheet .ra-pl')].join()")).toBe("false,0,true");
+  expect(await text(".rb-undo")).toMatch(/Not asking who booked you/); await tap(".rb-undo .btn2", "Undo"); await ph.wait(300);
+  expect(await js("[rb_on('clients'), document.querySelectorAll('#sheet [id^=fk_pc_]').length > 0].join()")).toBe("true,true"); await sound("stop asking");
+}, 60000);
+
+test("fix round 1: plainer words: Hide Coach, what goes off with clients, Drummer Mode isn't nagged for contacts", async () => {
+  await as("D"); await js("tab('more')"); await ph.wait(250);
+  await js("rb_menu('coach')"); await ph.wait(300); expect(await text("#sheet")).toContain("Hide Coach"); expect(await text("#sheet")).not.toContain("I don't track Coach"); await js("closeSheet()");
+  await js("tab('track')"); await ph.wait(250); expect(await text()).toMatch(/Off takes .* with it/);
+  await js("rb_flip('clients', false)"); await ph.wait(300); expect(await text(".rb-undo")).toMatch(/went with them/); await tap(".rb-undo .btn2", "Undo"); await ph.wait(250); expect(await js("rb_on('clients')")).toBe(true);
+  await ph.close(); await as("B");
+  expect(await js("needsYou().concat(allNeeds()).some(x => /needs? a contact/.test(x.html || ''))"), "a sideman has their numbers in their phone").toBe(false);
+  await js("tab('more')"); await ph.wait(250); expect(await text(".rb-door")).toMatch(/Drummer Mode/); await sound("words");
+}, 60000);
+
+test("fix round 1: say a gig: a client you named leaves the place in Where, and booked by Jo is who booked it", async () => {
+  await as("B");
+  const R = (t: string) => js<string>(`(() => { const r = fk_read(${JSON.stringify(t)}); return [r.place || (venue(r.venueId) || {}).name || "", r.clientId ? client(r.clientId).name : r.newClient || "", r.pay, !!r.loose].join("|"); })()`);
+  const c = await js<string>("D.clients[0].name");
+  expect(await R(`${c}, Copper Ladle this Saturday 8 to 11, 150`)).toBe(`Copper Ladle|${c}|150|false`);
+  expect(await R(`${c} Copper Ladle Saturday 8 to 11 150`)).toBe(`Copper Ladle|${c}|150|false`);
+  expect(await R("Copper Ladle this Saturday 7 to 10, 150, booked by Jo")).toBe("Copper Ladle|Jo|150|false");
+}, 60000);
