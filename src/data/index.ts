@@ -6,3 +6,4 @@ export * from "./load";
 export * from "./coach";
 export * from "./clean";
 export * from "./guide";
+export * from "./people";

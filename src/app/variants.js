@@ -92,3 +92,14 @@ function trackSet(k, off) { const o = D.settings.off = D.settings.off || {}; if 
 // Is this part of the app showing for this person? Off when they said they don't track it, or when Drummer Mode leaves it out.
 // Keys: the ones in FEATURES (src/logic/modes.ts) plus any a version adds ("tips", "expenses", "contacts"…).
 const shows = k => !trackOff(k) && inMode(k);
+// Handing a message to the phone's own apps. The app never sends anything itself: this opens Messages or Mail with the words
+// filled in, the share sheet, or copies them. New code goes through here, so there is one place (and the test phone can see it).
+// kind: "sms" | "mail" | "share" | "copy". to = a phone number or an email ("" = let them pick). OUTBOX is what was handed off.
+const OUTBOX = [];
+function handOff(kind, to, text, subject) {
+  OUTBOX.push({ kind, to: to || "", text: text || "", subject: subject || "", at: Date.now() });
+  if (kind === "copy") { if (navigator.clipboard) navigator.clipboard.writeText(text || "").then(() => toast("Copied"), () => toast("Couldn't copy. Press and hold the words instead")); return; }
+  if (kind === "share" && navigator.share) { navigator.share({ title: subject || undefined, text: text || "" }).catch(() => {}); return; }
+  if (kind === "mail") { location.href = `mailto:${encodeURIComponent(to || "")}?subject=${encodeURIComponent(subject || "")}&body=${encodeURIComponent(text || "")}`; return; }
+  location.href = `sms:${encodeURIComponent(to || "")}${text ? "&body=" + encodeURIComponent(text) : ""}`;
+}

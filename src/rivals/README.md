@@ -41,3 +41,8 @@ Read this before building a rival, the Frankenstein or a lettered choice. The pl
 - `src/rivals/main.js` sets `VMAIN.code`: the version every area runs by default in this build.
 - `VLINEUP.home = ["f", "a", "0"]` sets what Home's bar offers and in what order (A · B · C). Not listed: the main version first, then the others, today last.
 - Picks are kept per preview (`preview-v…-gig-app-picks`).
+
+## Shared helpers every version uses
+- `handOff(kind, to, text, subject)`: the one way a message leaves the app (`"sms"`, `"mail"`, `"share"`, `"copy"`). It opens the phone's own app with the words filled in; the app never sends anything itself. `OUTBOX` lists what was handed off (the test phone reads it).
+- `PERSONAS` (`src/data/people.ts`): the four made-up people. `SLOT` (`src/data/storage.ts`) is whose copy is open; `""` = your own data.
+- What the test phone reads to see whether a job got done, so keep these meaning what they mean today: `D.gigs[].date/start/end/pay/status/payments[{amount,method,date}]/needsInfo/clientId/venueId/act`, `D.setup.done`, `D.settings.level`, `D.settings.coachOff`, `D.settings.tiersOff`, `D.settings.off`, `g.skip`, `client.reached`, `OUTBOX`.
