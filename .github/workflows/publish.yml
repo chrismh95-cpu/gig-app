@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-  # Real touch events against the built app at iPhone size, in six groups side by side (one after another took 8 minutes).
+  # Real touch events against the built app at iPhone size, in seven groups side by side (one after another took 8 minutes).
   # A broken gesture in any of them stops the publish. "rest" groups are "everything the other one doesn't match", so a new
   # test always lands somewhere.
   touch:
@@ -42,7 +42,8 @@ jobs:
           - { name: keyboard-tab, args: 'tests/touch/keyboard.test.ts -t "the tab way"' }
           - { name: keyboard-rest, args: 'tests/touch/keyboard.test.ts -t "^(?!.*the tab way)"' }
           - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts" --exclude "**/setup.test.ts"' }
-          - { name: setup-and-tours, args: 'tests/touch/setup.test.ts' }
+          - { name: tours, args: 'tests/touch/setup.test.ts -t "tour|tapping Picky|quick look|press and hold"' }
+          - { name: setup, args: 'tests/touch/setup.test.ts -t "^(?!.*(tour|tapping Picky|quick look|press and hold))"' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
