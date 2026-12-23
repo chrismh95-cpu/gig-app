@@ -1,1 +1,89 @@
-/* Rival c: every rule starts with html.v-<area>-c or uses its own rc- class names. Colors: the roles in dark.css. */
+/* Version C, "One thing at a time". The queue is a small deck of cards on the dark: one card on top, the edges of what's left
+   under it. Everything else stays quiet. */
+.rcq{background:linear-gradient(var(--night),#1F3052 45%,#16203A)}
+.rcq .wz-top{position:relative;background:none;padding-bottom:14px;justify-content:space-between}
+.rcq .wz-top .back{min-width:76px}.rcq .wz-top #rc_later{justify-content:flex-end}
+.rc-prog{flex:1;text-align:center;color:#fff;line-height:1.25}.rc-prog b{display:block;font-size:15px;font-weight:700}.rc-prog small{font-size:13px;color:#B9CBE6}
+.rc-bar{position:absolute;left:22px;right:22px;bottom:2px;height:5px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
+.rc-bar::after{content:"";position:absolute;inset:0;border-radius:5px;background:linear-gradient(#B9F0C6,#58C777);transform-origin:0 50%;transform:scaleX(var(--p))}
+.rcq .wz-body.rc-body{background:none;border-radius:0;padding:14px 16px calc(env(safe-area-inset-bottom) + 34px);display:flex;flex-direction:column;animation:none}
+.rc-card{position:relative;flex:1 0 auto;display:flex;flex-direction:column;border-radius:26px;background:var(--surf,#fff);color:var(--ink);box-shadow:0 18px 40px rgba(4,9,22,.42);padding:0 18px 18px}
+.rc-card.hold{pointer-events:none}
+.rc-card::before,.rc-card::after{content:"";position:absolute;z-index:-1;left:14px;right:14px;bottom:-9px;height:60px;border-radius:0 0 24px 24px;background:#8FA3C6;opacity:0}
+.rc-card::after{left:30px;right:30px;bottom:-17px;z-index:-2;background:#5F7499}
+.rc-card.m1::before,.rc-card.m2::after{opacity:1}
+.rc-top{display:flex;align-items:center;gap:12px;margin:0 -18px;padding:15px 18px 14px;border-radius:26px 26px 0 0;background:var(--gl),var(--tc);color:#fff;min-height:64px}
+.rc-top .grow{min-width:0}.rc-top b{display:block;font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.rc-top small{display:block;font-size:14px;line-height:1.35;margin-top:2px;color:rgba(255,255,255,.94)}
+.rc-top strong{font-family:var(--hf);font-size:24px;font-weight:800}
+.rcq .rc-card h1{font-size:29px;line-height:1.12;margin:22px 0 0;outline:none;text-wrap:balance;letter-spacing:-.01em}
+.rc-sub{margin:8px 0 0;font-size:16px;line-height:1.4;color:var(--ink2,#4A4A52)}
+.rc-late{color:var(--red)}
+.rc-ans{margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px}
+.rcq .rc-a{width:100%;min-height:56px;padding:9px 16px;font-size:18px;font-weight:700;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;text-align:center;gap:2px;white-space:normal;overflow-wrap:anywhere}
+.rc-a small{font-size:14px;font-weight:500;opacity:.86}
+.rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rc-grid.g2{grid-template-columns:1fr 1fr}
+.rcq .rc-grid .rc-a{padding:9px 4px}
+.rc-quiet{display:flex;flex-wrap:wrap;justify-content:center;gap:0 5px;margin:2px -12px -8px}
+.rc-quiet .lnk{flex:0 1 auto;min-height:46px;padding:6px 4px;font-size:14px;font-weight:600;white-space:nowrap}
+.rc-bub{margin:16px 0 0;padding:12px 14px;border-radius:18px 18px 18px 5px;background:var(--fill,#EEF1F6);font-size:15px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.rc-type,.rc-f{margin:0}.rc-type input{min-height:54px}
+.rc-sel{width:100%;min-height:54px}
+.rc-few{list-style:none;margin:16px 0 0;padding:4px 14px;border-radius:16px;background:var(--fill,#EEF1F6)}
+.rc-few li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px;font-weight:600}.rc-few small{flex:none;font-size:14px;font-weight:500;color:var(--mute)}
+.rc-ticks{margin:14px -6px 0}.rc-ticks .check{padding:9px 6px;min-height:52px;align-items:center}
+.rc-odd{display:flex;align-items:center;gap:10px;min-height:58px;padding:4px 6px}.rc-odd>label{display:flex;align-items:center;gap:12px;min-height:48px;flex:1}.rc-odd input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
+.rc-odd b{display:block;font-size:16px}.rc-odd small{font-size:14px;color:var(--mute)}.rc-on{flex:1;min-width:0}.rc-ob{flex:0 0 118px;margin:0;visibility:hidden}
+.rc-form{margin-top:12px;display:grid;gap:9px}.rcq .rc-form .in{min-height:48px;padding-top:10px;padding-bottom:10px}.rc-card:has(.rc-form) .rc-ans{padding-top:14px}.rcq .rc-card:has(.rc-form) h1{margin-top:15px;font-size:25px}.rc-f{min-width:0}.rc-f>span:first-child{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink2,#4A4A52);margin:0 2px 5px}
+.rc-f input[type=date],.rc-f input[type=time]{display:block;min-width:0;width:100%}
+.rc-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc-days{display:grid;grid-template-columns:1fr 1.45fr .8fr .8fr;gap:7px;margin-bottom:8px}.rcq .rc-days .chip{width:100%;padding:0 2px;min-height:44px;justify-content:center;font-size:15px}
+.rcq .rc-bad{box-shadow:0 0 0 2px var(--red)}
+.rc-card.end{justify-content:center;text-align:center;flex:0 0 auto;margin:auto 0;padding-top:30px}
+.rc-ok,.rc-tick{display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--gl),#2E8B57}
+.rc-ok{width:74px;height:74px;margin:0 auto}.rc-ok svg{width:36px;height:36px}
+.rc-tick{width:34px;height:34px;flex:none}.rc-tick svg{width:18px;height:18px}
+html.kb .rcq .rc-ans{margin-top:0}
+html.typing .rcq .wz-body.rc-body{padding-top:calc(env(safe-area-inset-top) + 12px)}
+@media (prefers-reduced-motion:no-preference){.rc-card.fw{animation:rcf .24s cubic-bezier(.2,.85,.25,1)}.rc-card.bk{animation:rcb .24s cubic-bezier(.2,.85,.25,1)}}
+@keyframes rcf{from{transform:translateY(16px) scale(.965);opacity:.5}}@keyframes rcb{from{transform:translateY(-22px);opacity:.4}}
+
+/* The door on Home: the deck again, closed. */
+.rc-door{position:relative;display:block;width:100%;margin:6px 0 0;padding:16px 18px 16px;border-radius:24px;text-align:left;color:#fff;background:var(--gl),linear-gradient(#2F6A9E,#1D3F6B);box-shadow:0 8px 20px rgba(16,32,66,.3)}
+.rc-door.m1{margin-bottom:26px}
+.rc-door.m1::before,.rc-door.m1::after{content:"";position:absolute;left:12px;right:12px;bottom:-7px;height:40px;border-radius:0 0 22px 22px;background:#7E99BD;z-index:-1}.rc-door.m1::after{left:26px;right:26px;bottom:-14px;background:#A9BCD6;z-index:-2}
+.rc-dh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}.rc-dh b{font-family:var(--hf);font-size:23px;font-weight:800;line-height:1.2}.rc-dh small{font-size:15px;color:#D5E5F7}
+.rc-dl{display:grid;gap:7px;margin:12px 0 15px;font-size:16px;font-weight:500;line-height:1.3}.rc-dl>span{display:flex;gap:10px;align-items:baseline}.rc-dl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--gl),#fff}
+.rc-dl [data-c=money] i{background:#6FDB93}.rc-dl [data-c=gigs] i{background:#FFB067}.rc-dl [data-c=people] i{background:#C0A9FF}.rc-dl [data-c=more] i{background:#74DCE6}.rc-dl .mo i{background:rgba(255,255,255,.4)}
+.rc-go{display:grid;place-items:center;min-height:50px;border-radius:15px;background:linear-gradient(#fff,#FDFDFE 48%,#E9EDF3 50%,#F6F8FB);color:#17171A;font-size:17px;font-weight:700;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,0,0,.28)}
+.rc-clear,.rc-strip{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-top:14px;font-weight:600}
+.nh+.rc-strip{margin-top:0;margin-bottom:14px}.nh+.rc-door,.nh+.rc-clear{margin-top:0}
+
+/* This month against last month */
+.rc-month{display:block;width:100%;text-align:left;padding:16px 16px 14px;color:var(--ink)}
+.rc-month>.t1{display:block;font-family:var(--hf);font-size:20px;font-weight:800;line-height:1.2;margin-bottom:12px;text-wrap:balance}
+.rc-bar2{display:grid;grid-template-columns:82px 1fr auto;align-items:center;gap:10px;min-height:30px;font-size:15px}.rc-bar2>span{color:var(--ink2,#4A4A52);font-weight:600}
+.rc-bar2 i{display:flex;height:16px;border-radius:9px;background:var(--track,#E6E9EF);overflow:hidden}.rc-bar2 b{display:block;height:100%;background:var(--gl),#8892A3}.rc-bar2.now b{background:var(--gl),#2E8B57}.rc-bar2.now b.nx{background:var(--gl),#9CD3B0}
+.rc-bar2 strong{font-size:16px;min-width:54px;text-align:right}
+.rc-month>.t2{display:block;margin-top:9px}
+.rc-amt{font-size:17px}
+
+.rc-first h2{font-size:23px;margin:2px 0 14px}
+.rc-way{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 16px;margin-top:10px;text-align:left;justify-content:flex-start;border-radius:18px;font-size:18px;font-weight:700}
+.rc-way i{flex:none;display:grid;place-items:center;width:38px}.rc-way small{display:block;font-size:14px;font-weight:500;opacity:.86;margin-top:1px}
+
+/* Options: what's off, what's on. Each row says what its button does. */
+.rc-sw{gap:10px}.rc-sw .t1{overflow-wrap:anywhere}.rc-sw button{flex:none;white-space:nowrap}
+html.v-more-c #o_coach,html.v-more-c #o_coach+.card,html.v-more-c #o_tiers+.card>label.check{display:none}
+.rcq .check :is(.t1,.t2){display:block}
+html:is(.v-more-c,.v-needs-c,.v-money-c) .row .grow>span:is(.t1,.t2){display:block}
+
+/* The Next gig card, shorter: when, where, what it pays */
+.rc-nw{display:block;width:100%;text-align:left;padding:0 2px 12px;color:var(--ink)}.rc-nw .ng-n{font-size:24px}.rc-nw .t2{display:block;margin-top:2px;font-size:15px}
+.rc-tp{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}.rc-tp b{font-size:20px;font-weight:800}
+/* A message while the cards are up sits on the dark strip on top, never on the answers. */
+body:has(.rcq) .toast{top:calc(env(safe-area-inset-top) + 8px);bottom:auto}
+html.rc-simple .pill::before,html.rc-simple #o_tiers,html.rc-simple #o_tiers+.card,html.rc-simple #o_fine,html.rc-simple #o_fine+.card{display:none}
+html.rc-simple :is(.c-bronze,.c-silver,.c-gold,.c-diamond){background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+.rc-card:has(.rc-form) .rc-top{min-height:48px;padding-top:11px;padding-bottom:10px}.rcq .rc-card:has(.rc-form) .rc-form{gap:7px}
+/* A long list to tick: the button stays in reach, and gives way as soon as you type. */
+html:not(.typing) .rc-card:has(.rc-ticks,.rc-odd) .rc-ans{position:sticky;bottom:-34px;z-index:1;margin:auto -18px 0;padding:14px 18px 0;background:linear-gradient(transparent,var(--surf,#fff) 14px)}
