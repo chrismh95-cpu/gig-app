@@ -1,7 +1,45 @@
-/* The A · B bar (previews only): which version of this page is showing. */
-.vbars{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0 0 10px}
-.vbar{display:inline-flex;align-items:center;gap:3px;padding:3px 3px 3px 9px;border-radius:999px;background:var(--fill,#eceff4);color:var(--ink2,#5a6475);font-size:12px;font-weight:700;line-height:1}
-.vbar b{font-weight:800;opacity:.55}
-.vbar span{margin-right:4px;white-space:nowrap}
-.vbar button{min-width:30px;height:28px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit}
-.vbar button.on{background:var(--night,#18233D);color:#fff}
+/* The A · B bar (previews only): which version of this page is showing. It lies on the page's top edge, in the room between
+   the shoulders and the first card, so the page starts where it always did, give or take a line. */
+.vbars{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;margin:-14px 0 14px}
+.vbar{display:inline-flex;align-items:center;min-width:0;max-width:100%;padding:2px;border-radius:999px;background:var(--surf,#fff);box-shadow:0 0 0 1px var(--edge,#D5DEEC),0 1px 3px rgba(20,30,60,.1);color:var(--ink2,#4A5365);font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.vbar>b{flex:none;margin-left:10px;font-weight:800}
+.vbar>span{flex:none;margin:0 6px 0 5px}
+.vbar button{position:relative;flex:none;min-width:34px;height:26px;padding:0 8px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;font-weight:800}
+.vbar button::after{content:"";position:absolute;inset:-7px 0}   /* a thumb gets more room than the eye sees */
+.vbar button.on{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;padding:0 11px;background:var(--g-ink);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.vbar button.on i{min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-weight:600;line-height:1.3}
+/* The page's own first thing keeps the spacing it has when nothing sits above it. */
+.vbars+.sec,.vbars+.sec+.card,.vbars+div>.sec:first-child,.vbars+.gtip{margin-top:0}
+.gtip+.vbars{margin-top:0}
+
+/* The Dev page (src/rivals/_dev/dev.js) */
+.dv-intro{margin:0 6px 18px}
+.dv-c{padding:8px}.dv-c+.dv-c,.dv-c2+.dv-c2{margin-top:12px}
+.dv-h{display:flex;align-items:center;gap:10px;padding:6px 8px 10px}
+.dv-h h2{margin:0;font-family:var(--hf);font-size:19px;font-weight:800;letter-spacing:-.01em}
+.dv-h>b{flex:none;display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:10px;font-family:var(--hf);font-size:16px;font-weight:800;color:#fff;background:var(--gl),var(--tc);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
+.dv-o{position:relative;display:flex;align-items:flex-start;gap:12px;width:100%;min-height:56px;padding:10px;border-radius:14px;text-align:left}
+.dv-p{align-items:center;cursor:pointer}
+.dv-o+.dv-o{margin-top:2px}
+.dv-o:active{background:var(--soft,#F1F5FA)}
+.dv-o.on{background:var(--soft,#E9F0F8);cursor:default}
+.dv-w{display:block;flex:1;min-width:0}.dv-w>b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:16px;font-weight:700;line-height:1.3}
+.dv-w>b>i{font-style:normal;font-size:12px;font-weight:700;color:var(--ink2,#4A5365)}
+.dv-w>span{display:block;margin-top:2px;font-size:13.5px;line-height:1.38;color:var(--mute)}.dv-o.on .dv-w>span{color:var(--ink2,#4A5365)}
+.dv-l{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin-top:1px;border-radius:50%;font-weight:800;font-size:15px;color:var(--ink2,#4A5365);box-shadow:inset 0 0 0 1.5px var(--edge,#CBD1DB)}
+.dv-o.on .dv-l{background:var(--g-ink);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
+.dv-i{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;color:#fff;background:var(--gl),var(--tc);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}.dv-i svg{width:20px;height:20px}
+.dv-p input[type=file]{display:none}
+.dv-wide{display:block;width:100%}.dv-c>.dv-wide{width:calc(100% - 12px);margin:10px 6px 6px}
+.dv-said{margin:10px 8px 6px;font-size:14px;font-weight:600;line-height:1.4;color:var(--ink)}
+.dv-line{margin:0;font-family:var(--hf);font-size:21px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.dv-line+.hint{margin:4px 0 14px}.dv-c2 .f{margin-top:16px}
+.dv-row{display:flex;gap:8px;align-items:stretch}.dv-row .in{flex:1;min-width:0;width:auto}.dv-row .btn2{flex:none;width:auto}
+.dv-c2 .dv-said{margin:10px 2px 0}
+.dv-reset{margin-top:22px}
+#dv_door{width:100%;margin-top:14px}#dv_door .mt-i{--mc:#4A5672}
+/* "Trying it as": a thin line in the dark top, above the page's own top row. */
+.dv-as{position:relative;display:block;width:fit-content;max-width:100%;margin:-10px 0 8px;padding:4px 0;font-size:12.5px;font-weight:500;line-height:1.3;color:#C9D8EC;text-align:left}
+.dv-as b{font-weight:700;color:#fff}.dv-as::after{content:"";position:absolute;inset:-6px -12px}
+/* A message at the bottom of the screen never swallows a tap meant for the button under it. */
+.toast{pointer-events:none}
