@@ -47,9 +47,9 @@ function ra_goMonth() { gigsReset(); tab("gigs"); }
 const ra_btns = () => `<button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus big" aria-label="Add a gig" onclick="gigForm()">${ICON.plus}</button>`;
 function ra_home() {
   const s = D.settings, up = ra_next(), g = up[0], same = g ? up.filter(x => x !== g && x.date === g.date) : [];
-  const head = t => `<div class="ra-top"><h1>${t}</h1><span>${ra_btns()}</span></div>`;
+  const head = (t, sm) => `<div class="ra-top${sm ? " sm" : ""}"><h1>${t}</h1><span>${ra_btns()}</span></div>`;
   let h = g ? night(ra_stage(g, head(ra_day(g))) + same.map(x => `<button type="button" class="ra-then" onclick="openGig('${x.id}')">Then <b>${x.start ? ftime(x.start) : ""}</b> ${esc(ra_where(x) || x.title)} ›</button>`).join("")).replace('class="nh"', `class="nh ra-stage" style="--mc:${ra_mc(g)}"`)
-    : night(head(D.gigs.length ? "Nothing Booked" : `Hey ${esc(s.name || "There")}`));
+    : night(head(D.gigs.length ? "Nothing Booked" : `Hey ${esc(s.name || "There")}`, 1));
   if (s.sample) h += `<div class="ra-made"><span>These gigs are made up.</span><button type="button" class="btn2 sm" onclick="suFromSample()">Start my own</button></div>`;
   h += setupRow(); NEEDS = {};
   if (!D.gigs.length) { const w = ra_asks(); return h + firstGig() + w.map(x => x.html).join(""); }

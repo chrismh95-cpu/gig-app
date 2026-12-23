@@ -21,6 +21,8 @@ function ra_full(g) {
   let h = ra_gig0(g.id); const at = h.search(/<div class="sec"[^>]*>(?:<span>)?Getting paid/);
   const det = `<div class="ra-det">${ra_gigHero0(g).replace(/<div class="btns" style="margin-top:12px"><a class="btn2" href="https:\/\/maps[\s\S]*?<\/a><\/div>/, "")}</div>`;
   if (at > 0) h = h.slice(0, at) + det + h.slice(at); else h += det;
+  // The card on top already asks if it's paid: under Getting paid, only what the card can't do.
+  if (ra_step(g) === "paid") h = h.replace(/<div class="btns" style="margin-top:12px">(?:(?!<\/div>)[\s\S])*payForm[\s\S]*?<\/div>\s*<div class="btns"[\s\S]*?<\/div>\s*<button class="btn2" id="g_ext"[\s\S]*?<\/button>/, () => `<div class="ra-more4">${ra_b(`ra_nudge('${g.id}')`, "Nudge them")}${ra_b(`payForm('${g.id}')`, "Paid another way")}${shows("invoices") ? ra_b(`quickInvoice('${g.id}')`, g.invoice && g.invoice.sentAt ? "Resend invoice" : "Send invoice") : ""}<button type="button" class="btn2" id="g_ext" onclick="payExtend('${g.id}',30)">+30 days to pay</button></div>`);
   if (!shows("expenses")) h = h.replace(/<div class="card" style="margin-top:12px"><button class="row" id="g_exp"[\s\S]*?<\/button><\/div>/, "");
   if (!shows("invoices")) h = h.replace(/<button class="btn2?" onclick="quickInvoice\([\s\S]*?<\/button>/g, "").replace(/<div class="row"><div class="grow"><div class="t1">Invoice<\/div>[\s\S]*?<\/div><\/div>[\s\S]*?<\/div>/, "").replace(/<button role="radio"[^>]*'invoiced'\)">Invoiced<\/button>/g, "");
   if (trackOff("tips")) h = h.replace(/<button class="row" onclick="tipsForm\('[^']+'\)"><div class="grow"><div class="t1">Tips<[\s\S]*?<\/button>/, "");

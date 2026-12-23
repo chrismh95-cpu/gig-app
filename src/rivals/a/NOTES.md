@@ -5,7 +5,7 @@ Default version in this copy (`VMAIN.code = "a"`). Every area is its own `piece(
 ## What's in each area
 - **home** ("Tonight up top"): the top of Home is your next gig, big enough to read across a stage: the day, the time, the place, load-in, your take-home, Directions. Under it, the month in one line and one line saying whether it beats last month. Then at most three things that need you: a card with its own answers, or one line with one button. What to show is worked out when the page is drawn, never while a finger is down. An answered card keeps its place until you leave the page.
 - **gigs** ("Cards that ask"): the same flat list in date order. A played gig that isn't paid asks "Paid?" (Cash, Venmo, Check, Not yet). An inquiry asks "Is it a yes?". Up to four unpaid gigs from the last 45 days sit above what's coming up, so last night is right there. "Not yet" opens nudge / paid another way / invoice. A swipe left on a card opens a small menu; everything in it is also on the gig's page.
-- **gig**: the same dark card on top. Drummer Mode is a short page: card, details, tips, take-home. Manager Mode is today's page with the card on top and the old top card right under it, so nothing is lost.
+- **gig**: the same dark card on top. Drummer Mode is a short page: card, details, tips, take-home. Manager Mode is today's page with the card on top and the old top card right under it, so nothing is lost. Once it's played and unpaid, the payment buttons under Getting paid are only the ones the card doesn't have.
 - **add** ("Say it"): one box, "Blue Heron this Saturday 7 to 10, $250". Free rules read it, tiles show what was understood, a tap fixes one. Only the day is needed. "All the details" opens today's form filled in.
 - **setup** ("Three questions"): what do you do, your name (and the band's), where your gigs are now. The first and last move on with one tap. It ends at the calendar, the new gig box, or Home.
 - **import** ("One screen"): every kind of imported gig on one screen, matched to a client, with one box for what each paid and the same two paid ticks as today (older than 60 days, and the newer ones). "Some were different" opens today's details for that kind. Step 1 (which events are gigs) is still today's.
@@ -41,15 +41,13 @@ Default version in this copy (`VMAIN.code = "a"`). Every area is its own `piece(
 
 ## Rough
 - Nothing here has been on a real iPhone. The swipe menu and the switch from setup into the calendar deserve a try there first.
-- Manager's gig page repeats itself: the card asks "Paid?", and today's five payment buttons are still under Getting paid.
 - The box reads English dates and times only, one gig at a time. A venue named like a month ("May Hall") could be read wrong; the tiles show it before you save.
 - "The ones older than 60 days are paid" is ticked to start with, as it is today.
 - Drummer Mode still shows Referrals and follow-up details at the bottom of a client's page, and "Invoices as" on a band's page.
 - Step 1 of the importer still has a lot on it.
 
 ## With two more hours
-1. One "Getting paid" on Manager's gig page: the card's question, and the rest behind Not yet.
-2. A simpler step 1 for the importer: one line per kind, Gig or Not a gig.
-3. Say several gigs at once in the add box, one per line.
-4. Rewrite the tips and the tour for this layout.
-5. The next few gigs peeking in at the edge of Home's top.
+1. A simpler step 1 for the importer: one line per kind, Gig or Not a gig.
+2. Say several gigs at once in the add box, one per line.
+3. Rewrite the tips and the tour for this layout.
+4. The next few gigs peeking in at the edge of Home's top.

@@ -19,7 +19,10 @@ function ra_income() {
   if (!shows("expenses")) top = top.replace(/<div class="segbar[^>]*id="w-side"[\s\S]*?<\/div>/, "");
   return top + ra_beat(gs) + ra_owed(gs) + `<div style="height:16px"></div>` + mid + h.slice(rec);
 }
-function ra_money() { if (!shows("expenses")) ui.moneySide = "in"; return ui.moneySide === "exp" ? expensesView() : incomeView(); }
+function ra_money() {
+  if (!shows("expenses")) ui.moneySide = "in"; if (ui.moneySide === "exp") return expensesView();
+  const h = incomeView(), top = !D.gigs.length && h.match(/^<header[\s\S]*?<\/header>/);   // no gigs, no row of zeros
+  return top ? top[0] + (shows("expenses") ? moneySide() : "") + firstGig() : h; }
 piece("a", "money", { label: "Beat last month?", note: "This month against last, then who owes you with a nudge each. The rest is today's page.", views: { money: ra_money }, fns: { incomeView: ra_income, textReminder: id => ra_nudge(id) } });
 // People: the ones you haven't played for in a while, on top, with a hello ready to send.
 function ra_quiet() {
