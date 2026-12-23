@@ -8,7 +8,9 @@ You use the phone by running one command at a time:
 
 `{{REMOTE}} {{SESSION}} <command>`
 
-- `look` : what's on the screen now, as numbered lines. [ Like this ] looks like a button, < like this > is a box to type in, ( ) and (x) are choices you tick, ▾ opens a list to pick from. Everything else is just words, but a tap on them may still do something. It also names a screenshot you may open to see the real thing.
+Put words in double quotes, and leave out the $ sign: `say "I'd expect my gigs here"`, `type 4 "400"`.
+
+- `look` : what's on the screen now, as numbered lines (things side by side share a line, each with its own number). [ Like this ] looks like a button, < like this > is a box to type in, ( ) and (x) are choices you tick, ▾ opens a list to pick from. Everything else is just words, but a tap on them may still do something. It also names a screenshot you may open to see the real thing.
 - `tap <n>` : put your finger on line n
 - `type <n> <words>` : type into box n (it adds to what's there); `clear <n>` empties it; `enter` presses the keyboard's return key; `hide` puts the keyboard away
 - `set <n> <2026-12-31 or 19:30>` : turn a date or time box

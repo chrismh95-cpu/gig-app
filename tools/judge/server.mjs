@@ -37,8 +37,14 @@ function print(st, shot) {
   if (st.layer) L.push(`(${REMOTE_NOTE[st.kind]}: “${st.layer}”. You see only this.)`);
   if (st.typing) L.push("(The keyboard is up, over the bottom of the screen. “enter” presses its return key, “hide” puts it away.)");
   if (st.less) L.push("   ^ more above");
-  let bar = false;
-  st.lines.forEach((l, i) => { if (l.end && !bar) { if (st.more) L.push("   v more below"); L.push("   ---- always at the bottom of the screen ----"); bar = true; } L.push(n(i) + "   ".repeat(l.d) + (l.note ? "(a note over the page) " : "") + l.text); });
+  // Short things side by side on the screen (switch bars, the taskbar, days on a calendar) share a line, so it reads the way it looks.
+  let bar = false, last = null; const short = l => l.text.length <= 22 && !l.note;
+  st.lines.forEach((l, i) => {
+    if (l.end && !bar) { if (st.more) L.push("   v more below"); L.push("   ---- always at the bottom of the screen ----"); bar = true; last = null; }
+    if (last && short(l) && short(last) && l.d === last.d && Math.abs(l.y - last.y) < Math.min(l.h, last.h) / 2 && L[L.length - 1].length + l.text.length < 110) L[L.length - 1] += `    ${i + 1}  ${l.text}`;
+    else L.push(n(i) + "   ".repeat(l.d) + (l.note ? "(a note over the page) " : "") + l.text);
+    last = l;
+  });
   if (st.more && !bar) L.push("   v more below");
   if (st.peek) L.push(`   (the edge of another card shows at the ${st.peek})`);
   if (!st.lines.length) L.push("(nothing to read on the screen)");
@@ -51,7 +57,7 @@ function showed(s, st) {
   s.last = st; s.sigs.add(st.sig); let m = s.read.get(st.sig); if (!m) s.read.set(st.sig, m = new Set());
   st.lines.forEach(l => { const w = l.words.trim(); if (w && !m.has(w)) { m.add(w); s.words += words(w); } });
 }
-async function show(s, st, head = "") { showed(s, st); return (head ? head + "\n\n" : "") + print(st, await shoot(s)); }
+async function show(s, st, head = "") { showed(s, st); await s.ph.page.evaluate(() => { window.__shown = window.__eyes; }).catch(() => {}); return (head ? head + "\n\n" : "") + print(st, await shoot(s)); }
 
 const HAND = o => {
   const q = t => t ? `“${t.length > 400 ? t.slice(0, 400) + "…" : t}”` : "", to = o.to ? " to " + o.to : "";
@@ -121,8 +127,10 @@ async function run(s, cmd, args) {
   }
   if (!["tap", "type", "clear", "set", "swipe"].includes(cmd)) return `There's no command "${cmd}".\n${HELP}`;
   if (!line) return `There's no line ${args[0] || "(no number given)"} on the screen. Numbers go from 1 to ${s.last ? s.last.lines.length : 0}. Say "look" to see them again.`;
-  // The screen may have moved since the last look (a note that went away): the same line, wherever it is now.
-  const a = await see(s); let i = n; if (!a.lines[i] || a.lines[i].text !== line.text) { i = a.lines.findIndex(l => l.text === line.text); if (i < 0) return show(s, a, `Line ${args[0]} isn't on the screen any more. Here's what is.`); }
+  // The screen may have moved since the last look (a note that went away): the very same thing, wherever it is now.
+  const a = await see(s); let i = await page.evaluate(n => { const e = (window.__shown || [])[n]; return e && e.isConnected ? window.__eyes.indexOf(e) : -1; }, n);
+  if (i < 0) { const nth = s.last.lines.slice(0, n).filter(l => l.text === line.text).length; i = a.lines.map((l, j) => l.text === line.text ? j : -1).filter(j => j >= 0)[nth] ?? -1; }
+  if (i < 0) return show(s, a, `Line ${args[0]} isn't on the screen any more. Here's what is.`);
   const at = await page.evaluate(aim, i), h0 = s.ph.log.handed.length; if (!at) return show(s, a, `You can't get a finger on line ${args[0]}: something is in the way, or it's nearly off the screen.`);
   const boxy = /^(INPUT|TEXTAREA)$/.test(at.tag) && !/^(checkbox|radio|button|submit|file)$/.test(at.type), dated = /^(date|time|month|datetime-local)$/.test(at.type);
   if (cmd === "tap") {

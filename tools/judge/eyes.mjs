@@ -9,7 +9,10 @@ export function eyes() {
   const clipped = (el, x, y) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const s = cs(p); if (s.overflowX !== "visible" || s.overflowY !== "visible") { const r = p.getBoundingClientRect(); if (x < r.left - 1 || x > r.right + 1 || y < r.top - 1 || y > r.bottom + 1) return true; } if (s.position === "fixed") break; } return false; };
   const fixedRoot = e => { for (; e && e !== document.body; e = e.parentElement) if (cs(e).position === "fixed") return e; return null; };
   const stickyRoot = e => { for (; e && e !== document.body; e = e.parentElement) if (cs(e).position === "sticky") return cs(e).bottom !== "auto" ? e : null; return null; };
+  // A bar fixed at the bottom (the taskbar): the page fades out behind it and in the sliver under it, so nothing of the page counts from its top down.
+  let floorY = H; for (const y of [H - 20, H - 40, H - 60]) { const f = fixedRoot(document.elementFromPoint(W / 2, y)), r = f && f.getBoundingClientRect(); if (r && r.height < H * .3 && r.width > W * .7 && r.top > H * .5) { floorY = r.top; break; } }
   const sees = (el, x, y) => {
+    if (y >= floorY && !fixedRoot(el)) return false;
     if (x < 0 || y < 0 || x >= W || y >= H || el.closest("[inert]")) return false;
     const hit = document.elementFromPoint(x, y); if (!hit) return false;
     if (hit === el || el.contains(hit)) return true;
@@ -48,7 +51,7 @@ export function eyes() {
     if (tapRow && tapRow.getBoundingClientRect().height < H * .4) return tapRow;
     let e = blockOf(start);
     for (let p = e.parentElement; p && !p.matches("body,#app,header,nav,main,section,[role=dialog]"); p = p.parentElement) {
-      const r = p.getBoundingClientRect(); if (r.height > 88 || squash(p.textContent).length > 170 || [...p.querySelectorAll(CTRL)].filter(c => c.checkVisibility()).length > 2) break; e = p;
+      const r = p.getBoundingClientRect(); if (r.height > (r.width < W * .6 ? 165 : 88) || squash(p.textContent).length > 170 || [...p.querySelectorAll(CTRL)].filter(c => c.checkVisibility()).length > 2) break; e = p;
     }
     return e;
   };
@@ -68,6 +71,13 @@ export function eyes() {
     else if (box && onScreen(box)) unit(box, "ctl").bits.push(bit);
     else unit(rowOf(p), "text").bits.push(bit);
   }
+  // Words the styles draw (a small tag on a card, say): they're on the screen like any other.
+  document.querySelectorAll("#app *, [role=dialog] *").forEach(e => ["::before", "::after"].forEach(ps => {
+    let c = getComputedStyle(e, ps).content; if (!c || c === "none" || c === "normal" || !/[a-z]{2}/i.test(c)) return;
+    c = squash(c.replace(/attr\(([\w-]+)\)/g, (m, a) => e.getAttribute(a) || "").replace(/["]/g, "")); if (!/[a-z]{2}/i.test(c) || /counter|url\(/.test(c) || !shown(e) || !onScreen(e)) return;
+    const r = e.getBoundingClientRect(), ctl = e.closest(CTRL), u = ctl && buttony(ctl) ? unit(ctl, "ctl") : unit(rowOf(e), "text"), bit = { t: c, b: ps, x: r.left, y: r.top, h: 14, size: 12, node: e };
+    ps === "::before" ? u.bits.unshift(bit) : u.bits.push(bit);
+  }));
   document.querySelectorAll(CTRL).forEach(c => {
     if (units.has(c)) return; const lab = c.closest("label");
     if (c.matches(TICK)) { const o = lab || c; if (!units.has(o) && onScreen(o) && !squash(o.textContent)) unit(o, "tick"); return; }
@@ -93,7 +103,7 @@ export function eyes() {
       else text = `(${i.checked ? "x" : " "}) ${words || nameOf(i) || "(a box to tick)"}`;
     } else if (k === "pic") text = `(a picture${nameOf(el) || el.alt ? ": " + (nameOf(el) || el.alt) : ""})`;
     else if (k === "text") {
-      const big = Math.max(...u.bits.map(b => b.size)) >= 20 && words.length < 90 && !el.matches("[onclick],button,a");
+      const big = Math.max(...u.bits.map(b => b.size)) >= 20 && words.length < 90 && !words.includes(" | ") && !el.matches("[onclick],button,a");
       text = (big ? `== ${words} ==` : words) + (el.matches("[onclick],button,a,[role=button]") ? after(el) : "") + (el.matches("button,a") && isOn(el) ? " (picked)" : "");
     } else if (el.matches("input,textarea")) {
       const type = (el.getAttribute("type") || "text").toLowerCase();
@@ -107,14 +117,17 @@ export function eyes() {
     } else if (el.matches("select")) { const why = u.bits.filter(b => b.node.closest("[role=alert]")).map(b => b.t).join(" "), lab = join(u.bits.filter(b => !b.node.closest("[role=alert]"))) || nameOf(el), o = el.options[el.selectedIndex]; words = [lab, o && o.text, why].filter(Boolean).join(" "); text = `[ ${lab ? lab + ": " : ""}${o ? o.text : ""} ▾ ]${why ? `  !! ${why}` : ""}`; }
     else text = words ? `[ ${words} ]${isOn(el) ? " (on)" : ""}` : `[ icon: ${nameOf(el) || "no name"} ]${isOn(el) ? " (on)" : ""}`;
     const b0 = u.bits[0], bar = fixedRoot(el), atEnd = !!floor && floor.top > H * .6 && H - floor.bottom < 60 || !!bar && !(top && (bar.contains(top) || top.contains(bar))) && bar.getBoundingClientRect().top > H * .5;
-    return { el, k, text: text + off, words, y: Math.max(r.top, b0 ? Math.min(...u.bits.map(b => b.y)) : r.top), x: r.left, h: r.height, atEnd, note: !!bar && !bar.querySelector(CTRL) && !bar.matches(CTRL) && bar !== top && !(top && bar.contains(top)) };
+    const note = !!bar && !bar.querySelector(CTRL) && !bar.matches(CTRL) && bar !== top && !(top && bar.contains(top));
+    // Little dots drawn on a small button (a day with a gig on it) are something you can see too.
+    if (k === "ctl" && r.width < 70 && r.height > 20) { const dots = [...el.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return !e.firstChild && q.width > 3 && q.width < 11 && Math.abs(q.width - q.height) < 2 && !/^rgba\(0, 0, 0, 0\)$/.test(cs(e).backgroundColor); }).length; if (dots) text = text.replace(/ \]/, " " + "•".repeat(dots) + " ]"); }
+    return { el, k, text: text + off, words, w: r.width, y: Math.max(r.top, b0 ? Math.min(...u.bits.map(b => b.y)) : r.top), x: r.left, h: r.height, atEnd: atEnd && !note, note };
   });
   // Order: top to bottom, left to right; what sits inside or beside a row comes right after it, indented.
   const parentOf = u => list.filter(o => o !== u && o.k === "text" && o.el.contains(u.el)).sort((a, b) => a.h - b.h)[0] || null;
   list.forEach(u => u.up = parentOf(u));
   list.forEach(u => { if (!u.up && u.k !== "text" && u.k !== "tick" && !u.atEnd) { const mid = u.y + u.h / 2, row = u.el.parentElement && u.el.parentElement.getBoundingClientRect(); const o = row && row.height < 130 && list.find(o => o !== u && !o.up && o.k === "text" && u.el.parentElement.contains(o.el) && o.x < u.x && mid > o.y - 8 && mid < o.y + o.h + 8); if (o) u.up = o; } });
   const roots = list.filter(u => !u.up), mid = u => u.y + Math.min(u.h, H) / 2, across = (a, b) => Math.abs(mid(a) - mid(b)) < Math.min(a.h, b.h) / 2 ? a.x - b.x : a.y - b.y || a.x - b.x;
-  roots.sort((a, b) => a.atEnd - b.atEnd || across(a, b));
+  roots.sort((a, b) => b.note - a.note || a.atEnd - b.atEnd || across(a, b));
   const out = []; const put = (u, d) => { out.push({ ...u, d }); list.filter(c => c.up === u).sort(across).forEach(c => put(c, d + 1)); }; roots.forEach(u => put(u, 0));
 
   // ---- can it scroll? ----
@@ -131,7 +144,7 @@ export function eyes() {
   window.__eyes = out.map(u => u.el);
   return {
     layer, kind, page, where, typing, peek, more: S.max - S.y > 12, less: S.y > 12, y: Math.round(S.y), area: { top: Math.max(0, box.top), bottom: Math.min(H, box.bottom) }, W, H,
-    lines: out.map(u => ({ text: u.text, words: u.words, d: u.d, end: u.atEnd, note: u.note, tag: u.el.tagName, type: u.el.getAttribute("type") || "" })),
+    lines: out.map(u => ({ text: u.text, words: u.words, d: u.d, y: u.y + Math.min(u.h, H) / 2, h: u.h, end: u.atEnd, note: u.note, tag: u.el.tagName, type: u.el.getAttribute("type") || "" })),
     sig: [where, page, layer].join(" | "),
   };
 }
