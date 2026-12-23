@@ -207,4 +207,4 @@ function rc_calCards() {
 }
 // Every way into "fill in the details" (after an import, a gig page's banner, today's rows) lands in the queue.
 function rc_batchFill() { closeSheet(); document.querySelectorAll(".toast").forEach(x => x.remove()); const L = rc_left("gigs"); if (L.cards.length) return rcq_open("gigs"); toast("All details filled in"); sortLeave(); }
-piece("c", "import", { label: "Asked once", note: "Imported gigs: who played, paid or not, the client and the pay, each asked once for all the gigs alike.", fns: { batchFill: rc_batchFill } });
+piece("c", "import", { label: "Asked once", note: "Imported gigs: who played, paid or not, the client and the pay, each asked once for all the gigs alike.", fns: { batchFill: rc_batchFill }, needs: ["more"] });

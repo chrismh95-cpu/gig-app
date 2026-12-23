@@ -73,7 +73,7 @@ VHOOKS.push(here => {
   gone.forEach(e => e.remove());
 });
 // Drummer Mode has no tiers: no metal picks, no Tier sort. The amounts you set are kept.
-VHOOKS.push(() => { document.documentElement.classList.toggle("rc-simple", rc_simple()); });
+VHOOKS.push(() => { document.documentElement.classList.toggle("rc-simple", rc_simple() && vRunning("more", "c")); });
 
 piece("c", "people", { label: "Just clients", note: "In Drummer Mode, People is only who hires you.", views: { people: rc_people } });
 piece("c", "more", { label: "On and off", note: "Options starts with everything you can turn off, and everything you did, each back in one tap.", views: { more: rc_more, options: rc_options, marketing: rc_follow } });

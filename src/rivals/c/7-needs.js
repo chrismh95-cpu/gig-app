@@ -24,4 +24,4 @@ function rc_needs() {
 }
 let RC_LINK = [];
 function rc_unwait() { delete D.wait; save(); rcq_open("all"); }
-piece("c", "needs", { label: "One at a time", note: "Everything that needs you is one card with one question, and Back undoes an answer.", views: { admin: rc_needs } });
+piece("c", "needs", { label: "One at a time", note: "Everything that needs you is one card with one question, and Back undoes an answer.", views: { admin: rc_needs }, needs: ["more"] });

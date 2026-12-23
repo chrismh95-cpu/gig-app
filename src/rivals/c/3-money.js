@@ -35,7 +35,7 @@ const rc_oweKey = o => "owe:" + o.id;
 function rc_oweCard(o) {
   const { l, c, sum } = o, n = l.length, r = rc_reach(c, true), who = c ? esc(c.name) : "They", words = rc_dueWords(l, r), last = l[n - 1];
   const nudged = () => { l.forEach(g => { g.nudged = today(); }); rc_wait(rc_oweKey(o), 7); RCQ.say = "I'll ask again in a week if it isn't paid"; };
-  const send = rc_sendOpts(r, words, `Payment for ${n === 1 ? l[0].title : n + " gigs"}`, nudged), later = { l: "Later", s: "Ask me again in a week", go: () => rc_wait(rc_oweKey(o), 7) };
+  const send = rc_sendOpts(r, words, `Payment for ${n === 1 ? l[0].title : n + " gigs"}`, nudged), later = { l: "Ask me again in a week", go: () => rc_wait(rc_oweKey(o), 7) };
   const quiet = [rc_never(n, "getting paid", "askPaid", () => rc_skip(l, "paid")), rc_park(l)];
   const top = { k: rc_oweKey(o), live: () => rc_owing().some(x => x.id === o.id && x.asked === o.asked && x.sum === sum), area: "money", n: 1, name: n === 1 ? rc_t(l[0]) : `${n} gigs for ${who}`, line: n === 1 ? rc_when(l[0]) : `${fshort(l[0].date)} to ${fshort(last.date)}`, amt: money(sum) };
   if (o.asked) return { ...top, pri: 75 + Math.min(20, o.late) / 100, q: `${who} owe${c ? "s" : ""} you ${money(sum)}`, sub: o.late ? `<b class="rc-late">${o.late} day${o.late === 1 ? "" : "s"} late</b>${o.nudged ? `, reminded ${fshort(o.nudged)}` : ""}` : `Due ${fshort(o.due)}${o.nudged ? `, reminded ${fshort(o.nudged)}` : ""}`, body: rc_bubble(words),
@@ -43,7 +43,7 @@ function rc_oweCard(o) {
   const ago = diff(today(), last.date);
   return { ...top, pri: ago <= 45 ? 95 - ago / 10 : 55, q: c ? `Did ${who} pay you?` : "Did you get paid?", sub: "", body: n > 1 ? rc_few(l.slice().reverse()) : "", opts: [
     { l: n === 1 ? "Yes, in cash" : "Yes, all in cash", main: 1, go: () => rc_pay(l, "Cash") }, { l: "Yes, another way", go: () => { const h = rc_howCard(l); h.opts = h.opts.filter(x => x.l !== "Cash"); return h; } },
-    { l: "Not yet", go: () => ({ ...RCQ.card, q: "What should happen now?", sub: "", body: "", quiet: [], opts: [...(shows("invoices") && !trackOff("askInvoices") && n === 1 ? [{ l: "Send an invoice", main: 1, go: () => { quickInvoice(l[0].id); return false; } }] : []), ...send.map((x, i) => i || shows("invoices") && n === 1 ? { ...x, main: 0 } : x), { ...later, l: "Nothing yet" }] }) },
+    { l: "Not yet", go: () => ({ ...RCQ.card, q: "What should happen now?", sub: "", body: "", quiet: [], opts: [...(shows("invoices") && n === 1 ? [{ l: "Send an invoice", main: 1, go: () => { quickInvoice(l[0].id); return false; } }] : []), ...send.map((x, i) => i || shows("invoices") && n === 1 ? { ...x, main: 0 } : x), later] }) },
     { l: n === 1 ? "Only part of it" : "Only some of them", go: () => n === 1 ? rc_partCard(l[0]) : rc_whichPaid(l) }], quiet: [{ l: "Don't know yet", go: () => rc_wait(rc_oweKey(o), 3) }, ...quiet] };
 }
 // Several gigs, some paid: tick them, then say how.
@@ -68,7 +68,7 @@ function rc_hiCard({ c, s, due }) {
   const r = rc_reach(c), x = due && due.camp || campOf(c.id), last = s.last, words = `${rc_hi(r)} ${x && x.say || `Hope things are good at ${c.name}. Want to get some dates on the calendar?`}`;
   const done = () => { c.reached = today(); RCQ.say = "Noted. The clock starts over"; };
   return { k: "up:" + c.id, live: () => true, pri: 20, area: "people", n: 1, name: esc(c.name), line: `${plural(s.countAll, "gig")} together`, amt: "", q: last ? `You haven't played ${esc(c.name)} since ${rc_since(last)}` : `Check in with ${esc(c.name)}?`, sub: c.reached && c.reached > (last || "") ? `Last in touch ${fshort(c.reached)}` : "", body: rc_bubble(words),
-    opts: [...rc_sendOpts(r, words, `Dates at ${c.name}`, done), { l: "Not now", s: "Ask me again in a month", go: () => rc_wait("up:" + c.id, 30) }, { l: "Stop reminding me", s: `About ${esc(c.name)}`, go: () => { const l = rc_leaveAlone(); campPut(l, [...(l.clientIds || []), c.id]); RCQ.say = "Stopped. Options has it if you change your mind"; } }], quiet: [] };
+    opts: [...rc_sendOpts(r, words, `Dates at ${c.name}`, done), { l: "Ask me again in a month", go: () => rc_wait("up:" + c.id, 30) }, { l: "Stop reminding me", s: `About ${esc(c.name)}`, go: () => { const l = rc_leaveAlone(); campPut(l, [...(l.clientIds || []), c.id]); RCQ.say = "Stopped. Options has it if you change your mind"; } }], quiet: [] };
 }
 const rc_since = d => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8)}${d.slice(0, 4) !== today().slice(0, 4) ? ", " + d.slice(0, 4) : ""}`;
 const rc_followUps = () => shows("marketing") && !trackOff("followups");
