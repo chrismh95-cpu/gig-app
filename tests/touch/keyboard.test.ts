@@ -2,10 +2,10 @@
 // Goes through every text box on every page and pop-up, both ways an iPhone reports its keyboard (see Phone.keyboard).
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
-// KB_WORLD: the whole version this run goes through ("0" = today's app, "a", "b", "c"). Run it once for each.
+// KB_WORLD: the whole version this run goes through ("0" = today's app, "a", "b", "c", "f"). Run it once for each.
 const W = process.env.KB_WORLD || "0"; Phone.picks = { all: W };
 const only = (w: string, l: [string, string][]) => W === w ? l : [];
-const pile = W === "a" ? "ra_pileOdd(0);" : "";   // "Tonight" tidies up on one screen first; the old details sheet is one tap in
+const pile = W === "a" ? "ra_pileOdd(0);" : W === "f" ? "fk_pileOdd(0);" : "";   // "Tonight" tidies up on one screen first; the old details sheet is one tap in
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
@@ -29,6 +29,7 @@ const NOT_C = /^(Import details|Stop asking|Startup)/;
 const PLACES: [string, string][] = ([
   ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`], ["Flyer", `tab("flyers");flyNew("dates")`],
   ...only("a", [...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();ra_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();ra_addAll()`], ["Nudge", `ra_nudge(${G})`], ["Say hi", `ra_hello(${C})`], ["Tidy up", `${fresh};batchFill()`]]),
+  ...only("f", [...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();fk_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();fk_addAll()`], ["Tidy up", `${fresh};batchFill()`]]),
   ...only("b", [["New gig, the rest", `gigForm();document.querySelector("#sheet details.rb-more").open=true`]]),
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
@@ -44,7 +45,7 @@ const PLACES: [string, string][] = ([
   ["Invoice settings", `tab("money");go("invset")`],
   ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],
   ["Ask for a gig", `saySheet()`], ["Songs", `songSheet()`], ["Rate", `rateSheet()`], ["Packing", `packSheet()`],
-  ...(W === "0" ? ["you", "bands", "clients"] : W === "a" ? ["name"] : [""]).map(p => ["Startup " + p, p ? `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()` : `D.setup={};setupOpen()`] as [string, string]),
+  ...(W === "0" ? ["you", "bands", "clients"] : W === "a" || W === "f" ? ["name"] : [""]).map(p => ["Startup " + p, p ? `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()` : `D.setup={};setupOpen()`] as [string, string]),
 ] as [string, string][]).filter(p => W !== "c" || !NOT_C.test(p[0]));
 describe.each(["tab", "home"] as const)("every text box, keyboard reported the %s way", how => {
   test.each([0, 1, 2, 3])("part %i of 4", async part => {
