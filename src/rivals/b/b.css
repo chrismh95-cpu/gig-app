@@ -1,1 +1,114 @@
-/* Rival b: every rule starts with html.v-<area>-b or uses its own rb- class names. Colors: the roles in dark.css. */
+/* Rival B, "Your call". Own classes only (rb-), or under html.v-<area>-b. */
+.rb-dots{flex:none;width:36px;height:40px;margin:-8px -8px -8px 0;padding:0;display:inline-grid;place-items:center;color:var(--mute);text-decoration:none}
+.rb-dots:active{color:var(--ink)}
+.rb-sec{display:flex;align-items:center}
+.rb-sec>span:not(.rb-x){margin-left:auto}
+.rb-sec>.rb-dots{margin:-10px -10px -10px 2px}
+.rb-onnight{color:#C9D3EA;margin:0}
+.rb-mt{margin:0 6px 12px;font-size:17px;overflow-wrap:anywhere}
+.rb-menu .row{min-height:64px;gap:14px}
+.rb-mi{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:var(--fill,#F1F1F5);color:var(--ink)}
+.rb-c{text-align:center}
+.rb-mid{display:block;margin:4px auto 0;min-height:44px}
+.rb-how{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rb-how .btn2{min-height:58px;font-size:18px}
+.rb-how .btn2:first-child{grid-column:1/-1;background:var(--gl),#237347;color:#fff;border-color:transparent;min-height:66px;font-size:20px}
+/* Undo, over the taskbar (at the top while a pop-up is open) */
+.rb-undo{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:45;max-width:496px;margin:auto;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;border-radius:20px;background:var(--gl),#18233D;color:#fff;box-shadow:0 10px 30px rgba(10,16,34,.42);animation:rb-up .22s cubic-bezier(.2,.8,.3,1)}
+.rb-undo b{display:block;font-size:16px}
+.rb-undo .lnk{color:#BFD2FF;padding:2px 0 0;font-size:14px;min-height:28px}
+.rb-undo .btn2{flex:none;min-height:44px}
+body:has(#sheet .ov) .rb-undo:not(.rb-over){display:none}
+html.typing .rb-undo,html.kb .rb-undo{display:none}
+@keyframes rb-up{from{transform:translateY(16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rb-undo{animation:none}}
+/* a row you can pull left */
+.rb-pull{position:relative;overflow:hidden}
+.rb-pull+.rb-pull,.row+.rb-pull,.rb-owe+.rb-owe,.rb-q+.rb-q{border-top:1px solid var(--line)}
+.rb-pullb{position:absolute;inset:1px 1px 1px 40%;border-radius:inherit;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;font-weight:700;color:#fff;background:var(--gl),#18233D}
+.rb-in{position:relative;background:var(--surf,#fff)}
+.rb-in .row{border-top:0;gap:10px;width:100%}
+.rb-in .rb-dots{margin-left:-4px}
+/* home */
+.rb-ng .ng-b{padding-top:12px}
+.rb-where{display:flex;gap:9px;align-items:flex-start;text-align:left;margin:2px 0 12px;padding:0;font-size:16px;line-height:1.35;color:var(--ink);text-decoration:none}
+.rb-where svg{flex:none;width:19px;height:19px;margin-top:1px;color:var(--mute)}
+.rb-where.lnk{color:var(--blue,#1F5FBF);min-height:32px}
+.rb-just{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px}
+.rb-just+.rb-just{margin-top:10px}
+.rb-just>button:first-child{text-align:left;min-width:0}
+.rb-just .t1,.rb-just .t2,.rb-owe .t1,.rb-owe .t2,.rb-q .t1,.rb-q .t2{display:block}
+.rb-just .btn{flex:none}
+.rb-quietline{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--ink2,#4A4A55)}
+.rb-quietline svg{color:var(--green)}
+.rb-quietline .btn,.rb-quietline .btn2{flex:none}
+.rb-owe{padding:12px 14px 14px 16px}
+.rb-owe-t{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:44px}
+.rb-owe-t>.grow,.rb-q .grow{min-width:0}
+.rb-owe-t>b{font-size:19px}
+.rb-owe .btns{margin-top:8px}
+.rb-owe .btns>*{min-height:44px}
+.rb-late{color:var(--red);font-weight:700}
+.rb-q{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 16px}
+.rb-q .row-in{text-align:left;min-height:48px;display:flex;align-items:center}
+.rb-q .btn{flex:none}
+.rb-first{margin-top:16px}
+.rb-first:empty{display:none}
+.rb-vs{display:block;width:100%;text-align:left}
+.rb-vs-t{display:block;font-family:var(--hf);font-weight:700;font-size:21px;line-height:1.2;letter-spacing:-.01em;margin-bottom:12px;text-wrap:balance}
+.rb-bar{display:grid;grid-template-columns:max(112px,34%) 1fr 58px;align-items:center;gap:10px;min-height:30px}
+.rb-bar i{height:14px;width:var(--w);border-radius:7px;background:var(--gl),var(--mc)}
+.rb-bar b{text-align:right}
+.rb-vs-n{display:block;margin-top:8px}
+.rb-first1{margin-top:18px;display:grid;gap:12px;padding:22px 18px}
+.rb-first1 h2,.rb-off h2,.rb-pile h2{margin:0;font-size:23px}
+.rb-off{margin-top:18px}.rb-off p,.rb-pile p{margin:6px 0 14px;color:var(--ink2,#4A4A55)}
+.rb-off .btn,.rb-pile .btn{width:100%}
+/* the gig page */
+.rb-blank{display:flex;align-items:center}
+.rb-blank>.dl{flex:1;min-width:0}
+.rb-side{display:flex;align-items:center;padding-right:10px}
+.rb-side>.row{flex:1;min-width:0}
+.rb-side>.rb-dots{margin:0}
+.rb-fd{position:relative}
+.rb-fd>.rb-dots{position:absolute;top:-9px;right:2px;margin:0}
+.rb-gap{margin-top:18px}
+/* adding */
+.rb-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rb-pick:empty{display:none}
+.rb-more{margin-top:16px}
+.rb-more>summary{color:var(--blue,#1F5FBF);font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.rb-asks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.rb-asks .chip svg{width:16px;height:16px;margin-right:4px}
+.rb-pile{margin-top:16px}
+.rb-pile .lnk{display:block;margin:6px auto -8px;min-height:44px}
+/* More, What I track */
+.rb-door{grid-column:1/-1;display:flex;align-items:center;gap:16px;text-align:left;padding:16px;border-radius:22px;color:#fff;background:var(--gl),linear-gradient(150deg,#263A62,#18233D);box-shadow:var(--sh)}
+.rb-door .t1{display:block;font-size:20px;font-family:var(--hf)}
+.rb-door .t2{display:block;color:#C9D3EA}
+.rb-dials{display:grid;grid-template-columns:repeat(3,26px);gap:6px 7px;flex:none}
+.rb-dials i{height:16px;border-radius:9px;background:#3A4B73;position:relative}
+.rb-dials i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#8E9DC0}
+.rb-dials i.on{background:var(--gl),var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+.rb-dials i.on::after{left:12px;background:#fff}
+.rb-todoor{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px;margin-top:16px}
+.rb-todoor .t1,.rb-todoor .t2{display:block}
+.rb-pres{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rb-pre{text-align:left;padding:16px 14px;border-radius:20px;background:var(--surf,#fff);box-shadow:var(--sh);display:flex;flex-direction:column;gap:4px;color:var(--ink)}
+.rb-pre b{font-family:var(--hf);font-size:18px}
+.rb-pre span{font-size:14px;color:var(--mute);line-height:1.3}
+.rb-pre.on{background:var(--gl),linear-gradient(150deg,#263A62,#18233D);color:#fff}
+.rb-pre.on span{color:#C9D3EA}
+.rb-sws .rb-sw{padding:12px 16px;min-height:64px;cursor:pointer;margin:0}
+.rb-sws .rb-sw+.rb-sw{border-top:1px solid var(--line)}
+/* things that are off, in lists today's app draws */
+html.v-gigs-b.rb-no-pay .pill,html.v-gigs-b.rb-no-pay .tl-i .t2.num{display:none}
+html.v-gigs-b.rb-no-splits .tl-i .t2.num{display:none}
+.card>.rb-pull:first-child{border-radius:20px 20px 0 0}
+.card>.rb-pull:last-child{border-radius:0 0 20px 20px}
+.card>.rb-pull:only-child{border-radius:20px}
+.rb-tile{position:relative;display:grid}
+.rb-tile.wide{grid-column:1/-1}
+.rb-tile>.rb-dots{position:absolute;top:8px;right:6px;margin:0}
+.rb-tile.wide>.rb-dots{top:50%;transform:translateY(-50%);right:10px}
+.rb-pullb::after{content:"Hide…"}
