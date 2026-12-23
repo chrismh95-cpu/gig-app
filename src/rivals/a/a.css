@@ -63,3 +63,5 @@ html.ra-simple .pill::before{display:none!important}html.ra-simple .ring:is(.r-b
 .ra-pf{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px;margin-top:10px}.ra-pf select.in{text-overflow:ellipsis;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .ra-pf input{width:100%;font-size:17px;min-height:50px;border-radius:14px;border:0;background:var(--surf,#fff);box-shadow:0 0 0 1px var(--edge,#E1E1E7);outline:none;-webkit-appearance:none;appearance:none}.ra-pf input:focus{box-shadow:0 0 0 2px var(--blue)}
 .ra-odd{display:inline-block;padding:12px 4px;color:var(--mute)}.ra-allp{margin-top:12px}
+.ra-mq .ra-q{margin:0;border:0;padding:14px}
+a.row{color:inherit;text-decoration:none}.ra-mq{margin-bottom:10px}
