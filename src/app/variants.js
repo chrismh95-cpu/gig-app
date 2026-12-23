@@ -94,10 +94,11 @@ function vBars() {
 }
 // "I don't want to track this": one switchboard for every version. D.settings.off = { key: true }. Never deletes anything.
 const trackOff = k => !!(D.settings.off && D.settings.off[k]);
-function trackSet(k, off) { const o = D.settings.off = D.settings.off || {}; if (off) o[k] = true; else delete o[k]; save(); }
+// Switched on by hand in Drummer Mode, which leaves it out: remembered in D.settings.on, so a single switch always wins.
+function trackSet(k, off) { const o = D.settings.off = D.settings.off || {}, on = D.settings.on = D.settings.on || {}; if (off) { o[k] = true; delete on[k]; } else { delete o[k]; if (!inMode(k)) on[k] = true; } save(); }
 // Is this part of the app showing for this person? Off when they said they don't track it, or when Drummer Mode leaves it out.
 // Keys: the ones in FEATURES (src/logic/modes.ts) plus any a version adds ("tips", "expenses", "contacts"…).
-const shows = k => !trackOff(k) && inMode(k);
+const shows = k => !trackOff(k) && (inMode(k) || !!(D.settings.on && D.settings.on[k]));
 // Handing a message to the phone's own apps. The app never sends anything itself: this opens Messages or Mail with the words
 // filled in, the share sheet, or copies them. New code goes through here, so there is one place (and the test phone can see it).
 // kind: "sms" | "mail" | "share" | "copy". to = a phone number or an email ("" = let them pick). OUTBOX is what was handed off.
