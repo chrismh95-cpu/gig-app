@@ -43,7 +43,12 @@ function ra_kind(x) {
 }
 const ra_wants = x => { const k = ra_kind(x); return !k || !trackOff(k) && !(ra_simple() && RA_LEFT.includes(k)); };
 const ra_needsYou = () => ra_needsYou0().filter(x => ra_wants(x) && !(/^info:/.test(x.key || "") && (gig(x.key.split(":")[1]) || {}).quick));
-const ra_moneyNeeds = gs => ra_moneyNeeds0(gs).filter(ra_wants).map(x => ({ ...x, html: x.html.replace(/onclick="textReminder\('([^']+)'\)">Text</, `onclick="ra_nudge('$1')">Nudge<`) }));
+// With invoices off (or in Drummer Mode) money is one thing: who hasn't paid.
+const ra_unpaid = gs => gs.filter(g => ra_left(g) > 0 && !g.needsInfo && !D.dismissed["late:" + g.id]).map(g => {
+  const c = client(g.clientId), who = c ? c.name : g.title, ago = diff(today(), g.date);
+  return { pri: ago >= 30 ? 2 : 1, urg: ago, ease: 1, key: "late:" + g.id, title: who + " hasn't paid", html: `<div class="row">${ring(who, tierOf(g.clientId))}<div class="grow"><div class="t1">${esc(who)} hasn't paid</div><div class="t2">${money(ra_left(g))}, ${fshort(g.date)}</div></div><button class="btn2 sm" onclick="ra_nudge('${g.id}')">Nudge</button></div>` };
+}).sort((a, b) => b.urg - a.urg);
+const ra_moneyNeeds = gs => !shows("invoices") ? ra_unpaid(gs) : ra_moneyNeeds0(gs).filter(ra_wants).map(x => ({ ...x, html: x.html.replace(/onclick="textReminder\('([^']+)'\)">Text</, `onclick="ra_nudge('$1')">Nudge<`) }));
 const ra_marketingNeeds = () => !shows("marketing") ? [] : ra_marketingNeeds0().map(x => { const id = x.key.split(":")[1]; return { ...x, html: x.html.replace(/<a class="btn2 sm" href="sms[^>]*>Text<\/a>/, "").replace(/<\/div>$/, `<button class="btn2 sm" onclick="ra_hello('${id}')">Say hi</button></div>`) }; });
 piece("a", "needs", { label: "Only what you want", note: "Same list as today, without what you've turned off. Nudges and hellos open with the words ready.", fns: { needsYou: ra_needsYou, moneyNeeds: ra_moneyNeeds, marketingNeeds: ra_marketingNeeds } });
 VHOOKS.push(() => document.documentElement.classList.toggle("ra-simple", ra_simple()));

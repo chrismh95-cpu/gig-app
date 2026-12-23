@@ -30,4 +30,7 @@ function ra_people() {
   const box = `<div class="ra-while">${sec("Been a while", l.length > 3 ? `<button class="back seeall" onclick="ui.raQuiet=!ui.raQuiet;render()">${ui.raQuiet ? "Show less" : "Show all " + l.length}</button>` : "", "people")}<div class="card">${l.slice(0, ui.raQuiet ? 15 : 3).map(({ c, s }) => `<div class="row"><button class="row-in" onclick="go('client','${c.id}')">${ring(c.name, s.tier)}<span class="grow"><span class="t1 ell">${esc(c.name)}</span><span class="t2 ell">Last gig ${fshort(s.last)}${s.last.slice(0, 4) !== today().slice(0, 4) ? ", " + s.last.slice(0, 4) : ""}</span></span></button><button type="button" class="btn2 sm" onclick="ra_hello('${c.id}')">Say hi</button></div>`).join("")}</div></div>`;
   return h.replace('<div class="sclip" id="pw"', () => box + '<div class="sclip" id="pw"');
 }
-piece("a", "people", { label: "Been a while", note: "Clients who've gone quiet sit on top of People with a hello ready.", views: { people: ra_people } });
+const ra_client0 = VIEWS.client;
+// Without invoices, a client's page has no invoice rows and no Invoicing tags.
+const ra_client = id => shows("invoices") ? ra_client0(id) : ra_client0(id).replace(/<label class="check"(?:(?!<\/label>)[\s\S])*setAutoInv[\s\S]*?<\/label>/, "").replace(/<button class="dl"[^>]*'terms'\)">[\s\S]*?<\/button>/, "").replace(/<span class="tag ap">\$ Invoicing<\/span>/g, "");
+piece("a", "people", { label: "Been a while", note: "Clients who've gone quiet sit on top of People with a hello ready.", views: { people: ra_people, client: ra_client } });
