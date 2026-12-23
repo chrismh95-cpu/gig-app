@@ -36,7 +36,7 @@ function snake(x, last) {
   o.innerHTML = `<svg width="${w}" height="${h}">${box("sn-g")}${box("sn-l")}</svg>`; document.body.appendChild(o);
 }
 function spot(sel) {
-  const e = $("#app " + sel); if (!e) return; spotEnd();
+  const e = $("#app " + sel); if (!e) return; spotEnd(); { const d = e.closest("details:not([open])"); if (d) d.open = true; }
   const x = e.matches("input,select,textarea") && e.closest("label") || e, r = x.getBoundingClientRect(), up = x.closest(".card,.tl-i"), card = up && up !== x && up.offsetHeight < innerHeight * 1.6 ? up : null;
   if (r.height > innerHeight * .5) scrollBy(0, r.top - 90); else scrollBy(0, r.top + r.height / 2 - innerHeight * .42);
   x.classList.add("spot"); const go = (el, last) => { if (el.isConnected) snake(el, last); };

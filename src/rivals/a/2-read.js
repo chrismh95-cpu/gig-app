@@ -15,6 +15,8 @@ function ra_read(text, t = today()) {
   cut(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)\s?(k\b)?/gi, m => { once("pay", +m[1].replace(/,/g, "") * (m[2] ? 1000 : 1)); });
   cut(/\b(\d{2,5})\s?(?:bucks|dollars|cash)\b/gi, m => { once("pay", +m[1]); });
   cut(/\b(?:pays?|paying|for|pay is)\s+(\d{2,5})(?![\d:]|\s*(?:am|pm|people|guests|min|hours|-|to\b))\b/gi, m => +m[1] >= 20 ? (once("pay", +m[1]), true) : false);
+  // "700 for the duo", "150 each", "400 total": a number with who it's for is the pay (never a day of the month or a year).
+  cut(/\b(\d{2,5})\s+(?=(?:for\s+(?:the|a|an|us|me|each|both|all|everyone)|each|total|flat|apiece|all\s+in|a\s+(?:man|head|person|piece))\b)/gi, m => +m[1] >= 40 && !/^(19|20)\d\d$/.test(m[1]) && !/(?:\bat|\bfrom|@|:|-|–|\bto)\s*$/i.test(m[m.length - 1].slice(0, m[m.length - 2])) ? (once("pay", +m[1]), true) : false);
   // The day.
   const day = (y, m, d) => { const x = new Date(y, m, d, 12); return x.getMonth() === m && x.getDate() === d ? iso(x) : ""; };
   const near = (m, d, y) => { if (y) return day(+y < 100 ? 2000 + +y : +y, m, d); const v = day(+t.slice(0, 4), m, d); return v && diff(v, t) < -60 ? day(+t.slice(0, 4) + 1, m, d) : v; };

@@ -1,14 +1,22 @@
 // More, Options, and What I track: the one page where everything the app keeps track of has its switch.
 const RB_OFFN = () => rb_things().filter(x => !rb_on(x[0])).length;
+// Drummer Mode leaves a lot out by design: the line names the mode, and only what you changed yourself on top of it.
+const rb_offOne = () => (RB_THINGS.map(x => x[0]).filter(k => !rb_on(k))[0]) || "";
+function rb_doorLine() {
+  const s = D.settings, mine = Object.keys(s.off || {}).filter(k => s.off[k] && !rb_on(k)), plus = Object.keys(s.on || {}).filter(k => s.on[k] && rb_on(k));
+  if (!mine.length && !plus.length) return "Drummer Mode: the gig, the pay, who called";
+  const off = mine.length === 1 ? `${rb_are(mine[0])} off` : mine.length ? `${mine.length} more things are off` : "", on = plus.length === 1 ? `${rb_are(plus[0])} on` : plus.length ? `${plus.length} things are on` : "";
+  return `Drummer Mode. ${[off, on].filter(Boolean).join(", ")}`;
+}
 function rb_more() {
   const s = D.settings, nAll = allNeeds().length, nMk = marketingNeeds().length, nFl = flyWant().length, off = RB_OFFN(), hid = rb_hidden().length;
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const mt = (k, l, sub, n, cls = "", ic) => `<button class="mtab mt-${k}${cls}" onclick="tab('${k}')"><span class="mt-i">${svg(ic || MT_ICON[k])}${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="mt-w"><span class="t1">${l}</span>${sub ? `<span class="t2">${sub}</span>` : ""}</span></button>`;
   let h = night(`<div class="top"><h1>More</h1></div>`) + `<div class="mtabs rb-mt2">`;
-  h += `<button class="rb-door" onclick="tab('track')"><span class="rb-dials" aria-hidden="true">${["pay", "clients", "venues", "bands", "invoices", "coach"].map(k => `<i class="${rb_on(k) ? "on" : ""}" style="--c:var(--t-${rb_thing(k)[1]})"></i>`).join("")}</span><span class="grow"><span class="t1">What I track</span><span class="t2">${off ? `${plural(off, "thing")} turned off` : hid ? `${plural(hid, "thing")} hidden for now` : "Turn off what you don't need"}</span></span>${ICON.chev}</button>`;
+  h += `<button class="rb-door" onclick="tab('track')"><span class="rb-dials" aria-hidden="true">${["pay", "clients", "venues", "bands", "invoices", "coach"].map(k => `<i class="${rb_on(k) ? "on" : ""}" style="--c:var(--t-${rb_thing(k)[1]})"></i>`).join("")}</span><span class="grow"><span class="t1">What I track</span><span class="t2">${off && rb_simple() ? rb_doorLine() : off === 1 && rb_offOne() ? `${rb_are(rb_offOne())} off` : off ? `${plural(off, "thing")} turned off` : hid ? `${plural(hid, "thing")} hidden for now` : "Turn off what you don't need"}</span></span>${ICON.chev}</button>`;
   const hide = (k, h) => `<div class="rb-tile${k === "coach" ? " wide" : ""}">${h}${rb_dots(k, "", rb_thing(k)[2])}</div>`;
   if (rb_on("coach")) { const c1 = D.coach && D.coach.quiz && nextUp(1)[0]; h += hide("coach", `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, and get asked back"}</span></span></button>`); }
-  const mk = [rb_on("flyers") && hide("flyers", mt("flyers", "Flyers", nFl ? `${plural(nFl, "gig")} could use one` : "", nFl)), rb_on("marketing") && hide("marketing", mt("marketing", "Follow-up", nMk ? `${nMk} to check in with` : "", nMk))].filter(Boolean);
+  const mk = [rb_on("flyers") && hide("flyers", mt("flyers", "Flyers", nFl ? `${plural(nFl, "gig")} could use one` : "", 0)), rb_on("marketing") && hide("marketing", mt("marketing", "Follow-up", nMk ? `${nMk} to check in with` : "", nMk))].filter(Boolean);
   h += mk.join("") + mt("admin", "Needs you", nAll ? "" : "All caught up", nAll) + mt("profile", "Profile", "") + mt("options", "Options", vChanged() ? "Dark mode" : "Dark mode, Picky", 0, " slim") + mt("settings", "Settings", "Sign-in, calendar, your data", 0, " slim") + `</div>`;
   if (!rb_simple()) h += (rb_V.more().match(/<details class="soonbox">[\s\S]*?<\/details>/) || [""])[0];
   return h + `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
@@ -23,7 +31,7 @@ function rb_askAgain(k) { if (k === "*") D.dismissed = {}; else D.gigs.forEach(g
 function rb_track() {
   if (!ui.rbOff) ui.rbOff = rb_things().filter(x => !rb_on(x[0])).map(x => x[0]);
   const lv = D.settings.level || "advanced", drum = rb_simple();
-  const row = ([k, a, n, sub]) => { const on = rb_on(k), p = RB_NEEDS[k], w = p && !rb_own(p) ? `Turns ${rb_thing(p)[2].toLowerCase()} on too` : sub; return `<label class="check rb-sw" id="tr_${k}"><div class="grow"><div class="t1">${n}</div><div class="t2">${w}</div></div><span class="switch" style="--c:var(--t-${a})"><input type="checkbox" role="switch" aria-label="${n}" ${on ? "checked" : ""} onchange="rb_flip('${k}',this.checked)"><i></i></span></label>`; };
+  const row = ([k, a, n, sub]) => { const on = rb_on(k), p = RB_NEEDS[k], tk = on ? rb_takes(k) : [], w = p && !rb_own(p) ? `Turns ${rb_thing(p)[2].toLowerCase()} on too` : tk.length ? `${sub}. Off takes ${rb_list(tk)} with it` : sub; return `<label class="check rb-sw" id="tr_${k}"><div class="grow"><div class="t1">${n}</div><div class="t2">${w}</div></div><span class="switch" style="--c:var(--t-${a})"><input type="checkbox" role="switch" aria-label="${n}" ${on ? "checked" : ""} onchange="rb_flip('${k}',this.checked)"><i></i></span></label>`; };
   const pre = (k, t, s) => `<button type="button" class="rb-pre${lv === k ? " on" : ""}" aria-pressed="${lv === k}" onclick="rb_prePick('${k}')"><b>${t}</b><span>${s}</span></button>`;
   let h = moreTop("What I track") + `<div class="rb-pres">${pre("simple", "Drummer Mode", "The gig, the pay, who called")}${pre("advanced", "Manager Mode", "Everything")}</div>`;
   const off = rb_things().filter(x => ui.rbOff.includes(x[0])), hid = rb_hidden(); let after = "";
@@ -34,7 +42,7 @@ function rb_track() {
   RB_AREAS.forEach(([a, l]) => { const R = rb_things().filter(x => x[1] === a && !ui.rbOff.includes(x[0])); if (R.length) h += sec(l, "", a) + `<div class="card rb-sws">${R.map(row).join("")}</div>`; });
   return h + after + `<p class="hint rb-c" style="margin-top:14px">Off only hides it. Everything you had is kept.</p>`;
 }
-function rb_flip(k, on) { if (on && RB_NEEDS[k] && !rb_own(RB_NEEDS[k])) rb_put(RB_NEEDS[k], true); rb_put(k, on); }
+function rb_flip(k, on) { const w = on ? "" : rb_wentWith(k), back = rb_snap(); if (on && RB_NEEDS[k] && !rb_own(RB_NEEDS[k])) rb_put(RB_NEEDS[k], true); rb_put(k, on); if (w) rb_undo(`${rb_are(k)} off${w}`, () => { ui.rbOff = null; back(); }); }
 function rb_prePick(k) { if (D.settings.level === k && !Object.keys(D.settings.off || {}).length && !Object.keys(D.settings.on || {}).length) return; const back = rb_snap(), was = ui.rbOff; ui.rbOff = null; rb_preset(k); rb_undo(k === "simple" ? "Drummer Mode is on" : "Manager Mode is on", () => { ui.rbOff = null; back(); }); }
 // Options keeps how the app looks; what it tracks has moved to its own page.
 function rb_options() {
