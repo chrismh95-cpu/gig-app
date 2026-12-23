@@ -22,7 +22,7 @@ html[data-look=office]:not(.dark){--bg:#F0E9D8;--bg0:rgba(240,233,216,0);--bar:r
  --g-white:linear-gradient(#FFFEFB 0,#FBF6E9 49%,#F0E8D4 51%,#F8F2E3 100%)}
 html[data-look=office].dark{--night:#0A1C17;--night2:#12302A;--br:#C09A5C;--brl:rgba(192,154,92,.5);
  --bg:#0B1310;--bg0:rgba(11,19,16,0);--bar:rgba(11,19,16,.9);--wash:#1A2A22;
- --ink:#F3ECDB;--mute:#ABAE9F;--line:#27362F;--field:#21312A;--surf:#16231E;--fill:#33594A;--track:#1B2A24;--soft:#22322B;--edge:#374A41;--ink2:#D5D0BF;--faint:#7F8B81;
+ --ink:#F3ECDB;--mute:#ABAE9F;--line:#27362F;--field:#21312A;--surf:#16231E;--fill:#294B3E;--track:#1B2A24;--soft:#22322B;--edge:#374A41;--ink2:#D5D0BF;--faint:#7F8B81;
  --blue:#92BCEE;--bluef:#2C62B0;--red:#FF8374;--redf:#CB3A29;--green:#2FA94B;--yellow:#F0B92A;--gray:#949B93;--warn:#F0BE4A;
  --badbg:#3A2220;--baded:#6B3A34;
  --sh:0 0 0 1px rgba(214,186,132,.1),0 8px 20px rgba(0,0,0,.38);
@@ -62,7 +62,8 @@ html[data-look=office] body{font-variant-numeric:lining-nums}
 html[data-look=office] :is(.nh h1,.ra-top h1,.ra-time,.wz-body h1,.chead h1){font-family:var(--df);font-weight:400;letter-spacing:-.005em}
 html[data-look=office] :is(.pill,.stat .v,.tile .v,.fk-bar strong,.fk-owe>b,.ra-pay b,.cans b,.dl .num){font-variant-numeric:lining-nums tabular-nums}
 html[data-look=office] h2{letter-spacing:-.005em}
-html[data-look=office] :is(.pill,.stat .v,.tile .v,.cal i,.fk-mon-t,.rb-vs-t,.rb-door .t1,.rb-pre b,.w-s.c b,h2){font-weight:600}
+html[data-look=office] :is(.pill,.stat .v,.tile .v,.cal i,.fk-mon-t,.rb-vs-t,.rb-door .t1,.rb-pre b,.w-s.c b){font-weight:600}
+html[data-look=office] h2{font-weight:600}
 html[data-look=office] :is(.row>.num,.row>b,.rb-owe-t>b,.fk-bar strong,.ra-br b,.sec b.num,.mp-h b){font-family:var(--hf);font-weight:600;font-variant-numeric:lining-nums tabular-nums}
 html[data-look=office] :is(.ra-place,.ra-pay b){font-family:var(--df);font-weight:400;letter-spacing:0}
 html[data-look=office] .sec{font-family:var(--hf);font-weight:700;font-size:17px;line-height:18.2px;text-transform:none;font-variant-caps:small-caps;letter-spacing:.035em}
@@ -120,13 +121,13 @@ html[data-look=office] .switch i::after{background:#FFFDF7}
 html[data-look=office] :is(.f input,.f select,.f textarea,.in,.ra-pf input){border-radius:10px}
 html[data-look=office] :is(.f input,.f select,.f textarea,.in,.ra-pf input):focus{box-shadow:0 0 0 2px #1F5F48}
 html[data-look=office].dark :is(.f input,.f select,.f textarea,.in,.ra-pf input):focus{box-shadow:0 0 0 2px #7DB59E}
-html[data-look=office] :is(.check input,.ci input,.opt input){accent-color:#1D5A44}
-html[data-look=office].dark :is(.check input,.ci input,.opt input){accent-color:#8CC7AF}
+html[data-look=office] :is(input,.check input,.ci input,.opt input){accent-color:#1D5A44}
+html[data-look=office].dark :is(input,.check input,.ci input,.opt input){accent-color:#8CC7AF}
 html[data-look=office] .opt{border-radius:13px}
 html[data-look=office] .opt:has(:checked){box-shadow:inset 0 0 0 1.5px var(--br),0 2px 6px rgba(20,30,20,.25)}html[data-look=office] .opt:has(:checked) .t2{color:#DFD9C6}
 
 /* ---- Home's big card and a gig's page ---- */
-html[data-look=office] :is(.ra-big,.ra-pay,.fk-nopay){color:var(--iv)}
+html[data-look=office] :is(.ra-card,.ra-big,.ra-pay,.fk-nopay){color:var(--iv)}
 html[data-look=office] :is(.ra-date,.ra-sub,.ra-pay span),html[data-look=office] .ra-card .ra-q .ra-no{color:#DAD8C6}
 html[data-look=office] .fk-lab{color:var(--brt)}
 html[data-look=office] .ra-low i{background:var(--brt);opacity:1}
@@ -177,3 +178,8 @@ html[data-look=office] .fgig{outline:1px solid var(--brl);outline-offset:-6px}
 /* Motion: a message lands like a rubber stamp; a pressed button's brass line lights up (above). */
 @keyframes office-stamp{from{scale:1.09;opacity:0}60%{scale:.985;opacity:1}to{scale:1}}
 @media (prefers-reduced-motion:no-preference){html[data-look=office] .toast{animation:office-stamp .2s cubic-bezier(.3,.7,.3,1)}}
+html[data-look=office] .rb-how .btn2:first-child{color:#FBF6E9;background:var(--g-ink);box-shadow:inset 0 0 0 1px var(--br),0 2px 6px rgba(20,30,20,.3)}
+html[data-look=office] .rb-mi{color:#F6EFDD;box-shadow:inset 0 0 0 1px var(--brl)}
+html[data-look=office] :is(.rf-s h3,.cans b,.dv-h h2,.dv-line){font-weight:600}
+html[data-look=office] .rb-dials i:not(.on)::after{background:#8FA699}
+@media (max-width:350px){html[data-look=office] .stat:not(.ng-s .stat) .v:not([style*=font-size]){font-size:17.5px;line-height:26.4px;letter-spacing:-.01em}html[data-look=office] .f>span:not(.mi){font-size:14px;letter-spacing:0}}
