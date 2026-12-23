@@ -12,7 +12,7 @@ let server: Server, browser: Browser, port = 0;
 export async function startAll() {
   if (!existsSync("dist/index.html")) throw new Error("Run `npm run build` first: the gesture tests use dist/.");
   server = createServer((req, res) => {
-    const p = decodeURIComponent((req.url || "/").split("?")[0]).replace(/^\/gig-app\/?/, "") || "index.html", f = join("dist", p);
+    const p = decodeURIComponent((req.url || "/").split("?")[0]).replace(/^\/gig-app\/?/, "") .replace(/\/$/, "/index.html") || "index.html", f = join("dist", p);
     if (p.includes("..") || !existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" }); res.end(readFileSync(f));
   });
@@ -27,7 +27,7 @@ export class Phone {
   errors: string[] = [];
   constructor(public ctx: BrowserContext, public page: Page, private cdp: CDPSession) {}
   // fresh = a brand-new phone: nothing saved, so the startup wizard is up. Otherwise the made-up gigs are loaded.
-  static async open(device = "iPhone 14", fresh = false) {
+  static async open(device = "iPhone 14", fresh = false, path = "") {
     const ctx = await browser.newContext({ ...devices[device], serviceWorkers: "block" });
     await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
     // Same made-up ids every run.
@@ -36,7 +36,7 @@ export class Phone {
     page.on("pageerror", e => ph.errors.push(String(e)));
     page.on("dialog", d => { ph.errors.push("browser pop-up: " + d.message()); d.dismiss(); });   // questions are asked in the app (ask()), never by the browser
     await page.clock.install({ time: new Date("2026-12-22T12:00:00") });
-    await page.goto(`http://127.0.0.1:${port}/gig-app/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:${port}/gig-app/${path}`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML);
     if (!fresh) await page.evaluate("suSample()");
     return ph;

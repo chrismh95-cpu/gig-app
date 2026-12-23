@@ -19,6 +19,7 @@ async function calPrune(loaded) {
 const CAL_NOTE = `<p class="hint" style="margin:8px 0 0"><b>Anyone who has a public calendar's link can see everything in that calendar.</b> The link is saved on this app's server. Safest is a separate calendar with only your gigs in it.</p>`;
 let CALQ = null; // calendar events waiting for "gig or not?"
 function calHTML() {
+  if (PREVIEW) return `<div class="card pad"><div class="t1">Bring in a calendar file</div><p class="hint" style="margin:4px 0 0">The preview can't link a calendar or use the AI, but it can read a calendar file: “Import from Apple Calendar”, further down.</p></div>`;
   if (!signedIn()) return `<div class="card pad soon"><div class="t1">Link your calendar</div><div class="t2">Create an account above first.</div></div>`;
   const urls = SYNC.calUrls || [], c = D.cal, webcal = SYNC.feed ? SYNC.feed.replace(/^https?:/, "webcal:") : "";
   return `<div class="card pad"><div class="t1">Your calendar → this app</div>

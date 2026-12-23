@@ -125,7 +125,7 @@ const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin
 const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, locked to this gig" aria-label="Locked">${ICON.lock}</span>` : "";
 // A friendly nudge, never a blocker. Each tip can be closed for good (✕). Tips that wait for you to get stuck use
 // a timer: if a screen that should take ~2 minutes has been open much longer, the helper offers the shortcut.
-const TIPS_KEY = "gig-app-tips";
+const TIPS_KEY = ownKey("gig-app-tips");
 const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
 function tipOff(k, el) { const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
 const tip = (k, html, pop) => D.settings.pickyOff || tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;

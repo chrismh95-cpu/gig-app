@@ -14,7 +14,7 @@ VIEWS.more = () => {
   h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
-  h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · draft ${VERSION}</p>`;
+  h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
   return h;
 };
 // Loose Ends (tab key "admin"): the whole Needs you list, nothing cut short. Home only previews the top 3 of each level.

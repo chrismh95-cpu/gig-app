@@ -5,7 +5,7 @@ import { syncSplits } from "../logic/money";
 import { tidyLocks } from "../logic/invoices";
 import { linkInit } from "../logic/links";
 import { migrate } from "../data/migrate";
-import { store } from "../data/storage";
+import { ownKey, PREVIEW, store } from "../data/storage";
 
 // What the screens do when sync has news. The main script fills these in (syncHooks) when it starts.
 // conflict(): this phone and the online copy both changed. Resolves true = keep the online copy, false = keep this phone's.
@@ -15,16 +15,17 @@ export const DEFAULT_API = "https://gig-app-api.chrismh95.workers.dev";
 // The published app always talks to DEFAULT_API. A local copy (localhost or 127.0.0.1) can name a local server with ?api=.
 export const apiFor = loc => (["localhost", "127.0.0.1"].includes(loc.hostname) && new URLSearchParams(loc.search).get("api") || DEFAULT_API).replace(/\/$/, "");
 export const API = apiFor(location);
-export const TOKEN_KEY = "gig-app-token";
-export const SYNC_KEY = "gig-app-sync";
+export const TOKEN_KEY = ownKey("gig-app-token");
+export const SYNC_KEY = ownKey("gig-app-sync");
 export const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
 export let SYNC = (() => { try { return JSON.parse(ls(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
-export const signedIn = () => !!ls(TOKEN_KEY);
+export const signedIn = () => !PREVIEW && !!ls(TOKEN_KEY);
 // SYNC: { email, version, dirty, at, err, feed, calUrls, ai, aiLeft }. The main script reads and replaces it through these.
 export const getSync = () => SYNC;
 export const setSync = v => { SYNC = v; };
 export const syncSave = () => ls(SYNC_KEY, JSON.stringify(SYNC));
 export async function api(path, opts = {}) {
+  if (PREVIEW) throw new Error("Accounts aren't part of the preview");
   let r;
   try { r = await fetch(API + path, { method: opts.method || "GET", headers: { "content-type": "application/json", ...(ls(TOKEN_KEY) ? { authorization: "Bearer " + ls(TOKEN_KEY) } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined }); }
   catch (e) { throw new Error("No connection to the server"); }
