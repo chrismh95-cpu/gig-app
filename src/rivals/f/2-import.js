@@ -19,14 +19,19 @@ function fk_batchFill() {
   REOPEN = fk_batchFill; const show = gr.slice(0, STEP), n = gr.reduce((a, l) => a + l.length, 0), t = today(), past = gr.flat().some(g => g.date < t), cl = rb_on("clients"), pay = rb_on("pay"), who = rb_on("bands") && D.bands.length, acts = who ? actOpts().filter(o => o[0] !== "__new") : [];
   FK_P.gr = show; if (FK_P.quiet === undefined) FK_P.quiet = true;
   const opt = (L, cur) => L.map(([v, w]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(w)}</option>`).join("");
-  openSheet(shead(`${plural(n, "gig")} to tidy up`, `<button class="back" onclick="sortLeave()">Later</button>`) + `<p class="ra-lead">One line per kind of gig.${pay ? " Put in what each one paid, if you remember." : ""} Blank is fine.</p>` +
+  openSheet(shead(`${plural(n, "gig")} to tidy up`, `<button class="back" onclick="sortLeave()">Later</button>`) + `<p class="ra-lead">One line per kind of gig.${pay ? " Put in what each one paid, if you remember." : ""} Blank is fine.</p>${cl ? `<button type="button" class="lnk fk-noask" onclick="fk_noClients()">I don't keep track of who books me ›</button>` : ""}` +
     show.map((l, i) => { const f = l[0], x = fk_pileOf(l), sp = l.length > 1 ? `${l.length} gigs, ${fshort(f.date)} to ${fshort(l[l.length - 1].date)}` : fdate(f.date), name = fk_pname(l).name;
       return `<div class="card ra-pl" data-i="${i}"><div class="ra-pt"><div class="grow"><b>${esc(f.title)}</b><span>${sp}</span></div><button type="button" class="ra-x" aria-label="Not a gig: ${esc(f.title)}" onclick="fk_pileNot(${i})">✕</button></div>
-        ${cl || pay || who ? `<div class="ra-pf">${cl ? `<select id="fk_pc_${i}" class="in" aria-label="Who booked it" onchange="fk_pileKeep(${i},'c',this.value)">${opt([["__title", name], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client"]].filter(o => o[0] !== "__title" || !D.clients.some(c => plain(c.name) === plain(name))), x.c)}</select>` : ""}${pay ? moneyIn("fk_pp_" + i, x.p || "", `placeholder="${l.length > 1 ? "Each" : "Pay"}" aria-label="What each paid" oninput="fk_pileKeep(${i},'p',this.value)"`) : ""}${who ? `<select id="fk_pa_${i}" class="in fk-pa" aria-label="Who played" onchange="fk_pileKeep(${i},'a',this.value)">${opt(acts, x.a)}</select>` : ""}</div>` : ""}
+        ${cl || pay || who ? `<div class="ra-pf">${cl ? `<select id="fk_pc_${i}" class="in" aria-label="Who booked it" onchange="this.value==='__off'?fk_noClients():fk_pileKeep(${i},'c',this.value)">${opt([["__title", name], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client"], ["__off", "Stop asking who booked me"]].filter(o => o[0] !== "__title" || !D.clients.some(c => plain(c.name) === plain(name))), x.c)}</select>` : ""}${pay ? moneyIn("fk_pp_" + i, x.p || "", `placeholder="${l.length > 1 ? "Each" : "Pay"}" aria-label="What each paid" oninput="fk_pileKeep(${i},'p',this.value)"`) : ""}${who ? `<select id="fk_pa_${i}" class="in fk-pa" aria-label="Who played" onchange="fk_pileKeep(${i},'a',this.value)">${opt(acts, x.a)}</select>` : ""}</div>` : ""}
         <button type="button" class="lnk ra-odd" onclick="fk_pileOdd(${i})">${l.length > 1 ? "Some were different" : "More details"}</button></div>`; }).join("") +
     (gr.length > show.length ? `<p class="hint" style="margin:10px 6px 0">${plural(gr.length - show.length, "more kind")} after these.</p>` : "") +
     `<div class="card ra-allp">${[...(past && pay ? [["fk_pall", "The ones older than 60 days are paid", !FK_P.unpaid, "FK_P.unpaid=!this.checked"]] : []), ["fk_quiet", "Don't ask me again about what I leave blank", FK_P.quiet, "FK_P.quiet=this.checked", "You can still fill it in on the gig."]].map(([id, w, on, fn, sub]) => `<label class="check"><input type="checkbox" id="${id}" ${on ? "checked" : ""} onchange="${fn}"><span class="grow"><span class="t1">${w}</span>${sub ? `<span class="t2">${sub}</span>` : ""}</span></label>`).join("")}</div>` +
     `<button type="button" class="btn sbtn" data-nokeep onclick="fk_pileSave()">Save ${show.length < gr.length ? "these" : "all " + n}</button>`);
+}
+// "I don't keep track of who books me", said right where the app asks. The column goes, what was typed stays, and Undo brings it back.
+function fk_noClients() {
+  const back = rb_snap(), sh = () => $("#sheet .ov:last-child .sheet"), y = sh() ? sh().scrollTop : 0; rb_put("clients", false); fk_batchFill(); if (sh()) sh().scrollTop = y;
+  rb_undo("OK, no more questions about who booked you", () => { back(); if ($("#sheet .ra-pl")) fk_batchFill(); }, 1, 1);
 }
 function fk_pileKeep(i, k, v) { const x = fk_pileOf(FK_P.gr[i]); x[k] = v; if (k === "c") x.ct = true; }
 // The long way for one line. What was typed on the line comes along, and a line of several opens on "Some different".
@@ -44,8 +49,9 @@ async function fk_pileSave() {
   const ts = (window.event || {}).timeStamp || 0; if (ts && FK_P.at && ts - FK_P.at < 700) return;   // a second tap that lands on the next page's button
   const t = today(), old = addD(t, -60), pOld = !!$("#fk_pall")?.checked, quiet = !!$("#fk_quiet")?.checked, cl = rb_on("clients"), pay = rb_on("pay"), who = rb_on("bands") && D.bands.length; let n = 0;
   // Old gigs with a pay are paid (the tick). The newer ones: asked once, here, instead of leaving a chore per gig.
-  const fresh = pay ? FK_P.gr.filter(l => num(fk_pileOf(l).p)).flat().filter(g => g.date >= old && g.date < t).length : 0;
-  if (fresh && FK_P.recent == null) FK_P.recent = await ask("Are the newer ones paid too?", `${plural(fresh, "gig")} from the last 60 days.`, { yes: "All paid", no: "Some still owe me", must: true });
+  const newer = pay ? FK_P.gr.filter(l => num(fk_pileOf(l).p)).map(l => [l[0].title, l.filter(g => g.date >= old && g.date < t).length]).filter(x => x[1]) : [], fresh = newer.reduce((a, x) => a + x[1], 0);
+  // Which ones, by name, so the question can be answered; and what "not sure" costs: nothing.
+  if (fresh && FK_P.recent == null) FK_P.recent = await ask(fresh === 1 ? "Is the newest one paid too?" : "Are the newer ones paid too?", `${plural(fresh, "gig")} from the last 60 days: ${newer.slice(0, 4).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(", ")}${newer.length > 4 ? ` and ${newer.length - 4} more` : ""}.\nNot sure? Say some still owe you: they wait under Who owes you, and one tap marks each one paid.`, { yes: "All paid", no: "Some still owe me", must: true });
   const pNew = !!FK_P.recent;
   FK_P.gr.forEach(l => {
     const f = l[0], x = fk_pileOf(l), own = guessGig(f); let cid = cl ? x.c : "";

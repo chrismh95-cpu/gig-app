@@ -79,7 +79,7 @@ function vBoot() {
 //   icons         { name: svg } swapped into ICON when the app opens.   boot()  anything else, once, when the app opens.
 // Nothing here runs for the testers, and a look never changes what the app does or where anything is.
 const LOOKS = [];
-function look(code, o) { LOOKS.push({ code, ...o }); }
+function look(code, o) { if (!o.draft) LOOKS.push({ code, ...o }); }   /* draft: true = not ready to show (the styles are in the file, nothing offers them) */
 const lookNow = () => JUDGE ? null : LOOKS.find(l => l.code === lsGet("gig-app-look")) || null;
 const lookVoiceOn = () => lsGet("gig-app-look-voice") !== "off";
 // Picked on the Dev page. The app reopens where it was (reopen = false leaves that to the caller).

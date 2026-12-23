@@ -21,6 +21,8 @@ const FK_NOTNAME = /^(every|each|weekly|monthly|solo|duo|trio|quartet|quintet|fu
 const FK_PLACEY = /\b(bar|pub|tavern|taproom|tap|grill|grille|cafe|club|lounge|hall|barn|ballroom|brewery|brewing|brewhouse|winery|vineyard|cellars?|inn|hotel|lodge|resort|church|chapel|theater|theatre|room|house|park|center|centre|restaurant|bistro|kitchen|saloon|cantina|casino|legion|vfw|elks|roadhouse|diner|distillery|marina|pier|ranch|farm)\b/i;
 // One of yours by its name, or by a whole word of it when only one fits ("Quill" is Lorna Quill, "Stone Meadow" is Stone Meadow Barn).
 const fk_own = (x, L) => { const p = plain(x), l = p.length > 2 ? L.filter(y => (" " + plain(y.name) + " ").includes(" " + p + " ")) : []; return matchIn(x, L) || (l.length === 1 ? l[0] : null); };
+// What's left of a few words once a client's name is taken out of them.
+const fk_minus = (s, n) => { const w = plain(n).split(" "); return String(s).split(/\s+/).filter(x => !w.includes(plain(x))).join(" ").replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.'’)]+$/g, "").trim(); };
 // A's reader finds the day, the times, the pay and the place. This sorts out the words left over:
 // one of your clients or places first (a first name is enough), the name of a gig you've played before, a bandmate or a lineup word
 // (never a person), and only then a new name, and only if it looks like one. Words nothing used send the sentence to the notes.
@@ -28,6 +30,9 @@ function fk_read(text) {
   const src = String(text || ""), nocaps = !/[A-Z]/.test(src); let body = src, lead = "", named = null, tclient = "", tvenue = "", moved = false;
   const lm = new RegExp("^\\s*([A-Z][\\w'’.-]*(?:\\s+[A-Z][\\w'’.-]*)?)\\s+(?:called|asked|texted|emailed|messaged|says|said|wants|needs)\\b\\s*[:,-]?\\s*", nocaps ? "i" : "").exec(src);
   if (lm) { lead = nameCase(lm[1]); body = src.slice(lm[0].length); }   // "Marty called: Blue Heron, the 28th…"
+  // "…, booked by Jo": said outright, so Jo is who booked it.
+  const bm = lead ? null : new RegExp("[,;.]?\\s*\\b(?:booked|hired|set up|arranged)\\s+(?:by|through|via)\\s+([A-Z][\\w'’.-]*(?:\\s+[A-Z][\\w'’.-]*)?)", nocaps ? "i" : "").exec(body);
+  if (bm) { lead = nameCase(bm[1]); body = body.slice(0, bm.index) + body.slice(bm.index + bm[0].length); }
   const r = ra_read(body); if (r.said) r.said = src.trim();
   const cl = x => fk_own(x, D.clients), ve = x => fk_own(x, D.venues), said = !!matchIn(body, D.clients);   // said = the words name a client of yours outright
   const lw = ["solo", "duo", "trio", "quartet", "full band", ...D.bands.flatMap(b => [b.name, b.short, ...(b.lineups || []).map(l => l.name)])].filter(Boolean).map(fk_low);
@@ -44,7 +49,7 @@ function fk_read(text) {
     const v = ve(r.place), c = !v && !r.at && cl(r.place), gs = !v && !c && !r.at && old(r.place);
     if (v) { r.venueId = v.id; delete r.place; }
     else if (isLu(r.place) && !r.at) { delete r.place; moved = true; }
-    else if (c) { named = c; delete r.place; moved = true; }
+    else if (c) { named = c; const left = fk_minus(r.place, c.name); delete r.place; moved = true; if (left) rest.unshift(left); }   // "Gus Tanner Blue Heron": Gus booked it, the Blue Heron is where
     else if (gs && (tvenue || gs.some(g => g.venueId))) { delete r.place; moved = true; }
   }
   const cands = [];
@@ -63,7 +68,7 @@ function fk_read(text) {
   if (lead) { const c = cl(lead), v = !c && ve(lead); if (c) named = c; else if (v) { const o = guessGig({ title: lead }); if (!r.venueId) { r.venueId = v.id; delete r.place; } if (!r.clientId && o.clientId) r.clientId = o.clientId; lead = ""; } }
   const evt = r.title && RA_EVENT.test(r.title);
   if (!r.venueId && !r.place && tvenue) r.venueId = tvenue;
-  if (!r.venueId && !r.place && moved && !evt && cands.length) r.place = cands.shift();   // what was taken for the place wasn't: the next name is where
+  if (!r.venueId && !r.place && !evt && cands.length && (moved || named && cands.length === 1 && namey(cands[0]))) r.place = cands.shift();   // what was taken for the place wasn't, or the one name left after your client's: that's where
   if (named) r.clientId = named.id;                          // a name in the words beats the place's usual booker
   else if (!said && tclient) r.clientId = tclient;
   else if (!r.clientId) {
@@ -102,7 +107,7 @@ function fk_addOpen(k, why) {
     day: () => `<div class="ra-days">${Array.from({ length: 12 }, (_, i) => addD(t, i)).map(d => `<button type="button" class="chip${x.date === d ? " on" : ""}" onclick="fk_addSet('date','${d}');fk_addOpen('day',' ')"><small>${d === t ? "Today" : DOW[pd(d).getDay()]}</small>${+d.slice(8)}</button>`).join("")}</div>${field("Another day", input("fk_a_date", x.date || "", `type="date" ${put("date")}`))}`,
     time: () => `<div class="f2">${field("Start", input("fk_a_start", x.start || "", `type="time" ${put("start")}`))}${field("End", input("fk_a_end", x.end || "", `type="time" ${put("end")}`))}</div>${field("Load-in", input("fk_a_load", x.loadIn || "", `type="time" ${put("loadIn")}`))}`,
     pay: () => field("What it pays", moneyIn("fk_a_pay", x.pay || "", put("pay"))),
-    place: () => (D.venues.length ? field("One of yours", select("fk_a_ven", [["", x.place ? "Somewhere new" : "Pick one"], ...sorted(D.venues)], x.venueId || "", `onchange="fk_addSet('venueId',this.value);fk_addOpen('place',' ')"`)) : "") + (x.venueId ? "" : field(D.venues.length ? "Or somewhere new" : "Where", input("fk_a_place", x.place || "", `data-name autocapitalize="words" ${put("place")}`)) + field("Address (for Directions)", input("fk_a_addr", x.addr || "", `data-name autocapitalize="words" ${put("addr")}`))),
+    place: () => (D.venues.length ? field("One of yours", select("fk_a_ven", [["", x.place ? "Somewhere new" : "Pick one"], ...sorted(D.venues)], x.venueId || "", `onchange="fk_addSet('venueId',this.value);fk_addOpen('place',' ')"`)) : "") + (x.venueId ? "" : field(D.venues.length ? "Or somewhere new" : "Where", input("fk_a_place", x.place || "", `data-name autocapitalize="words" ${put("place")}`)) + field("Address (optional, for Directions)", input("fk_a_addr", x.addr || "", `data-name autocapitalize="words" ${put("addr")}`))),
     client: () => (D.clients.length ? field(rb_simple() ? "Someone you've played for" : "One of your clients", select("fk_a_cli", [["", "Pick one"], ...sorted(D.clients)], x.clientId || "", `onchange="fk_addSet('clientId',this.value);fk_addOpen('client',' ')"`)) : "") + (x.clientId ? "" : field(D.clients.length ? "Or someone new" : "Who booked you", input("fk_a_newc", x.newClient || "", `data-name autocapitalize="words" ${put("newClient")}`))),
     who: () => field("Who's playing", select("fk_a_act", actOpts().filter(o => o[0] !== "__new"), fk_act(x), `onchange="fk_addSet('act',this.value);fk_addSet('lineupId','');fk_addOpen('who',' ')"`)) + (b && b.lineups.length > 1 ? field("Lineup", select("fk_a_lu", b.lineups.map(y => [y.id, `${y.name}: ${fk_names(y)}`]), l ? l.id : "", `onchange="fk_addSet('lineupId',this.value)"`)) : ""),
   }[k]()}</div>`;
@@ -118,7 +123,10 @@ function fk_addSave() {
   const g = { id: uid(), payments: [], invoice: null, title, date: x.date, clientId, pay: rb_on("pay") ? x.pay || 0 : 0, start: x.start || "", end: x.end || "", loadIn: x.loadIn || "", venueId, roomId: "", status: "booked", act, lineupId: l ? l.id : "", notes: x.loose || !cl && (x.clientId || x.newClient) ? FK_A.text.trim() : "", quick: true };
   if (x.call) g.call = x.call;
   g.payouts = rulePayouts(g) || []; markBlank(g);   // a blank place or booker stays quiet; the pay is asked about once, after it's played
-  D.gigs.push(g); FK_A = null; closeSheet(); save(); openGig(g.id); toast(`Saved: ${fdate(g.date)}`);
+  D.gigs.push(g); FK_A = null; closeSheet(); save();
+  /* The very first gig: back to Home, where it now sits in big type, and say plainly that that's it. */
+  if (D.gigs.length === 1) { tab("home"); toast("Saved. That's it: you're set up"); return; }
+  openGig(g.id); toast(`Saved: ${fdate(g.date)}`);
 }
 // More than the tiles. Drummer Mode gets B's short form (only what you track, with its own way on to the long one);
 // otherwise today's whole form. Either way what's understood so far comes along.
