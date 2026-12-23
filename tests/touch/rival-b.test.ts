@@ -179,3 +179,11 @@ test("a small phone holds it all too", async () => {
   for (const t of ["home", "gigs", "people", "money", "more", "track", "options", "admin"]) { await ph.run((t: string) => tab(t), t); await ph.wait(60); await sound(ph, "SE " + t); }
   await ph.close();
 }, 60000);
+
+test("Home puts what you tap first, and only the next time it opens", async () => {
+  const ph = await phone(); await ph.run(() => tab("home")); const order = () => ph.run(() => [...document.querySelectorAll<HTMLElement>(".rb-s")].map(e => e.dataset.s));
+  expect(((await order()) as string[]).indexOf("month")).toBeGreaterThan(1);
+  for (let i = 0; i < 3; i++) { await tap(ph, '[data-s="month"] .rb-vs'); await tap(ph, "nav.tabs button", "Home"); }
+  const o = (await order()) as string[]; expect(o.filter(k => k !== "just")[0]).toBe("month");
+  await sound(ph, "Home, reordered"); await ph.close();
+}, 60000);

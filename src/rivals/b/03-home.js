@@ -35,8 +35,11 @@ function rb_home() {
   if (q.length) P.quiet = rb_head("Been a while", "", "people", "marketing", "home:quiet") + `<div class="card">${q.slice(0, 2).map(rb_quietRow).join("")}${q.length > 2 ? `<button class="row more" onclick="rb_goPeople()">${q.length - 2} more · Go to People ›</button>` : ""}</div>`;
   if (!rb_hid("home:month")) { const v = rb_vs(); if (v) P.month = rb_head("This month", "", "money", "", "home:month") + v; }
   // What you use comes first. Settled when Home opens, then left alone until you leave it.
-  if (!ui.rbOrder) ui.rbOrder = N.some(x => x.fresh) ? ["just", "needs", "up", "owed", "month", "quiet"] : rb_simple() ? ["just", "up", "owed", "needs", "month", "quiet"] : ["just", "owed", "up", "needs", "quiet", "month"];
-  return h + ui.rbOrder.map(k => P[k] || "").join("");
+  if (!ui.rbOrder) { const u = rb_uses(), base = rb_simple() ? ["up", "owed", "needs", "month", "quiet"] : ["owed", "up", "needs", "quiet", "month"], rank = k => (u[k] || 0) >= 3 ? u[k] : 0; ui.rbOrder = ["just", ...(N.some(x => x.fresh) ? ["needs"] : []), ...base.map((k, i) => [k, i]).sort((a, b) => rank(b[0]) - rank(a[0]) || a[1] - b[1]).map(x => x[0])].filter((k, i, a) => a.indexOf(k) === i); }
+  return h + ui.rbOrder.map(k => P[k] ? `<div class="rb-s" data-s="${k}">${P[k]}</div>` : "").join("");
 }
+// Which part of Home you tap, counted on this phone only. Three taps and it starts to climb; at 24 everything halves, so old habits fade.
+const RB_USE = "gig-app-rb-uses", rb_uses = () => { try { return JSON.parse(lsGet(RB_USE)) || {}; } catch (e) { return {}; } };
+addEventListener("click", e => { const s = e.target.closest && e.target.closest(".rb-s"); if (!s || !e.target.closest("button,a,.row") || e.target.closest(".rb-dots")) return; const u = rb_uses(), k = s.dataset.s; u[k] = (u[k] || 0) + 1; if (u[k] > 24) Object.keys(u).forEach(x => u[x] = Math.floor(u[x] / 2)); lsSet(RB_USE, JSON.stringify(u)); }, true);
 function rb_goPeople() { markOrigin(); ui.people = "clients"; tab2("people"); }
 const rb_at = sel => { const e = $(sel); if (e) e.scrollIntoView({ block: "center" }); };
