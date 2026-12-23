@@ -52,6 +52,8 @@ function ra_read(text, t = today()) {
   const ev = seg.find(x => RA_EVENT.test(x)); if (ev) { r.title = ev; if (!r.place && !r.venueId) { const o = seg.find(x => x !== ev && (matchIn(x, D.venues) || D.venues.some(v => x.length > 4 && plain(v.name).includes(plain(x))))); if (o) r.place = o; } } else if (seg[0] && !r.place && !r.venueId) r.place = seg[0];
   if (r.venueId) delete r.place; else if (r.place) { const like = D.venues.filter(x => r.place.length > 4 && plain(x.name).includes(plain(r.place))), v = matchIn(r.place, D.venues) || (like.length === 1 ? like[0] : null); if (v) { r.venueId = v.id; delete r.place; } }
   if (r.place && r.clientId && plain((client(r.clientId) || {}).name).includes(plain(r.place))) delete r.place;
+  // What's left over once the day, the time, the place and the pay are out (often a name). "Tonight" doesn't use it; the Frankenstein does.
+  const rest = seg.filter(x => x !== ev && plain(x) !== plain(r.place || "") && !(r.venueId && plain((venue(r.venueId) || {}).name).includes(plain(x)))); if (rest.length) r.other = rest;
   if (words(String(text || "")).length > 11) r.said = String(text).trim();
   return r;
 }

@@ -1,0 +1,45 @@
+/* The Frankenstein. Everything here is fk-, plus the three rules B hangs on its own gig list. */
+html.v-gigs-f.rb-no-pay .pill,html.v-gigs-f.rb-no-pay .tl-i .t2.num{display:none}
+html.v-gigs-f.rb-no-splits .tl-i .t2.num{display:none}
+/* the dark card: a small word over the big time, so nobody wonders if it's the load-in */
+.fk-lab{display:block;font-family:-apple-system,system-ui,sans-serif;font-size:13px;font-weight:700;line-height:1;letter-spacing:.09em;text-transform:uppercase;color:#DDE8F7;margin:0 0 7px 5px;font-style:normal}
+.ra-card .fk-lab{margin-left:4px}
+.fk-nopay{font-weight:700;font-size:16px;color:#fff;padding:12px 0;min-height:44px}
+/* Home's parts */
+.fk-in{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;text-align:left;color:inherit}
+.fk-in>span{display:block;min-width:0}
+.fk-just{padding:0;margin-bottom:10px}.fk-just>.fk-in{width:100%;padding:13px 16px 10px;min-height:44px}
+.fk-just .t1{font-weight:700;font-size:16px}
+.row.fk-owe{gap:8px;padding-top:9px;padding-bottom:9px}.fk-owe .fk-in{min-height:44px;justify-content:center}
+.fk-owe .btn.sm,.fk-owe .btn2.sm{flex:none;min-height:40px;padding:8px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.fk-owe .btn2.sm svg{width:15px;height:15px}
+.fk-mon{display:block;width:100%;text-align:left;color:inherit}
+.fk-mon-t{display:block;font-family:var(--hf);font-size:19px;font-weight:800;line-height:1.2;letter-spacing:-.01em;margin-bottom:12px}
+.fk-bar{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:7px}
+.fk-bar i{display:flex;height:11px;border-radius:6px;overflow:hidden;font-style:normal}
+.fk-bar i b{display:block;height:100%;background:var(--mc);border-radius:6px}
+.fk-bar i b.nx{opacity:.32;border-radius:0 6px 6px 0;margin-left:2px}
+.fk-bar strong{font-size:15px;font-weight:800}
+.fk-mon-n{display:block;margin-top:10px}
+/* the gig page */
+.fk-hero{display:block}
+.fk-det{margin-top:12px}
+.fk-det .drow .dl{align-items:baseline}
+.fk-det .drow .v{overflow-wrap:anywhere}
+.fk-note{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:22px;margin-bottom:6px}
+.fk-det .stbar{margin-bottom:6px}
+/* "Invoiced" due: a dot, not a second lit pill */
+html .fk-det .stbar button.due{background:none;box-shadow:none;position:relative}
+.fk-det .stbar .due::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--yellow,#E5A50A);margin-right:5px;vertical-align:1px}
+.fk-fold.card{padding:0;overflow:hidden}.fk-fold.fk-top{margin-top:12px}.fk-fold.fk-row{display:block;border-top:1px solid var(--line)}.fk-fold.fk-row:first-child{border-top:0}.fk-fold.fk-row+.row,.fk-in2>.row:first-child{border-top:1px solid var(--line)}.fk-fold.fk-row[open]>.fk-in2{background:var(--soft,#F7F8FA)}
+.fk-fold>summary{list-style:none;cursor:pointer}.fk-fold>summary::-webkit-details-marker{display:none}
+.fk-fold>summary .fk-chev{flex:none;display:inline-flex;color:var(--faint,#A6A6AF);transition:transform .18s}
+.fk-fold[open]>summary .fk-chev{transform:rotate(90deg)}
+
+.fk-out{color:var(--mute);font-weight:700}
+.fk-pad{padding:12px 14px 14px}
+.fk-end{display:grid;gap:6px;margin-top:22px}.fk-end .lnk{justify-self:center;min-height:44px}
+.fk-line{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:inherit}.fk-line .fk-mon-t{margin:0;font-size:17px}
+/* setup: Next right under the box, only while you type (the big one at the bottom is hidden then) */
+.fk-next{display:none;width:100%;margin-top:14px}html.typing .fk-next{display:block}
+.ra-allp .check .grow>span{display:block}

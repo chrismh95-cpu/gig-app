@@ -37,7 +37,7 @@ test("a brand-new phone: the calendar, a card, Later, Resume, step 2, the detail
   // The first set filled in and saved; Later leaves the rest.
   await ph.run(() => { (document.querySelector("#b_pay") as HTMLInputElement).value = "150"; }); await tapOn("#b_save", 500);
   expect(await ph.run(() => D.gigs.filter((g: any) => g.title === "Soggy Paddle").map((g: any) => [g.needsInfo, g.pay, D.clients.find((c: any) => c.id === g.clientId).name].join()).filter((x: string, i: number, l: string[]) => l.indexOf(x) === i))).toEqual([",150,The Soggy Paddle"]);
-  await tapOn(`.ov:last-child button[onclick="sortLeave()"]`); expect(await text("#needs")).toBeTruthy(); expect(await text("#app")).toContain("Resume sorting");
+  await tapOn(`.ov:last-child button[onclick="bLeave()"]`); expect(await text("#needs")).toBeTruthy(); expect(await text("#app")).toContain("Resume sorting");
   // Reopening the whole calendar: nothing is asked of a server, and what's in is marked as in.
   await ph.run(() => tab("settings")); await ph.wait(200); await tapOn("#mc_resume", 600); expect(await ph.run(() => [IMP.resume, IMP.evs.length, IMP.evs.filter((e: any) => e.have).length, IMP.qs.length])).toEqual([true, 59, 40, 4]);
 });

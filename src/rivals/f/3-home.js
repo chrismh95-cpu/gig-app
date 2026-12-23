@@ -1,0 +1,67 @@
+// Home: the next gig on the dark, readable from the music stand (A's card, with the start time labelled), then only what's yours
+// (B's parts: just played, who owes you, coming up, needs you, the month, been a while). The order is fixed and every part is short.
+const fk_cl = () => rb_simple() ? "Booked by" : "Client";
+// The gig on the dark. top = the first row (Home's buttons, or nothing on a gig's own page). edit = taps change it instead of opening it.
+function fk_stage(g, top, edit) {
+  const pay = rb_on("pay"), th = takeHome(g), split = payoutTotal(g) > 0, w = ra_where(g), a0 = addressOf(g) || "", a = w && a0.toLowerCase().startsWith(w.toLowerCase()) ? a0.slice(w.length).replace(/^[\s,]+/, "") : a0;
+  const low = [g.call && `Call ${ftime(g.call)}`, g.loadIn && `Load-in ${ftime(g.loadIn)}`, g.end && `Done by ${ftime(g.end)}`].filter(Boolean), go = k => edit ? `gigEdit('${g.id}','${k}')` : `openGig('${g.id}')`;
+  return `${top}<button type="button" class="ra-big" onclick="${go("when")}"><span class="ra-date">${ra_date(g)}</span>
+    <span class="ra-time num">${g.start ? `<em class="fk-lab">${ra_played(g) ? "Started" : "Starts"}</em>${ra_t(g.start)}` : "No time yet"}</span>
+    <span class="ra-place">${esc(w || g.title)}</span>${w && plain(w) !== plain(g.title) ? `<span class="ra-sub">${esc(g.title)}</span>` : ""}${a && plain(a) !== plain(w) ? `<span class="ra-sub">${esc(a)}</span>` : ""}${low.length ? `<span class="ra-low">${low.join("<i></i>")}</span>` : ""}</button>
+    <div class="ra-foot">${pay && +g.pay ? `<button type="button" class="ra-pay" onclick="${go("pay")}"><b class="num">${money(th)}</b><span>${split ? "your take-home" : "for you"}</span></button>` : pay && edit && !(g.skip && g.skip.pay) ? `<button type="button" class="ra-pay fk-nopay" onclick="gigEdit('${g.id}','pay')">+ Add the pay</button>` : "<span></span>"}${ra_dir(g)}</div>`;
+}
+// The one question a gig asks. Cash, Venmo or Check is one tap (with an Undo); anything else is behind "Not yet".
+function fk_ask(g) {
+  const k = ra_step(g), id = g.id; if (!k || k === "paid" && !rb_on("pay")) return "";
+  if (k !== "paid") return ra_ask(g);
+  return `<div class="ra-q"><b>Got paid?</b><div>${["Cash", "Venmo", "Check"].map(m => ra_b(`ra_pay('${id}','${m}')`, m)).join("")}${ra_b(`fk_notyet('${id}')`, "Not yet", "lnk ra-no")}</div></div>`;
+}
+function fk_notyet(id) {
+  const g = gig(id), c = client(g.clientId), row = (fn, t, s) => `<button class="row" onclick="${fn}"><div class="grow"><div class="t1">${t}</div>${s ? `<div class="t2">${s}</div>` : ""}</div>${ICON.chev}</button>`;
+  pushSheet(shead(`${money(ra_left(g))} for ${esc(g.title)}`) + `<div class="card">` +
+    row(`rb_nudge('${id}')`, `Nudge ${c && rb_on("clients") ? esc(c.name) : "them"}`, g.nudged ? `Last nudge ${fshort(g.nudged)}` : "The words are ready in Messages, you press send") +
+    row(`closeSheet();rb_paid('${id}')`, "Paid another way", "Zelle, or something else") +
+    row(`closeSheet();payForm('${id}')`, "Only part of it came in", "") +
+    (rb_on("invoices") ? row(`closeSheet();quickInvoice('${id}')`, g.invoice && g.invoice.sentAt ? "Send the invoice again" : "Send an invoice", "") : "") + `</div>`);
+}
+// Played in the last three nights (or earlier today) and not marked paid yet.
+const fk_just = () => VG().filter(g => !g.needsInfo && ra_played(g) && diff(today(), g.date) < 4 && ["booked", "invoiced"].includes(g.status) && (rb_bal(g) > 0 || !+g.pay && !(g.skip && g.skip.pay))).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+// Someone who owes you, on one line: who, how much, since when, and the two things you can do about it.
+function fk_oweRow(g) {
+  const c = rb_on("clients") && client(g.clientId), late = isLate(g) && rb_on("invoices") ? diff(today(), dueDate(g)) : 0;
+  return `<div class="row fk-owe"><button type="button" class="fk-in grow" onclick="openGig('${g.id}')"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2 ell"><b class="num">${money(owed(g))}</b> · ${late ? `<b class="rb-late">${plural(late, "day")} late</b>` : fshort(g.date)}</span></button><button type="button" class="btn2 sm" onclick="rb_nudge('${g.id}')" aria-label="Nudge about ${esc(g.title)}">${g.nudged ? ICON.check + " Nudged" : "Nudge"}</button><button type="button" class="btn sm" onclick="rb_paid('${g.id}')">Got paid</button></div>`;
+}
+// This month against last month in one sentence (C's), by take-home of what's played, with what's booked shown as still to come.
+function fk_month(act, fn, line) {
+  const m = rc_monthNums(act || "all"); if (!m.a && !m.b && !m.c) return "";
+  const f = v => m.paid ? money(v) : plural(v, "gig"), gap = Math.abs(m.a - m.b), mx = Math.max(m.a + m.c, m.b, 1), w = v => Math.max(v ? 3 : 0, Math.round(v / mx * 100)), col = x => MCOL[+x.slice(5) - 1];
+  const head = !m.a && !m.b ? `${plural(m.next.length, "gig")} booked in ${m.name}${m.paid ? `, ${money(m.c)}` : ""}` : m.a === m.b ? `${m.name} is even with ${m.last}` : m.a > m.b ? `${m.name} is ahead of ${m.last} by ${f(gap)}` : m.a + m.c > m.b ? `${m.name} is behind by ${f(gap)}, but what's booked puts you ahead` : `${m.name} is behind ${m.last} by ${f(gap)}`;
+  const bar = (n, v, more, c) => `<span class="fk-bar" style="--mc:${c}"><span class="t2">${n}</span><i><b style="width:${w(v)}%"></b>${more ? `<b class="nx" style="width:${w(more)}%"></b>` : ""}</i><strong class="num">${m.paid ? money(v + (more || 0)) : v + (more || 0)}</strong></span>`;
+  const note = !m.paid ? "No pay is written down, so this counts gigs." : m.c ? `${money(m.a)} played so far, ${money(m.c)} booked and still to come.` : "Your take-home from gigs you've played.";
+  if (line) return `<button type="button" class="card pad fk-mon fk-line" onclick="${fn}"><span class="grow"><span class="fk-mon-t">${head}</span>${m.c && m.paid ? `<span class="t2">${money(m.c)} booked and still to come</span>` : ""}</span>${ICON.chev}</button>`;
+  return `<button type="button" class="card pad fk-mon" onclick="${fn}"><span class="fk-mon-t">${head}</span>${bar(m.name, m.a, m.c, col(m.ym))}${bar(m.last, m.b, 0, col(m.lm))}<span class="t2 fk-mon-n">${note}${m.blank ? ` ${plural(m.blank, "gig")} ${m.blank === 1 ? "has" : "have"} no pay written down.` : ""}</span></button>`;
+}
+function fk_home() {
+  const t = today(), s = D.settings, pay = rb_on("pay"), nx = ra_next(), g = nx[0], same = g ? nx.filter(x => x !== g && x.date === g.date) : [];
+  const head = (ttl, sm) => `<div class="ra-top${sm ? " sm" : ""}"><h1>${ttl}</h1><span>${ra_btns()}</span></div>`;
+  let h = g ? night(fk_stage(g, head(ra_day(g))) + same.map(x => `<button type="button" class="ra-then" onclick="openGig('${x.id}')">Then <b>${x.start ? ftime(x.start) : ""}</b> ${esc(ra_where(x) || x.title)} ›</button>`).join("")).replace('class="nh"', `class="nh ra-stage" style="--mc:${ra_mc(g)}"`)
+    : night(head(D.gigs.length ? "Nothing booked" : `Hey ${esc(s.name || "there")}`, 1));
+  if (s.sample) h += `<div class="ra-made"><span>These gigs are made up.</span><button type="button" class="btn2 sm" onclick="suFromSample()">Start my own</button></div>`;
+  h += setupRow();
+  if (!D.gigs.length) { const W = needsYou(); rb_fillNeeds(W); return h + firstGig() + (W.length ? `<div id="needs">${rb_head("Needs you", "", "home", "", "home:needs")}</div><div class="card">${W.map(x => rb_needRow(x)).join("")}</div>` : ""); }
+  if (!g) h += `<div class="card pad rb-quietline"><span class="grow">Nothing booked ahead.</span><button class="btn sm" onclick="gigForm()">Add a gig</button></div>`;
+  // Just answered: it keeps its spot until you leave the page.
+  const done = Object.keys(RA.settled).map(gig).filter(Boolean), just = pay ? [...done, ...fk_just().filter(x => !done.includes(x))].slice(0, 2) : [], ji = new Set(just.map(x => x.id));
+  const owe = pay ? rb_owing().filter(x => !ji.has(x.id)) : [], shown = new Set([g, ...same].filter(Boolean).map(x => x.id)), up = VG().filter(x => x.date >= t && x.status !== "cancelled" && !shown.has(x.id) && !ji.has(x.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const N = allNeeds().filter(x => x.area !== "money" && !(x.key || "").startsWith("check:")); rb_fillNeeds(N);
+  const P = {}, d = pd(t);
+  if (just.length && !rb_hid("home:just")) P.just = rb_head(just[0].date === addD(t, -1) ? "Last night" : "Just played", "", "money", "pay", "home:just") + just.map(x => `<div class="card fk-just" data-id="${x.id}"><button type="button" class="fk-in" onclick="openGig('${x.id}')"><span class="t1 ell">${esc(x.title)}</span><span class="t2 ell">${x.date === addD(t, -1) ? "Last night" : x.date === t ? "Today" : fdate(x.date)}${x.status === "paid" ? "" : rb_bal(x) ? ` · <b class="num">${money(rb_bal(x))}</b> not in yet` : " · no pay written down"}</span></button>${fk_ask(x) || `<div class="ra-q"><b>Got paid?</b><div>${ra_b(`rb_paid('${x.id}')`, "Yes, put it in")}${ra_b(`skipNeed([gig('${x.id}')],'pay');save()`, "Don't ask", "lnk ra-no")}</div></div>`}</div>`).join("");
+  if (owe.length && !rb_hid("home:owed")) P.owed = `<div id="owes">${rb_head("Who owes you", `<b class="num">${money(owe.reduce((a, x) => a + owed(x), 0))}</b>`, "money", "pay", "home:owed")}</div><div class="card">${owe.slice(0, 2).map(fk_oweRow).join("")}${owe.length > 2 ? `<button class="row more" onclick="markOrigin();tab2('money');rb_at('#owes')">${owe.length - 2} more · Go to Money ›</button>` : ""}</div>`;
+  if (up.length && !rb_hid("home:up")) { const m = up.filter(x => x.date.slice(0, 7) === t.slice(0, 7)).length; P.up = rb_head("Coming up", m ? `${m} more in ${MONTHS[d.getMonth()]}` : "", "gigs", "", "home:up") + gigCards(up, { n: 3, more: ["Go to Gigs ›", "tab('gigs')"] }); }
+  if (N.length && !rb_hid("home:needs")) P.needs = `<div id="needs">${rb_head("Needs you", N.length > 3 ? `<button class="back seeall" onclick="needsGo()">See all ${allNeeds().length} ›</button>` : "", "home", "", "home:needs")}</div><div class="card">${N.sort((a, b) => b.pri - a.pri || b.urg - a.urg).slice(0, 3).map(x => rb_needRow(x)).join("")}</div>`;
+  if (!rb_hid("home:month")) { const v = fk_month("all", pay ? "markOrigin();tab2('money')" : "tab('gigs')", true); if (v) P.month = rb_head("This month", "", "money", "", "home:month") + v; }
+  const q = rb_on("marketing") && !rb_hid("home:quiet") ? rb_quiet() : [];
+  if (q.length) P.quiet = rb_head("Been a while", "", "people", "marketing", "home:quiet") + `<div class="card">${q.slice(0, 2).map(rb_quietRow).join("")}${q.length > 2 ? `<button class="row more" onclick="rb_goPeople()">${q.length - 2} more · Go to People ›</button>` : ""}</div>`;
+  const order = ["just", ...(N.some(x => x.fresh) ? ["needs"] : []), ...(rb_simple() ? ["up", "owed", "needs", "month", "quiet"] : ["owed", "needs", "up", "month", "quiet"])].filter((k, i, a) => a.indexOf(k) === i);
+  return h + order.map(k => P[k] ? `<div class="rb-s fk-s" data-s="${k}">${P[k]}</div>` : "").join("");
+}

@@ -1,7 +1,8 @@
 // Rival B, "Your call": you decide what the app tracks, and the whole app obeys.
 // This file: the list of things that can be tracked, the switches, "Not now", the little menu, the Undo bar.
 // The rule for every page in here: ask rb_on(k), never D.settings directly.
-Object.assign(FEATURES, { contacts: true, tips: true, picky: true, bands: false, expenses: false, flyers: false, links: false, stats: false });   // Drummer Mode: the gig, the pay, tips, who called, Coach
+// Drummer Mode here: the gig, the pay, tips, who called, Coach. Set when this version's taskbar starts (10-pieces.js), so the other versions keep their own.
+const rb_modes = () => Object.assign(FEATURES, { contacts: true, tips: true, picky: true, bands: false, expenses: false, flyers: false, links: false, stats: false });
 // [key, area (whose color), name, what you'd see, "I don't track …"]
 const RB_THINGS = [
   ["pay", "money", "Pay", "What each gig pays, what came in, who owes you", "pay"],

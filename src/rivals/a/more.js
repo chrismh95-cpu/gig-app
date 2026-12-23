@@ -51,4 +51,4 @@ const ra_unpaid = gs => gs.filter(g => ra_left(g) > 0 && !g.needsInfo && !D.dism
 const ra_moneyNeeds = gs => !shows("invoices") ? ra_unpaid(gs) : ra_moneyNeeds0(gs).filter(ra_wants).map(x => ({ ...x, html: x.html.replace(/onclick="textReminder\('([^']+)'\)">Text</, `onclick="ra_nudge('$1')">Nudge<`) }));
 const ra_marketingNeeds = () => !shows("marketing") ? [] : ra_marketingNeeds0().map(x => { const id = x.key.split(":")[1]; return { ...x, html: x.html.replace(/<a class="btn2 sm" href="sms[^>]*>Text<\/a>/, "").replace(/<\/div>$/, `<button class="btn2 sm" onclick="ra_hello('${id}')">Say hi</button></div>`) }; });
 piece("a", "needs", { label: "Only what you want", note: "Same list as today, without what you've turned off. Nudges and hellos open with the words ready.", fns: { needsYou: ra_needsYou, moneyNeeds: ra_moneyNeeds, marketingNeeds: ra_marketingNeeds } });
-VHOOKS.push(() => document.documentElement.classList.toggle("ra-simple", ra_simple()));
+VHOOKS.push(() => document.documentElement.classList.toggle("ra-simple", ra_simple() && Object.keys(VAREAS).some(a => vPick(a) === "a")));   // only where one of this version's pages is running

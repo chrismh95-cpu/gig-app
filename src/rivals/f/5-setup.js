@@ -1,0 +1,34 @@
+// Setup: three questions (A's), each one tap or one word. What the testers tripped on is fixed here: the keyboard's return key
+// moves on, a Next button sits right under the box while you type, and someone who plays in other people's bands is asked who calls them.
+const fk_csv = v => String(v || "").split(/,|\n| and /).map(x => nameCase(x.trim())).filter(x => x.length > 1);
+const FK_SETUP = [
+  { id: "play", title: "What do you do?", say: ["Hi, I'm Picky. Three quick questions and you're in.", "hi"], sub: "This sets how much the app shows you. You can change it later.",
+    body: () => `<div class="ra-su">${wzCards("plays", [["hired", "I play in other people's bands", "Just the gigs, the pay, and where to be"], ["solo", "I book my own gigs", "Clients, invoices, follow-ups"], ["leader", "I run a band", "All of that, plus paying the band"], ["manager", "A mix, or something else", "Everything on. Turn off what you don't need."]], D.settings.plays)}
+      ${D.gigs.length || signedIn() ? "" : `<button type="button" class="lnk ra-all" onclick="suSample()">Just looking? Try it with made-up gigs</button>`}${signedIn() || PREVIEW ? "" : `<button type="button" class="lnk ra-all" onclick="pushSheet();accountSheet('in')">I already have an account</button>`}</div>`,
+    after: () => ra_suTap("plays"),
+    next() { const v = wzVal("plays"); if (!v) return "Tap the one that's closest."; if (v !== D.settings.plays || !D.settings.level) rb_startAs(v === "hired" ? "simple" : "advanced"); D.settings.plays = v; suKeep(); } },
+  { id: "name", title: "What should we call you?", say: ["A first name is plenty.", "hi"],
+    body: () => { const p = D.settings.plays, lead = p === "leader" && !D.bands.length, ent = last => `enterkeyhint="${last ? "done" : "next"}" onkeydown="fk_suKey(event)"`;
+      return `<div class="ra-su">${field("First name", input("su_name", D.settings.name, `autocomplete="given-name" ${ent(!lead && p !== "hired")}`))}${lead ? field("Your band's name", input("su_band1", "", `data-name autocapitalize="words" ${ent(1)} placeholder="You can add more later"`)) : ""}${p === "hired" ? field("Who calls you for gigs?", input("su_who", "", `data-name autocapitalize="words" ${ent(1)} placeholder="Marty, The Wet Socks"`)) + `<p class="hint" style="margin:6px 4px 0">A name or two is enough, with a comma between them. Or leave it.</p>` : ""}<button type="button" class="btn fk-next" onclick="wizNext()">Next</button></div>`; },
+    has: () => !!(val("su_name") || has("su_band1") && val("su_band1") || has("su_who") && val("su_who")),
+    next() {
+      const n = val("su_name"), m = suMe(), was = D.settings.name; if (n) { D.settings.name = n; if (m && ["Me", "You", was, ""].includes(m.name)) m.name = n; }
+      const b = has("su_band1") && nameCase(val("su_band1")); if (b && !D.bands.some(x => plain(x.name) === plain(b))) D.bands.push({ id: "b_" + uid(), name: b, invoiceAs: b, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest: "even" }], lineups: [{ id: "l_" + uid(), name: "The band", members: m ? [m.id] : [] }], backups: [] });
+      if (has("su_who")) fk_csv(val("su_who")).forEach(name => { if (!D.clients.some(c => plain(c.name) === plain(name))) D.clients.push({ id: "c_" + uid(), name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); });
+      suKeep(); } },
+  { id: "where", title: "Where are your gigs now?", go: "Open the app", say: ["No wrong answers. I've seen set lists with phone numbers on them.", "hi"],
+    body: () => `<div class="ra-su">${wzCards("cal", [["apple", "In my calendar", "Bring them all in at once"], ["paper", "In my texts, on paper, in my head", "Add the next one first"], ["other", "Nothing booked right now", "Have a look around"]], "")}</div>`,
+    after: () => ra_suTap("cal"),
+    next() { const v = wzVal("cal"); if (v) { SU().cal = v; suKeep(); } } },
+];
+// Return on the keyboard: the next box if there is one, otherwise the next question.
+function fk_suKey(ev) {
+  if (ev.key !== "Enter") return; ev.preventDefault();
+  const l = [...document.querySelectorAll("#wiz .ra-su input")], i = l.indexOf(ev.target); if (l[i + 1]) l[i + 1].focus(); else { ev.target.blur(); wizNext(); }
+}
+function fk_setupOpen(fromTop) {
+  const s = SU(); delete s.put; if (fromTop) delete s.at;
+  const end = () => { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; rb_tabs(); save(); tab("home"); };
+  wizOpen({ id: "setup", laterL: "Skip", steps: FK_SETUP, at: id => { SU().at = id; suKeep(); }, later: end,
+    done() { const c = SU().cal; end(); if (c === "apple") calStart(); else if (c === "paper" && !D.gigs.length) gigForm(); } }, s.at);
+}
