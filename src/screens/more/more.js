@@ -108,7 +108,8 @@ function saveTiers() {
   saveStamp("tiers"); save(); toast("Tiers saved");
 }
 function exportBackup() {
-  const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), data: D }, null, 1)], `gig-app-backup-${today()}.json`, { type: "application/json" });
+  // A backup saved from a locked preview says so, in its name and inside: it isn't meant for the real app.
+  const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), ...(PREVIEW ? { preview: PREVIEW } : {}), data: D }, null, 1)], `gig-app-${PREVIEW ? "preview-" + PREVIEW + "-" : ""}backup-${today()}.json`, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }
 function importBackup(f) {
