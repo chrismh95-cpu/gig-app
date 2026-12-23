@@ -14,7 +14,7 @@ function setupOpen(fromTop) {
   const s = SU(); delete s.put; if (fromTop) delete s.at;
   wizOpen({ id: "setup", laterL: "Later", steps: SETUP, at: id => { SU().at = id; suKeep(); },
     later() { SU().put = 1; save(); tab("home"); toast("Saved. Pick it back up from Home"); },
-    done() { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; save(); tab("gigs"); } }, s.at);
+    done() { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; save(); tab("gigs"); const t = SUT; SUT = ""; if (t === "full" || t === "quick") tourStart(t); } }, s.at);
 }
 // Only a brand-new, unfinished setup opens by itself. Older data has no D.setup at all.
 const setupDue = () => !!D.setup && !D.setup.done && !D.setup.put;
@@ -59,10 +59,14 @@ const SETUP = [
   { id: "venues", title: "Where do they book you?", when: () => inMode("venues") && D.clients.length > 0, sub: "Tap a client and add the places you play for them.",
     say: ["A bar usually has one place: itself. An agency might send you to ten.", "think"],
     body: () => `<div id="su_vc"></div>`, after: suVenueDraw, has: () => suMine("venues").length > 0 || D.clients.some(c => (c.venueIds || []).length) },
-  { id: "end", title: "That's the important stuff", go: "Go to my gigs", say: ["That's the 20% that does 80% of the work. The rest fills in as you go.", "yay"],
+  { id: "end", title: "That's the important stuff", say: ["That's the 20% that does 80% of the work. The rest fills in as you go.", "yay"],
     body: () => { const r = (id, k, v) => `<button class="row" onclick="wizGo('${id}',true)"><div class="grow"><div class="t2">${k}</div><div class="t1" style="overflow-wrap:anywhere">${v}</div></div>${ICON.chev}</button>`, names = (k, none) => { const l = suMine(k).concat(suOld(k)); return l.length ? esc(l.slice(0, 4).map(x => x.name).join(", ")) + (l.length > 4 ? ` and ${l.length - 4} more` : "") : none; };
       return `<div class="card">${r("you", "You", esc([D.settings.name, suMe().inst.join(", ")].filter(Boolean).join(", ")))}${r("bands", "Bands", names("bands", "None yet"))}${r("clients", "Clients", names("clients", "None yet"))}${inMode("venues") ? r("venues", "Venues", names("venues", "None yet")) : ""}</div><p class="hint wz-note">${["apple", "google"].includes(SU().cal) ? "Next: your gigs. You can bring them in from your calendar." : "Next: your first gig."}</p>`; } },
+  { id: "tour", when: () => !D.settings.pickyOff, title: "Want me to show you around?", go: "Let's go", say: ["You can quit any time, and I'm always at the top of the page. Tap me and I'll show you around that page.", "wink"],
+    body: () => wzCards("tour", [["full", `The full tour <span class="tag">Strongly recommended</span>`, "Two minutes. I say what to tap, you tap it.", ["That's the one. It sticks better when you do the tapping.", "yay"]], ["quick", "A quick look", "Thirty seconds. I do the tapping.", ["Fast version. Keep up.", "smirk"]], ["no", "I'll find my own way", "The tours stay in More, Options.", ["Respect. You know where to find me.", "wink"]]], "full"),
+    next() { SUT = wzVal("tour"); } },
 ];
+let SUT = "";   // the tour picked on the last step
 // ---- Bands: one card each. The one you're on is open; the others fold up to a line you can tap to reopen. ----
 let SB = [], SBO = 0;   // [{ id?, name, people: [names] }], and which one is open
 function suBandLoad() { SB = suMine("bands").map(b => ({ id: b.id, name: b.name, people: ((b.lineups[0] || {}).members || []).map(mus).filter(m => m && !m.me).map(m => m.name) })); if (!SB.length) SB = [{ name: "", people: [] }]; SBO = SB.length - 1; }

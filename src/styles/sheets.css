@@ -91,7 +91,7 @@ body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) +
    In pop-ups the frozen title and buttons go back to their own spot in the pop-up (same size, so nothing jumps) and scroll with it;
    the tab bar, the Select bar and a wizard's top and bottom rows step aside. A new frozen bar must be added here (a test looks for strays). */
 html.typing :is(.shtop,.sbtn,.sbar:not(.selfix),.impgo){position:static}
-html.typing :is(nav.tabs,.selfix,.wz-top,.wz-foot){display:none}html.typing body::after{display:none}
+html.typing :is(nav.tabs,.selfix,.wz-top,.wz-foot,.tour-p){display:none}html.typing body::after{display:none}
 /* The space the top row leaves goes into the scrolling part, so nothing shifts under your finger when it goes or comes back. */
 html.typing .wz-body{padding-top:calc(env(safe-area-inset-top) + 68px)}
 html.typing body .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}

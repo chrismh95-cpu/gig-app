@@ -59,7 +59,7 @@ addEventListener("focusin", () => { fitViewport(); if (typing()) centerSoon(docu
 function layersInert() {
   const wiz = $("#wiz"), ls = layers(), asked = !!$("#ask"), set = (e, on) => { if (e && e.inert !== on) e.inert = on; };
   set($("#app"), !!wiz || !!ls.length || asked); set($("#tabs"), !!wiz || !!ls.length || asked); set(wiz, !!ls.length || asked);
-  ls.forEach((l, i) => set(l, asked || i < ls.length - 1)); fitSoon();
+  ls.forEach((l, i) => set(l, asked || i < ls.length - 1)); fitSoon(); tourTick();
 }
 // Proper Case shows as you type (whatever the keyboard does), as long as you're typing at the end of the box.
 addEventListener("input", e => {

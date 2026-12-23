@@ -398,6 +398,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **Hidden or shelved things** are listed in Builds `gig-app/hidden-and-shelved.md`; add a line there whenever something is hidden. Jobs for later are in the Builds `encore` skill.
 - Backup: backup/v0.50-before-v0.51.
 
+## v0.52: Picky's tours (Dec 23, round 28)
+- `src/ui/tour.js`. `tourStart("full" | "quick" | "page")`. The page stays live; his panel (`#tour`) floats over it and a ring (`.tring`) runs around the thing he means. `tourTick()` runs after every `render()` and whenever a layer opens or closes.
+- **A step** says where it happens (`here`, `start`), what it points at (`at`) and what counts as doing it (`done`; none = a Next button). Anywhere else = "Oops, you accidentally tapped …" and Take me back. "Do it for me" skips ahead. Steps depend on there being a gig coming up; with none, it ends on the empty Gigs tab.
+- **Full** = the person taps. **Quick** = Picky taps. **Page** = that page's tips (`pageTips`, by level), from the pick at the top of any page.
+- **Words with a picture** (`WORDS`, written `[[taskbar]]` or `[[card|cards]]`, drawn by `dict()`): press and hold shows the thing small, above the finger (`dwShow`). The taskbar one is a copy of the real one.
+- **When the layout changes** (a tab renamed, moved, a new one on More), walk through `tourFull` and `tourQuick` too.
+- The startup's last question offers the tour (`SUT`); also in Options, Picky.
+- Backup: backup/v0.51-before-v0.52.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

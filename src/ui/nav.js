@@ -104,6 +104,7 @@ function render() {
   fitGigs(); segAnimate();
   if (SEL.for) selCount();
   $("#tabs").innerHTML = TABS.map(([k, l, p]) => `<button class="${nav.tab === k || (k === "more" && MORETABS.includes(nav.tab)) ? "on" : ""}" data-t="${k}" onclick="tab('${k}')" ${nav.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join("");
+  tourTick();
 }
 // ======================================================================
 // VIEWS
@@ -125,6 +126,7 @@ function tourLeft() {
 // ui.show = a page Picky just sent you to: its tips show there even if you'd closed them.
 function guideTip(moved) {
   document.querySelectorAll("#app .gtip,#app .pkbtn").forEach(x => x.remove());
+  if (TOUR) return pickBtn();   // on a tour he has a panel of his own
   const m = pickyMode(); if (m === "off") return;
   const top = nav.stack.length, all = m === "tour" && !top && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft() : [], left = all.filter(x => !TSKIP.has(x.k)), g = left[0];
   if (!g) return pickBtn();
@@ -148,12 +150,13 @@ function pickBtn() {
   const row = $("#app .nh .backrow,#app .nh .moretop") || $("#app .nh .kicker") || $("#app .nh h1") || $("#app .nh .top > div"); if (!row) return;
   row.classList.add("haspk"); row.insertAdjacentHTML("beforeend", `<button class="pkbtn" aria-label="Tips for this page" onclick="pickyHelp()">${picky("hi", 26)}</button>`);
 }
+const pageTips = () => { const top = nav.stack[nav.stack.length - 1]; return GUIDE.filter(x => (top ? x.view === top.view : x.tab === nav.tab) && tipFits(x)); };
 function pickyHelp() {
-  const top = nav.stack[nav.stack.length - 1], l = GUIDE.filter(x => (top ? x.view === top.view : x.tab === nav.tab) && tipFits(x)), any = GUIDE.filter(x => x.tab === "*");
+  tourEnd(1); const l = pageTips(), any = GUIDE.filter(x => x.tab === "*");
   const all = [...l, ...any.slice(0, l.length > 3 ? 1 : 2)];
   pushSheet(shead("Tips for this page") + pickySays(l.length ? "Here's what I know about this one." : "Not much to it, this page. Here's what works everywhere.", "hi") +
-    `<div class="card" style="margin-top:14px">${all.map(x => `<div class="row pk-r"><div class="grow"><p>${x.t}</p>${x.go ? `<button class="lnk" onclick="closeSheet();${x.go}">${x.l} ›</button>` : ""}</div></div>`).join("")}</div>
-    <button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);
+    (l.length ? `<button class="btn" style="width:100%;margin-top:14px" onclick="tourStart('page')">Show me around this page</button>` : "") + `<div class="card" style="margin-top:14px">${all.map(x => `<div class="row pk-r"><div class="grow"><p>${x.t}</p>${x.go ? `<button class="lnk" onclick="closeSheet();${x.go}">${x.l} ›</button>` : ""}</div></div>`).join("")}</div>
+    <button class="btn2" style="width:100%;margin-top:14px" onclick="tourStart('full')">Take the full tour</button><button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);
 }
 // The whole Needs you page. picky = he sent you, so he's there to explain it.
 function needsGo(picky) { markOrigin(); ui.show = picky ? "admin" : ""; tab2("admin"); }

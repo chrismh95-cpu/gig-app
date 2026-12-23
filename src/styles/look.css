@@ -169,3 +169,22 @@ select.in{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),li
 .fl-cols{display:flex;justify-content:space-between;margin-top:16px}.fl-cols button{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px rgba(20,30,60,.25)}.fl-cols [aria-pressed=true]{outline:3px solid var(--blue);outline-offset:3px}
 .nh+div>.sec:first-child{margin-top:0}.f .mi input{color:var(--ink)}
 #sheet .offm{margin-bottom:20px}
+
+/* v0.52: Picky's tour. His panel floats over the page (which stays live); a ring keeps running around what he means. */
+.tour-p{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:13;width:calc(100% - 24px);max-width:496px;padding:14px 16px 10px;border-radius:22px;background:var(--surf,#fff);box-shadow:0 0 0 1.5px var(--edge,#D5DEEC),0 14px 36px rgba(15,25,55,.34)}
+.tour-p[hidden]{display:none}.tour-p.up{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
+.tour-t{display:flex;gap:12px;align-items:flex-start}.tour-t>svg{flex:none}.tour-t p{margin:2px 0 0;font-size:16px;line-height:1.42}
+.tour-b{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:44px}.tour-b>span{margin-right:auto;font-size:13px;color:var(--mute)}.tour-b .lnk{padding:12px 4px}.tour-b .btn,.tour-b .btn2{width:auto;flex:none}.tour-b>.lnk:first-child{color:var(--mute)}
+.tring{position:absolute;z-index:7;pointer-events:none}.tring.bar{position:fixed;z-index:14}.tring svg{display:block;overflow:visible}.tring rect{fill:none;stroke:var(--blue);stroke-linecap:round}.tring.bar rect{stroke:#8FC7F5}.tr-g{stroke-width:2.5;opacity:.4}.tr-l{stroke-width:4;stroke-dasharray:24 76;animation:trrun 2.4s linear infinite}
+@keyframes trrun{to{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){.tr-l{animation:none;stroke-dasharray:none}}
+.dw{display:inline;padding:4px 2px;margin:-4px -2px;font:inherit;font-weight:700;color:var(--blue);text-decoration:underline dotted 2px;text-underline-offset:4px;touch-action:none;-webkit-touch-callout:none}
+.dwb{position:fixed;z-index:40;width:min(300px,calc(100% - 24px));padding:12px;border-radius:18px;background:var(--surf,#fff);box-shadow:0 0 0 1.5px var(--edge,#D5DEEC),0 14px 36px rgba(15,25,55,.4);pointer-events:none}
+.dwb::after{content:"";position:absolute;left:var(--ax);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg)}.dwb.below::after{bottom:auto;top:-7px}
+.dwb p{margin:10px 4px 0;font-size:14px;line-height:1.4}.dwb nav.tabs button{font-size:9px;margin:0 1px}.dwb nav.tabs svg{width:18px;height:18px}
+.dw-m{display:flex;justify-content:center;padding:12px;border-radius:12px;background:var(--fillbg,#E3EAF4)}html.dark .dw-m{background:#141A27}.dw-m .mtab{width:100%}
+.dw-tabs{display:flex;gap:4px;padding:5px;border-radius:14px;background:#222A3E}.dw-tabs i{font-style:normal;font-size:13px;font-weight:600;color:#D3DAE6;padding:8px 12px;border-radius:10px}.dw-tabs .on{background:#D3E7F9;color:#17171C}
+.dw-pg{position:relative;display:flex;flex-direction:column;gap:7px;width:120px;height:128px;padding:12px;border-radius:12px;background:var(--surf,#fff);overflow:hidden;box-shadow:0 1px 4px rgba(20,30,60,.2)}.dw-pg b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dw-pg i{height:9px;border-radius:4px;background:var(--track,#DDE3EC)}
+.dw-up{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:7px;padding:7px 12px 14px;border-radius:12px 12px 0 0;background:var(--surf,#fff);box-shadow:0 -3px 12px rgba(20,30,60,.35)}.dw-up u{align-self:center;width:26px;height:4px;border-radius:2px;background:#9AA3B2}
+body:has(#tour) .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
+@media (max-width:389px){.ntiles button{padding-left:4px;padding-right:4px}.ntiles{gap:6px}.ntiles span{font-size:10.5px;letter-spacing:-.02em}.ghero .dl{gap:8px}.ghero .dl .k{flex-basis:66px}.gl .v,.tile .v{font-size:24px}}
