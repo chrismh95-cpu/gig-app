@@ -63,7 +63,7 @@ test("paid in cash is one tap on Home, and Undo takes it back", async () => {
   await tap(".ra-ask .ra-q .btn2", "Cash");
   expect(await js(`(() => { const g = gig('${id}'), p = g.payments[g.payments.length - 1]; return [g.status, p.method, paidTotal(g) >= g.pay].join(); })()`)).toBe("paid,Cash,true");
   expect(await text(`.ra-ask[data-id="${id}"]`)).toContain("in cash");
-  await tap(".ra-bar button"); expect(await js(`JSON.stringify(gig('${id}').payments)`)).toBe(was); expect(await js(`gig('${id}').status`)).not.toBe("paid"); await sound("undo");
+  await tap(".ra-q.done button", "Undo"); expect(await js(`JSON.stringify(gig('${id}').payments)`)).toBe(was); expect(await js(`gig('${id}').status`)).not.toBe("paid"); await sound("undo");
 }, 60000);
 
 test("the same answer on a card in the Gigs list, and a yes to an inquiry", async () => {
@@ -126,4 +126,21 @@ test("a gig's card still swipes to the next one, three fast in a row", async () 
 test("closing a half-said gig and All the details keep working", async () => {
   ph = await Phone.open(); await js("gigForm(); RA_A.text = 'Harbor Lights party Jan 9 6pm to 9, $400'; ra_addDraw()"); await ph.wait(500); await tap("#sheet .ra-all");
   expect(await js("[val('g_date'), val('g_start'), val('g_end'), val('g_pay')].join('|')")).toBe("2027-01-09|18:00|21:00|400"); await tap("#sheet .sbtn"); expect(await js("D.gigs[D.gigs.length - 1].pay")).toBe(400); await sound("All the details");
+}, 60000);
+
+test("a swipe left on a card in the Gigs list opens its menu; right, up and a tap don't", async () => {
+  ph = await Phone.open(); await tap("nav.tabs button", "Gigs"); await ph.run(() => scrollTo(0, 0)); await ph.wait(100);
+  const id = await js("document.querySelectorAll('#glist [data-sw=card]')[1].dataset.id"), at = async () => (await ph.box(`#glist [data-id="${id}"]`))!;
+  const open = () => js<number>("document.querySelectorAll('#sheet .ov').length");
+  let b = await at(); await ph.swipe(120, b.y + 30, 330, b.y + 30); await ph.wait(300); expect(await open()).toBe(0); expect((await at()).x).toBe(b.x);
+  await ph.swipe(200, b.y + 90, 196, b.y - 60); await ph.wait(500); expect(await open()).toBe(0);
+  // It follows the finger, never past its stop, and nothing is redrawn while the finger is down.
+  await ph.run((i: string) => { (document.querySelector(`#glist [data-id="${i}"]`) as any).__same = 1; scrollTo(0, 0); }, id); await ph.wait(200); b = await at();
+  await ph.down([320, b.y + 30]); for (const x of [300, 260, 200, 120, 60]) { await ph.move([x, b.y + 30]); await ph.wait(16); }
+  expect(Math.round((await at()).x - b.x)).toBe(-120); expect(await js(`document.querySelector('#glist [data-id="${id}"]').__same`)).toBe(1); expect(await ph.sideways()).toEqual({ canPan: 0, scrolledX: 0, wider: 0 });
+  await ph.up(); await ph.wait(450); expect(await text("#sheet")).toContain("Go to gig"); expect(Math.round((await at()).x)).toBe(Math.round(b.x));
+  await tap("#sheet .btn2", "Cash"); expect(await js(`gig('${id}').status`)).toBe("paid"); await sound("card menu");
+  // Again and again, fast: one menu each time.
+  for (let i = 0; i < 3; i++) { const c = await ph.box("#glist [data-sw=card]"); await ph.swipe(300, c!.y + 30, 90, c!.y + 30); await ph.wait(300); expect(await open()).toBe(1); await js("closeSheet()"); await ph.wait(60); }
+  await sound("fast swipes");
 }, 60000);

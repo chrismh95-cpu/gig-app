@@ -16,10 +16,11 @@ function ra_asks() {
   const t = today(), A = [], gc = g => `<div class="card tl-i ra-ask" data-id="${g.id}">${gigRow(g, { reel: 1 })}</div>`, from = addD(t, -30);
   const line = (key, t1, t2, fn, l, stop) => A.push({ key, html: `<div class="card ra-line"><div class="grow"><div class="t1">${t1}</div>${t2 ? `<div class="t2">${t2}</div>` : ""}</div>${stop ? `<button type="button" class="ra-x" aria-label="Stop asking about this" onclick="ra_stop('${stop}')">✕</button>` : ""}<button type="button" class="btn sm" onclick="${fn}">${l}</button></div>` });
   const settled = Object.keys(RA.settled).map(gig).filter(Boolean), fresh = VG().filter(g => ra_step(g) === "paid" && g.date >= from).sort((a, b) => b.date.localeCompare(a.date));
-  settled.forEach(g => A.push({ key: "g" + g.id, html: gc(g) }));
-  fresh.slice(0, 1).forEach(g => A.push({ key: "g" + g.id, html: gc(g) }));
-  const owe = VG().filter(g => ra_step(g) === "paid" && !fresh.slice(0, 1).includes(g)).sort((a, b) => a.date.localeCompare(b.date)), sum = owe.reduce((a, g) => a + ra_left(g), 0);
-  VG().filter(g => g.status === "inquiry" && g.date >= t && !RA.settled[g.id]).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 1).forEach(g => A.push({ key: "g" + g.id, html: gc(g) }));
+  // Just answered: it keeps its spot, and nothing new moves in until you come back to this page.
+  const did = d => settled.filter(g => (g.date >= t && !ra_played(g)) === d), top = did(false).length ? did(false) : fresh.slice(0, 1);
+  top.forEach(g => A.push({ key: "g" + g.id, html: gc(g) }));
+  const owe = VG().filter(g => ra_step(g) === "paid" && !top.includes(g)).sort((a, b) => a.date.localeCompare(b.date)), sum = owe.reduce((a, g) => a + ra_left(g), 0);
+  (did(true).length ? did(true) : VG().filter(g => g.status === "inquiry" && g.date >= t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 1)).forEach(g => A.push({ key: "g" + g.id, html: gc(g) }));
   if (owe.length) line("owe", `${money(sum)} still owed to you`, owe.length === 1 ? esc(owe[0].title) + ", " + fshort(owe[0].date) : `${owe.length} older gigs`, "ra_owes()", "See who");
   const nf = VG().filter(g => g.needsInfo && !g.later).length;
   if (CALQ && CALQ.length) line("sort", `${plural(CALQ.length, "calendar event")} to sort`, "Which ones are gigs?", "calSort()", "Sort");

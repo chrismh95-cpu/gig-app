@@ -31,7 +31,7 @@ function ra_pay(id, method) {
 function ra_set(id, s, word) { const g = gig(id); ra_keep(g); g.status = s; ra_done(id, word); }
 // The card stays where it is and says what happened, until you go to another page.
 function ra_done(id, word) {
-  RA.settled = { [id]: word }; RA.at = ra_here(); closeSheet(); save(); ra_bar(word);
+  RA.settled = { [id]: word }; RA.at = ra_here(); closeSheet(); save(); if (!document.querySelector("#app .ra-q.done")) ra_bar(word);
 }
 function ra_undo() {
   const u = RA.undo; if (!u) return; const i = D.gigs.findIndex(g => g.id === u.id);
@@ -57,7 +57,7 @@ function ra_notyet(id) {
 // The ready-made words. Friendly on purpose; you can change them before they go anywhere.
 function ra_words(g) {
   const c = client(g.clientId), k = c && billTo(c), how = payHow();
-  return `Hi${k && k.name ? " " + k.name.split(" ")[0] : ""}! Thanks again for having me ${g.date > addD(today(), -7) ? ra_DOW[pd(g.date).getDay()] : "on " + fshort(g.date)}. Quick nudge about the ${money(ra_left(g) || owed(g))} for ${g.title}.${how ? " " + how + " works great." : ""} Thanks so much!`;
+  return `Hi${k && k.name ? " " + k.name.split(" ")[0] : ""}! Thanks again for having ${g.act && g.act !== "solo" ? "us" : "me"} ${g.date > addD(today(), -7) ? ra_DOW[pd(g.date).getDay()] : "on " + fshort(g.date)}. Quick nudge about the ${money(ra_left(g) || owed(g))} for ${g.title}.${how ? " " + how + " works great." : ""} Thanks so much!`;
 }
 const ra_DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 let RA_N = null;   // { gid | cid, phone, email, subject }
