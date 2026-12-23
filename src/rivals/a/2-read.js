@@ -39,16 +39,18 @@ function ra_read(text, t = today()) {
   cut(new RegExp(`(?:\\b(?:at|from|starts?(?:\\s+at)?|downbeat(?:\\s+at)?)|@)\\s*${T}(?![\\d\\w]|\\s+[A-Z][a-z])`, "g"), m => +m[1] >= 1 && +m[1] <= 23 && once("start", tm(m, 1)));
   cut(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b\.?/gi, m => once("start", ra_24(m[1], m[2], m[3])));
   cut(/\b(\d{1,2}):(\d{2})\b/g, m => once("start", ra_24(m[1], m[2], "", early)));
-  if (!r.start) cut(/\b(\d{1,2})(?=\s*(?:$|[|,.;!?]))/g, m => +m[1] >= 1 && +m[1] <= 12 && once("start", tm(m, 1)));   // "Harbor Lights party 7"
+  if (!r.start) cut(/\b(\d{1,2})(?=\s*(?:$|[|,.;!?]))/g, m => +m[1] >= 1 && +m[1] <= 12 && once("start", ra_24(m[1], "", "", early)));   // "Harbor Lights party 7"
+  // A round number on its own at the end of a bit is the pay: "Fri 8-11 200".
+  cut(/\b(\d{2,4})(?=\s*(?:$|[|,.;!?]))/g, m => +m[1] >= 40 && +m[1] % 5 === 0 && !/^(19|20)\d\d$/.test(m[1]) && once("pay", +m[1]));
   // Who and where: yours first, then a new name.
   const own = guessGig({ title: text }); ["venueId", "clientId", "act"].forEach(k => { if (own[k]) r[k] = own[k]; });
   const words = x => x.split(/\s+/).filter(Boolean), bare = w => w.toLowerCase().replace(/[^a-z0-9]/g, "");
   const tidy = x => { const w = words(x.replace(/[|,.;!?()]+/g, " ")); while (w.length && RA_FILL.has(bare(w[w.length - 1]))) w.pop(); while (w.length && RA_FILL.has(bare(w[0])) && !/^the$/i.test(w[0])) w.shift(); return w.length === 1 && /^the$/i.test(w[0]) ? "" : nameCase(w.join(" ")); };
   const at = /(?:\bat|@)\s+([^|,.;!?$]{2,60})/i.exec(s);
   if (at) { const p = tidy(at[1].split(/\s(?:with|w\/|for|on|from|it|we|pays?|and|if|are|can)\s/i)[0]); if (p && words(p).length <= 6) r.place = p; s = s.replace(at[0], " | "); }
-  const seg = s.replace(/\b(?:with|w\/)\s[^|,.;!?]*/gi, " | ").split(/[|,.;!?]+/).map(x => x.trim()).filter(x => words(x).length && words(x).length <= 5 && words(x).some(w => !RA_FILL.has(bare(w)) && bare(w).length > 1)).map(tidy).filter(x => x.length > 1);
-  const ev = seg.find(x => RA_EVENT.test(x)); if (ev) r.title = ev; else if (seg[0] && !r.place && !r.venueId) r.place = seg[0];
-  if (r.venueId) delete r.place; else if (r.place) { const v = matchIn(r.place, D.venues); if (v) { r.venueId = v.id; delete r.place; } }
+  const seg = s.replace(/\b(?:with|w\/)\s[^|,.;!?]*/gi, " | ").split(/[|,.;!?]+/).map(x => x.trim()).filter(x => words(x).length && words(tidy(x)).length <= (words(x).length > 5 ? 4 : 5) && words(x).some(w => !RA_FILL.has(bare(w)) && bare(w).length > 1)).map(tidy).filter(x => x.length > 1);
+  const ev = seg.find(x => RA_EVENT.test(x)); if (ev) { r.title = ev; if (!r.place && !r.venueId) { const o = seg.find(x => x !== ev && (matchIn(x, D.venues) || D.venues.some(v => x.length > 4 && plain(v.name).includes(plain(x))))); if (o) r.place = o; } } else if (seg[0] && !r.place && !r.venueId) r.place = seg[0];
+  if (r.venueId) delete r.place; else if (r.place) { const like = D.venues.filter(x => r.place.length > 4 && plain(x.name).includes(plain(r.place))), v = matchIn(r.place, D.venues) || (like.length === 1 ? like[0] : null); if (v) { r.venueId = v.id; delete r.place; } }
   if (r.place && r.clientId && plain((client(r.clientId) || {}).name).includes(plain(r.place))) delete r.place;
   if (words(String(text || "")).length > 11) r.said = String(text).trim();
   return r;
