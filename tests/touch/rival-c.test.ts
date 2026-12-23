@@ -1,6 +1,7 @@
 // Version C, "One thing at a time": real touches through what it changed. The sixteen jobs people are asked to do are in here.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
+Phone.picks = { all: "c" };   // this file runs on rival C as a whole
 declare let D: any; declare const _d: any, tab: any, importICS: any, CALQ: any, RCQ: any, OUTBOX: any, openGig: any, nav: any, save: any, render: any, rc_cards: any, trackOff: any, go: any, openPeople: any, vPick: any, VAREAS: any;
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);

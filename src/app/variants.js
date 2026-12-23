@@ -27,7 +27,12 @@ function piece(code, area, def) {
   (VPIECES[area] = VPIECES[area] || {})[code] = def || {};
 }
 const VMAIN = { code: "0" };   // the version this build runs unless a pick says otherwise (set in src/rivals/main.js)
-const VLINEUP = {};            // VLINEUP.home = ["f", "a", "0"]: what Home's bar offers, in order (A · B · C). Not listed: main, the rest, today last.
+const VLINEUP = {};            // VLINEUP.home = ["f", "a", "0"]: what Home's bar offers in the main version, in order (A · B · C). Not listed: main, the rest, today last.
+// Whole versions of the app, group 0 on the Dev page: [{ code: "b", label: "Your call", note: "…" }], the main one first.
+// Any other one runs its own pieces everywhere and today's app for the rest, with no page-by-page choices: only the main one is mixed.
+const VWHOLE = [];
+// "*" isn't on any page: every area takes any piece there is, today's by default (the tests use it to lift single areas out).
+const vWorld = () => VPICKS.all === "*" || VWHOLE.some(w => w.code === VPICKS.all) ? VPICKS.all : VMAIN.code;
 const PICK_KEY = ownKey("gig-app-picks"), RESUME_KEY = ownKey("gig-app-resume");
 const lsGet = k => { try { return localStorage.getItem(ownKey(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(ownKey(k)) : localStorage.setItem(ownKey(k), v); } catch (e) {} };
@@ -35,16 +40,19 @@ const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(ownKey(k)) :
 const JUDGE = lsGet("gig-app-judge") === "1";
 let VPICKS = {};
 const vLineup = a => {
-  const have = Object.keys(VPIECES[a] || {});
+  const have = Object.keys(VPIECES[a] || {}), w = vWorld();
+  if (w === "*") return ["0", ...have];
+  if (w !== VMAIN.code) return [have.includes(w) ? w : "0"];
   return (VLINEUP[a] || [VMAIN.code, ...have, "0"]).filter((c, i, all) => all.indexOf(c) === i && (c === "0" || have.includes(c)));
 };
 const vPick = a => { const l = vLineup(a); return l.includes(VPICKS[a]) ? VPICKS[a] : l[0] || "0"; };
 const vLetter = (a, c) => "ABCDEFGH"[vLineup(a).indexOf(c)] || "?";
 const vPiece = a => { const c = vPick(a); return c === "0" ? null : VPIECES[a][c]; };
-const vRunning = (a, c) => vPick(a) === c;   // is this area on that code right now?
+const vRunning = (a, c) => vPick(a) === c;
+const vChanged = () => Object.keys(VAREAS).some(a => vPick(a) !== "0");   // is any part of the app not today's?   // is this area on that code right now?
 function vBoot() {
   try { VPICKS = JSON.parse(localStorage.getItem(PICK_KEY)) || {}; } catch (e) { VPICKS = {}; }
-  const took = {};
+  const took = {}; document.documentElement.classList.add("v-all-" + vWorld());
   Object.keys(VAREAS).forEach(a => {
     const c = vPick(a), p = vPiece(a); document.documentElement.classList.add(`v-${a}-${c}`);
     if (!p) return;
@@ -57,7 +65,8 @@ function vBoot() {
     (p.needs || []).forEach(n => { if (vPick(n) !== c) console.error(`piece ${c}/${a} needs ${c}/${n}, which isn't vRunning`); });
   });
   Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
-  if (JUDGE) { window.guideTip = () => {}; window.tourStart = () => {}; }
+  // Picky's tips and tours describe today's app. Off for the testers, and wherever any page isn't today's (they'd point at things that moved).
+  if (JUDGE || vChanged()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; document.documentElement.classList.add("v-notips"); }
 }
 function vSave() { try { localStorage.setItem(PICK_KEY, JSON.stringify(VPICKS)); } catch (e) {} }
 // Reopen the app where you are: same tab, same page, same spot. Used after a pick, a change of person, a reset.
@@ -66,6 +75,7 @@ function reopen() {
   location.reload();
 }
 function vPickSet(a, c) { if (vPick(a) === c) return; VPICKS[a] = c; vSave(); reopen(); }
+function vWorldSet(c) { if (vWorld() === c) return; if (c === VMAIN.code) delete VPICKS.all; else VPICKS.all = c; vSave(); reopen(); }
 function vResume() {
   let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY)); sessionStorage.removeItem(RESUME_KEY); } catch (e) {}
   if (!r || Date.now() - r.at > 15000 || !VIEWS[r.tab]) return false;

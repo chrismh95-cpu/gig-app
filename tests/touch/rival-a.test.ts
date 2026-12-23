@@ -1,6 +1,7 @@
 // "Tonight" (rival A): its setup, its pages and its one-tap answers, with real touches.
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
+Phone.picks = { all: "a" };   // this file runs on rival A as a whole
 
 beforeAll(startAll, 60000); afterAll(stopAll);
 let ph: Phone; afterEach(async () => { await ph?.close(); });
@@ -164,7 +165,7 @@ test("the box reads a gig the way people text it", async () => {
 // Any one of my areas can be lifted out and sit among today's pages.
 test("each area works alone, and the rest works without it", async () => {
   for (const [a, alone] of ["home", "gigs", "gig", "add", "setup", "import", "money", "people", "needs", "more"].flatMap(a => [[a, true], [a, false]] as const)) {
-    ph = await Phone.open(); await js(`Object.keys(VAREAS).forEach(k => VPICKS[k] = (k === '${a}') === ${alone} ? 'a' : '0'); vSave()`); await ph.page.reload(); await ph.wait(250);
+    ph = await Phone.open(); await js(`VPICKS.all = '*'; Object.keys(VAREAS).forEach(k => VPICKS[k] = (k === '${a}') === ${alone} ? 'a' : '0'); vSave()`); await ph.page.reload(); await ph.wait(250);
     expect(await js(`vRunning('${a}', 'a')`)).toBe(alone);
     for (const t of ["home", "gigs", "people", "money", "more", "admin", "options"]) { await js(`tab('${t}')`); await sound(`${a} ${alone ? "alone" : "left out"}: ${t}`); }
     await js("openGig(homeSeq()[3].id)"); await ph.wait(30); await js("gigForm()"); await ph.wait(60); await js("closeSheet(); setupOpen()"); await ph.wait(60); await js("wizClose()"); await sound(`${a} ${alone ? "alone" : "left out"}: gig, new gig, setup`); await ph.close();

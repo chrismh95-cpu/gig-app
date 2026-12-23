@@ -48,8 +48,15 @@ test(`${process.env.STORE_V || "this build, locked"}: every Dev control, a resto
   await tapOn("#dv_over"); await yes(true); await untouched("start a person over");
 
   // Every choice on every page, the bars hidden and back, picks copied and pasted.
-  const picks = await ph.run(() => [...document.querySelectorAll(".dv-o[data-pick]")].map(e => e.getAttribute("data-pick")!));
+  const every = await ph.run(() => [...document.querySelectorAll(".dv-o[data-pick]")].map(e => e.getAttribute("data-pick")!)), picks = every.filter(p => !/^0/.test(p)), whole = every.filter(p => /^0[B-H]/.test(p));
   for (const p of picks) { await dev(); if (await ph.run((p: string) => document.querySelector(`.dv-o[data-pick="${p}"]`)!.classList.contains("on"), p)) continue; await reopens(() => tapOn(`.dv-o[data-pick="${p}"]`)); }
+  // Every whole version of the app: switch to it, go through its tabs and its setup, and nothing of the real app's has moved.
+  for (const p of whole) {
+    await dev(); await reopens(() => tapOn(`.dv-o[data-pick="${p}"]`));
+    for (const t of ["home", "gigs", "people", "money", "more", "admin", "options", "profile", "settings"]) { await ph.run((t: string) => tab(t), t); await ph.wait(120); }
+    await js("gigForm()"); await ph.wait(250); await js("closeSheet();setupOpen()"); await ph.wait(300); await js("wizClose()"); await untouched("whole app " + p);
+  }
+  if (whole.length) { await dev(); await reopens(() => tapOn(`.dv-o[data-pick="0A"]`)); }
   await untouched("picks"); await dev();
   await tapOn("#dv_hide"); await untouched("bars hidden"); await tapOn("#dv_hide"); await js("dv_copy()"); await ph.wait(100);
   if (picks.length) { await ph.page.fill("#dv_paste", picks.filter(p => /A$/.test(p)).join(" ")); await js("window.wasOpen=1;dv_paste()"); await ph.wait(600); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML); await ph.wait(300); }

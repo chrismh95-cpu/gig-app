@@ -75,6 +75,16 @@ function dv_load(f) {
   r.readAsText(f);
 }
 
+// ---- The whole app: group 0. The first one is the main version, and only its pages carry lettered choices. ----
+const dv_wl = c => "ABCDEFGH"[VWHOLE.findIndex(w => w.code === c)] || "A";
+function dv_wholeHTML() {
+  if (VWHOLE.length < 2) return "";
+  return `<div id="dv_whole">${sec("The whole app")}</div><div class="card dv-c" id="dv_all"><div class="dv-h"><b data-c="more">0</b><h2>Whole app</h2></div>${VWHOLE.map(w => {
+    const on = vWorld() === w.code, l = dv_wl(w.code);
+    return `<button type="button" class="dv-o${on ? " on" : ""}" data-pick="0${l}" aria-pressed="${on}" onclick="vWorldSet('${w.code}')"><span class="dv-l">${l}</span><span class="dv-w"><b>${esc(w.label)}${on ? `<i>On now</i>` : ""}</b>${w.note ? `<span>${esc(w.note)}</span>` : ""}</span></button>`;
+  }).join("")}</div>`;
+}
+
 // ---- Choices: every group that has more than one version in this build ----
 const dv_areas = () => Object.keys(VAREAS).filter(a => !VAREAS[a].fixed && vLineup(a).length > 1).sort((a, b) => VAREAS[a].n - VAREAS[b].n);
 const DV_TAB = { home: "home", needs: "home", gigs: "gigs", gig: "gigs", add: "gigs", import: "gigs", people: "people", money: "money" };
@@ -83,31 +93,35 @@ function dv_pagesHTML() {
   return `<div id="dv_pages">${sec("Versions, page by page")}</div>` + (as.length ? as.map(a => `<div class="card dv-c" id="dv_${a}"><div class="dv-h"><b data-c="${DV_TAB[a] || "more"}">${VAREAS[a].n}</b><h2>${VAREAS[a].name}</h2></div>${vLineup(a).map(c => {
     const o = vOption(a, c), on = vPick(a) === c;
     return `<button type="button" class="dv-o${on ? " on" : ""}" data-pick="${VAREAS[a].n}${vLetter(a, c)}" aria-pressed="${on}" onclick="vPickSet('${a}','${c}')"><span class="dv-l">${vLetter(a, c)}</span><span class="dv-w"><b>${esc(o.label)}${on ? `<i>On now</i>` : ""}</b>${o.note ? `<span>${esc(o.note)}</span>` : ""}</span></button>`;
-  }).join("")}</div>`).join("") : `<div class="card pad"><p class="hint" style="margin:0">Every page has one version in this preview, so there's nothing to choose between.</p></div>`);
+  }).join("")}</div>`).join("") : `<div class="card pad"><p class="hint" style="margin:0">${vWorld() !== VMAIN.code && VWHOLE.length ? `The page by page choices belong to ${esc(VWHOLE[0].label)} (0A). This one runs the way it was built.` : "Every page has one version in this preview, so there's nothing to choose between."}</p></div>`);
 }
 
 // ---- Your picks as one line: "v100.2 · 3A 4B". Numbers are the groups, letters the versions, the way he says them. ----
-const dv_line = () => { const as = dv_areas(); return PREVIEW + (as.length ? " · " + as.map(a => VAREAS[a].n + vLetter(a, vPick(a))).join(" ") : ""); };
+const dv_line = () => { const l = [VWHOLE.length > 1 ? "0" + dv_wl(vWorld()) : "", ...dv_areas().map(a => VAREAS[a].n + vLetter(a, vPick(a)))].filter(Boolean); return PREVIEW + (l.length ? " · " + l.join(" ") : ""); };
 const dv_copy = () => handOff("copy", "", dv_line());
 // Reads a line like that one, from this preview or another. set = what fits here, lost = what doesn't and why.
 function dv_read(s) {
-  const from = (String(s).match(/v?(\d+(?:\.\d+)+)/i) || [])[1] || "", set = {}, lost = [], got = [];
-  for (const m of String(s).replace(/v?\d+(?:\.\d+)+/gi, " ").matchAll(/(?<!\d)(\d{1,2})\s*([a-h])(?![a-z])/gi)) {
-    const t = m[1] + m[2].toUpperCase(), a = Object.keys(VAREAS).find(k => VAREAS[k].n === +m[1]), l = a ? vLineup(a) : [], c = l["ABCDEFGH".indexOf(m[2].toUpperCase())];
-    if (!a) lost.push(`${t}, there's no group ${+m[1]}`);
+  const from = (String(s).match(/v?(\d+(?:\.\d+)+)/i) || [])[1] || "", set = {}, lost = [], got = [], was = VPICKS.all;
+  const all = [...String(s).replace(/v?\d+(?:\.\d+)+/gi, " ").matchAll(/(?<!\d)(\d{1,2})\s*([a-h])(?![a-z])/gi)].map(m => [+m[1], m[2].toUpperCase()]);
+  const w0 = all.find(m => m[0] === 0);
+  if (w0) { const w = VWHOLE["ABCDEFGH".indexOf(w0[1])]; if (w && VWHOLE.length > 1) { set.all = w.code; got.push("0" + w0[1]); VPICKS.all = w.code; } else lost.push(`0${w0[1]}, the whole app ${VWHOLE.length > 1 ? "stops at " + "ABCDEFGH"[VWHOLE.length - 1] : "has one version"} here`); }
+  for (const [n, L] of all.filter(m => m[0] !== 0)) {
+    const t = n + L, a = Object.keys(VAREAS).find(k => VAREAS[k].n === n), l = a ? vLineup(a) : [], c = l["ABCDEFGH".indexOf(L)];
+    if (!a) lost.push(`${t}, there's no group ${n}`);
     else if (VAREAS[a].fixed || l.length < 2) lost.push(`${t}, ${VAREAS[a].name} has one version here`);
     else if (!c) lost.push(`${t}, ${VAREAS[a].name} stops at ${"ABCDEFGH"[l.length - 1]} here`);
     else { set[a] = c; got.push(t); }
   }
+  if (was === undefined) delete VPICKS.all; else VPICKS.all = was;   // only reading: the pages were looked up the way that whole version has them
   return { from, set, lost, got };
 }
 function dv_paste() {
   const s = val("dv_paste").trim(), r = dv_read(s);
   if (!r.got.length && !r.lost.length) return dv_say("paste", s ? "No picks in that. A line of picks looks like 3A 4B 5A." : "Paste a line of picks in the box first, like 3A 4B 5A.");
-  const change = Object.keys(r.set).some(a => vPick(a) !== r.set[a]);
+  const change = Object.keys(r.set).some(a => a === "all" ? vWorld() !== r.set.all : VPICKS[a] !== r.set[a] && (vWorld() !== (r.set.all || vWorld()) || vPick(a) !== r.set[a]));
   const t = [r.got.length ? `Set ${r.got.join(" ")}.` : "", r.lost.length ? `Couldn't place ${r.lost.join("; ")}.` : "", r.got.length && r.from && "v" + r.from !== PREVIEW ? `That line is from v${r.from}: a letter can be a different version here, so check them above.` : ""].filter(Boolean).join(" ");
   if (!change) return dv_say("paste", t);
-  Object.assign(VPICKS, r.set); vSave(); dv_reopen("paste", t, "Picks set");
+  Object.assign(VPICKS, r.set); if (VPICKS.all === VMAIN.code) delete VPICKS.all; vSave(); dv_reopen("paste", t, "Picks set");
 }
 // Said in place, without redrawing (what's typed stays in the box).
 function dv_say(at, t) { DV_SAID = { at, t }; const e = $("#dv_picks_said"); if (e) e.innerHTML = dv_said(at); }
@@ -121,7 +135,7 @@ function dv_picksHTML() {
 
 // ---- Reset: the preview's own things only ----
 async function dv_reset() {
-  if (!await ask("Reset this preview?", "Every page goes back to version A, the bars come back, and the four made-up people start over.\nMy own data isn't touched, and neither is your real app.", { yes: "Reset", danger: true })) return;
+  if (!await ask("Reset this preview?", "The whole app and every page go back to version A, the bars come back, and the four made-up people start over.\nMy own data isn't touched, and neither is your real app.", { yes: "Reset", danger: true })) return;
   try {
     PERSONAS.forEach(p => { if (p.id === SLOT) dv_fill(p.id); else { localStorage.removeItem(dv_key(p.id)); localStorage.removeItem(dv_key(p.id) + "-unreadable"); } });
     localStorage.removeItem(PICK_KEY); VPICKS = {}; lsSet("gig-app-bars", null); lsSet("gig-app-slot", null);
@@ -132,7 +146,7 @@ async function dv_reset() {
 
 function dv_page() {
   return moreTop("Dev page") + `<p class="hint dv-intro">Only in this preview (${PREVIEW}). Your real app doesn't have this page, and nothing here changes it.</p>` +
-    dv_looks() + dv_whoHTML() + dv_pagesHTML() + dv_picksHTML() +
+    dv_looks() + dv_whoHTML() + dv_wholeHTML() + dv_pagesHTML() + dv_picksHTML() +
     `<button type="button" class="btn2 dv-wide dv-reset" id="dv_reset" onclick="dv_reset()"><span class="danger">Reset this preview</span></button>`;
 }
 

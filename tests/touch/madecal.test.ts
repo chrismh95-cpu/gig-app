@@ -16,7 +16,7 @@ const text = (sel = "#sheet") => ph.run((s: string) => document.querySelector(s)
 const past = () => ph.run(() => { wizClose(); D.setup.done = "2026-12-22"; D.settings.name = "Pat"; D.settings.pickyBtn = true; save(); tab("gigs"); });
 const queue = () => ph.run(() => (CALQ || []).length);
 // The made-up calendar is only for the made-up people: a brand-new phone inside person A's own copy.
-const asA = async () => { await ph.run(() => localStorage.setItem(ownKey("gig-app-slot"), "A")); await ph.page.reload(); await ph.wait(300); };
+const asA = async () => { await ph.run(() => { localStorage.setItem(ownKey("gig-app-slot"), "A"); localStorage.setItem(ownKey("gig-app-picks"), '{"all":"0"}'); }); await ph.page.reload(); await ph.wait(300); };   // on today's app: these are its importer's screens
 
 test("a brand-new phone: the calendar, a card, Later, Resume, step 2, the details", async () => {
   await asA(); await past(); expect(await text("#app")).toContain("Nothing here yet"); await ph.wait(200);

@@ -24,6 +24,10 @@ export async function stopAll() { await browser?.close(); server?.close(); }
 
 type Pt = [x: number, y: number, id?: number];
 export class Phone {
+  // Which whole version the tests in a file run on, at the plain address: "0" = today's app (what the older tests were written
+  // for), "a" / "b" / "c" = a rival. PICKS='{"add":"a"}' on the command line overrides it for every file (to try a mix).
+  // A locked preview folder is always opened the way it ships.
+  static picks: Record<string, string> | null = { all: "0" };
   errors: string[] = [];
   constructor(public ctx: BrowserContext, public page: Page, private cdp: CDPSession) {}
   // fresh = a brand-new phone: nothing saved, so the startup wizard is up. Otherwise the made-up gigs are loaded.
@@ -34,6 +38,8 @@ export class Phone {
     if (process.env.WIDE) await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = `body,button,input,select,textarea,h1,h2,h3{font-family:"DejaVu Sans","Liberation Sans",sans-serif!important}`; document.head.appendChild(s); }));
     // Same made-up ids every run.
     await ctx.addInitScript(() => { let s = 12345; Math.random = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; });
+    const picks = process.env.PICKS ? JSON.parse(process.env.PICKS) : Phone.picks;
+    if (picks && !path) await ctx.addInitScript((p: string) => { try { if (localStorage.getItem("gig-app-picks") == null) localStorage.setItem("gig-app-picks", p); } catch (e) {} }, JSON.stringify(picks));
     const page = await ctx.newPage(); const ph = new Phone(ctx, page, await ctx.newCDPSession(page));
     page.on("pageerror", e => ph.errors.push(String(e)));
     page.on("dialog", d => { ph.errors.push("browser pop-up: " + d.message()); d.dismiss(); });   // questions are asked in the app (ask()), never by the browser

@@ -43,3 +43,6 @@
 .dv-as b{font-weight:700;color:#fff}.dv-as::after{content:"";position:absolute;inset:-6px -12px}
 /* A message at the bottom of the screen never swallows a tap meant for the button under it. */
 .toast{pointer-events:none}
+
+/* Picky's tips and tours are off wherever a page isn't today's (vBoot): his part of Options goes with them, so no button is left that does nothing. */
+html.v-notips #o_picky,html.v-notips #o_picky+.card{display:none}

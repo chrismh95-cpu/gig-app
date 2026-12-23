@@ -2,6 +2,10 @@
 // Goes through every text box on every page and pop-up, both ways an iPhone reports its keyboard (see Phone.keyboard).
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
+// KB_WORLD: the whole version this run goes through ("0" = today's app, "a", "b", "c"). Run it once for each.
+const W = process.env.KB_WORLD || "0"; Phone.picks = { all: W };
+const only = (w: string, l: [string, string][]) => W === w ? l : [];
+const pile = W === "a" ? "ra_pileOdd(0);" : "";   // "Tonight" tidies up on one screen first; the old details sheet is one tap in
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
@@ -16,21 +20,22 @@ const where = () => ph.run(() => {
   const c = s || document.scrollingElement!, atEnd = c.scrollTop + c.clientHeight >= c.scrollHeight - 2 && b.top + b.height / 2 > (r.top + r.bottom) / 2;
   return { seen: b.top >= r.top - 1 && b.bottom <= vv.offsetTop + vv.height + 1, ok: mid || atTop || atEnd, tall: b.height > r.bottom - r.top - 24 };
 });
-const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length)`;
+const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length&&!e.closest("details:not([open])"))`;
 
 const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clients[0].id`, V = `D.venues[0].id`, M = `D.musicians[0].id`, B = `D.bands[0].id`;
 const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
-const PLACES: [string, string][] = [
+// Today's screens that "One thing at a time" (rival C) replaces with its own question cards: not there to type in.
+const NOT_C = /^(Import details|Stop asking|Startup)/;
+const PLACES: [string, string][] = ([
   ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`], ["Flyer", `tab("flyers");flyNew("dates")`],
-  // "Tonight" (rival A)
-  ...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();ra_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();ra_addAll()`],
-  ["Nudge", `ra_nudge(${G})`], ["Say hi", `ra_hello(${C})`],
+  ...only("a", [...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();ra_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();ra_addAll()`], ["Nudge", `ra_nudge(${G})`], ["Say hi", `ra_hello(${C})`], ["Tidy up", `${fresh};batchFill()`]]),
+  ...only("b", [["New gig, the rest", `gigForm();document.querySelector("#sheet details.rb-more").open=true`]]),
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
   ["Tips", `tipsForm(${G})`], ["Payment", `payForm(${G})`], ["Pay split", `payoutForm(${G})`], ["Template", `tplForm()`],
   ["Gigs that need pay", `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,3).forEach(g=>{g.pay=0;g.status="booked";delete g.skip});needSheet("pay")`],
-  ["Tidy up", `${fresh};batchFill()`], ["Import details", `${fresh};batchFill();ra_pileOdd(0)`], ["Import details, rename", `${fresh};batchFill();ra_pileOdd(0);document.querySelector("#b_ren").style.display="flex"`],
-  ["Import details, some different and new names", `${fresh};batchFill();ra_pileOdd(0);document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
+  ["Import details", `${fresh};batchFill();${pile}`], ["Import details, rename", `${fresh};batchFill();${pile}document.querySelector("#b_ren").style.display="flex"`],
+  ["Import details, some different and new names", `${fresh};batchFill();${pile}document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
   ["Stop asking", `dismissForm(Object.keys(NEEDS).find(k=>!k.startsWith("need:")),true)`],
   ["New client", `clientForm()`], ["Several clients", `quickClients()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
   ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
@@ -39,8 +44,8 @@ const PLACES: [string, string][] = [
   ["Invoice settings", `tab("money");go("invset")`],
   ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],
   ["Ask for a gig", `saySheet()`], ["Songs", `songSheet()`], ["Rate", `rateSheet()`], ["Packing", `packSheet()`],
-  ...["name"].map(p => ["Startup " + p, `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()`] as [string, string]),
-];
+  ...(W === "0" ? ["you", "bands", "clients"] : W === "a" ? ["name"] : [""]).map(p => ["Startup " + p, p ? `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()` : `D.setup={};setupOpen()`] as [string, string]),
+] as [string, string][]).filter(p => W !== "c" || !NOT_C.test(p[0]));
 describe.each(["tab", "home"] as const)("every text box, keyboard reported the %s way", how => {
   test.each([0, 1, 2, 3])("part %i of 4", async part => {
     ph = await Phone.open(part % 2 ? "iPhone SE" : "iPhone 14"); let boxes = 0; const bad: string[] = [];
@@ -67,9 +72,9 @@ test.each(["tab", "home"] as const)("scrolled to the end with the keyboard up, t
     const g = await gap(end); expect({ open, g, ok: g >= 6 && g <= 30 }).toEqual({ open, g, ok: true }); await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.keyboard(false, how); await ph.wait(90);
   }
 });
-test("the bars come back: after Done, after a pop-up closes with the keyboard up, and when only the keyboard is put away", async () => {
+test.skipIf(W === "c")("the bars come back: after Done, after a pop-up closes with the keyboard up, and when only the keyboard is put away", async () => {
   ph = await Phone.open(); const cls = () => ph.run(() => /typing|kb/.test(document.documentElement.className)), up = async (s: string) => { await ph.page.focus(s); await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true); };
-  await js(`${fresh};batchFill();ra_pileOdd(0);document.querySelector("#b_newc").style.display="block"`); await ph.wait(400); expect(await pinned()).toContain("btns sbar");
+  await js(`${fresh};batchFill();${pile}document.querySelector("#b_newc").style.display="block"`); await ph.wait(400); expect(await pinned()).toContain("btns sbar");
   await up("#b_newname"); expect(await pinned()).toEqual([]);
   await ph.keyboard(false, "home"); await ph.wait(100); expect(await cls()).toBe(false); expect(await pinned()).toContain("btns sbar");   // Android's back button: the box is still active
   await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true);
@@ -81,7 +86,7 @@ test("your finger wins: scrolling right after tapping a box isn't pulled back to
   await ph.swipe(200, 300, 200, 120, 6, 10); await ph.wait(150); const y = await ph.run(() => document.querySelector(".sheet")!.scrollTop); await ph.wait(700);
   expect(y).toBeGreaterThan(60); expect(await ph.run(() => document.querySelector(".sheet")!.scrollTop)).toBeGreaterThanOrEqual(y);
 });
-test("only the layer on top can be typed in: the keyboard's arrows can't wander behind a pop-up", async () => {
+test.skipIf(W === "c")("only the layer on top can be typed in: the keyboard's arrows can't wander behind a pop-up", async () => {
   ph = await Phone.open(); const on = () => ph.run(() => ["#app", "#tabs", ...[...document.querySelectorAll("#sheet .ov")].map((_, i) => `#sheet .ov:nth-child(${i + 1})`)].filter(s => !(document.querySelector(s) as any).inert));
   expect(await on()).toEqual(["#app", "#tabs"]); await js("gigForm()"); expect(await on()).toEqual(["#sheet .ov:nth-child(1)"]); await js("groupWizard()"); expect(await on()).toEqual(["#sheet .ov:nth-child(2)"]);
   await js(`ask("Sure?")`); await ph.wait(50); expect(await on()).toEqual([]); await js("ASK.end(false)"); expect(await on()).toEqual(["#sheet .ov:nth-child(2)"]); await js("closeTop()"); expect(await on()).toEqual(["#sheet .ov:nth-child(1)"]); await js("closeTop()"); expect(await on()).toEqual(["#app", "#tabs"]);

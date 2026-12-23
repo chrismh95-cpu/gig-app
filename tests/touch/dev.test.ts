@@ -46,9 +46,9 @@ test("the door is the last thing on More; the page opens like a tab and lists on
   await open(); await ph.run(() => tab("more")); await ph.wait(200); await fine(); expect(await ph.run(() => document.querySelector("#app")!.lastElementChild!.id)).toBe("dv_door");
   const door = await ph.box("#dv_door"), bar = await ph.box("#tabs"); await ph.run(() => scrollTo(0, 1e5)); await ph.wait(100); expect((await ph.box("#dv_door")).y + door.h).toBeLessThanOrEqual(bar.y);   // clear of the taskbar
   await tapOn("#dv_door"); expect(await h1()).toBe("Dev page"); expect(await ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t)).toBe("more"); await fine();
-  expect(await ph.run(() => [...document.querySelectorAll(".dv-h")].map(e => e.textContent))).toEqual(["3Home", "4Gigs list", "6Adding a gig"]);
+  expect(await ph.run(() => [...document.querySelectorAll(".dv-h")].map(e => e.textContent))).toEqual(["0Whole app", "3Home", "4Gigs list", "6Adding a gig"]);
   expect(await ph.run(() => [...document.querySelectorAll("#dv_home .dv-o")].map(e => (e as HTMLElement).dataset.pick + " " + e.querySelector("b")!.firstChild!.textContent + (e.classList.contains("on") ? " *" : "")))).toEqual(["3A Tonight first *", "3B One question", "3C Today's app"]);
-  expect(await text(".dv-line")).toBe(`${V} · 3A 4A 6A`); await tapOn(".moretop .back"); expect(await h1()).toBe("More");
+  expect(await text(".dv-line")).toBe(`${V} · 0A 3A 4A 6A`); await tapOn(".moretop .back"); expect(await h1()).toBe("More");
 });
 test("picking a person fills their copy and comes back to the Dev page; My own data waits, untouched; start over puts them back", async () => {
   await open(); const mine = await get(K("gig-app-data")); await ph.run(() => tab("dev")); await ph.wait(150); expect(await ph.run(() => document.querySelectorAll("#dv_over").length)).toBe(0);
@@ -100,13 +100,13 @@ test.each(["iPhone 14", "iPhone SE"])("with a choice on every page (%s): the bar
   }
 });
 test("copy my picks, paste them back, and it says what it couldn't place", async () => {
-  await open(); await ph.run(() => tab("dev")); await ph.wait(150); await reopens(() => tapOn('.dv-o[data-pick="3C"]')); expect(await ph.run(() => nav.tab)).toBe("dev"); expect(await text(".dv-line")).toBe(`${V} · 3C 4A 6A`);
-  await tapOn("#dv_picks + .card .btn"); expect(await ph.run(() => OUTBOX.map((o: any) => [o.kind, o.text]))).toEqual([["copy", `${V} · 3C 4A 6A`]]);
+  await open(); await ph.run(() => tab("dev")); await ph.wait(150); await reopens(() => tapOn('.dv-o[data-pick="3C"]')); expect(await ph.run(() => nav.tab)).toBe("dev"); expect(await text(".dv-line")).toBe(`${V} · 0A 3C 4A 6A`);
+  await tapOn("#dv_picks + .card .btn"); expect(await ph.run(() => OUTBOX.map((o: any) => [o.kind, o.text]))).toEqual([["copy", `${V} · 0A 3C 4A 6A`]]);
   const paste = async (s: string) => { await ph.page.fill("#dv_paste", s); await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.wait(100); };
   await tapOn(".dv-row .btn2"); expect(await text("#dv_picks_said")).toContain("Paste a line of picks"); await paste("hello there"); await tapOn(".dv-row .btn2"); expect(await text("#dv_picks_said")).toContain("No picks in that");
-  await paste("v100.2 · 3B, 4b 6D 9A 14C 2A"); await reopens(() => tapOn(".dv-row .btn2")); expect(await text(".dv-line")).toBe(`${V} · 3B 4B 6A`);
+  await paste("v100.2 · 3B, 4b 6D 9A 14C 2A"); await reopens(() => tapOn(".dv-row .btn2")); expect(await text(".dv-line")).toBe(`${V} · 0A 3B 4B 6A`);
   const said = await text("#dv_picks_said"); expect(said).toContain("Set 3B 4B."); for (const x of ["6D, Adding a gig stops at C here", "9A, People has one version here", "14C, there's no group 14", "2A, Getting around has one version here", "from v100.2"]) expect(said).toContain(x); await fine();
-  await paste(`${V} · 3B 4B 6A`); await tapOn(".dv-row .btn2"); expect(await text("#dv_picks_said")).toBe("Set 3B 4B 6A."); await ph.run(() => { tab("home"); tab("dev"); }); expect(await text("#dv_picks_said")).toBe("");
+  await paste(`${V} · 0A 3B 4B 6A`); await tapOn(".dv-row .btn2"); expect(await text("#dv_picks_said")).toBe("Set 0A 3B 4B 6A."); await ph.run(() => { tab("home"); tab("dev"); }); expect(await text("#dv_picks_said")).toBe("");
 });
 test("the paste box with the keyboard up: nothing floats over it and it's in sight", async () => {
   await open(); await ph.run(() => tab("dev")); await ph.wait(150);
@@ -117,7 +117,7 @@ test("Reset asks, then puts back the picks, the bars and the four people, never 
   const mine = await get(K("gig-app-data")); await ph.run(() => tab("dev")); await ph.wait(150); await reopens(() => tapOn('.dv-o[data-pick="3B"]')); await tapOn("#dv_hide");
   for (const p of ["B", "D"]) { await reopens(() => tapOn(`.dv-p[data-who="${p}"]`)); await js(`D.gigs[0].title="Changed";save()`); }
   await tapOn("#dv_reset"); expect(await text("#ask")).toContain("My own data isn't touched"); await tapOn("#ask_no"); expect(await text(".dv-line")).toContain("3B");
-  await tapOn("#dv_reset"); await reopens(() => tapOn("#ask_yes")); expect(await ph.run(() => [SLOT, nav.tab, D.settings.name])).toEqual(["", "dev", "Pat"]); expect(await text(".dv-line")).toBe(`${V} · 3A 4A 6A`); expect(await get(K("gig-app-bars"))).toBe(null); expect(await get(K("gig-app-data"))).toBe(mine);
+  await tapOn("#dv_reset"); await reopens(() => tapOn("#ask_yes")); expect(await ph.run(() => [SLOT, nav.tab, D.settings.name])).toEqual(["", "dev", "Pat"]); expect(await text(".dv-line")).toBe(`${V} · 0A 3A 4A 6A`); expect(await get(K("gig-app-bars"))).toBe(null); expect(await get(K("gig-app-data"))).toBe(mine);
   for (const p of ["B", "D"]) { await reopens(() => tapOn(`.dv-p[data-who="${p}"]`)); expect(await ph.run(() => D.gigs.some((g: any) => g.title === "Changed"))).toBe(false); }
   for (const [k, v] of Object.entries(real)) expect([k, await get(k)]).toEqual([k, v]); expect(await ph.run((v: string) => Object.keys(localStorage).filter(k => !k.startsWith(`preview-${v}-`)).sort(), V)).toEqual(Object.keys(real).sort());
 });
@@ -138,4 +138,19 @@ test("in the dark the words on it stand out, and it's still in order", async () 
         const x = lum(px(getComputedStyle(e).color)), y = lum(bg), r = (Math.max(x, y) + .05) / (Math.min(x, y) + .05); if (r < 4.5) out.push(`${e.textContent!.slice(0, 30)} ${r.toFixed(1)}`); }); return out;
     })).toEqual([]);
   }
+});
+
+test("the whole app: another version runs as it was built, with no page by page choices, and A brings them back", async () => {
+  await open(); await ph.run(() => tab("dev")); await ph.wait(150);
+  const all = await ph.run(() => [...document.querySelectorAll("#dv_all .dv-o")].map(e => (e as HTMLElement).dataset.pick + (e.classList.contains("on") ? " *" : "")));
+  expect(all[0]).toBe("0A *"); expect(all.length).toBeGreaterThan(1);
+  for (const p of all.slice(1)) {
+    await reopens(() => tapOn(`.dv-o[data-pick="${p}"]`)); expect(await ph.run(() => nav.tab)).toBe("dev"); expect(await text(".dv-line")).toBe(`${V} · ${p}`); await fine();
+    expect(await ph.run(() => [...document.querySelectorAll(".dv-h")].map(e => e.textContent))).toEqual(["0Whole app"]); expect(await text("#dv_pages + .card")).toContain("(0A)");
+    for (const t of ["home", "gigs", "people", "money", "more"]) { await ph.run((t: string) => tab(t), t); await ph.wait(150); expect(await bars()).toEqual([]); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 }); }
+    expect(await ph.run(() => !!document.querySelector("#dv_door"))).toBe(true); await ph.run(() => tab("dev")); await ph.wait(150);
+  }
+  // A pasted line can change the whole app and the pages in one go.
+  await ph.page.fill("#dv_paste", "0A 3B"); await reopens(() => js("dv_paste()")); expect(await text(".dv-line")).toBe(`${V} · 0A 3B 4A 6A`); expect(await text("#dv_picks_said")).toContain("Set 0A 3B");
+  await ph.page.fill("#dv_paste", "0H"); await js("dv_paste()"); await ph.wait(100); expect(await text("#dv_picks_said")).toContain("Couldn't place 0H");
 });

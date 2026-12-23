@@ -21,6 +21,8 @@ const RB_THINGS = [
   ["stats", "more", "Fun stats", "What a gig pays per hour, averages by client", "fun stats"],
   ["picky", "more", "Picky's tips", "The guitar pick who explains each page", "Picky"],
 ];
+// Picky's tips are off in every new version for now (they describe today's layout: vBoot in src/app/variants.js), so his switch isn't listed.
+const rb_things = () => RB_THINGS.filter(x => x[0] !== "picky" || !vChanged());
 const RB_AREAS = [["money", "Money"], ["people", "People"], ["gigs", "Getting gigs"], ["more", "Extras"]];
 const RB_NEEDS = { splits: "pay", invoices: "pay", tiers: "pay", stats: "pay", contacts: "clients", marketing: "clients" };   // no use without the other one
 const rb_thing = k => RB_THINGS.find(x => x[0] === k) || [k, "more", k, "", k];

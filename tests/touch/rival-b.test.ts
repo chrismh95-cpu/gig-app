@@ -2,6 +2,7 @@
 // Every test also checks: no page errors, nothing wider than the screen, no box in the page that scrolls on its own.
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
+Phone.picks = { all: "b" };   // this file runs on rival B as a whole
 declare const D: any, tab: any, openGig: any, openPeople: any, openMoney: any, importICS: any, addD: any, today: any, nav: any, rb_preset: any, rb_on: any, VIEWS: any, OUTBOX: any[], closeSheet: any, save: any, paidTotal: any;
 
 beforeAll(startAll); afterAll(stopAll);
