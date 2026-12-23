@@ -14,6 +14,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - When Remote Control is active, send me a push notification whenever you finish a long-running task or need my input or a decision.
 - **Publishing until V1.0 (Christopher, Dec 23): just publish.** When the tests pass, push to main without asking, server changes included. One version number per publish, never skip ahead for unpublished steps. Only a couple of close friends look at it, and losing their data is OK. This replaces the "ask before main" rule from the hardening work. It gets a fresh talk before V1.0.
 - Before publishing, also run the touch tests with `WIDE=1` (a wider font, like GitHub's test machine): rows that only just fit here have blocked a publish twice.
+- **Speed (Dec 23):** the publish runs the touch tests in five groups at once (`publish.yml`, job `touch`), about 3 minutes instead of 8. While working, run only the tests a change touches; run the full set once, in parts side by side, before pushing. A push to main cancels a publish that's still running: let the last one finish. Batch back-to-back notes into fewer versions.
 - **Locked previews:** `npm run freeze` keeps the current version for good at `/gig-app/preview/v<version>/` (copies `dist/` into `public/preview/`). `PREVIEW` (`src/data/storage.ts`, from the page address) gives it its own data on the phone and switches off accounts, calendar linking and the AI. Never change a frozen copy someone may have; `tests/touch/preview.test.ts` checks each one.
 
 ## Online copy (v0.4+)

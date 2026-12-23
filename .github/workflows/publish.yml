@@ -26,14 +26,34 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      # Real touch events against the built app at iPhone size. A broken gesture stops the publish.
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:touch
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  # Real touch events against the built app at iPhone size, in five groups side by side (one after another took 8 minutes).
+  # A broken gesture in any of them stops the publish. "rest" groups are "everything the other one doesn't match", so a new
+  # test always lands somewhere.
+  touch:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: cards, args: 'tests/touch/gestures.test.ts -t "^(gig card|switch bars|sheets|reel cards|lists inside|the gig page|more time|reels outside|linked gigs)"' }
+          - { name: gestures-rest, args: 'tests/touch/gestures.test.ts -t "^(?!gig card|switch bars|sheets|reel cards|lists inside|the gig page|more time|reels outside|linked gigs)"' }
+          - { name: keyboard-tab, args: 'tests/touch/keyboard.test.ts -t "the tab way"' }
+          - { name: keyboard-rest, args: 'tests/touch/keyboard.test.ts -t "^(?!.*the tab way)"' }
+          - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts"' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:touch -- ${{ matrix.args }}
   deploy:
-    needs: build
+    needs: [build, touch]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
