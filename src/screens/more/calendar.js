@@ -19,7 +19,7 @@ async function calPrune(loaded) {
 const CAL_NOTE = `<p class="hint" style="margin:8px 0 0"><b>Anyone who has a public calendar's link can see everything in that calendar.</b> The link is saved on this app's server. Safest is a separate calendar with only your gigs in it.</p>`;
 let CALQ = null; // calendar events waiting for "gig or not?"
 function calHTML() {
-  if (PREVIEW) return `<div class="card pad"><div class="t1">Bring in a calendar file</div><p class="hint" style="margin:4px 0 0">The preview can't link a calendar or use the AI, but it can read a calendar file: “Import from Apple Calendar”, further down.</p></div>`;
+  if (PREVIEW) return `<div class="card pad"><div class="t1">Bring in a calendar file</div><p class="hint" style="margin:4px 0 0">The preview can't link a calendar or use the AI, but it can read a calendar file: “Import from Apple Calendar”, further down.</p></div>` + mc_card();
   if (!signedIn()) return `<div class="card pad soon"><div class="t1">Link your calendar</div><div class="t2">Create an account above first.</div></div>`;
   const urls = SYNC.calUrls || [], c = D.cal, webcal = SYNC.feed ? SYNC.feed.replace(/^https?:/, "webcal:") : "";
   return `<div class="card pad"><div class="t1">Your calendar → this app</div>
@@ -56,7 +56,7 @@ async function resetFeed() {
 async function calResume() {
   try {
     busy(true, "Reading your calendar…");
-    const r = await api("/api/calendar-events"), all = [];
+    const r = mc_on() ? mc_answer() : await api("/api/calendar-events"), all = [];
     r.calendars.forEach((x, i) => { if (!x.ok) return; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => { e.src = src; all.push(e); }); });
     const evs = calCandidates(all, true), kept = D.cal.ai || {};
     if (!evs.length) return toast(r.calendars.some(x => !x.ok) ? "Couldn't read your calendar. Try again in a minute." : "No events in the past year.");
@@ -79,9 +79,9 @@ function calCandidates(evs, all) {
     .map(e => { const a = (c.ai || {})[kindKey(e)]; return { ...e, pay: guessPay(e), have: have.has(e.key), ...(a ? { ai: { ...a } } : {}) }; });   // with what the AI said last time, if it has seen this kind
 }
 async function checkCalendars(manual) {
-  if (!signedIn() || !(SYNC.calUrls || []).length) return;
+  if (!mc_on() && (!signedIn() || !(SYNC.calUrls || []).length)) return;
   try {
-    const r = await api("/api/calendar-events"), bad = r.calendars.filter(x => !x.ok);
+    const r = mc_on() ? mc_answer() : await api("/api/calendar-events"), bad = r.calendars.filter(x => !x.ok);
     const loaded = r.calendars.map((x, i) => { if (!x.ok) return null; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => e.src = src); return { src, evs }; }).filter(Boolean);
     const all = loaded.flatMap(c => c.evs);
     let changed = reconcile(all), pruned = await calPrune(loaded);

@@ -31,7 +31,7 @@ VIEWS.admin = () => {
       h += `<section id="ny_${k}">${sec(l, A.length, col(k))}${lv.map(([p, w, it]) => (p > 1 || lv.length > 1 ? `<div class="kicker" style="margin:12px 6px 6px">${w}</div>` : "") + `<div class="card">${capList("ny" + k + p, it.map(needRow), "", { n: 5 })}</div>`).join("")}</section>`;
     });
   }
-  if (signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
+  if (mc_on() || signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
   return h;
 };
 function nyGo(k) { const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; spotEnd(); $("#ny_" + k).scrollIntoView({ behavior: calm ? "auto" : "smooth" }); SPT.push(setTimeout(() => { const c = $(`#ny_${k} .card`); if (c) snake(c, true); }, calm ? 60 : 480), setTimeout(spotEnd, 5400)); }
@@ -108,7 +108,8 @@ function saveTiers() {
   saveStamp("tiers"); save(); toast("Tiers saved");
 }
 function exportBackup() {
-  const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), data: D }, null, 1)], `gig-app-backup-${today()}.json`, { type: "application/json" });
+  // A backup saved from a locked preview says so, in its name and inside: it isn't meant for the real app.
+  const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), ...(PREVIEW ? { preview: PREVIEW } : {}), data: D }, null, 1)], `gig-app-${PREVIEW ? "preview-" + PREVIEW + "-" : ""}backup-${today()}.json`, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }
 function importBackup(f) {

@@ -6,4 +6,5 @@ export * from "./load";
 export * from "./coach";
 export * from "./clean";
 export * from "./guide";
+export * from "./madecal";
 export * from "./people";
