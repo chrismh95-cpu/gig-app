@@ -144,3 +144,30 @@ test("a swipe left on a card in the Gigs list opens its menu; right, up and a ta
   for (let i = 0; i < 3; i++) { const c = await ph.box("#glist [data-sw=card]"); await ph.swipe(300, c!.y + 30, 90, c!.y + 30); await ph.wait(300); expect(await open()).toBe(1); await js("closeSheet()"); await ph.wait(60); }
   await sound("fast swipes");
 }, 60000);
+
+test("the box reads a gig the way people text it", async () => {
+  ph = await Phone.open();
+  const read = (t: string) => js(`(() => { const r = ra_read(${JSON.stringify(t)}, today()); return [r.date, r.start, r.end, r.pay, r.venueId ? venue(r.venueId).name : r.place, r.title].map(x => x || "").join("|"); })()`);
+  for (const [t, want] of [
+    ["Blue Heron this Saturday 7 to 10, $250", "2026-12-26|19:00|22:00|250|Blue Heron|"],
+    ["Hey are you free Saturday Jan 16? Need a drummer at The Copper Kettle, 8-11, pays 200", "2027-01-16|20:00|23:00|200|The Copper Kettle|"],
+    ["yo my drummer bailed can you cover friday at Rusty Nail 9pm 150 cash", "2026-12-25|21:00||150|Rusty Nail|"],
+    ["Can you play the Red Door on the 14th at 8? pays 175", "2027-01-14|20:00||175|The Red Door|"],
+    ["Rusty Nail 8-11 fri 200", "2026-12-25|20:00|23:00|200|Rusty Nail|"],
+    ["Sunday brunch 11-2 Driftwood $180", "2026-12-27|11:00|14:00|180|The Driftwood Bar|Brunch"],
+    ["Wedding 6/12/27 4-9pm 1200 cash", "2027-06-12|16:00|21:00|1200||Wedding"],
+    ["Harbor Lights party 7", "|19:00||||Harbor Lights Party"], ["gig tomorrow 6:30", "2026-12-23|18:30||||"],
+  ]) expect(await read(t), t).toBe(want);
+  await sound("reading");
+}, 60000);
+
+// Any one of my areas can be lifted out and sit among today's pages.
+test("each area works alone, and the rest works without it", async () => {
+  for (const [a, alone] of ["home", "gigs", "gig", "add", "setup", "import", "money", "people", "needs", "more"].flatMap(a => [[a, true], [a, false]] as const)) {
+    ph = await Phone.open(); await js(`Object.keys(VAREAS).forEach(k => VPICKS[k] = (k === '${a}') === ${alone} ? 'a' : '0'); vSave()`); await ph.page.reload(); await ph.wait(250);
+    expect(await js(`vRunning('${a}', 'a')`)).toBe(alone);
+    for (const t of ["home", "gigs", "people", "money", "more", "admin", "options"]) { await js(`tab('${t}')`); await sound(`${a} ${alone ? "alone" : "left out"}: ${t}`); }
+    await js("openGig(homeSeq()[3].id)"); await ph.wait(30); await js("gigForm()"); await ph.wait(60); await js("closeSheet(); setupOpen()"); await ph.wait(60); await js("wizClose()"); await sound(`${a} ${alone ? "alone" : "left out"}: gig, new gig, setup`); await ph.close();
+  }
+  ph = await Phone.open();
+}, 120000);

@@ -1,6 +1,6 @@
 # Rival A, "Tonight": the gig card is the app
 
-Default version in this copy (`VMAIN.code = "a"`). Every area is its own `piece("a", …)`, so any of them can be lifted out alone. They share `1-shared.js` (the question on a card, one-tap answers with Undo, nudges, the month in words); `add` also needs `2-read.js`.
+Default version in this copy (`VMAIN.code = "a"`). Every area is its own `piece("a", …)`, so any of them can be lifted out alone (tested both ways: each area alone among today's pages, and everything but that one). They share `1-shared.js` (the question on a card, one-tap answers with Undo, nudges, the month in words); `add` also needs `2-read.js`.
 
 ## What's in each area
 - **home** ("Tonight up top"): the top of Home is your next gig, big enough to read across a stage: the day, the time, the place, load-in, your take-home, Directions. Under it, the month in one line and one line saying whether it beats last month. Then at most three things that need you: a card with its own answers, or one line with one button. What to show is worked out when the page is drawn, never while a finger is down. An answered card keeps its place until you leave the page.
