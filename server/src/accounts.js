@@ -141,7 +141,7 @@ export async function myAccount(path, req, env, u, R, E) {
   }
   if (path === "/api/account/delete") {
     const del = (sql, x) => env.DB.prepare(sql).bind(x);
-    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id),
+    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id), del("DELETE FROM ai_reads WHERE user_id = ?", u.id),
       ...[key, "login:" + u.email, "ai:" + u.id].map(k => del("DELETE FROM attempts WHERE key = ?", k)), del("DELETE FROM users WHERE id = ?", u.id)]);
     return R({ ok: true });
   }

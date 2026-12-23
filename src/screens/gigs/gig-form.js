@@ -4,6 +4,7 @@ function gigForm(id, clientId) {
   const g = id ? gig(id) : { title: "", clientId: clientId || "", date: today(), start: "19:00", end: "22:00", loadIn: "", venue: "", address: "", pay: "", status: "booked", act: D.bands[0] ? D.bands[0].id : "solo", lineupId: "", notes: "" };
   const clients = clientOpts();
   openSheet(shead(id ? "Edit gig" : "New gig") +
+    (!id && readsOn("files") ? `<button type="button" class="btn2" style="width:100%;margin-bottom:6px" onclick="pushSheet(shead('Gigs from a photo or file')+pickySays('A page of your planner, a schedule, a contract. I read the gigs, you check them.','hi')+readBtn('gigs'))">Read gigs from a photo or file</button>` : "") +
     (!id && (D.links || []).length ? field("Link to (fills this in)", select("g_tpl", [["", "Not linked"], ...D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => [l.id, l.name])], "", 'onchange="tplFill(this.value)"')) : "") +
     reqNote("Free gig? Put 0 for the pay.") +
     rfield("What", input("g_title", g.title, 'placeholder="Saturday night"'), "Give it a name") +

@@ -407,6 +407,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - The startup's last question offers the tour (`SUT`); also in Options, Picky.
 - Backup: backup/v0.51-before-v0.52.
 
+## v0.53: several clients at once, AI for notes and photos, one switchboard (Dec 23, round 28)
+- **One box per client** (`src/screens/people/quick-add.js`, `QB`): in the startup and People › + › Add a few at once. Commas between facts; the keyboard's Next goes to the next box. `readClient` / `fileClient` (`src/logic/read.ts`) are free rules: phone, email, street address, business words. The line under a box says how it was read; Change = `qbFix`. Running it again on a changed box swaps out only what that box added (`contact.raw`, `venue.raw`, `c.rawV`, `c.rawN`).
+- **What was typed stays**: `client.raw` (text), `client.read` (pieces settled by you or the AI). `placeFix` uses it when gigs are imported: a typed "contact" with 3+ ticked gigs of that name becomes a venue, and the toast says so. Never a first-and-last name (unless events happen there), never a contact added by hand.
+- **AI reads** (`POST /api/ai/read`, `server/src/read.js`): clients or gigs out of unclear lines, photos (shrunk on the phone), PDFs and text files. Small model only. It never saves anything: clients come back as boxes to check, gigs go through the importer (`readGigs`, `src: "read"`, no `calKey`, so a calendar linked later adopts them). Contact cards (.vcf) are read without AI. **Not tried against the real API.**
+- **The switchboard** (`server/src/features.js`): every paid feature is listed there. Cloudflare variables: `AI_PLAN` = free / basic / full (not set = full), `AI_OFF` = single ones ("read_files,sort"), `AI_CAP_READ_TEXT` / `AI_CAP_READ_FILES` = uses a month. `/api/me` says what's on (`SYNC.ai`, `SYNC.reads`) and the app leaves the rest out (`readsOn`). **A new AI feature needs: a line in `AI_TASKS`, a name in `PLANS`, a cap, `runAI` around the call, and a row in Builds `gig-app/AI-COSTS.md`.**
+- Backup: backup/v0.52-before-v0.53.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

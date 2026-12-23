@@ -150,7 +150,7 @@ function addCalGig(e, act) {
     if (!v) { v = newVenue({ name: L.name, address: L.address }); D.venues.push(v); }
     venueId = v.id;
   }
-  const g = { id: uid(), calKey: e.key, calSrc: e.src || "file", aiGroup: (e.ai && e.ai.group) || undefined, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay || 0, status: "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: [], payouts: [], invoice: null };
+  const g = { id: uid(), calKey: e.src === "read" ? undefined : e.key, calSrc: e.src || "file", aiGroup: (e.ai && e.ai.group) || undefined, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: e.pay || 0, status: "booked", act, lineupId: "", notes: (e.desc || "").slice(0, 1000), payments: [], payouts: [], invoice: null };
   // No place in the event: the title may name one. And a band in the title is who played.
   const m = guessGig({ title: e.title, location: e.location, venueId }); if (!venueId) g.venueId = m.venueId; if (m.act) g.act = m.act;
   const t = findTemplate(g);
@@ -160,11 +160,13 @@ function addCalGig(e, act) {
 }
 function impDo() {
   let n = 0;
+  // A second look at the clients you typed in: a "contact" with a row of gigs named after it is really a place.
+  const fixed = placeFix(IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have), qbVenue());
   IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
   // What the AI couldn't call and you haven't answered stays in the queue (Home › When you have time), like "Revisit later". Never silently "not a gig".
   if (IMP.fromCal) { const wait = new Set(IMP.evs.filter(e => e.later || (impOpen(e) && !IMP.sel.has(e.key))).map(e => e.key));
     IMP.evs.forEach(e => { if (!wait.has(e.key) && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => wait.has(e.key)); }
-  save(); toast(n + " gigs added");
+  save(); toast(n + " gigs added" + (fixed.length ? `. ${fixed[0].name} is now a venue, not a contact` : ""));
   BRUN = null;
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }
 }

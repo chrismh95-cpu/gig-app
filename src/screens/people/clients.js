@@ -78,7 +78,7 @@ const billTo = c => c.contacts.find(k => (k.tags || []).includes("Invoicing")) |
 const YN = { yes: "Yes", no: "No", "": "Not sure" };
 function clientForm(id) {
   const c = id ? client(id) : { name: "", kind: "", city: "", diamond: false, autoInvoice: false, notes: "" };
-  openSheet(shead(id ? "Edit client" : "New client") + field("Name", input("c_name", c.name, 'placeholder="The Driftwood Bar"')) +
+  openSheet(shead(id ? "Edit client" : "New client") + (id ? "" : `<button type="button" class="btn2" style="width:100%;margin-bottom:6px" onclick="quickClients()">Add a few at once${readsOn("files") ? ", or from a photo" : ""}</button>`) + field("Name", input("c_name", c.name, 'placeholder="The Driftwood Bar"')) +
     `<div class="f2">${field("Kind", select("c_kind", [["", "—"], ...KINDS.map(k => [k, k])], c.kind))}${field("Found via", leadPick("c_lead", c))}</div>${leadNew("c_lead")}` +
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_auto" ${c.autoInvoice ? "checked" : ""}><div class="grow"><div class="t1">They pay without an invoice from me</div><div class="t2">For clients with their own system (auto-invoices, payroll). After each gig it shows as awaiting payment, and they're never in your "Invoice" to-dos.</div></div></label>` +
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_dia" ${c.diamond ? "checked" : ""}><div class="grow"><div class="t1">Make them Diamond</div><div class="t2">Picked by hand, whatever the numbers say.</div></div></label>` +

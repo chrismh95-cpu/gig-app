@@ -9,6 +9,8 @@
 export const AI_TASKS = {
   sort: { model: "claude-haiku-5-5", effort: "medium" },        // first pass: every event, plus grouping and details
   second_look: { model: "claude-opus-5-6", effort: "medium" },  // only the events the first pass wasn't sure about
+  read_text: { model: "claude-haiku-5-5", effort: "low" },      // clients or gigs from typed notes (read.js)
+  read_files: { model: "claude-haiku-5-5", effort: "medium" },  // the same from photos and PDFs
 };
 export const aiTask = (env, task) => ({ ...AI_TASKS[task], model: (env && env["AI_MODEL_" + task.toUpperCase()]) || AI_TASKS[task].model });
 

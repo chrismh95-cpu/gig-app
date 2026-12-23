@@ -52,10 +52,10 @@ const SETUP = [
     after() { suBandLoad(); suBandDraw(); }, has: () => !!(suOld("bands").length || SB.some(b => b.name || b.people.length) || val("su_band") || val("su_person")),
     next: () => suBandKeep() },
   { id: "clients", title: "Who books you the most?", sub: "A client is whoever pays you: a bar, an agency, a planner, a friend with a backyard.",
-    say: ["Think of the last few people who paid you. Three to five is plenty.", "think"],
-    body: () => qBox("su_client", "Corner Tap", "suClient", "Client's name", "Add client") + `<div id="su_clients"></div>${suHad("clients")}`,
-    after: suClientDraw, has: () => !!(suMine("clients").length || val("su_client")),
-    next() { suClient(1); } },
+    say: ["One client per box. Put in whatever you know, with commas between, and I'll sort out what's what.", "think"],
+    body: () => `<div id="qb_rows"></div><button type="button" class="btn2 wz-big" onclick="qbMore()">+ Add another client</button><div id="qb_ai"></div>${suHad("clients")}`,
+    after() { qbOpen(suMine("clients").map(c => ({ id: c.id, txt: c.raw || c.name, read: c.read || [] })), suClients); }, has: () => !!(QB && QB.rows.some(r => r.txt.trim())),
+    next() { document.querySelectorAll("#qb_rows textarea").forEach((e, i) => QB.rows[i].txt = e.value); suClients(); } },
   { id: "venues", title: "Where do they book you?", when: () => inMode("venues") && D.clients.length > 0, sub: "Tap a client and add the places you play for them.",
     say: ["A bar usually has one place: itself. An agency might send you to ten.", "think"],
     body: () => `<div id="su_vc"></div>`, after: suVenueDraw, has: () => suMine("venues").length > 0 || D.clients.some(c => (c.venueIds || []).length) },
@@ -104,14 +104,8 @@ function suBandKeep() {
 // Someone added in here who isn't in any band any more goes again.
 function suTidyPeople() { const m = SU().made; const inBand = id => D.bands.some(b => b.lineups.some(l => l.members.includes(id)) || (b.backups || []).some(p => p.ids.includes(id))); D.musicians = D.musicians.filter(x => !m.musicians.includes(x.id) || inBand(x.id)); m.musicians = m.musicians.filter(inBand); }
 // ---- Clients ----
-function suClientDraw() { $("#su_clients").innerHTML = suMine("clients").length ? `<div class="card" style="margin-top:12px">${suMine("clients").map(c => qRow(c.name, "", `suDrop('clients','${c.id}')`)).join("")}</div>` : ""; wizFoot(); }
-function suClient(quiet) {
-  const had = suMine("clients").length;
-  qRead("su_client").forEach(n => { if (D.clients.some(c => plain(c.name) === plain(n))) return quiet || toast(`${n} is already in here`); const c = { id: "c_" + uid(), name: n, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }; D.clients.push(c); SU().made.clients.push(c.id); });
-  const n = suMine("clients").length; if (n === had || quiet) return quiet || suClientDraw();
-  suKeep(); suClientDraw();
-  if (n >= 5) wizSay("That's plenty. The one-offs will show up on their own.", "yay"); else if (n >= 3) wizSay("Good. That's probably most of your gigs already.", "yay"); else wizSay("Who else calls you back?", "hi");
-}
+// The boxes themselves are in people/quick-add.js; what's in them is kept each time you leave one.
+function suClients() { qbSave(SU().made); suKeep(); }
 // ---- Venues: a client's places, in a pop-up. A place two clients book is one venue, attached to both. ----
 const suPlaces = c => (c.venueIds || []).map(venue).filter(Boolean);
 function suVenueDraw() {
@@ -136,7 +130,7 @@ function suDrop(k, id, quiet) {
   if (D.gigs.some(g => g.clientId === id || g.venueId === id || g.act === id)) return void toast("A gig uses this one, so it stays");
   D[k] = D[k].filter(x => x.id !== id); if (k === "bands") suTidyPeople();
   if (k === "venues") D.clients.forEach(c => { if (c.venueIds) c.venueIds = c.venueIds.filter(i => i !== id); });
-  const s = SU(); s.made[k] = s.made[k].filter(i => i !== id); suKeep(); if (!quiet) suClientDraw(); return true;
+  const s = SU(); s.made[k] = s.made[k].filter(i => i !== id); suKeep(); if (!quiet) wizFoot(); return true;
 }
 // ---- Ways around it ----
 function suSample() { wizClose(); D = sample(); save(); tab("home"); }

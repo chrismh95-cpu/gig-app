@@ -5,6 +5,8 @@
 import { findCars, gasPrice } from "./mpg.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { ACCOUNT_SCHEMA, isOwner, myAccount, openAccounts, rand, userFrom } from "./accounts.js";
+import { capOf, isOn } from "./features.js";
+import { readInput, readNotes } from "./read.js";
 import { aiTask, sortEvents } from "./sort.js";
 
 const SCHEMA = [
@@ -13,6 +15,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT NOT NULL, month TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month))`,
+  `CREATE TABLE IF NOT EXISTS ai_reads (user_id TEXT NOT NULL, month TEXT NOT NULL, feature TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month, feature))`,
   ...ACCOUNT_SCHEMA,
 ];
 let ready = null;
@@ -81,6 +84,22 @@ function aiCaller(env, bill) {
     return JSON.parse(r.content.filter(x => x.type === "text").map(x => x.text).join(""));
   };
 }
+const month = () => new Date().toISOString().slice(0, 7);
+async function readUsed(env, uid, f) { const r = await env.DB.prepare("SELECT calls FROM ai_reads WHERE user_id = ? AND month = ? AND feature = ?").bind(uid, month(), f).first(); return r ? r.calls : 0; }
+// Every paid job runs through here. One at a time per person, so a double tap can't pay twice; counted before calling, so
+// retries can't run up the bill; given back only if nothing was charged.
+async function runAI(env, u, E, { add, work, busy, sorry, spent }) {
+  const lock = "ai:" + u.id, on = await env.DB.prepare("SELECT since FROM attempts WHERE key = ?").bind(lock).first();
+  if (on && Date.now() - on.since < 180e3) return E(busy, 409);
+  await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(lock, Date.now()).run();
+  const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(lock).run(), bill = { spent: false };
+  await add(1);
+  try { const out = await work(bill); await unlock(); return out; }
+  catch (e) {
+    if (!bill.spent) await add(-1);
+    await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : sorry + (bill.spent ? spent : ""), 502);
+  }
+}
 const aiCap = env => +env.AI_CALLS_PER_MONTH || 20;
 async function aiUsed(env, uid) { const r = await env.DB.prepare("SELECT calls FROM ai_usage WHERE user_id = ? AND month = ?").bind(uid, new Date().toISOString().slice(0, 7)).first(); return r ? r.calls : 0; }
 
@@ -103,26 +122,28 @@ export default {
       const mine = await myAccount(path, req, env, u, R, E); if (mine) return mine;
       if (path === "/api/me" && req.method === "GET")
         return R({ email: u.email, version: u.version, updated: u.updated, calendars: JSON.parse(u.cal_urls).length, feed: url.origin + "/feed/" + u.feed_token + ".ics",
-          owner: isOwner(env, u), ai: !!env.ANTHROPIC_API_KEY, aiLeft: env.ANTHROPIC_API_KEY ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
+          owner: isOwner(env, u), ai: isOn(env, u, "sort"), reads: { text: isOn(env, u, "read_text"), files: isOn(env, u, "read_files") }, aiLeft: isOn(env, u, "sort") ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
       if (path === "/api/ai/sort" && req.method === "POST") {
-        if (!env.ANTHROPIC_API_KEY) return E("The AI sorter isn't switched on yet.", 503);
-        const month = new Date().toISOString().slice(0, 7), used = await aiUsed(env, u.id);
-        if (used >= aiCap(env)) return E(`You've used this month's ${aiCap(env)} AI sorts. They reset on the 1st.`, 429);
+        if (!isOn(env, u, "sort")) return E("The AI sorter isn't switched on yet.", 503);
+        const used = await aiUsed(env, u.id), cap = aiCap(env);
+        if (used >= cap) return E(`You've used this month's ${cap} AI sorts. They reset on the 1st.`, 429);
         const b = await req.json();
         if (!Array.isArray(b.items) || !b.items.length) return E("Nothing to sort.");
-        // One sort at a time per person, so a double tap can't pay twice.
-        const lock = "ai:" + u.id, busy = await env.DB.prepare("SELECT since FROM attempts WHERE key = ?").bind(lock).first();
-        if (busy && Date.now() - busy.since < 180e3) return E("Already sorting. Give it a minute.", 409);
-        await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(lock, Date.now()).run();
-        const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(lock).run();
-        // Count the try before calling, so retries can't run up the bill; give it back only if nothing was charged.
-        await env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?, ?, 1) ON CONFLICT (user_id, month) DO UPDATE SET calls = calls + 1").bind(u.id, month).run();
-        const bill = { spent: false };
-        try { const out = await sortEvents(aiCaller(env, bill), b); await unlock(); return R({ ...out, left: aiCap(env) - used - 1 }); }
-        catch (e) {
-          if (!bill.spent) await env.DB.prepare("UPDATE ai_usage SET calls = calls - 1 WHERE user_id = ? AND month = ? AND calls > 0").bind(u.id, month).run();
-          await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : "The AI sorter had a problem. Try again, or sort these yourself." + (bill.spent ? " This one counts toward this month's sorts." : ""), 502);
-        }
+        return await runAI(env, u, E, {
+          add: n => env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?1, ?2, 1) ON CONFLICT (user_id, month) DO UPDATE SET calls = MAX(0, calls + ?3)").bind(u.id, month(), n).run(),
+          work: async bill => R({ ...await sortEvents(aiCaller(env, bill), b), left: cap - used - 1 }),
+          busy: "Already sorting. Give it a minute.", sorry: "The AI sorter had a problem. Try again, or sort these yourself.", spent: " This one counts toward this month's sorts." });
+      }
+      // Clients or gigs from notes, photos and documents. Typed notes and files have their own switch and their own count.
+      if (path === "/api/ai/read" && req.method === "POST") {
+        const b = await req.json(), x = readInput(b); if (x.error) return E(x.error);
+        const f = x.files.length ? "read_files" : "read_text", cap = capOf(env, f);
+        if (!isOn(env, u, f)) return E("That isn't switched on.", 503);
+        const used = await readUsed(env, u.id, f); if (used >= cap) return E(`You've used this month's ${cap} AI reads. They reset on the 1st.`, 429);
+        return await runAI(env, u, E, {
+          add: n => env.DB.prepare("INSERT INTO ai_reads (user_id, month, feature, calls) VALUES (?1, ?2, ?3, 1) ON CONFLICT (user_id, month, feature) DO UPDATE SET calls = MAX(0, calls + ?4)").bind(u.id, month(), f, n).run(),
+          work: async bill => R({ ...await readNotes(aiCaller(env, bill), b.kind, x, /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10)), left: cap - used - 1 }),
+          busy: "Already reading something. Give it a minute.", sorry: "The AI couldn't read that. Try fewer at once, or a clearer photo.", spent: " This one counts toward this month's reads." });
       }
       if (path === "/api/mpg" && req.method === "GET") {
         try { const r = await findCars(Object.fromEntries(url.searchParams)); return r.error ? E(r.error) : R(r); }

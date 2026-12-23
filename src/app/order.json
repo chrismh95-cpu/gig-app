@@ -24,6 +24,7 @@
   "screens/gigs/drive.js",
   "screens/people/people.js",
   "screens/people/clients.js",
+  "screens/people/quick-add.js",
   "screens/people/venues.js",
   "screens/people/musicians.js",
   "screens/people/bands.js",

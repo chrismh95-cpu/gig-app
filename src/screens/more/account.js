@@ -81,7 +81,7 @@ async function signOut() {
 }
 async function loadMe() {
   if (!signedIn()) return;
-  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, owner: !!r.owner, ai: !!r.ai, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "settings" && !$("#sheet").innerHTML) render(); } catch (e) {}
+  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, owner: !!r.owner, ai: !!r.ai, reads: r.reads || {}, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "settings" && !$("#sheet").innerHTML) render(); } catch (e) {}
 }
 function syncLine() {
   if (!signedIn()) return "";

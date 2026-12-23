@@ -29,7 +29,7 @@ const PLACES: [string, string][] = [
   ["Import details", `${fresh};batchFill()`], ["Import details, rename", `${fresh};batchFill();document.querySelector("#b_ren").style.display="flex"`],
   ["Import details, some different and new names", `${fresh};batchFill();document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
   ["Stop asking", `dismissForm(Object.keys(NEEDS).find(k=>!k.startsWith("need:")),true)`],
-  ["New client", `clientForm()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
+  ["New client", `clientForm()`], ["Several clients", `quickClients()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
   ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
   ["New musician", `musicianForm()`], ["Musician phone", `musEdit(${M},"phone")`], ["New band", `bandForm()`], ["Band wizard", `groupWizard()`], ["Lineup", `lineupForm(${B})`], ["Split rule", `ruleForm(${B});RF.kind="between";rfKind();rfAdd("oth");rfWho(0,"__name");rfAdd("sp");rfRest($("#rf_seg").children[1])`],
   ["Add an expense", `tab("money");expForm()`], ["Gear", `gearForm();document.querySelector("#gr_nb").style.display="block"`], ["Vehicle", `tab("money");go("car")`], ["Gig expenses", `D.settings.travel="drive";openMoney("gigexp",${G})`],
