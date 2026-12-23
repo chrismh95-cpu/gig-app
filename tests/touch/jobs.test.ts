@@ -13,10 +13,12 @@ const helper = (ph: Phone, sent: any[]) => {
   return { v: LOCKED.v, persona: slot, fresh: () => slot(""), eval: (fn: any, arg?: any) => ph.page.evaluate(fn, arg), outbox: async () => sent };
 };
 async function open(id: string, date = "2026-12-22T12:00:00") {
-  const ph = await Phone.open("iPhone 14", true, LOCKED.path), sent: any[] = [], h = helper(ph, sent), P = PAIRS[id];
+  const ph = await Phone.open("iPhone 14", true, LOCKED.path), sent: any[] = [], out: string[] = [], h = helper(ph, sent), P = PAIRS[id];
+  ph.page.on("request", r => { if (/^http/.test(r.url()) && !/^http:\/\/127\.0\.0\.1[:/]|^https:\/\/fonts\./.test(r.url())) out.push(r.url()); });
   if (date !== "2026-12-22T12:00:00") await ph.page.clock.setFixedTime(new Date(date));
   await P.start(ph.page, h); await ph.wait(300);
-  return { ph, h, sent, P, check: (a = "") => P.check(ph.page, h, a), end: async () => { expect(ph.errors).toEqual([]); await ph.close(); } };
+  return { ph, h, sent, P, check: (a = "") => P.check(ph.page, h, a), end: async () => { expect(ph.errors).toEqual([]); expect(out).toEqual([]);   // nobody's phone asks the map, the server or anyone else
+    await ph.close(); } };
 }
 const fin = (r: any) => [r.finished, r.exact];
 
