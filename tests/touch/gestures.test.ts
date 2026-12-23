@@ -567,6 +567,29 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
   });
 });
 
+describe("Contacts, who gets emails, invoice settings", () => {
+  const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(80); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(330); };
+  const js = (c: string) => ph.run((c: string) => (window as any).eval(c), c), text = (s: string) => ph.run((s: string) => document.querySelector(s)?.textContent ?? "", s);
+  test("clients with no way to reach them: one row under People, add one and you're back on the list, skip stops the asking", async () => {
+    await js(`["c_drift","c_corner","c_lake"].forEach(i=>D.clients.find(c=>c.id===i).contacts=[]);tab("admin")`); expect(await text("#ny_people .row .t1")).toBe("3 clients need a contact"); await fine();
+    await tapOn("#ny_people .btn2"); expect(await ph.run(() => document.querySelectorAll("#cn_list .row").length)).toBe(3); await fine();
+    await tapOn("#cn_list .row:nth-child(1) .btn"); await ph.page.fill("#k_name", "Rob"); await ph.page.fill(".kf_p", "530-555-0199"); await tapOn("#sheet .ov:last-child .sbtn"); await ph.wait(300);
+    expect(await ph.run(() => document.querySelectorAll("#cn_list .row").length)).toBe(2); await tapOn("#cn_list .row:nth-child(1) .lnk"); await tapOn("#cn_list .row:nth-child(1) .lnk"); await ph.wait(300);
+    expect(await ph.run(() => document.querySelector("#sheet")!.innerHTML)).toBe(""); expect(await js(`contactNeeds().length`)).toBe(0);
+  });
+  test("who gets which emails: All emails ticks what's above it; invoices and the Email button follow", async () => {
+    await js(`D.clients.find(c=>c.id==="c_drift").contacts.forEach((k,i)=>{k.emails=[i?"books@example.com":"jess@example.com"];k.email=k.emails[0]});openPeople("client","c_drift")`); await ph.wait(150); await tapOn("#c_mail"); await fine();
+    const on = () => ph.run(() => ["inv0", "oth0", "all0", "inv1", "oth1", "all1"].map(i => (document.querySelector("#ms_" + i) as any).checked)); expect(await on()).toEqual([false, true, false, true, false, false]);
+    await tapOn("#ms_all0"); expect(await on()).toEqual([true, true, true, true, false, false]); await tapOn("#ms_inv0"); expect(await on()).toEqual([false, true, false, true, false, false]); await tapOn("#ms_all1"); await tapOn("#sheet .sbtn");
+    expect(await js(`invEmailsFor(client("c_drift")).join()`)).toBe("books@example.com"); expect(await js(`mailFor(client("c_drift")).join()`)).toBe("jess@example.com,books@example.com"); expect(await ph.run(() => document.querySelector('#app a[href^="mailto:"]')!.getAttribute("href"))).toBe("mailto:jess%40example.com,books%40example.com");
+  });
+  test("invoice settings start as the profile, win over it once changed, and the profile says so", async () => {
+    await js(`tab("money")`); await tapOn("#m_inv"); expect(await text("#app h1")).toBe("Invoices"); await fine(); await tapOn("#i_cog"); expect(await text("#app h1")).toBe("How your invoices go out"); await fine();
+    expect(await ph.run(() => (document.querySelector("#iv_business") as any).value)).toBe(await js(`D.settings.business`)); await ph.page.fill("#iv_business", "Sunny Music LLC"); await tapOn("#app .card .btn"); expect(await js(`JSON.stringify(D.settings.inv)`)).toBe('{"business":"Sunny Music LLC"}');
+    await js(`quickInvoice(D.gigs.find(g=>g.act==="solo"&&g.status==="invoiced").id)`); await ph.wait(350); expect(await text("#qi_paper")).toContain("Sunny Music LLC"); await js(`closeSheet();tab("profile")`); expect(await text("#s_invnote")).toContain("Sunny Music LLC");
+    await tapOn("#s_invnote .lnk"); expect(await text("#app h1")).toBe("How your invoices go out"); expect(await text(".opill")).toBe("↩ Profile"); await tapOn("#iv_same"); expect(await js(`D.settings.inv`)).toBe(undefined);
+  });
+});
 describe("Home: swipe the Next gig card", () => {
   const cur = () => ph.run(() => { const t = "2026-12-22", l = D.gigs.filter((g: any) => g.status !== "cancelled" && VG().includes(g)).sort((a: any, b: any) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || ""))), id = (document.querySelector("#hsw .ngig") as HTMLElement).dataset.id; return l.findIndex((g: any) => g.id === id) - l.findIndex((g: any) => g.date >= t && ["booked", "invoiced", "paid"].includes(g.status)); });
   const still = () => ph.run(() => getComputedStyle(document.querySelector("#hsw")!).transform);

@@ -35,7 +35,7 @@ function openPeople(view, id, ret) {
   go(view, id);
 }
 // Everything about money lives in Money, a gig's expenses included. The name each page goes by on a ↩ pill.
-const MONEYP = { month: m => MON[+m.slice(5) - 1] + " " + m.slice(0, 4), gigexp: id => gig(id) ? "Expenses, " + gigLabel(gig(id)) : "Expenses", expcat: k => (ECATS.find(x => x[0] === k) || ["", "Expenses"])[1], gear: () => "Gear", car: () => "Vehicle", invoices: () => "Invoices" };
+const MONEYP = { month: m => MON[+m.slice(5) - 1] + " " + m.slice(0, 4), gigexp: id => gig(id) ? "Expenses, " + gigLabel(gig(id)) : "Expenses", expcat: k => (ECATS.find(x => x[0] === k) || ["", "Expenses"])[1], gear: () => "Gear", car: () => "Vehicle", invoices: () => "Invoices", invset: () => "Invoice settings" };
 function openMoney(view, id, ret) {
   if (nav.tab !== "money" && !ret) markOrigin();
   closeSheet(); if (nav.tab !== "money" || ret) nav = { tab: "money", stack: [] };

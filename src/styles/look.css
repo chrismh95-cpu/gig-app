@@ -97,3 +97,6 @@ html.typing .wz-body{border-radius:0}
 section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .nh>div+.top{margin-top:8px}   /* room under "‹ More" and the ↩ pill */
 #w-side{margin-bottom:10px}.btn2:disabled{opacity:.4}
+/* Call, Text, Email, New gig on one line. */
+.cbtns:has(>:nth-child(4)){gap:7px}.cbtns:has(>:nth-child(4))>*{padding-left:3px;padding-right:3px;font-size:14px;white-space:nowrap}
+@media (max-width:350px){.cbtns:has(>:nth-child(4))>*{font-size:12.5px}}

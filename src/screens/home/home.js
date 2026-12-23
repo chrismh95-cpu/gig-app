@@ -65,6 +65,8 @@ function needsYou() {
     const what = showUpNeeds(g, t); if (!what) return; const c = client(g.clientId);
     add(2, 40 - diff(g.date, t), 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">${gno(g)}${esc(g.title)} needs ${what}</div><div class="t2">${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "info:" + g.id + ":" + g.date, (g.no ? "#" + g.no + " " : "") + g.title + " needs " + what);
   });
+  const cn = contactNeeds().length;
+  if (cn) add(1, 0.5, 2, `<div class="row">${docOf("people")}<div class="grow"><div class="t1">${cn} client${cn === 1 ? " needs" : "s need"} a contact</div><div class="t2">Someone to call, text and invoice</div></div><button class="btn2 sm" onclick="contactSheet()">Add</button></div>`, "", "", "people");
   const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
   if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`, "", "", "loose");
   // Same name, same client, three or more times: probably one gig over and over. Offer to link them.

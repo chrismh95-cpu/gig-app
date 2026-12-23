@@ -28,15 +28,15 @@ export function sample() {
   ];
   const C = (id, name, kind, contacts) => ({ id, name, kind, city: "Pine Harbor", contacts: contacts.map(c => ({ id: uid(), ...c })), notes: "" });
   const clients = [
-    C("c_drift", "The Driftwood Bar", "Bar", [{ name: "Jess Moreno", role: "Owner", phone: "530-555-0120", email: "", note: "prefers text", tags: ["Primary"] }, { name: "Dana Kerr", role: "Bookkeeper", phone: "", email: "books@example.com", tags: ["Accounts payable"] }, { name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }]),
-    C("c_harbor", "Harbor Lights Agency", "Agency", [{ name: "Marty Hendricks", role: "Booker", phone: "530-555-0130", email: "marty@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_alpine", "Alpine Events Co.", "Planner", [{ name: "Priya Shah", role: "Planner", phone: "530-555-0140", email: "priya@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_drift", "The Driftwood Bar", "Bar", [{ name: "Jess Moreno", role: "Owner", phone: "530-555-0120", email: "", note: "prefers text", tags: ["Primary"] }, { name: "Dana Kerr", role: "Bookkeeper", phone: "", email: "books@example.com", tags: ["Invoicing"] }, { name: "Tom Kale", role: "Bar manager", phone: "530-555-0122", email: "", tags: ["Day-of"] }]),
+    C("c_harbor", "Harbor Lights Agency", "Agency", [{ name: "Marty Hendricks", role: "Booker", phone: "530-555-0130", email: "marty@example.com", tags: ["Primary", "Invoicing"] }]),
+    C("c_alpine", "Alpine Events Co.", "Planner", [{ name: "Priya Shah", role: "Planner", phone: "530-555-0140", email: "priya@example.com", tags: ["Primary", "Invoicing"] }]),
     C("c_corner", "Corner Tap", "Bar", [{ name: "Rob Diaz", role: "Owner", phone: "530-555-0150", email: "", tags: ["Primary"] }]),
-    C("c_lake", "Lakeview Lodge", "Hotel", [{ name: "Amy Cho", role: "Events", phone: "530-555-0160", email: "events@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_blue", "Bluebird Café", "Restaurant", [{ name: "Nina Ross", role: "Owner", phone: "530-555-0170", email: "nina@example.com", tags: ["Primary", "Accounts payable"] }]),
-    C("c_emer", "Harbor Point Weddings", "Planner", [{ name: "Gwen Ford", role: "Planner", phone: "530-555-0180", email: "gwen@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_lake", "Lakeview Lodge", "Hotel", [{ name: "Amy Cho", role: "Events", phone: "530-555-0160", email: "events@example.com", tags: ["Primary", "Invoicing"] }]),
+    C("c_blue", "Bluebird Café", "Restaurant", [{ name: "Nina Ross", role: "Owner", phone: "530-555-0170", email: "nina@example.com", tags: ["Primary", "Invoicing"] }]),
+    C("c_emer", "Harbor Point Weddings", "Planner", [{ name: "Gwen Ford", role: "Planner", phone: "530-555-0180", email: "gwen@example.com", tags: ["Primary", "Invoicing"] }]),
     C("c_reyes", "Reyes residence", "Private", [{ name: "Carla Reyes", role: "Host", phone: "530-555-0190", email: "", tags: ["Primary"] }]),
-    C("c_ml", "Morgan & Lee wedding", "Private", [{ name: "Sara Morgan", role: "Bride", phone: "530-555-0195", email: "sara@example.com", tags: ["Primary", "Accounts payable"] }]),
+    C("c_ml", "Morgan & Lee wedding", "Private", [{ name: "Sara Morgan", role: "Bride", phone: "530-555-0195", email: "sara@example.com", tags: ["Primary", "Invoicing"] }]),
   ];
   const gigs = [];
   let inv = 1001;
@@ -87,7 +87,7 @@ export function sample() {
   return {
     v: 1, ...d,
     settings: { dismissReasons: ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"], name: "Sunny", business: "Sunny Sample Music", email: "booking@example.com", phone: "530-555-0100", venmo: "@sunnysample-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
-      cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 }, sample: true, tags: ["Primary", "Accounts payable", "Day-of", "Booking"] },
+      cut: { silver: 250, gold: 500, diamondGig: 1000, v: 4 }, sample: true, tags: ["Primary", "Invoicing", "Day-of", "Booking"] },
   };
 }
 // An empty app. `setup` is where the startup wizard keeps its place (no `done` in it = it still needs to run).
