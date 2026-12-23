@@ -1,5 +1,256 @@
-/* Road Case: black tolex, aluminum edges, stencil paint, gaffer-tape labels. Always dark (html.dark is on with it). */
+/* Road Case: the app as a piece of touring gear. Always dark (html.dark is on with it, so dark.css has already set the roles; this
+   file sets them again for the case). Three ideas hold it together:
+   1. Metal is for what you press: brushed aluminum = the main button, a black plate with a metal edge = the other one, knobs = the round ones.
+   2. A small violet lamp means "you are here / this is on": the tab, the picked half of a switch bar, a switch. Violet is never a status.
+   3. White console tape carries the headings of a page's parts, stencil paint its title.
+   Everything is drawn with gradients. Sizes stay what they were: a bigger letter always gets the line height of the one it replaces. */
 @font-face{font-family:"Big Shoulders Stencil";font-weight:800;font-style:normal;font-display:swap;src:url("./fonts/big-shoulders-stencil-latin-800-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url("./fonts/barlow-condensed-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url("./fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
-html[data-look=roadcase]{--night:#0B0B0D;--night2:#1B1B1F;--hf:"Big Shoulders Stencil","Barlow Condensed",-apple-system,system-ui,sans-serif}
+html[data-look=roadcase]{--night:#0B0B0D;--night2:#17171A;
+ --hf:"Barlow Condensed",-apple-system,system-ui,sans-serif;--st:"Big Shoulders Stencil","Barlow Condensed",-apple-system,system-ui,sans-serif;
+ --bg:#151517;--bg0:rgba(21,21,23,0);--ink:#F4F1E8;--mute:#A9A7A6;--line:#323237;--field:#2B2B30;
+ --surf:#222226;--fill:#48484F;--track:#0D0D0F;--soft:#2B2B30;--edge:#4B4B52;--ink2:#D2CFC8;--faint:#8D8B8D;--wash:#1E1E22;--bar:rgba(21,21,23,.9);
+ --blue:#7FB2FF;--bluef:#2F6FDE;--red:#FF7066;--redf:#D2352B;--green:#38B548;--yellow:#F2B705;--gray:#92929A;--warn:#F0BE4A;--badbg:#3A1F20;--baded:#6B3438;
+ --t-home:#5B5D66;--t-gigs:#5B5D66;--t-people:#5B5D66;--t-money:#5B5D66;--t-more:#5B5D66;
+ /* the pop: a violet lamp */
+ --pop:#8B55FF;--popl:#BFA6FF;--glow:rgba(139,85,255,.55);
+ --caps:radial-gradient(circle at 10.5px 10.5px,#4C4F55 0 .8px,#F4F5F6 1.2px 1.8px,#74777D 2.4px,rgba(0,0,0,.45) 2.8px,rgba(0,0,0,0) 3.5px),radial-gradient(circle at calc(100% - 10.5px) 10.5px,#4C4F55 0 .8px,#F4F5F6 1.2px 1.8px,#74777D 2.4px,rgba(0,0,0,.45) 2.8px,rgba(0,0,0,0) 3.5px),radial-gradient(circle at 0 0,#B9BCC2 0 11px,#EDEFF1 15px,#A6AAB0 18px,#7E8288 21px,#1A1A1C 22px,rgba(0,0,0,0) 26px),radial-gradient(circle at 100% 0,#B9BCC2 0 11px,#EDEFF1 15px,#A6AAB0 18px,#7E8288 21px,#1A1A1C 22px,rgba(0,0,0,0) 26px);
+ --sh:0 0 0 1px #0A0A0C,inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.045),0 7px 16px rgba(0,0,0,.42);
+ --gl:linear-gradient(rgba(255,255,255,.2) 0,rgba(255,255,255,.07) 49%,rgba(0,0,0,.1) 51%,rgba(255,255,255,.02) 100%);
+ --g-ink:linear-gradient(#56565E 0,#3B3B41 49%,#2D2D32 51%,#35353B 100%);
+ --g-white:linear-gradient(#3A3A40 0,#2C2C31 49%,#212125 51%,#29292E 100%);
+ --g-none:linear-gradient(135deg,#6A6C73,#3C3D43 50%,#5C5E65);
+ /* brushed aluminum, and the streaks that brush it */
+ --brush:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,rgba(0,0,0,.035) 1px 2px,rgba(255,255,255,0) 2px 5px,rgba(0,0,0,.04) 5px 6px,rgba(255,255,255,.08) 6px 7px,rgba(255,255,255,0) 7px 11px);
+ --alu:var(--brush),linear-gradient(#F6F7F8 0,#D3D6DA 47%,#B2B6BC 52%,#CDD0D5 100%);
+ --alue:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.28),0 0 0 1px #09090A,0 2px 5px rgba(0,0,0,.55);
+ --knob:conic-gradient(from 20deg,#F5F6F7,#A4A8AE 12%,#E9EBED 24%,#8F939A 37%,#F1F2F4 50%,#A4A8AE 62%,#EDEEF0 74%,#8F939A 87%,#F5F6F7);
+ /* tolex: nine pebbles on tiles that never line up, so no weave shows */
+ --tolex:radial-gradient(2.5px 2.0px at 6.0px 4.4px,rgba(255,255,255,0.17),rgba(255,255,255,0.059) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 8px 1px/11px 13px,
+  radial-gradient(2.5px 1.9px at 6.5px 4.3px,rgba(255,255,255,0.15),rgba(255,255,255,0.052) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 6px 13px/13px 17px,
+  radial-gradient(2.2px 1.9px at 7.8px 6.5px,rgba(255,255,255,0.16),rgba(255,255,255,0.056) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 3px 3px/17px 11px,
+  radial-gradient(2.8px 2.4px at 4.7px 6.9px,rgba(255,255,255,0.14),rgba(255,255,255,0.049) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 1px 3px/19px 13px,
+  radial-gradient(2.2px 2.7px at 5.4px 5.6px,rgba(255,255,255,0.15),rgba(255,255,255,0.052) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 1px 18px/13px 19px,
+  radial-gradient(2.4px 2.6px at 6.7px 9.2px,rgba(255,255,255,0.17),rgba(255,255,255,0.059) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 20px 6px/23px 17px,
+  radial-gradient(2.5px 2.3px at 4.6px 4.9px,rgba(255,255,255,0.15),rgba(255,255,255,0.052) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 6px 15px/17px 23px,
+  radial-gradient(2.8px 2.2px at 4.9px 10.4px,rgba(255,255,255,0.13),rgba(255,255,255,0.045) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 7px 11px/11px 19px,
+  radial-gradient(2.4px 2.6px at 11.7px 9.1px,rgba(255,255,255,0.16),rgba(255,255,255,0.056) 62%,rgba(0,0,0,.34) 88%,rgba(0,0,0,0)) 18px 9px/19px 29px;
+ --lamp:radial-gradient(circle,#fff 0 .7px,#DCCBFF 1.5px,#9A68FF 2.8px,#5B28C9 3.7px,#101012 4.1px,#D7DADE 4.6px 5.3px,rgba(0,0,0,0) 6px)}
+/* Paper is paper: its own lettering too. */
+html[data-look=roadcase] :is(.paper,.setl,#print){--hf:'Bricolage Grotesque',-apple-system,system-ui,sans-serif}
+
+/* ---------------------------------------------------------------- the case: tolex on top, the page lying on it with metal corners */
+html[data-look=roadcase],html[data-look=roadcase] body{background:var(--night)}
+html[data-look=roadcase] body::before{background:var(--bg)}
+html[data-look=roadcase] .nh{color:#F4F1E8}
+html[data-look=roadcase] .nh::before{background:linear-gradient(var(--night) 0,rgba(11,11,13,0) 74px),var(--tolex),#1C1C1F}
+html[data-look=roadcase] .nh::after{border:2px solid transparent;border-bottom:0;box-shadow:0 -7px 18px rgba(0,0,0,.6);
+ background:
+  radial-gradient(circle at 11.5px 11.5px,#4C4F55 0 .8px,#F4F5F6 1.2px 1.9px,#74777D 2.6px,rgba(0,0,0,.45) 3px,rgba(0,0,0,0) 3.8px) border-box,
+  radial-gradient(circle at calc(100% - 11.5px) 11.5px,#4C4F55 0 .8px,#F4F5F6 1.2px 1.9px,#74777D 2.6px,rgba(0,0,0,.45) 3px,rgba(0,0,0,0) 3.8px) border-box,
+  radial-gradient(circle at 0 0,#B9BCC2 0 11px,#EDEFF1 15px,#A6AAB0 19px,#7E8288 23px,#1A1A1C 24px,rgba(0,0,0,.4) 25px,rgba(0,0,0,0) 29px) border-box,
+  radial-gradient(circle at 100% 0,#B9BCC2 0 11px,#EDEFF1 15px,#A6AAB0 19px,#7E8288 23px,#1A1A1C 24px,rgba(0,0,0,.4) 25px,rgba(0,0,0,0) 29px) border-box,
+  linear-gradient(var(--wash),var(--bg) 160px) padding-box,
+  linear-gradient(90deg,#C9CCD1 0,#6E7178 22%,#3E4046 50%,#6E7178 78%,#C9CCD1 100%) 0 0/100% 22px no-repeat border-box,
+  var(--bg) border-box}
+html[data-look=roadcase] .nh .kicker,html[data-look=roadcase] .dv-as{color:#C9C7C2}
+html[data-look=roadcase] .nh .back{color:var(--popl)}
+html[data-look=roadcase] .nh .opill,html[data-look=roadcase] .opill{color:#F4F1E8;background:#2C2C31;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px #56585F}
+/* Stencil paint */
+html[data-look=roadcase] :is(h1,.ra-place),html[data-look=roadcase] h2:not(:is(.setl,.paper,#print) *){font-family:var(--st);text-transform:uppercase;letter-spacing:.012em;font-weight:800}
+html[data-look=roadcase] :is(.nh h1,#app>h1){font-size:42px;line-height:37.4px}html[data-look=roadcase] .chead h1{font-size:37px;line-height:33px}
+html[data-look=roadcase] .nh :is(h1,.ra-time,.ra-place){text-shadow:0 0 9px rgba(244,241,232,.2)}
+
+/* the tab bar: the face of a rack unit, a jewel lit on the tab you're in */
+html[data-look=roadcase] body::after{background:linear-gradient(var(--bg0),var(--bg) 78%)}
+html[data-look=roadcase] nav.tabs{--sc:#3A3C40 0 .4px,#E8EAEC .9px 1.6px,#7A7D83 2.1px,rgba(0,0,0,.6) 2.5px,rgba(0,0,0,0) 3px;border-radius:14px;background:
+  radial-gradient(circle at 3.6px 50%,var(--sc)),radial-gradient(circle at calc(100% - 3.6px) 50%,var(--sc)),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.06) 1px 2px,rgba(255,255,255,0) 2px 5px,rgba(255,255,255,.02) 5px 6px,rgba(0,0,0,0) 6px 9px),
+  linear-gradient(#44454B 0,#2C2D31 49%,#1D1E21 51%,#26272A 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.5),0 0 0 1px #08080A,0 0 0 2px #6A6D74,0 12px 26px rgba(0,0,0,.6)}
+html[data-look=roadcase] nav.tabs button{color:#DAD8D2;font-family:var(--hf);font-size:13px;line-height:15.4px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:9px}
+html[data-look=roadcase] nav.tabs svg,html[data-look=roadcase] nav.tabs .on svg{color:currentColor}
+html[data-look=roadcase] nav.tabs button.on{color:#fff;background:var(--lamp) calc(100% - 3px) 3px/13px 13px no-repeat,radial-gradient(circle at calc(100% - 9px) 9px,rgba(160,112,255,.75),rgba(139,85,255,.24) 26px,rgba(139,85,255,.07) 62px),#0C0C0E;
+ box-shadow:inset 0 2px 5px #000,inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,.16)}
+@media (prefers-reduced-motion:no-preference){html[data-look=roadcase] nav.tabs button.on{animation:rc-warm .5s ease-out}}
+/* a valve warming up: the glow round the lamp comes on a beat after you press */
+@keyframes rc-warm{0%{box-shadow:inset 0 2px 5px #000,inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,.16),0 0 0 0 rgba(139,85,255,0)}45%{box-shadow:inset 0 2px 5px #000,inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,.16),0 0 16px 2px rgba(160,112,255,.8)}}
+
+/* ---------------------------------------------------------------- plates (cards), rows, tape */
+html[data-look=roadcase] :is(.card,.tg,.metal-card,.tile,.mtab,.csteps,.rb-pre,.rb-door){border-radius:14px}
+html[data-look=roadcase] :is(.tg,.metal-card)>div{border-radius:12px}
+html[data-look=roadcase] .tl-i>.row{border-radius:14px}
+html[data-look=roadcase] .card>:is(.swipe,.rb-pull):first-child{border-top-left-radius:14px;border-top-right-radius:14px}
+html[data-look=roadcase] .card>:is(.swipe,.rb-pull):last-child{border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+/* console tape: the look's own script (roadcase.js) puts a heading's words in .rc-tape so the tape is as long as they are */
+html[data-look=roadcase] .sec{color:var(--ink)}html[data-look=roadcase] .sec span{color:var(--mute)}
+html[data-look=roadcase] .rc-tape{position:relative;font-family:var(--hf);font-size:16.5px;line-height:18.2px;align-self:center;font-weight:700;letter-spacing:.045em;color:#17171A;background-color:#EFEBDF;box-shadow:0 2.5px 0 #EFEBDF,0 -2.5px 0 #EFEBDF,0 4px 5px rgba(0,0,0,.5);transform:rotate(-.7deg)}
+html[data-look=roadcase] .rc-tape::before,html[data-look=roadcase] .rc-tape::after{content:"";position:absolute;top:-2.5px;bottom:-2.5px;width:9px;background:#EFEBDF;pointer-events:none}
+html[data-look=roadcase] .rc-tape::before{right:calc(100% - 1px);clip-path:polygon(100% 0,14% 0,34% 16%,4% 30%,30% 48%,0 64%,26% 82%,10% 100%,100% 100%)}
+html[data-look=roadcase] .rc-tape::after{left:calc(100% - 1px);clip-path:polygon(0 0,80% 0,100% 15%,70% 33%,96% 50%,66% 68%,92% 84%,74% 100%,0 100%)}
+html[data-look=roadcase] :is(.rb-s:nth-of-type(even),.card+.sec,section:nth-of-type(even)) .rc-tape{transform:rotate(.45deg)}
+html[data-look=roadcase] :is(.kicker,.f>span:not(.mi),.dl .k,.pageend,.nowline,.w-s small,.fk-lab){font-family:var(--hf);font-weight:700;letter-spacing:.065em}
+html[data-look=roadcase] .kicker{font-size:15px;line-height:18.2px}
+html[data-look=roadcase] .f>span:not(.mi){font-size:14px;line-height:16.8px;color:#C3C1BB}
+html[data-look=roadcase] .dl .k{font-size:14px;line-height:16.2px}
+html[data-look=roadcase] .pageend{font-size:14px;line-height:16.8px}
+html[data-look=roadcase] .mline{font-family:var(--hf);font-size:14px;line-height:15.4px;letter-spacing:.09em;color:#EFEBDF}
+html[data-look=roadcase] .mline::after{height:3px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--mc) 70%,#fff) 0 9px,transparent 9px 14px);opacity:.75;-webkit-mask:linear-gradient(90deg,#000,transparent 92%);mask:linear-gradient(90deg,#000,transparent 92%)}
+html[data-look=roadcase] .gno{font-family:var(--hf);font-size:.88em;letter-spacing:.05em;color:#F4F1E8;background:#0E0E10;border-radius:3px;box-shadow:inset 0 0 0 1px #55575E}
+/* words you tap in a line */
+html[data-look=roadcase] :is(.lnk:not(.danger,.rb-dots),.more,.back,.tipl,.dchg:not(.ped),.dl .add,.soonbox summary,.wz-more summary,.rb-more>summary,.w-s i,.rec){color:var(--popl)}
+html[data-look=roadcase] .lnk.ra-no{color:var(--mute)}
+html[data-look=roadcase] .rec{background:#33264F}
+html[data-look=roadcase] :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--popl)}
+/* date tile: a tour laminate */
+html[data-look=roadcase] .cal{border-radius:8px;background:#EFEBDF;box-shadow:0 0 0 1px #0A0A0C,0 2px 5px rgba(0,0,0,.5)}
+html[data-look=roadcase] .cal b{font-family:var(--hf);font-size:13px;line-height:14px;letter-spacing:.08em}
+html[data-look=roadcase] .cal i{font-family:var(--hf);font-size:25px;line-height:21.6px;font-weight:700;color:#17171A}
+html[data-look=roadcase] .cal u{font-family:var(--hf);font-size:11.5px;line-height:12.6px;letter-spacing:.05em;color:#55534E}
+/* money and other numbers */
+html[data-look=roadcase] .pill{font-size:23px;line-height:22.5px;font-weight:700;letter-spacing:.005em}
+html[data-look=roadcase] .stat{border-radius:9px;background:#0F0F11;box-shadow:inset 0 2px 4px rgba(0,0,0,.8),inset 0 0 0 1px #3C3C42,0 1px 0 rgba(255,255,255,.07)}
+html[data-look=roadcase] .stat .v{font-size:26px;line-height:1.0154;font-weight:700}
+
+/* ---------------------------------------------------------------- things you press: plates, knobs, lamps */
+html[data-look=roadcase] :is(.btn,.btn2){font-family:var(--hf);font-size:17px;line-height:18px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:9px}
+html[data-look=roadcase] .btn2.gomore{font-size:15.5px;letter-spacing:.01em}
+html[data-look=roadcase] :is(.btn,.btn2).sm{font-size:16px;letter-spacing:.03em;border-radius:8px}
+html[data-look=roadcase] .btn:not(.red),html[data-look=roadcase] :is(.ra-foot,.ra-card .ra-q,.toast.ra-bar,.rb-undo) .btn2{color:#141416;background:var(--alu);box-shadow:var(--alue);text-shadow:0 1px 0 rgba(255,255,255,.65)}
+html[data-look=roadcase] .btn2{background:var(--g-white);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px #63656C,0 0 0 1px #09090A,0 2px 5px rgba(0,0,0,.45);text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+html[data-look=roadcase] .btn.red,html[data-look=roadcase] .chip.clr{color:#fff;background:linear-gradient(#F0665C 0,#D93B30 48%,#C62B20 52%,#B52419 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px #09090A,0 2px 5px rgba(0,0,0,.5);text-shadow:0 -1px 0 rgba(0,0,0,.35)}
+html[data-look=roadcase] .btn.sbtn{box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.28),0 0 0 1px #09090A,0 8px 20px rgba(0,0,0,.6)}
+html[data-look=roadcase] .impgo:disabled{background:var(--track);color:var(--mute);text-shadow:none}
+html[data-look=roadcase] .ra-q .btn2{font-size:18px;letter-spacing:.06em}html[data-look=roadcase] .wz-foot .btn{font-size:20px;letter-spacing:.05em}
+html[data-look=roadcase] .rb-how .btn2{font-size:21px;line-height:24px}html[data-look=roadcase] .rb-how .btn2:first-child{font-size:23px;background:var(--gl),#237347;color:#fff}
+/* pressed: the plate goes in */
+html[data-look=roadcase] :is(.btn,.btn2):active{filter:brightness(.86)}
+/* knobs */
+html[data-look=roadcase] .plus:not(.alt),html[data-look=roadcase] .nh .plus:not(.alt){color:#141416;background:radial-gradient(circle,rgba(255,255,255,.5),rgba(255,255,255,0) 46%),var(--knob);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 0 0 3px rgba(0,0,0,.13),0 0 0 1.5px #0A0A0B,0 3px 8px rgba(0,0,0,.7)}
+html[data-look=roadcase] .plus.alt,html[data-look=roadcase] .nh .plus.alt{color:#F4F1E8;background:radial-gradient(circle closest-side at 50% 50%,#47474D,#29292D 70%,#1C1C1F 80%,rgba(0,0,0,0) 82%),repeating-conic-gradient(#5E6067 0 5deg,#17171A 5deg 10deg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 0 0 1.5px #0A0A0B,0 2px 6px rgba(0,0,0,.6)}
+/* a switch bar: a dark slot, the picked key raised with its lamp on */
+html[data-look=roadcase] :is(.seg,.segbar,.unit,.stbar){background:#0B0B0D;box-shadow:inset 0 1px 4px #000,0 1px 0 rgba(255,255,255,.1),0 0 0 1px #2E2E33}
+html[data-look=roadcase] :is(.seg,.stbar){border-radius:10px}html[data-look=roadcase] .segbar{border-radius:11px}
+html[data-look=roadcase] :is(.seg button,.segbar button,.unit button,.stbar button){font-family:var(--hf);font-weight:700;letter-spacing:.035em;text-transform:uppercase;border-radius:7px}
+html[data-look=roadcase] :is(.seg,.segbar) button{font-size:16px;line-height:19.6px;color:#C9C7C1}html[data-look=roadcase] .segbar button{font-size:15.5px;letter-spacing:.012em}
+html[data-look=roadcase] .stbar button{font-size:14.5px;line-height:17.5px;letter-spacing:.02em}
+html[data-look=roadcase] :is(.seg button.on,.segbar button.on){color:#fff}
+html[data-look=roadcase] :is(.seg button.on,.unit button.on,.sg-hl){border-radius:8px;background:radial-gradient(22px 9px at 50% 100%,rgba(155,110,255,.85),rgba(139,85,255,0)),linear-gradient(90deg,rgba(0,0,0,0) calc(50% - 10px),#E4D8FF calc(50% - 9px) calc(50% + 9px),rgba(0,0,0,0) calc(50% + 10px)) 0 calc(100% - 3px)/100% 2px no-repeat,linear-gradient(#55555C 0,#3C3C42 49%,#2F2F34 51%,#37373C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px #000,0 2px 4px rgba(0,0,0,.6)}
+html[data-look=roadcase] .unit button.on{color:#fff}
+html[data-look=roadcase] :is(.chip,.ochip,.invt){font-family:var(--hf);font-size:16px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+html[data-look=roadcase] .chip{line-height:19.6px;border-radius:9px;background:var(--g-white);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px #56585F,0 0 0 1px #0A0A0B}
+html[data-look=roadcase] .chip.on{color:#fff;background:radial-gradient(26px 10px at 50% 100%,rgba(155,110,255,.8),rgba(139,85,255,0)),linear-gradient(90deg,rgba(0,0,0,0) calc(50% - 9px),#E4D8FF calc(50% - 8px) calc(50% + 8px),rgba(0,0,0,0) calc(50% + 9px)) 0 calc(100% - 3px)/100% 2px no-repeat,#0C0C0E;box-shadow:inset 0 0 0 1px #6E4BC4,0 0 0 1px #0A0A0B}
+html[data-look=roadcase] .chip.ask{color:#17171A;background:var(--yellow);box-shadow:0 0 0 1px #0A0A0B}
+html[data-look=roadcase] .chip.ask.on{color:var(--yellow);background:#0C0C0E;box-shadow:inset 0 0 0 2px var(--yellow)}
+/* a switch: a metal knob in a slot, violet when it's on */
+html[data-look=roadcase] .switch i{background:#0B0B0D;box-shadow:inset 0 2px 5px #000,0 0 0 1px #55575E}
+html[data-look=roadcase] .switch i::after{background:radial-gradient(circle,rgba(255,255,255,.45),rgba(255,255,255,0) 50%),var(--knob);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 1px #0A0A0B,0 2px 5px rgba(0,0,0,.7)}
+html[data-look=roadcase] .switch input:checked+i{background:linear-gradient(#5A2ECB,#8F5BFF);box-shadow:inset 0 2px 5px rgba(20,0,60,.75),0 0 0 1px #A583F5,0 0 10px rgba(139,85,255,.45)}
+/* boxes you type in: a slot cut in the plate */
+html[data-look=roadcase] :is(.f input,.f select,.f textarea,.in,.ra-pf input){border-radius:9px;background-color:#0E0E10;box-shadow:inset 0 2px 4px rgba(0,0,0,.75),0 0 0 1px #4C4C53,0 1px 0 1px rgba(255,255,255,.05)}
+html[data-look=roadcase] :is(.f input,.f select,.f textarea,.in,.ra-pf input):focus{box-shadow:inset 0 2px 4px rgba(0,0,0,.75),0 0 0 2px var(--popl),0 0 14px rgba(139,85,255,.4)}
+html[data-look=roadcase] .f textarea.ra-say{border-radius:12px}
+html[data-look=roadcase] .f.bad :is(input,select){background-color:#34191A}
+html[data-look=roadcase] :is(input[type=checkbox],input[type=radio]){accent-color:var(--pop)}
+html[data-look=roadcase] .stbar .s-green{background:#23862F}html[data-look=roadcase] .stbar .s-gray{background:#62626B}
+/* the date wheel */
+html[data-look=roadcase] .wheel{border-radius:12px;background:#0B0B0D;box-shadow:inset 0 2px 6px #000}
+html[data-look=roadcase].dark :is(.w-win,.seg button.w-win){border-radius:9px;background:linear-gradient(#55555C 0,#3C3C42 49%,#2F2F34 51%,#37373C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px #000}
+html[data-look=roadcase] .w-s small{font-size:12px;line-height:14px}
+html[data-look=roadcase] .w-s b{font-family:var(--hf);font-size:17px;line-height:19.6px;letter-spacing:.01em}html[data-look=roadcase] .w-s.c b{font-size:25px;line-height:28px}
+
+/* ---------------------------------------------------------------- the next gig: the stage, lit in its month's color */
+/* bright months (yellow, orange) are held down so white words stay easy to read on the beam */
+html[data-look=roadcase] :is(.nh.ra-stage,.ra-card){--bm:color-mix(in srgb,var(--mc) 74%,#000)}
+@supports (color:oklch(from red min(l,.5) c h)){html[data-look=roadcase] :is(.nh.ra-stage,.ra-card){--bm:oklch(from var(--mc) min(l,.58) c h)}}
+html[data-look=roadcase] .nh.ra-stage::before{background:linear-gradient(var(--night) 0,rgba(11,11,13,0) 56px),
+  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--bm) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--bm) 48%,transparent) 14deg,color-mix(in srgb,var(--bm) 58%,transparent) 24deg,color-mix(in srgb,var(--bm) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
+  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--bm) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#121214,#1A1A1D)}
+html[data-look=roadcase] .ra-top h1{font-size:46px;line-height:38.8px;letter-spacing:.01em}html[data-look=roadcase] .nh .ra-top.sm h1{font-size:36px;line-height:34.5px}
+html[data-look=roadcase] :is(.ra-date,.ra-sub,.ra-pay span,.fk-lab){color:#DBD8CF}
+html[data-look=roadcase] .fk-lab{font-size:15px;line-height:13px}
+html[data-look=roadcase] .ra-time{font-family:var(--st);font-size:92px;line-height:81.7px;letter-spacing:0}html[data-look=roadcase] .ra-time small{font-size:40px;line-height:0;letter-spacing:.01em}
+html[data-look=roadcase] .ra-time:not(:has(small)){font-size:46px;line-height:38px;letter-spacing:.01em}
+html[data-look=roadcase] .ra-place{font-size:35px;line-height:31.3px}
+html[data-look=roadcase] .ra-low{font-family:var(--hf);font-size:20px;line-height:23.8px;letter-spacing:.015em}
+html[data-look=roadcase] .ra-low i{background:var(--popl);opacity:1}
+html[data-look=roadcase] .ra-pay b{font-size:41px;line-height:32px;letter-spacing:0}
+/* on a gig's own page it's the lid of a case: metal edge, four corners */
+html[data-look=roadcase] .ra-card{--cn:#B9BCC2 0 9px,#EDEFF1 12.5px,#A6AAB0 16px,#7E8288 19px,#1A1A1C 20px,rgba(0,0,0,.4) 21px,rgba(0,0,0,0) 25px;border-radius:18px;
+ background:radial-gradient(circle at 0 0,var(--cn)),radial-gradient(circle at 100% 0,var(--cn)),radial-gradient(circle at 0 100%,var(--cn)),radial-gradient(circle at 100% 100%,var(--cn)),
+  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--bm) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--bm) 48%,transparent) 14deg,color-mix(in srgb,var(--bm) 58%,transparent) 24deg,color-mix(in srgb,var(--bm) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
+  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--bm) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#141416,#1C1C1F);
+ box-shadow:inset 0 0 0 1.5px #8D9097,inset 0 0 0 2.5px rgba(0,0,0,.6),0 0 0 1px #08080A,0 10px 24px rgba(0,0,0,.5)}
+html[data-look=roadcase] .ra-card .ra-top h1{font-size:39px;line-height:32.6px}
+html[data-look=roadcase] .ra-card .ra-time{font-size:72px;line-height:62.7px}html[data-look=roadcase] .ra-card .ra-time small{font-size:34px}
+html[data-look=roadcase] .ra-card .ra-time:not(:has(small)){font-size:37px;line-height:30.4px}
+html[data-look=roadcase] .ra-card .ra-place{font-size:32px;line-height:28px}
+html[data-look=roadcase] .ra-st{font-family:var(--hf);font-size:16px;line-height:19.6px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;background:rgba(10,10,12,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34)}
+html[data-look=roadcase] .ra-card .ra-q .ra-no{color:#DBD8CF}
+html[data-look=roadcase] .fk-mon-t{font-size:24px;line-height:22.8px;letter-spacing:0}html[data-look=roadcase] .fk-line .fk-mon-t{font-size:22.5px;line-height:20.4px}
+
+html[data-look=roadcase] .call-next{--cc:var(--pop)}html[data-look=roadcase] .call-last{--cc:#5B5D66}
+html[data-look=roadcase] .tl-i[data-call]::before{font-family:var(--hf);font-size:14px;line-height:15.4px;font-weight:700;letter-spacing:.07em;border-radius:2px;background:#7A41F2;box-shadow:0 0 0 3px var(--bg)}
+html[data-look=roadcase] .tl-i[data-call].call-last::before{background:#5B5D66}
+
+/* ---------------------------------------------------------------- readouts and meters */
+html[data-look=roadcase] .tile{border-radius:12px;color:#E9E7E0;box-shadow:inset 0 2px 7px #000,inset 0 0 0 1px #000,0 0 0 1px #5E6067,0 1px 0 1px rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.45);text-shadow:none}
+html[data-look=roadcase] .tile::before{border-radius:9px;background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.02))}
+html[data-look=roadcase] .tile .v{font-size:38px;line-height:.8685;letter-spacing:.01em;color:var(--led);text-shadow:0 0 12px color-mix(in srgb,var(--led) 55%,transparent)}
+html[data-look=roadcase] .gl-green{--led:#6BF08B;background:radial-gradient(110% 100% at 50% 110%,rgba(56,181,72,.5),rgba(0,0,0,0) 75%),#0A130C}
+html[data-look=roadcase] .gl-navy{--led:#9CC6FF;background:radial-gradient(110% 100% at 50% 110%,rgba(47,111,222,.5),rgba(0,0,0,0) 75%),#0A0F19}
+html[data-look=roadcase] .gl-gray{--led:#ECEAE4;background:radial-gradient(110% 100% at 50% 110%,rgba(160,163,170,.36),rgba(0,0,0,0) 75%),#101012}
+html[data-look=roadcase] .gl-red{--led:#FF8D83;background:radial-gradient(110% 100% at 50% 110%,rgba(210,53,43,.5),rgba(0,0,0,0) 75%),#170B0A}
+/* the year: a row of level meters */
+html[data-look=roadcase] :is(.bars i,.bars .now i){border-radius:2px;background:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px),linear-gradient(to top,#2C9A4B,#5FE084)}
+html[data-look=roadcase] .bars.has .on i{background:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px),linear-gradient(to top,#5FE084,#B6FFC8)}
+/* a client's bars wear their months' colors (set on each bar): only the steps are added */
+html[data-look=roadcase] .bars i[style*=background]{background-image:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px)!important}
+html[data-look=roadcase] .bars>*{font-family:var(--hf);font-size:14px;line-height:16px}
+html[data-look=roadcase] .fk-bar i{border-radius:2px}html[data-look=roadcase] .fk-bar i b{border-radius:1px;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 5px,#222226 5px 7px),color-mix(in srgb,var(--mc) 72%,#fff)}
+html[data-look=roadcase] .ra-br i{border-radius:2px}
+html[data-look=roadcase] progress{background:#0B0B0D;box-shadow:0 0 0 1px #3C3C42}
+html[data-look=roadcase] progress::-webkit-progress-value{background:linear-gradient(90deg,#7A41F2,#BFA6FF)}html[data-look=roadcase] progress::-moz-progress-bar{background:linear-gradient(90deg,#7A41F2,#BFA6FF)}
+html[data-look=roadcase] .cprog::-webkit-progress-value{background:var(--green)}
+
+/* ---------------------------------------------------------------- pop-ups, questions, messages, setup */
+html[data-look=roadcase] .ov{background:rgba(4,4,5,.7)}
+html[data-look=roadcase] .sheet{box-shadow:0 0 0 1.5px #83868D,0 0 0 2.5px #08080A,0 -14px 40px rgba(0,0,0,.7)}
+html[data-look=roadcase] .shtop{background:var(--caps),var(--bg)}
+html[data-look=roadcase] .grab{background:linear-gradient(#F0F1F3,#8D9097)}
+html[data-look=roadcase] h2:not(:is(.setl,.paper,#print) *){font-size:29px;line-height:27.6px}
+html[data-look=roadcase] .askov{background:rgba(4,4,5,.76)}
+html[data-look=roadcase] .askbox{--sc:#3A3C40 0 .8px,#E8EAEC 1.4px 2.4px,#7A7D83 3.1px,rgba(0,0,0,.6) 3.5px,rgba(0,0,0,0) 4.3px;border-radius:14px;background:radial-gradient(circle at 10px 10px,var(--sc)),radial-gradient(circle at calc(100% - 10px) 10px,var(--sc)),radial-gradient(circle at 10px calc(100% - 10px),var(--sc)),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),var(--sc)),linear-gradient(#2E2E33,#1F1F22);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1.5px #83868D,0 0 0 2.5px #08080A,0 24px 60px rgba(0,0,0,.8)}
+html[data-look=roadcase] .askbox h2:not(#print *){font-size:26px;line-height:23px}
+/* a message: a strip of console tape */
+html[data-look=roadcase] .toast:not(.ra-bar){font-family:var(--hf);font-size:18px;line-height:21px;font-weight:700;letter-spacing:.02em;color:#17171A;background:#EFEBDF;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.65)}
+html[data-look=roadcase] :is(.toast.ra-bar,.rb-undo){color:#F4F1E8;border-radius:12px;background:var(--g-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1.5px #83868D,0 10px 26px rgba(0,0,0,.7)}
+html[data-look=roadcase] .rb-undo .lnk{color:#D7C8FF}
+html[data-look=roadcase] :is(.wiz,.wz-foot){background:var(--bg)}
+html[data-look=roadcase] .wz-top{background:linear-gradient(var(--night),rgba(11,11,13,.2)),var(--tolex),#1C1C1F}
+html[data-look=roadcase] .wz-body{background:var(--caps),linear-gradient(var(--wash),var(--bg) 160px)}
+html[data-look=roadcase] .wz-body h1,html[data-look=roadcase] .wiz:has(.ra-su) h1{font-size:40px;line-height:37.4px;letter-spacing:.012em}
+html[data-look=roadcase] .opt{border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px #4B4B52}
+html[data-look=roadcase] :is(.opt,.ochip):has(:checked){background:#33264F;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 0 2px #A583F5}html[data-look=roadcase] .opt:has(:checked) .t2{color:#DCD3F2}
+html[data-look=roadcase] .opt:has(:checked) input{accent-color:var(--popl)}
+html[data-look=roadcase] :is(.tip,.banner,.pkb){border-radius:12px}
+
+/* ---------------------------------------------------------------- More and the rest */
+html[data-look=roadcase] :is(.mtab .mt-i,.dv-i,.dv-h>b){border-radius:9px;color:#F4F1E8;background:var(--g-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px #08080A,0 0 0 2px #6A6D74}
+html[data-look=roadcase] :is(.rb-door,.rb-pre.on){background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.06) 1px 2px,rgba(255,255,255,0) 2px 5px,rgba(255,255,255,.02) 5px 6px,rgba(0,0,0,0) 6px 9px),linear-gradient(#4A4B51 0,#303136 49%,#212226 51%,#2A2B2F 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px #08080A,0 0 0 2px #7C7F86,0 6px 14px rgba(0,0,0,.5)}
+html[data-look=roadcase] :is(.rb-door .t2,.rb-pre.on span){color:#D8D5CC}html[data-look=roadcase] .rb-door .t1{color:#F4F1E8}
+html[data-look=roadcase] :is(.rb-door .t1,.rb-pre b){font-family:var(--st);text-transform:uppercase;letter-spacing:.015em;font-weight:800}
+html[data-look=roadcase] .rb-door .t1{font-size:25px;line-height:25px}html[data-look=roadcase] .rb-pre b{font-size:20.5px;line-height:25.2px}
+html[data-look=roadcase] .rb-dials i{background:#0B0B0D;box-shadow:inset 0 1px 2px #000,0 0 0 1px #5E6067}html[data-look=roadcase] .rb-dials i::after{background:#A9ACB2}
+html[data-look=roadcase] .rb-dials i.on{background:linear-gradient(#5A2ECB,#8F5BFF);box-shadow:0 0 0 1px #A583F5}html[data-look=roadcase] .rb-dials i.on::after{background:#F4F5F6}
+html[data-look=roadcase] .rb-mi{border-radius:9px;background:var(--g-ink);color:#F4F1E8;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+html[data-look=roadcase] .ntiles button:not(:disabled){border-radius:10px;background:var(--g-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px #6A6D74}
+html[data-look=roadcase] .ring.doc span{background:var(--g-ink)}
+html[data-look=roadcase] .ra-t{border-radius:11px}
+
+/* the smaller phones: the same steps down the standard look takes */
+@media (max-width:389px){html[data-look=roadcase] .tile .v{font-size:30.4px}}
+@media (max-width:350px){html[data-look=roadcase] .segbar button{font-size:12.8px;letter-spacing:0}html[data-look=roadcase] .ra-top h1{font-size:40px;line-height:33.7px}html[data-look=roadcase] .ra-card .ra-top h1{font-size:34px;line-height:28.6px}
+html[data-look=roadcase] .stbar button{font-size:12.5px;line-height:14.7px;letter-spacing:0}html[data-look=roadcase] .seg button{font-size:14px;line-height:16.8px;letter-spacing:.01em}
+html[data-look=roadcase] .rb-door .t1{font-size:21.5px}html[data-look=roadcase] .rb-pre b{font-size:19px}html[data-look=roadcase] .wz-body h1,html[data-look=roadcase] .wiz:has(.ra-su) h1{font-size:33px}}
