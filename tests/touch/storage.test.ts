@@ -62,8 +62,12 @@ test(`${process.env.STORE_V || "this build, locked"}: every Dev control, a resto
   if (picks.length) { await ph.page.fill("#dv_paste", picks.filter(p => /A$/.test(p)).join(" ")); await js("window.wasOpen=1;dv_paste()"); await ph.wait(600); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML); await ph.wait(300); }
   await untouched("copy and paste picks");
   // Looks, once there are any: every one of them.
-  await dev(); const looks = await ph.run(() => [...document.querySelectorAll("[data-look]")].map(e => e.getAttribute("data-look")!));
-  for (const l of looks) { await dev(); await js("window.wasOpen=1"); await tapOn(`[data-look="${l}"]`); await ph.wait(500); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML && !!document.querySelector("#tabs")?.innerHTML); await ph.wait(250); }
+  await dev(); const looks = await ph.run(() => [...document.querySelectorAll(".dv-lk")].map(e => (e as HTMLElement).dataset.lk!)); if (process.env.NEED_LOOKS) expect(looks.length, "the looks are on the Dev page").toBeGreaterThan(+process.env.NEED_LOOKS);   // NEED_LOOKS=3: a build that should have three looks
+  const again = async () => { await ph.wait(500); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML && !!document.querySelector("#tabs")?.innerHTML); await ph.wait(250); };
+  for (const l of [...looks.filter(Boolean), ""]) {   // each look, how it talks both ways, and back to Standard at the end
+    await dev(); await js("window.wasOpen=1"); await tapOn(`.dv-lk[data-lk="${l}"]`); await again(); expect(await ph.run(() => document.documentElement.dataset.look || "")).toBe(l);
+    for (let i = 0; i < 2; i++) { await dev(); if (!(await ph.run(() => !!document.querySelector(".dv-voice button:not(.on)")))) break; await tapOn(".dv-voice button:not(.on)"); await again(); }
+  }
   await untouched("looks");
   // Light, dark, and Picky's put-away tips.
   await ph.run(() => { themeSet("dark"); themeSet("light"); themeSet("auto"); tipOff("made-up-tip", null); }); await untouched("theme and tips"); await ph.run(() => tipsAgain()); await untouched("tips again");

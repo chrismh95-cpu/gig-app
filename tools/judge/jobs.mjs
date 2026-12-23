@@ -85,7 +85,7 @@ function monthWays(d, t) {
   const mon = t.slice(0, 7), was = monthBefore(t), M = m => {
     const gs = d.gigs.filter(g => g.date.slice(0, 7) === m && ["booked", "invoiced", "paid"].includes(g.status)), th = g => Math.max(0, (+g.pay || 0) - sum((g.payouts || []).map(p => p.pct ? (+g.pay || 0) * p.pct / 100 : +p.amount || 0))) + (+g.tips || 0) + (g.pool ? +g.pool / (+g.poolN || 1) : 0);
     const played = gs.filter(g => g.date <= t), before = gs.filter(g => g.date < t);
-    return { came: sum(d.gigs.flatMap(g => g.payments || []).filter(p => String(p.date).slice(0, 7) === m).map(p => +p.amount || 0)), takeHome: sum(played.map(th)), gigPay: sum(played.map(g => +g.pay || 0)), takeHomeAll: sum(gs.map(th)), gigPayAll: sum(gs.map(g => +g.pay || 0)), gigsPlayed: played.length, gigsBefore: before.length, gigsAll: gs.length };
+    return { came: sum(d.gigs.flatMap(g => g.payments || []).filter(p => String(p.date).slice(0, 7) === m).map(p => +p.amount || 0)), takeHome: sum(played.map(th)), gigPay: sum(played.map(g => +g.pay || 0)), takeHomeBefore: sum(before.map(th)), gigPayBefore: sum(before.map(g => +g.pay || 0)), takeHomeAll: sum(gs.map(th)), gigPayAll: sum(gs.map(g => +g.pay || 0)), gigsPlayed: played.length, gigsBefore: before.length, gigsAll: gs.length };
   };
   return { names: [monthName(mon), monthName(was)], now: M(mon), was: M(was) };
 }
@@ -220,7 +220,7 @@ export const PAIRS = {
     answer: "Yes, this month is ahead, with a number for each month or the difference between them.",
     start: async (page, h) => { await h.persona("D"); await keep(h, monthWays(await data(h), await now(h))); },
     check: async (page, h, a) => {
-      const T = await truth(h), v = verdict(a, T.names), ns = numbers(a), ks = ["came", "takeHome", "gigPay", "takeHomeAll", "gigPayAll"], ways = ks.map(k => [k, T.now[k], T.was[k]]), up = ways.every(([, x, y]) => x > y);
+      const T = await truth(h), v = verdict(a, T.names), ns = numbers(a), ks = ["came", "takeHome", "gigPay", "takeHomeBefore", "gigPayBefore", "takeHomeAll", "gigPayAll"], ways = ks.map(k => [k, T.now[k], T.was[k]]), up = ways.every(([, x, y]) => x > y);
       // Tips the app guesses, or costs taken off, move these a little: within 5% is the same number.
       const about = n => ns.some(x => Math.abs(x - n) <= Math.max(1, n * 0.05)), fit = ways.filter(([, x, y]) => (about(x) && about(y)) || about(x - y));
       return said((up ? v === 1 : v === -1 || v === 1) || (v == null && fit.length > 0), fit.length > 0, { truth: { months: T.names, ways: Object.fromEntries(ways.map(([k, x, y]) => [k, [x, y]])) }, verdict: v, numbersFit: fit.map(x => x[0]) });
