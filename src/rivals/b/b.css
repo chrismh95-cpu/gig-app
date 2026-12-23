@@ -112,3 +112,11 @@ html.v-gigs-b.rb-no-splits .tl-i .t2.num{display:none}
 .rb-tile>.rb-dots{position:absolute;top:8px;right:6px;margin:0}
 .rb-tile.wide>.rb-dots{top:50%;transform:translateY(-50%);right:10px}
 .rb-pullb::after{content:"Hide…"}
+@media (max-width:360px){.nh .top:has(.rb-onnight){gap:2px}.nh .top:has(.rb-onnight) h1{font-size:28px;min-width:0}.rb-onnight{width:32px;margin:0 -6px 0 -4px}}
+.rb-tile.wide>.mtab{padding-right:50px}
+/* Pop-ups and Profile: boxes about things you don't track step aside. Hidden, not removed, so a Save never blanks them. */
+html.rb-no-clients .f:has(#f_client),html.rb-no-venues .f:has(#f_venue),html.rb-no-bands .f:has(#f_act),
+html.rb-no-pay :is(.f2:has(#f_min),.check:has(#f_owed),.seg>[data-k=pay][onclick^=gSort],.selbar [onclick^=selPaid]),
+html.rb-no-invoices :is(.f:has(#g_terms),.f:has(#g_terms)+.hint,.selbar [onclick^=selInvoiced],.f:has(#s_business),#s_invnote,.f:has(#s_checkTo),.f2:has(#s_terms)),
+html.rb-no-links .selbar [onclick^=selLink],html.rb-no-tips .f:has(#s_tipFloor),
+html.rb-no-stats :is(.f2:has(#s_loadInMin),.f2:has(#s_loadInMin)+.hint){display:none}

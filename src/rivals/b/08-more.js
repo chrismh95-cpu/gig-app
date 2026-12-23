@@ -59,3 +59,15 @@ function rb_moved(here) {
   if (RB_U && RB_U.at !== nav.tab) rb_undoEnd();   // Undo belongs to the page it was raised on
   RB_HERE = here; const c = document.documentElement.classList; RB_THINGS.forEach(([k]) => c.toggle("rb-no-" + k, !rb_on(k)));
 }
+// Profile: the boxes themselves are hidden in b.css; here only the words around them.
+function rb_profile() {
+  return rb_dom(rb_V.profile(), f => {
+    if (!rb_on("invoices")) { const h = f.querySelector(".sec"); if (h && h.firstChild) h.firstChild.textContent = "You"; }
+    if (!rb_on("invoices") || !rb_on("bands")) f.querySelectorAll(".hint").forEach(e => { if (/^Each band's invoice name/.test(e.textContent)) e.remove(); });
+    if (!rb_on("invoices")) { const p = f.querySelector("#p_usual + .card > .hint"); if (p) p.textContent = "What the app fills in for you. A gig can still have its own."; }
+    if (!["invoices", "tips", "stats"].some(rb_on)) { const u = f.querySelector("#p_usual"); if (u) { u.nextElementSibling.style.display = "none"; u.style.display = "none"; } }
+  });
+}
+// Search: no headings for lists you don't keep. The gigs still come up by a client's or a place's name.
+function rb_searchAll(q) { const r = rb_was.searchAll(q); if (r) rb_empties().forEach(k => r[k] = []); return r; }
+const rb_empties = () => [["clients", "clients"], ["venues", "venues"], ["musicians", "bands"], ["bands", "bands"]].filter(x => !rb_on(x[1])).map(x => x[0]);

@@ -92,4 +92,4 @@ function rb_dotSec(root, name, ks, id, label) { const h = rb_sec(root, name), s 
 // A heading with the dots on it.
 const rb_head = (l, r, c, ks, id) => `<div class="sec rb-sec"${c ? ` data-c="${c}"` : ""}>${l}<span>${r || ""}</span>${rb_dots(ks, id, l)}</div>`;
 // Today's functions and pages, kept before any piece replaces them.
-const rb_was = { needsYou, moneyNeeds, marketingNeeds, needStop, gigHero, gigForm, batchDetails, setStatus, gigRow, filterForm, driveStat, needOpen }, rb_V = { ...VIEWS };
+const rb_was = { needsYou, moneyNeeds, marketingNeeds, needStop, gigHero, gigForm, batchDetails, setStatus, gigRow, searchAll, driveStat, needOpen }, rb_V = { ...VIEWS };
