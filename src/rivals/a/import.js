@@ -11,7 +11,7 @@ function ra_batchFill() {
         <div class="ra-pf"><select id="ra_pc_${i}" class="in" aria-label="Who it's for" onchange="ra_pileKeep(${i},'c',this.value)">${[["__title", nameCase(f.title)], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client"]].filter(o => o[0] !== "__title" || !D.clients.some(c => plain(c.name) === plain(f.title))).map(([v, w]) => `<option value="${v}"${v === x.c ? " selected" : ""}>${esc(w)}</option>`).join("")}</select>${moneyIn("ra_pp_" + i, x.p || "", `placeholder="${l.length > 1 ? "Each" : "Pay"}" aria-label="What each paid" oninput="ra_pileKeep(${i},'p',this.value)"`)}</div>
         <button type="button" class="lnk ra-odd" onclick="ra_pileOdd(${i})">${l.length > 1 ? "Some were different" : "More details"}</button></div>`; }).join("") +
     (gr.length > show.length ? `<p class="hint" style="margin:10px 6px 0">${plural(gr.length - show.length, "more kind")} after these.</p>` : "") +
-    (past ? `<label class="card check ra-allp"><input type="checkbox" id="ra_pall" ${RA_P.unpaid ? "" : "checked"} onchange="RA_P.unpaid=!this.checked"><span class="grow"><span class="t1">The past ones are all paid</span></span></label>` : "") +
+    (past ? `<div class="card ra-allp">${[["ra_pall", "The ones older than 60 days are paid", !RA_P.unpaid, "RA_P.unpaid=!this.checked"], ["ra_prec", "The newer ones are paid too", RA_P.recent, "RA_P.recent=this.checked"]].map(([id, w, on, fn]) => `<label class="check"><input type="checkbox" id="${id}" ${on ? "checked" : ""} onchange="${fn}"><span class="grow"><span class="t1">${w}</span></span></label>`).join("")}</div>` : "") +
     `<button type="button" class="btn sbtn" onclick="ra_pileSave()">Save ${show.length < gr.length ? "these" : "all " + n}</button>`);
 }
 // Where a line starts: what you typed, what you said last time, a match to your own people, or the gig's own name.
@@ -23,7 +23,7 @@ function ra_pileKeep(i, k, v) { ra_pileOf(RA_P.gr[i])[k] = v; }
 function ra_pileOdd(i) { BG = RA_P.gr[i]; BG.left = 1; BG.off = new Set(); BG.all = false; batchDetails(); const sh = $("#sheet .ov:last-child .sheet"); if (sh) sh.scrollTop = 0; }
 async function ra_pileNot(i) { BG = RA_P.gr[i]; BG.off = new Set(); await bNotGig(); }
 function ra_pileSave() {
-  const t = today(), paid = $("#ra_pall") && $("#ra_pall").checked; let n = 0;
+  const t = today(), old = addD(t, -60), pOld = !!$("#ra_pall")?.checked, pNew = !!$("#ra_prec")?.checked; let n = 0;
   RA_P.gr.forEach(l => {
     const f = l[0], x = ra_pileOf(l), own = guessGig(f); let cid = x.c;
     if (cid === "__title") { const name = nameCase(f.title), had = D.clients.find(c => plain(c.name) === plain(name)); cid = had ? had.id : "c_" + uid(); if (!had) D.clients.push({ id: cid, name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); }
@@ -31,7 +31,7 @@ function ra_pileSave() {
     l.forEach(g => {
       g.clientId = cid; if (!g.venueId && own.venueId) g.venueId = own.venueId; if (own.act && own.act !== g.act) { g.act = own.act; g.lineupId = ""; }
       g.pay = num(x.p) || 0; g.payouts = rulePayouts(g) || []; delete g.needsInfo; delete g.bsplit; g.quick = true; markBlank(g);
-      if (g.pay) setPaid(g, g.date < t && paid); n++;
+      if (g.pay) setPaid(g, g.date < old ? pOld : g.date < t ? pNew : false); n++;
     });
   });
   RA_P = {}; clearTimeout(TIMER); save();

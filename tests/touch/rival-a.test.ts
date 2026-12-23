@@ -102,7 +102,7 @@ test("forty imported gigs, one screen", async () => {
   await js("wizClose(); D.setup.done = today(); save(); tab('home'); importICS(new File([window.__ics], 'a.ics'))"); await ph.wait(400); await js("document.querySelector('#imp_go').click()"); await ph.wait(500);
   expect(await text("#sheet")).toContain("40 gigs to tidy up"); expect(await js("document.querySelectorAll('.ra-pl').length")).toBe(4);
   await tap("#ra_pp_0"); await ph.page.keyboard.type("150"); await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn");
-  expect(await js("D.gigs.filter(g => g.needsInfo).length")).toBe(0); expect(await js("D.gigs.filter(g => g.pay === 150 && g.status === 'paid').length")).toBeGreaterThan(8); expect(await js("D.clients.length")).toBe(4); await sound("tidied");
+  expect(await js("D.gigs.filter(g => g.needsInfo).length")).toBe(0); expect(await js("D.gigs.filter(g => g.pay === 150 && g.status === 'paid').length")).toBe(8); expect(await js("D.clients.length")).toBe(4); await sound("tidied");
 }, 60000);
 
 for (const [mode, dev] of [["simple", "iPhone SE"], ["advanced", "iPhone 14"]] as const) test(`every tab and page opens in ${mode} on ${dev}`, async () => {
