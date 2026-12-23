@@ -1,0 +1,61 @@
+// More, Options, and What I track: the one page where everything the app keeps track of has its switch.
+const RB_OFFN = () => RB_THINGS.filter(x => !rb_on(x[0])).length;
+function rb_more() {
+  const s = D.settings, nAll = allNeeds().length, nMk = marketingNeeds().length, nFl = flyWant().length, off = RB_OFFN(), hid = rb_hidden().length;
+  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const mt = (k, l, sub, n, cls = "", ic) => `<button class="mtab mt-${k}${cls}" onclick="tab('${k}')"><span class="mt-i">${svg(ic || MT_ICON[k])}${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="mt-w"><span class="t1">${l}</span>${sub ? `<span class="t2">${sub}</span>` : ""}</span></button>`;
+  let h = night(`<div class="top"><h1>More</h1></div>`) + `<div class="mtabs rb-mt2">`;
+  h += `<button class="rb-door" onclick="tab('track')"><span class="rb-dials" aria-hidden="true">${["pay", "clients", "venues", "bands", "invoices", "coach"].map(k => `<i class="${rb_on(k) ? "on" : ""}" style="--c:var(--t-${rb_thing(k)[1]})"></i>`).join("")}</span><span class="grow"><span class="t1">What I track</span><span class="t2">${off ? `${plural(off, "thing")} turned off` : hid ? `${plural(hid, "thing")} hidden for now` : "Turn off what you don't need"}</span></span>${ICON.chev}</button>`;
+  const hide = (k, h) => `<div class="rb-tile${k === "coach" ? " wide" : ""}">${h}${rb_dots(k, "", rb_thing(k)[2])}</div>`;
+  if (rb_on("coach")) { const c1 = D.coach && D.coach.quiz && nextUp(1)[0]; h += hide("coach", `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, and get asked back"}</span></span></button>`); }
+  const mk = [rb_on("flyers") && hide("flyers", mt("flyers", "Flyers", nFl ? `${plural(nFl, "gig")} could use one` : "", nFl)), rb_on("marketing") && hide("marketing", mt("marketing", "Follow-up", nMk ? `${nMk} to check in with` : "", nMk))].filter(Boolean);
+  h += mk.join("") + mt("admin", "Needs you", nAll ? "" : "All caught up", nAll) + mt("profile", "Profile", "") + mt("options", "Options", "Dark mode, Picky", 0, " slim") + mt("settings", "Settings", "Sign-in, calendar, your data", 0, " slim") + `</div>`;
+  if (!rb_simple()) h += (rb_V.more().match(/<details class="soonbox">[\s\S]*?<\/details>/) || [""])[0];
+  return h + `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
+}
+const rb_hidden = () => Object.entries(D.settings.notNow || {}).filter(([, d]) => d > today()).map(([id, d]) => [id, RB_HIDN[id] || (D.settings.notNowNames || {})[id] || "Something", d]);
+function rb_unhide(id) { delete D.settings.notNow[id]; save(); toast("Showing again"); }
+// Things you said to stop asking about, one line per kind, so they come back from here too.
+const RB_SKIPS = [["client", "clients", "no client"], ["pay", "pay", "no pay"], ["venue", "venues", "no venue"]];
+const rb_skipped = () => [...RB_SKIPS.map(([k, on, w]) => { const n = rb_on(on) ? D.gigs.filter(g => g.skip && g.skip[k]).length : 0; return n && [k, `${plural(n, "gig")} with ${w}`, "Not asking about them"]; }), Object.keys(D.dismissed || {}).length && ["*", `${plural(Object.keys(D.dismissed).length, "thing")} dealt with`, "Taken off Needs you by hand"]].filter(Boolean);
+function rb_askAgain(k) { if (k === "*") D.dismissed = {}; else D.gigs.forEach(g => { if (g.skip) { delete g.skip[k]; if (!Object.keys(g.skip).length) delete g.skip; } }); save(); toast("Back on Needs you"); }
+// The switches. What was off when the page opened sits at the top and stays there: nothing moves under your finger.
+function rb_track() {
+  if (!ui.rbOff) ui.rbOff = RB_THINGS.filter(x => !rb_on(x[0])).map(x => x[0]);
+  const lv = D.settings.level || "advanced", drum = rb_simple();
+  const row = ([k, a, n, sub]) => { const on = rb_on(k), p = RB_NEEDS[k], w = p && !rb_own(p) ? `Turns ${rb_thing(p)[2].toLowerCase()} on too` : sub; return `<label class="check rb-sw" id="tr_${k}"><div class="grow"><div class="t1">${n}</div><div class="t2">${w}</div></div><span class="switch" style="--c:var(--t-${a})"><input type="checkbox" role="switch" aria-label="${n}" ${on ? "checked" : ""} onchange="rb_flip('${k}',this.checked)"><i></i></span></label>`; };
+  const pre = (k, t, s) => `<button type="button" class="rb-pre${lv === k ? " on" : ""}" aria-pressed="${lv === k}" onclick="rb_prePick('${k}')"><b>${t}</b><span>${s}</span></button>`;
+  let h = moreTop("What I track") + `<div class="rb-pres">${pre("simple", "Drummer Mode", "The gig, the pay, who called")}${pre("advanced", "Manager Mode", "Everything")}</div>`;
+  const off = RB_THINGS.filter(x => ui.rbOff.includes(x[0])), hid = rb_hidden(); let after = "";
+  if (off.length) h += `<div id="rb_offs">${sec("Turned off")}</div><div class="card rb-sws">${off.map(row).join("")}</div>`;
+  if (hid.length) h += `<div id="rb_hid">${sec("Hidden for now")}</div><div class="card">${hid.map(([id, n, d]) => `<div class="row"><div class="grow"><div class="t1">${esc(n)}</div><div class="t2">Back ${fdate(d)}</div></div><button class="btn2 sm" data-id="${esc(id)}" onclick="rb_unhide(this.dataset.id)">Show now</button></div>`).join("")}</div>`;
+  const sk = rb_skipped();
+  if (sk.length) after = `<div id="rb_sk">${sec("Not asking about")}</div><div class="card">${sk.map(([k, n, w]) => `<div class="row"><div class="grow"><div class="t1">${n}</div><div class="t2">${w}</div></div><button class="btn2 sm" onclick="rb_askAgain('${k}')">Ask again</button></div>`).join("")}</div>`;
+  RB_AREAS.forEach(([a, l]) => { const R = RB_THINGS.filter(x => x[1] === a && !ui.rbOff.includes(x[0])); if (R.length) h += sec(l, "", a) + `<div class="card rb-sws">${R.map(row).join("")}</div>`; });
+  return h + after + `<p class="hint rb-c" style="margin-top:14px">Off only hides it. Everything you had is kept.</p>`;
+}
+function rb_flip(k, on) { if (on && RB_NEEDS[k] && !rb_own(RB_NEEDS[k])) rb_put(RB_NEEDS[k], true); rb_put(k, on); }
+function rb_prePick(k) { if (D.settings.level === k && !Object.keys(D.settings.off || {}).length && !Object.keys(D.settings.on || {}).length) return; const back = rb_snap(), was = ui.rbOff; ui.rbOff = null; rb_preset(k); rb_undo(k === "simple" ? "Drummer Mode is on" : "Manager Mode is on", () => { ui.rbOff = null; back(); }); }
+// Options keeps how the app looks; what it tracks has moved to its own page.
+function rb_options() {
+  return rb_dom(rb_V.options(), f => {
+    const drop = id => { const h = f.querySelector(id); if (h) { rb_under(h).forEach(e => e.remove()); h.remove(); } };
+    const plays = f.querySelector("#s_plays"), pf = plays && plays.closest(".f"), pk = f.querySelector("#o_picky"), pc = pk && rb_under(pk)[0]; if (pf && pc && rb_on("picky")) pc.append(pf);
+    drop("#o_mode"); drop("#o_coach");
+    if (!rb_on("tiers")) drop("#o_tiers"); else { const l = f.querySelector(`[onchange^="D.settings.tiersOff"]`); if (l) l.closest("label").remove(); }
+    if (!rb_on("splits")) drop("#o_fine");
+    f.querySelector(".nh").insertAdjacentHTML("afterend", `<button class="card rb-todoor" id="o_mode" onclick="go('track')"><span class="grow"><span class="t1">What I track</span><span class="t2">Pay, clients, tiers, Coach: turn things on and off</span></span>${ICON.chev}</button>`);
+    f.querySelector("#o_mode").setAttribute("onclick", "tab('track')");
+  });
+}
+const rb_offPage = (k, was) => (...a) => rb_on(k) ? was(...a) : moreTop(rb_thing(k)[2]) + rb_offCard(k);
+// ---- The taskbar follows what you track. It's only ever rebuilt as the app opens, or as you leave What I track. ----
+const RB_TABS = TABS.slice();
+function rb_tabs() { const no = { money: !rb_on("pay") && !rb_on("expenses"), people: !rb_lists().length }; TABS.splice(0, TABS.length, ...RB_TABS.filter(x => !no[x[0]])); }
+let RB_HERE = "";
+function rb_moved(here) {
+  if (RB_HERE === "track" && here !== "track") { rb_tabs(); ui.rbOff = null; }
+  if (here !== "home") ui.rbOrder = null;
+  if (RB_U && RB_U.at !== nav.tab) rb_undoEnd();   // Undo belongs to the page it was raised on
+  RB_HERE = here; const c = document.documentElement.classList; RB_THINGS.forEach(([k]) => c.toggle("rb-no-" + k, !rb_on(k)));
+}
