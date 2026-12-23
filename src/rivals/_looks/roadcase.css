@@ -89,6 +89,7 @@ html[data-look=roadcase] .rc-tape{position:relative;font-family:var(--hf);font-s
 html[data-look=roadcase] .rc-tape::before,html[data-look=roadcase] .rc-tape::after{content:"";position:absolute;top:-2.5px;bottom:-2.5px;width:9px;background:#EFEBDF;pointer-events:none}
 html[data-look=roadcase] .rc-tape::before{right:calc(100% - 1px);clip-path:polygon(100% 0,14% 0,34% 16%,4% 30%,30% 48%,0 64%,26% 82%,10% 100%,100% 100%)}
 html[data-look=roadcase] .rc-tape::after{left:calc(100% - 1px);clip-path:polygon(0 0,80% 0,100% 15%,70% 33%,96% 50%,66% 68%,92% 84%,74% 100%,0 100%)}
+html[data-look=roadcase] :is(.rb-s:nth-of-type(even),.card+.sec,section:nth-of-type(even)) .rc-tape{transform:rotate(.45deg)}
 html[data-look=roadcase] :is(.kicker,.f>span:not(.mi),.dl .k,.pageend,.nowline,.w-s small,.fk-lab){font-family:var(--hf);font-weight:700;letter-spacing:.065em}
 html[data-look=roadcase] .kicker{font-size:15px;line-height:18.2px}
 html[data-look=roadcase] .f>span:not(.mi){font-size:14px;line-height:16.8px;color:#C3C1BB}
@@ -114,6 +115,7 @@ html[data-look=roadcase] .stat .v{font-size:26px;line-height:1.0154;font-weight:
 
 /* ---------------------------------------------------------------- things you press: plates, knobs, lamps */
 html[data-look=roadcase] :is(.btn,.btn2){font-family:var(--hf);font-size:17px;line-height:18px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:9px}
+html[data-look=roadcase] .btn2.gomore{font-size:15.5px;letter-spacing:.01em}
 html[data-look=roadcase] :is(.btn,.btn2).sm{font-size:16px;letter-spacing:.03em;border-radius:8px}
 html[data-look=roadcase] .btn:not(.red),html[data-look=roadcase] :is(.ra-foot,.ra-card .ra-q,.toast.ra-bar,.rb-undo) .btn2{color:#141416;background:var(--alu);box-shadow:var(--alue);text-shadow:0 1px 0 rgba(255,255,255,.65)}
 html[data-look=roadcase] .btn2{background:var(--g-white);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px #63656C,0 0 0 1px #09090A,0 2px 5px rgba(0,0,0,.45);text-shadow:0 -1px 0 rgba(0,0,0,.6)}
@@ -159,9 +161,12 @@ html[data-look=roadcase] .w-s small{font-size:12px;line-height:14px}
 html[data-look=roadcase] .w-s b{font-family:var(--hf);font-size:17px;line-height:19.6px;letter-spacing:.01em}html[data-look=roadcase] .w-s.c b{font-size:25px;line-height:28px}
 
 /* ---------------------------------------------------------------- the next gig: the stage, lit in its month's color */
+/* bright months (yellow, orange) are held down so white words stay easy to read on the beam */
+html[data-look=roadcase] :is(.nh.ra-stage,.ra-card){--bm:color-mix(in srgb,var(--mc) 74%,#000)}
+@supports (color:oklch(from red min(l,.5) c h)){html[data-look=roadcase] :is(.nh.ra-stage,.ra-card){--bm:oklch(from var(--mc) min(l,.58) c h)}}
 html[data-look=roadcase] .nh.ra-stage::before{background:linear-gradient(var(--night) 0,rgba(11,11,13,0) 56px),
-  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--mc) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--mc) 48%,transparent) 14deg,color-mix(in srgb,var(--mc) 58%,transparent) 24deg,color-mix(in srgb,var(--mc) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
-  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--mc) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#121214,#1A1A1D)}
+  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--bm) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--bm) 48%,transparent) 14deg,color-mix(in srgb,var(--bm) 58%,transparent) 24deg,color-mix(in srgb,var(--bm) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
+  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--bm) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#121214,#1A1A1D)}
 html[data-look=roadcase] .ra-top h1{font-size:46px;line-height:38.8px;letter-spacing:.01em}html[data-look=roadcase] .nh .ra-top.sm h1{font-size:36px;line-height:34.5px}
 html[data-look=roadcase] :is(.ra-date,.ra-sub,.ra-pay span,.fk-lab){color:#DBD8CF}
 html[data-look=roadcase] .fk-lab{font-size:15px;line-height:13px}
@@ -174,8 +179,8 @@ html[data-look=roadcase] .ra-pay b{font-size:41px;line-height:32px;letter-spacin
 /* on a gig's own page it's the lid of a case: metal edge, four corners */
 html[data-look=roadcase] .ra-card{--cn:#B9BCC2 0 9px,#EDEFF1 12.5px,#A6AAB0 16px,#7E8288 19px,#1A1A1C 20px,rgba(0,0,0,.4) 21px,rgba(0,0,0,0) 25px;border-radius:18px;
  background:radial-gradient(circle at 0 0,var(--cn)),radial-gradient(circle at 100% 0,var(--cn)),radial-gradient(circle at 0 100%,var(--cn)),radial-gradient(circle at 100% 100%,var(--cn)),
-  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--mc) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--mc) 48%,transparent) 14deg,color-mix(in srgb,var(--mc) 58%,transparent) 24deg,color-mix(in srgb,var(--mc) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
-  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--mc) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#141416,#1C1C1F);
+  radial-gradient(26% 24% at 92% 0,color-mix(in srgb,var(--bm) 80%,#fff 8%),rgba(0,0,0,0)),conic-gradient(from 184deg at 94% -9%,rgba(0,0,0,0) 0,color-mix(in srgb,var(--bm) 48%,transparent) 14deg,color-mix(in srgb,var(--bm) 58%,transparent) 24deg,color-mix(in srgb,var(--bm) 34%,transparent) 34deg,rgba(0,0,0,0) 50deg),
+  radial-gradient(95% 46% at 40% 100%,color-mix(in srgb,var(--bm) 38%,transparent),rgba(0,0,0,0) 80%),var(--tolex),linear-gradient(#141416,#1C1C1F);
  box-shadow:inset 0 0 0 1.5px #8D9097,inset 0 0 0 2.5px rgba(0,0,0,.6),0 0 0 1px #08080A,0 10px 24px rgba(0,0,0,.5)}
 html[data-look=roadcase] .ra-card .ra-top h1{font-size:39px;line-height:32.6px}
 html[data-look=roadcase] .ra-card .ra-time{font-size:72px;line-height:62.7px}html[data-look=roadcase] .ra-card .ra-time small{font-size:34px}
@@ -200,6 +205,8 @@ html[data-look=roadcase] .gl-red{--led:#FF8D83;background:radial-gradient(110% 1
 /* the year: a row of level meters */
 html[data-look=roadcase] :is(.bars i,.bars .now i){border-radius:2px;background:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px),linear-gradient(to top,#2C9A4B,#5FE084)}
 html[data-look=roadcase] .bars.has .on i{background:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px),linear-gradient(to top,#5FE084,#B6FFC8)}
+/* a client's bars wear their months' colors (set on each bar): only the steps are added */
+html[data-look=roadcase] .bars i[style*=background]{background-image:repeating-linear-gradient(to top,rgba(0,0,0,0) 0 5px,#222226 5px 7px)!important}
 html[data-look=roadcase] .bars>*{font-family:var(--hf);font-size:14px;line-height:16px}
 html[data-look=roadcase] .fk-bar i{border-radius:2px}html[data-look=roadcase] .fk-bar i b{border-radius:1px;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 5px,#222226 5px 7px),color-mix(in srgb,var(--mc) 72%,#fff)}
 html[data-look=roadcase] .ra-br i{border-radius:2px}
@@ -244,6 +251,6 @@ html[data-look=roadcase] .ra-t{border-radius:11px}
 
 /* the smaller phones: the same steps down the standard look takes */
 @media (max-width:389px){html[data-look=roadcase] .tile .v{font-size:30.4px}}
-@media (max-width:350px){html[data-look=roadcase] .ra-top h1{font-size:40px;line-height:33.7px}html[data-look=roadcase] .ra-card .ra-top h1{font-size:34px;line-height:28.6px}
+@media (max-width:350px){html[data-look=roadcase] .segbar button{font-size:12.8px;letter-spacing:0}html[data-look=roadcase] .ra-top h1{font-size:40px;line-height:33.7px}html[data-look=roadcase] .ra-card .ra-top h1{font-size:34px;line-height:28.6px}
 html[data-look=roadcase] .stbar button{font-size:12.5px;line-height:14.7px;letter-spacing:0}html[data-look=roadcase] .seg button{font-size:14px;line-height:16.8px;letter-spacing:.01em}
 html[data-look=roadcase] .rb-door .t1{font-size:21.5px}html[data-look=roadcase] .rb-pre b{font-size:19px}html[data-look=roadcase] .wz-body h1,html[data-look=roadcase] .wiz:has(.ra-su) h1{font-size:33px}}
