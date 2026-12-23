@@ -73,12 +73,12 @@ html[data-look=jukebox] [data-t=home]{--ic:#B3155F}html[data-look=jukebox] [data
 
 /* ---- Type ---- */
 html[data-look=jukebox] :is(h1,h2,.ng-n,.fk-mon-t,.rb-vs-t,.dv-h h2,.mp-h b,.rf-s h3,.stat .v,.tile .v,.pill,.ntiles b,.ra-pay b,.ra-place,.cans b,.rb-pre b,.rb-door .t1){letter-spacing:.005em}
-html[data-look=jukebox] :is(.t1,.btn,.btn2,.chip,.seg button,.segbar button,.unit button,.stbar button,.opill,.back,.lnk,.more,.tag,.st,.toast,.ochip,.ra-date,.ra-low,.ra-st,.ra-q>b,.ra-pay span,.fk-lab,.stat .k,.tile .k,.w-s b,.w-s small,.fk-bar>span,.ntiles span,.kicker,.cal b,.cal u,.tl-i,.cnt,.dl .v b,.rf-s h3 b,.mline,.invt,.ngbtn,.ra-t small,.ra-t b,.csteps .n,.ra-br>span,.bars>*,.wz-tags,.check .grow,.qb-s,.rec,.ra-no){font-family:var(--lf);word-spacing:.07em}
-html[data-look=jukebox] :is(.t1,.st,.tag,.seg button,.segbar button,.stbar button,.ochip,.ra-low,.ra-date,.more,.lnk,.back,.dl .v b,.ra-t b,.stat .k,.tile .k){font-weight:500}
+html[data-look=jukebox] :is(.t1,.btn,.btn2,.chip,.seg button,.segbar button,.unit button,.stbar button,.opill,.back,.lnk,.more,.tag,.st,.toast,.ochip,.ra-date,.ra-low,.ra-st,.ra-q>b,.ra-pay span,.fk-lab,.stat .k,.tile .k,.w-s b,.w-s small,.fk-bar>span,.ntiles span,.kicker,.cal b,.cal u,.tl-i,.cnt,.dl .v b,.rf-s h3 b,.mline,.invt,.ngbtn,.ra-t small,.ra-t b,.csteps .n,.ra-br>span,.bars>*,.wz-tags,.check .grow,.qb-s,.rec,.ra-no,.dl .add,.soonbox summary,.wz-more summary,.rb-more>summary,.gomore){font-family:var(--lf);word-spacing:.07em}
+html[data-look=jukebox] :is(.t1,.st,.tag,.dl .add,.soonbox summary,.seg button,.segbar button,.stbar button,.ochip,.ra-low,.ra-date,.more,.lnk,.back,.dl .v b,.ra-t b,.stat .k,.tile .k){font-weight:500}
 html[data-look=jukebox] :is(.seg button.on,.segbar button.on,.stbar button.on){font-weight:700}
 /* The narrower letters would pull a card's question onto one line; this keeps its answers where they've always been. */
 html[data-look=jukebox] .ra-q>b{font-size:17px;line-height:21px}html[data-look=jukebox] .ra-q>div>*{font-size:16.5px;line-height:21px;letter-spacing:.01em}
-html[data-look=jukebox] :is(.t2,.hint){font-family:Inter,-apple-system,system-ui,sans-serif}
+html[data-look=jukebox] :is(.t2,.hint){font-family:Inter,-apple-system,system-ui,sans-serif;word-spacing:normal}
 html[data-look=jukebox] .w-s.c b{font-family:var(--hf)}
 html[data-look=jukebox] .cal i{font-family:var(--hf);font-size:20px;line-height:21.6px}
 /* Section headings: a sign, not a label. Same height as before. */
