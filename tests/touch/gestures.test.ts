@@ -253,7 +253,7 @@ describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", ()
     const cid = await ph.run(() => { const n: Record<string, number> = {}; D.gigs.forEach((g: any) => { if (g.clientId && g.date < "2026-12-22") n[g.clientId] = (n[g.clientId] || 0) + 1; }); const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; openPeople("client", id); return id; });
     await ph.wait(300);
     expect(await ph.run(() => document.querySelectorAll(".gcards .tl-i").length)).toBe(4); expect(await windows()).toBe(0);
-    const m = await ph.run(() => { const e = document.querySelector(".gomore") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const m = await ph.run(() => { const e = document.querySelector(".gcards + .gomore") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     expect(m.t).toMatch(/Go to Gigs ›$/); await ph.wait(200); await tapAt(m.x, m.y);
     expect(await ph.run(() => [nav.tab, nav.stack.length, ui.gf.client])).toEqual(["gigs", 0, cid]); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true);
     await ph.run((id: string) => openPeople("client", id), cid); await ph.wait(300);
