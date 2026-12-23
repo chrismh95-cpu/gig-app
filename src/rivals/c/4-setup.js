@@ -55,14 +55,14 @@ function rc_setupOpen(fromTop) {
 const rc_pickyQuiet = () => { if (D.settings.pickyOff == null && D.settings.pickyBtn == null) D.settings.pickyBtn = true; };
 function rc_setupDone() { rc_pickyQuiet(); const s = SU(); s.done = today(); ["at", "put", "made"].forEach(k => delete s[k]); RCQ = null; wizClose(); save(); tab("home"); if (RC_AFTER === "cal") calStart(); }
 // Signed in from the first question: an account with gigs in it has nothing to set up.
-function rc_suSignedIn() { if (RCQ && RCQ.flow && (D.gigs.length || !setupDue())) { if (D.setup) D.setup.done = D.setup.done || today(); RCQ = null; wizClose(); save(); tab("home"); } else if (RCQ && RCQ.flow) rcq_step(0); else if (setupDue() && !$("#sheet").innerHTML) setupOpen(); }
+function rc_suSignedIn() { const up = rcq_on() && RCQ.flow; if (up && (D.gigs.length || !setupDue())) { if (D.setup) D.setup.done = D.setup.done || today(); RCQ = null; wizClose(); save(); tab("home"); } else if (up) rcq_step(0); else if (setupDue() && !$("#sheet").innerHTML) setupOpen(); }
 
 // ---- No gigs yet: two ways in, nothing else.
 function rc_firstGig() {
   const wait = (CALQ || []).length, cal = (D.setup || {}).cal, first = wait || ["apple", "google"].includes(cal);
   const b = (l, s, fn, on, ic) => `<button class="${on ? "btn" : "btn2"} rc-way" onclick="${fn}"><i>${ic}</i><span>${l}<small>${s}</small></span></button>`;
   const l = [b("Add a gig", "Where, when and what it pays", "gigForm()", !first, ICON.plus), wait ? b("Sort my calendar", `${plural(wait, "event")}: which ones are gigs?`, "rcq_open('gigs')", first, ICON.calendar) : b("Bring in my calendar", "Pulls in the gigs you already have", "calStart()", first, ICON.calendar)];
-  return `<div class="card pad rc-first"><h2>No gigs in here yet</h2>${(first ? l.reverse() : l).join("")}</div>`;
+  return `<div class="card pad rc-first fgig"><h2>No gigs in here yet</h2>${(first ? l.reverse() : l).join("")}</div>`;
 }
 piece("c", "setup", { label: "Four questions", note: "Setup is four cards, each can be skipped, and the last one puts your next gig in.", fns: { setupOpen: rc_setupOpen, firstGig: rc_firstGig, suSignedIn: rc_suSignedIn } });
 piece("c", "add", { label: "One card", note: "A new gig is one short card; what you leave blank is asked later.", fns: { gigForm: rc_gigForm, tplGig: rc_tplGig } });

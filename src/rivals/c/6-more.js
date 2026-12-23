@@ -54,7 +54,11 @@ function rc_follow() {
 // People in Drummer Mode: just who hires you. Everyone and everything else is still there in Manager Mode.
 const rc_oldPeople = VIEWS.people;
 function rc_people() {
-  if (!rc_simple()) return rc_oldPeople(); ui.people = "clients";
+  if (!rc_simple()) {   // Who's gone quiet sits on top of the clients: that's where you'd look for someone to call.
+    const h = rc_oldPeople(), i = h.indexOf("</header>") + 9, l = ui.people === "clients" && rc_followUps() ? rc_quiet() : [];
+    return !l.length ? h : h.slice(0, i) + `<div class="card rc-hush"><button class="row" id="p_quiet" onclick="${l.length === 1 ? `rc_hiOpen('${l[0].c.id}')` : "markOrigin();tab2('marketing')"}"><span class="grow" style="min-width:0"><span class="t1 ell">${l.length === 1 ? `${esc(l[0].c.name)} has gone quiet` : `${l.length} clients have gone quiet`}</span><span class="t2">${l.length === 1 ? `Last played ${rc_since(l[0].s.last || l[0].due.since)}` : "Send them a hello"}</span></span>${ICON.chev}</button></div>` + h.slice(i);
+  }
+  ui.people = "clients";
   return night(`<div class="top"><h1>People</h1><div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus" aria-label="Add" onclick="clientForm()">${ICON.plus}</button></div></div>`) + PEOPLE.clients();
 }
 // What's turned off also leaves the pages this version didn't redraw (the gig page).
@@ -75,5 +79,5 @@ VHOOKS.push(here => {
 // Drummer Mode has no tiers: no metal picks, no Tier sort. The amounts you set are kept.
 VHOOKS.push(() => { document.documentElement.classList.toggle("rc-simple", rc_simple() && vRunning("more", "c")); });
 
-piece("c", "people", { label: "Just clients", note: "In Drummer Mode, People is only who hires you.", views: { people: rc_people } });
+piece("c", "people", { label: "Just clients", note: "Clients who have gone quiet sit on top; in Drummer Mode, People is only who hires you.", views: { people: rc_people } });
 piece("c", "more", { label: "On and off", note: "Options starts with everything you can turn off, and everything you did, each back in one tap.", views: { more: rc_more, options: rc_options, marketing: rc_follow } });

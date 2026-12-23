@@ -1,7 +1,7 @@
 // Version C, "One thing at a time": real touches through what it changed. The sixteen jobs people are asked to do are in here.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
-declare const D: any, tab: any, importICS: any, CALQ: any, RCQ: any, OUTBOX: any, openGig: any, nav: any, save: any, render: any, rc_cards: any, trackOff: any, go: any, openPeople: any, vPick: any, VAREAS: any;
+declare let D: any; declare const _d: any, tab: any, importICS: any, CALQ: any, RCQ: any, OUTBOX: any, openGig: any, nav: any, save: any, render: any, rc_cards: any, trackOff: any, go: any, openPeople: any, vPick: any, VAREAS: any;
 let ph: Phone;
 beforeAll(startAll); afterAll(stopAll);
 afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
@@ -81,6 +81,16 @@ describe("a pile of imported gigs", () => {
     expect(seen.at(-1)).toBe("That's everything"); expect(taps).toBeLessThan(13);
     expect(await ph.run(() => D.gigs.filter((g: any) => g.needsInfo || !g.clientId || !g.pay).length)).toBe(0); expect(await ph.run(() => D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "paid").length)).toBe(0);
   });
+  test("Drummer Mode only asks about money: not who the client is, not who played", async () => {
+    await pile(); await tapOn("#rc_later"); await ph.run(() => { D.settings.level = "simple"; save(); }); await tapOn("#needs"); const seen: string[] = [];
+    for (let i = 0; i < 20 && await q() !== "That's everything"; i++) { const s = await q(); seen.push(s); await tapText(/paid for/.test(s) ? "Yes, all of them" : /these pay/.test(s) ? "They all paid" : /pay/.test(s) ? /^\$/ : "Don't know yet"); }
+    expect(seen.join(" | ")).not.toMatch(/client|played|hired/i); expect(await ph.run(() => D.gigs.filter((g: any) => !g.pay).length)).toBe(0); expect(await ph.run(() => rc_cards("all").length)).toBe(0);
+  });
+  test("calendar events nobody could call: gig or not, on a card each", async () => {
+    ph = await Phone.open("iPhone 14", true); await ph.run(() => { const W = window as any; W.eval("RCQ=null;wizClose()"); D.setup = { done: "2026-12-22" }; D.settings.pickyBtn = true; save(); W.eval(`CALQ=[["k1","Jam at Pete's","2026-12-26"],["k2","Jam at Pete's","2027-01-09"],["k3","Dentist","2026-12-28"]].map(([k,t,d])=>({key:k,uid:k,title:t,date:d,start:"19:00",end:"21:00",location:"",desc:"",pay:0}));tab("home")`); }); await ph.wait(200);
+    await tapText("Sort my calendar"); expect(await q()).toMatch(/gig/i); await fits("calendar card"); const first = await ph.run(() => document.querySelector(".rc-top b")!.textContent!); expect(first).toBe("Jam at Pete's"); await tapOn(".rc-ans .rc-a:nth-child(1)"); expect(await ph.run(() => [D.gigs.map((g: any) => g.date).sort(), CALQ.length])).toEqual([["2026-12-26", "2027-01-09"], 1]);
+    for (let i = 0; i < 6 && await ph.run(() => document.querySelector(".rc-top b")?.textContent) !== "Dentist"; i++) await tapText("Don't know yet"); expect(await ph.run(() => document.querySelector(".rc-top b")!.textContent)).toBe("Dentist"); await tapText(/^(No|Not a gig)/); expect(await ph.run(() => [D.gigs.length, CALQ.length])).toEqual([2, 0]);
+  });
   test("Later leaves cleanly, Home says where to pick up, and it does", async () => {
     await pile(); await tapText("Just me"); await tapText("Yes, all"); const s = await q(); await tapOn("#rc_later"); expect(await ph.run(() => [nav.tab, !!document.querySelector("#wiz")])).toEqual(["home", false]);
     expect(await ph.run(() => document.querySelector("#needs")!.textContent)).toContain(`${await ph.run(() => D.gigs.length)} gigs need a few details`); await fits("home, half done"); await tapOn("#needs"); expect(await q()).toBe(s);
@@ -122,6 +132,17 @@ describe("the rest of it", () => {
   test("every page opens and fits, small phone too", async () => {
     ph = await Phone.open("iPhone SE"); for (const t of ["home", "gigs", "people", "money", "more", "admin", "options", "marketing", "profile", "settings", "flyers", "coach"]) { await ph.run((t: string) => tab(t), t); await ph.wait(120); expect(await ph.run(() => document.querySelector("#app")!.firstElementChild!.matches(".nh,.gtop") || !!document.querySelector("#app .nh")), t).toBe(true); await fits(t); }
     await ph.run(() => tab("home")); await tapOn("#needs"); for (let i = 0; i < 4; i++) { await fits("card " + i); await tapOn(".rc-ans .rc-a:nth-child(2)"); }
+  });
+  test("text from outside is only ever text: no card, page or button runs any of it", async () => {
+    ph = await Phone.open(); const ODD = `x');window.__ran=1;('"><img src=x onerror=window.__ran=1>&#39;);window.__ran=1;(&#39;[{`;
+    const bad = await ph.run((odd: string) => {
+      const W = window as any, out: string[] = []; D.clients.forEach((c: any) => { c.name += odd; }); D.venues.forEach((v: any) => { v.name += odd; }); D.bands.forEach((b: any) => { b.name += odd; });
+      D.gigs.forEach((g: any, i: number) => { g.title += odd; if (g.date < "2026-12-01") { g.needsInfo = true; g.status = "booked"; g.payments = []; g.clientId = i % 2 ? g.clientId : ""; g.pay = 0; delete g.skip; } if (i % 5 === 0) { g.skip = { pay: true, client: true }; g.said = { pay: true, client: true }; } }); D.clients[1].noContact = true; save();
+      const look = (at: string) => { if (document.querySelector("img[src=x]")) out.push("element: " + at); for (const e of document.querySelectorAll("*")) for (const a of e.attributes) if (/^on/.test(a.name) && /__ran|onerror|<img/.test(a.value)) out.push(at + ": " + a.value.slice(0, 120)); };
+      const walk = (scope: string, deep: boolean) => W.eval(`rc_cards("${scope}")`).forEach((c: any) => { W.eval(`rcq_layer()`); W.__c = c; W.eval(`RCQ={scope:"${scope}",subs:[],hist:[],done:0,total:1,did:0};rcq_draw(window.__c)`); look(c.k.slice(0, 5)); if (deep) for (let i = 0; i < c.opts.length; i++) { if (/Text|Email|page|Go to/.test(c.opts[i].l)) continue; const was = JSON.stringify(D); W.eval(`RCQ.subs=[];rcq_draw(window.__c)`); let r: any; try { r = c.opts[i].go(); } catch (e) { out.push("stopped: " + c.q.slice(0, 40) + " / " + c.opts[i].l.slice(0, 30) + ": " + e); } if (r && r.q) { W.__r = r; W.eval("rcq_draw(window.__r)"); look("sub " + c.k.slice(0, 5)); } D = JSON.parse(was); } });
+      walk("all", false); walk("gigs", true); walk("money", true); W.eval("RCQ=null;wizClose()");
+      for (const t of ["home", "money", "more", "admin", "options", "marketing", "people"]) { tab(t); look(t); } return [...new Set(out)].slice(0, 8);
+    }, ODD); expect(bad).toEqual([]); await ph.wait(200); expect(await ph.run(() => (window as any).__ran)).toBeUndefined();
   });
   test("the keyboard: the card's top row steps aside and the box stays in view", async () => {
     ph = await Phone.open(); await tapOn(".plus.big"); for (const how of ["tab", "home"] as const) { await tapOn("#rc_apay"); await ph.keyboard(true, how); await ph.wait(500); const b = await ph.box("#rc_apay"), h = await ph.run(() => visualViewport!.height); expect(b.y).toBeGreaterThan(0); expect(b.y + b.h).toBeLessThan(h); expect(await ph.run(() => document.querySelector("#rc_later")!.getClientRects().length)).toBe(0); await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.keyboard(false, how); await ph.wait(300); }

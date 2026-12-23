@@ -115,7 +115,7 @@ function rc_income() {
   h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   h += `<div id="m_month" style="margin-top:16px">${rc_monthHTML(act, `go('month','${t.slice(0, 7)}')`)}</div>`;
   h += `<div id="owes">${sec("Who owes you", sum ? money(sum) : "")}</div><div class="card">${capList("owe", owe.map(rc_oweRow), empty("Nobody owes you anything."), { n: 5 })}</div>`;
-  if (owe.reduce((a, o) => a + o.l.length, 0) > 2) h += `<button class="btn2 gomore" onclick="seeUnpaid('${act}')">Mark several paid at once</button>`;
+  if (owe.reduce((a, o) => a + o.l.length, 0) > 1) h += `<button class="btn2 gomore" onclick="seeUnpaid('${act}')">Go to unpaid gigs</button>`;
   h += sec(y) + `<div class="tiles"><div class="tile gl-green"><div class="k">Came in</div><div class="v num">${money(earned)}</div><div class="s">${plural(yr.length, "payment")}</div></div><div class="tile gl-navy"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">${plural(gs.filter(g => g.date >= t && g.status === "booked").length, "gig")}</div></div></div>`;
   const months = []; const d0 = pd(t); d0.setDate(1); for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
   const per = months.map(m => pays.filter(p => p.date.slice(0, 7) === m).reduce((a, p) => a + +p.amount, 0)), mx = Math.max(1, ...per), pick = months.includes(ui.moneyMonth) ? ui.moneyMonth : "";

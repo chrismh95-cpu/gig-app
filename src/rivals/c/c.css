@@ -75,7 +75,7 @@ html.typing .rcq .wz-body.rc-body{padding-top:calc(env(safe-area-inset-top) + 12
 .rc-sw{gap:10px}.rc-sw .t1{overflow-wrap:anywhere}.rc-sw button{flex:none;white-space:nowrap}
 html.v-more-c #o_coach,html.v-more-c #o_coach+.card,html.v-more-c #o_tiers+.card>label.check{display:none}
 .rcq .check :is(.t1,.t2){display:block}
-html:is(.v-more-c,.v-needs-c,.v-money-c) .row .grow>span:is(.t1,.t2){display:block}
+html:is(.v-more-c,.v-needs-c,.v-money-c,.v-people-c) .row .grow>span:is(.t1,.t2){display:block}
 
 /* The Next gig card, shorter: when, where, what it pays */
 .rc-nw{display:block;width:100%;text-align:left;padding:0 2px 12px;color:var(--ink)}.rc-nw .ng-n{font-size:24px}.rc-nw .t2{display:block;margin-top:2px;font-size:15px}
@@ -86,4 +86,5 @@ html.rc-simple .pill::before,html.rc-simple #o_tiers,html.rc-simple #o_tiers+.ca
 html.rc-simple :is(.c-bronze,.c-silver,.c-gold,.c-diamond){background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
 .rc-card:has(.rc-form) .rc-top{min-height:48px;padding-top:11px;padding-bottom:10px}.rcq .rc-card:has(.rc-form) .rc-form{gap:7px}
 /* A long list to tick: the button stays in reach, and gives way as soon as you type. */
-html:not(.typing) .rc-card:has(.rc-ticks,.rc-odd) .rc-ans{position:sticky;bottom:-34px;z-index:1;margin:auto -18px 0;padding:14px 18px 0;background:linear-gradient(transparent,var(--surf,#fff) 14px)}
+html:not(.typing) .rc-card:has(.rc-ticks,.rc-odd) .rc-ans{position:sticky;bottom:calc(-34px - env(safe-area-inset-bottom));z-index:1;margin:auto -18px -18px;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:0 0 26px 26px;background:linear-gradient(transparent,var(--surf,#fff) 16px)}
+.rc-hush{margin-bottom:14px}

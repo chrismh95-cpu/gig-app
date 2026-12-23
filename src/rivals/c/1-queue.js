@@ -100,7 +100,7 @@ function rcq_back() {
 }
 // A fixed row of questions (the setup): RCQ.flow = [() → a card, or null to leave it out], RCQ.at = which one.
 function rcq_step(d) {
-  RCQ.subs = []; let c = null; while ((RCQ.at += d) >= 0 && RCQ.at < RCQ.flow.length && !(c = RCQ.flow[RCQ.at]()));
+  RCQ.subs = []; let c = null; for (RCQ.at += d; RCQ.at >= 0 && RCQ.at < RCQ.flow.length && !(c = RCQ.flow[RCQ.at]()); RCQ.at += d || 1);
   if (!c) return RCQ.finish();
   RCQ.done = RCQ.at; RCQ.total = RCQ.flow.length; RCQ.more = RCQ.flow.length - RCQ.at; if (RCQ.keep) RCQ.keep(RCQ.at); rcq_draw(c, d <= 0);
 }
