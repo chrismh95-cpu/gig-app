@@ -140,7 +140,7 @@ test("the gig page says each money number once, and the split, the players and t
   await tap("details.fk-row > summary"); expect(await js("document.querySelector('details.fk-row').open")).toBe(true); expect(await text("details.fk-row")).toContain("Edit split");
   await js("save()"); await ph.wait(150); expect(await js("document.querySelector('details.fk-row').open")).toBe(true);
   await tap("details.fk-top > summary", "Who's playing"); expect(await text("details.fk-top[open]")).toMatch(/\(you\)/);
-  expect(await js("document.documentElement.scrollHeight")).toBeLessThan(2600); await sound("leader's gig");
+  expect(await js("document.documentElement.scrollHeight")).toBeLessThan(process.env.WIDE ? 2700 : 2600); await sound("leader's gig");   // wider letters wrap a few more lines
   await ph.close(); await as("B"); await js("openGig(VG().filter(g => g.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0].id)"); await ph.wait(200);
   expect(await js("document.documentElement.scrollHeight")).toBeLessThan(1250); expect(await text()).not.toMatch(/Getting paid|Fun stats|Who's playing/); await sound("drummer's gig");
 }, 60000);
@@ -286,6 +286,15 @@ test("They're fine as they are means it, and Money's Fill in lands on a pay box"
   expect(await js("!!document.querySelector('#sheet #g_pay')"), "the gig's own pay box, not an empty list").toBe(true); await sound("fill in");
 }, 60000);
 
+
+test("a tidy-up opened from Money's Fill in comes back to Money, where the numbers now show; from Home it lands on Home as before", async () => {
+  await as("C"); await js("tab('money')"); await ph.wait(300); expect(await text(".fk-mon-t")).toMatch(/gigs? so far/);
+  await js("fk_fillPay()"); await ph.wait(400); expect(await text("#sheet")).toContain("40 gigs to tidy up");
+  await tap("#sheet .shtop .back", "Later"); await ph.wait(300); expect(await js("nav.tab + '|' + !!document.querySelector('#sheet .shead')"), "Later: still on Money").toBe("money|false");
+  await js("fk_fillPay()"); await ph.wait(400); await tap("#fk_pp_0"); await ph.page.keyboard.type("150"); await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn"); await ph.wait(300); await tap("#ask_yes"); await ph.wait(400);
+  expect(await js("nav.tab"), "saved: back on Money").toBe("money"); expect(await text(".fk-mon-t"), "and the month is in dollars now").toMatch(/\$/); expect(await js("scrollY")).toBe(0); await sound("back on Money");
+  await ph.close(); await as("C"); await js("batchFill()"); await ph.wait(400); await tap("#sheet .shtop .back", "Later"); await ph.wait(300); expect(await js("nav.tab")).toBe("home");
+}, 60000);
 
 test("fix round 1: who owes you leads Money and every row says where it stands; the month says so far and what's booked", async () => {
   await as("D"); await js("tab('money')"); await ph.wait(300);

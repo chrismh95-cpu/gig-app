@@ -14,12 +14,15 @@ function fk_pileOf(l) {
   const f = l[0], had = FK_P[f.id]; if (had) return had; const own = guessGig(f), ai = (D.cal.aiGroups || {})[f.aiGroup] || {}, n = fk_pname(l), c = matchIn(ai.client, D.clients) || client(own.clientId) || D.clients.find(x => plain(x.name) === plain(n.name));
   return (FK_P[f.id] = { c: c ? c.id : l.length > 1 && n.sure ? "__title" : "__none", p: mode(l.map(g => g.pay || "")) || ai.pay || "", a: (matchIn(ai.band, D.bands) || {}).id || own.act || (band(f.act) ? f.act : "solo") });
 }
+// Done or "Later" in the tidy-up: back to where you opened it from. From Money (its "Fill in") that's Money, where the numbers you
+// just typed now show; from anywhere else it's what today's app does (Home at Needs you, or the page you were on).
+function fk_sortLeave() { if (nav.tab === "money" && !nav.stack.length) { closeSheet(); render(); return scrollTo(0, 0); } sortLeave(); }
 function fk_batchFill() {
   const gr = batchGroups(); if (!gr.length) { FK_P = {}; return ra_batchFill0(); }
   REOPEN = fk_batchFill; const show = gr.slice(0, STEP), n = gr.reduce((a, l) => a + l.length, 0), t = today(), past = gr.flat().some(g => g.date < t), cl = rb_on("clients"), pay = rb_on("pay"), who = rb_on("bands") && D.bands.length, acts = who ? actOpts().filter(o => o[0] !== "__new") : [];
   FK_P.gr = show; if (FK_P.quiet === undefined) FK_P.quiet = true;
   const opt = (L, cur) => L.map(([v, w]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(w)}</option>`).join("");
-  openSheet(shead(`${plural(n, "gig")} to tidy up`, `<button class="back" onclick="sortLeave()">Later</button>`) + `<p class="ra-lead">One line per kind of gig.${pay ? " Put in what each one paid, if you remember." : ""} Blank is fine.</p>${cl ? `<button type="button" class="lnk fk-noask" onclick="fk_noClients()">I don't keep track of who books me ›</button>` : ""}` +
+  openSheet(shead(`${plural(n, "gig")} to tidy up`, `<button class="back" onclick="fk_sortLeave()">Later</button>`) + `<p class="ra-lead">One line per kind of gig.${pay ? " Put in what each one paid, if you remember." : ""} Blank is fine.</p>${cl ? `<button type="button" class="lnk fk-noask" onclick="fk_noClients()">I don't keep track of who books me ›</button>` : ""}` +
     show.map((l, i) => { const f = l[0], x = fk_pileOf(l), sp = l.length > 1 ? `${l.length} gigs, ${fshort(f.date)} to ${fshort(l[l.length - 1].date)}` : fdate(f.date), name = fk_pname(l).name;
       return `<div class="card ra-pl" data-i="${i}"><div class="ra-pt"><div class="grow"><b>${esc(f.title)}</b><span>${sp}</span></div><button type="button" class="ra-x" aria-label="Not a gig: ${esc(f.title)}" onclick="fk_pileNot(${i})">✕</button></div>
         ${cl || pay || who ? `<div class="ra-pf">${cl ? `<select id="fk_pc_${i}" class="in" aria-label="Who booked it" onchange="this.value==='__off'?fk_noClients():fk_pileKeep(${i},'c',this.value)">${opt([["__title", name], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client"], ["__off", "Stop asking who booked me"]].filter(o => o[0] !== "__title" || !D.clients.some(c => plain(c.name) === plain(name))), x.c)}</select>` : ""}${pay ? moneyIn("fk_pp_" + i, x.p || "", `placeholder="${l.length > 1 ? "Each" : "Pay"}" aria-label="What each paid" oninput="fk_pileKeep(${i},'p',this.value)"`) : ""}${who ? `<select id="fk_pa_${i}" class="in fk-pa" aria-label="Who played" onchange="fk_pileKeep(${i},'a',this.value)">${opt(acts, x.a)}</select>` : ""}</div>` : ""}
@@ -69,6 +72,6 @@ async function fk_pileSave() {
   });
   const keep = { quiet: FK_P.quiet, unpaid: FK_P.unpaid, recent: FK_P.recent }, owe = fresh && !pNew; FK_P = {}; clearTimeout(TIMER); save();
   if (batchGroups().length) { Object.assign(FK_P, keep, { at: ts }); return fk_batchFill(); }
-  const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; sortLeave();
+  const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; fk_sortLeave();
   toast(`${plural(n, "gig")} tidied up${left ? ". Skipped ones wait in Needs you" : owe ? ". The newer ones are under Who owes you" : ""}`);
 }
