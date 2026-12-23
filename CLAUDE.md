@@ -355,6 +355,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Names: script parts and logic exports share one namespace; a clash only shows when the page runs (the build passes). Check a new top-level name isn't taken.
 - Backup: backup/v0.46-before-v0.47.
 
+## v0.48: softer edges, swipe the Next gig card (Dec 23, round 26)
+- **The white haze over the dark top** (his iPhone, v0.45): newer iPhones blend the strip behind the clock from the **body's own background color**, so `html` and `body` are both navy now and the light page is painted on top (`body::before`, z -3, inside body's own stacking context). Never give `body` a light background again. **Not checked on a real iPhone yet.**
+- **The page is a rounded sheet on the dark:** `.nh::before` = the dark, `.nh::after` = the sheet's shoulders and a blue wash fading down, `body::before` = the page with a faint blue shade at both edges (the "frame"). Wizards match (`.wz-body`). On screens wider than 520px the sides stay navy.
+- **Next gig card swipes** (`nextDeck`, `homeCard`, `homeStep` in `home.js`): same engine as the gig page (`data-sw="gig"`, plus `data-home` and `data-gap="9"`, so the neighbors' edges peek in). `ui.homeGig` = the one showing, reset by `tab("home")`. Past cards show Expenses instead of Directions and never look up a drive.
+- `renderSoon()` (swipe.js): use it instead of `render()` for anything that arrives on its own; it waits until no finger is down.
+- Backup: v0.47 is commit tag `v0.47` on main.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

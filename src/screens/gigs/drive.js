@@ -22,7 +22,7 @@ function driveFor(to, quiet) {
         const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=false`);
         const j = await r.json(); D.drive[k] = { min: Math.round(j.routes[0].duration / 60), mi: Math.round(j.routes[0].distance / 160.9344) / 10 };
       } catch (e) { if (!hit) D.drive[k] = { err: 1, at: Date.now() }; }
-      delete driveBusy[k]; store(JSON.stringify(D)); schedulePush(true); if (!quiet) render();
+      delete driveBusy[k]; store(JSON.stringify(D)); schedulePush(true); if (!quiet) renderSoon();
     })();
   }
   return hit || { busy: 1 };
@@ -38,10 +38,12 @@ async function milesFill(gs) {
 const driveKnown = g => { const to = addressOf(g), h = D.settings.home, d = to && h && (D.drive || {})[h + "|" + to]; return d && d.min != null ? d.min : null; };
 const fmtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + "m" : "");
 const minus = (t, m) => { const [h, mm] = t.split(":").map(Number); let x = h * 60 + mm - m; x = (x + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
-function driveStat(g) {
+// quiet = only what's already known (the cards waiting either side of the Next gig card, and gigs already played).
+function driveStat(g, quiet) {
   const to = addressOf(g), s = D.settings; if (!to) return "";
-  if (!s.home) return `<button class="stat s-drive" style="text-align:left" onclick="markOrigin();tab2('profile')"><div class="k">Drive</div><div class="v">Add home</div><div class="s">in Profile</div></button>`;
-  const d = driveFor(to), href = `https://maps.apple.com/?saddr=${encodeURIComponent(s.home)}&daddr=${encodeURIComponent(to)}&dirflg=d`;
+  if (!s.home) return quiet && g.date < today() ? "" : `<button class="stat s-drive" style="text-align:left" onclick="markOrigin();tab2('profile')"><div class="k">Drive</div><div class="v">Add home</div><div class="s">in Profile</div></button>`;
+  if (quiet && driveKnown(g) == null) return "";
+  const d = quiet ? { min: driveKnown(g) } : driveFor(to), href = `https://maps.apple.com/?saddr=${encodeURIComponent(s.home)}&daddr=${encodeURIComponent(to)}&dirflg=d`;
   const v = d.min != null ? fmtMin(d.min) : d.busy ? "…" : "Maps ›";
   const leave = d.min != null && (g.loadIn || g.start) ? `<div class="s">leave by ${ftime(minus(g.loadIn || g.start, d.min + 10))}</div>` : "";
   return `<a class="stat s-drive" style="text-decoration:none;color:inherit" href="${href}" target="_blank" rel="noopener"><div class="k">Drive</div><div class="v num">${v}</div>${leave}</a>`;

@@ -13,17 +13,24 @@ html[data-tab=money],[data-c=money]{--tc:var(--t-money)}
 html[data-tab=more],[data-c=more]{--tc:var(--t-more)}
 .sec{color:var(--tc)}.sec span{color:var(--mute)}
 
-/* The dark top. The html color shows behind the clock and when the page bounces, so the page begins and ends in the same dark. */
-html{background:var(--night)}
-body{min-height:100vh;min-height:100svh}
+/* The dark top, and the page as a light sheet with rounded shoulders lying on it.
+   iPhones (iOS 26) blend the strip behind the clock from the body's own background color, so html AND body are the dark one and the
+   light page is painted on top of them (body::before). A light body put a white haze over the dark top (v0.45). */
+html,body{background:var(--night)}
+body{position:relative;z-index:0;min-height:100vh;min-height:100svh}
 html::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--night);z-index:14;pointer-events:none}
-.nh{margin:calc(-18px - env(safe-area-inset-top)) -16px 16px;padding:calc(env(safe-area-inset-top) + 16px) 16px 16px;background:linear-gradient(var(--night),var(--night2));color:#fff;
- box-shadow:0 0 0 100vmax var(--night2);clip-path:inset(0 -100vmax)}
+/* The page: a touch of the dark blue at both edges, like a frame you feel more than see. */
+body::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100%;max-width:520px;transform:translateX(-50%);z-index:-3;background:linear-gradient(90deg,rgba(38,58,98,.17),rgba(38,58,98,.05) 9px,rgba(38,58,98,0) 22px,rgba(38,58,98,0) calc(100% - 22px),rgba(38,58,98,.05) calc(100% - 9px),rgba(38,58,98,.17)),var(--bg)}
+.nh{position:relative;margin:calc(-18px - env(safe-area-inset-top)) -16px 0;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px;color:#fff}
+.nh::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(var(--night),var(--night2))}
+/* The sheet's shoulders, and a wash of blue that fades out going down. */
+.nh::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 24px);height:300px;z-index:-1;border-radius:26px 26px 0 0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(38,58,98,.17),rgba(38,58,98,.05) 9px,rgba(38,58,98,0) 22px,rgba(38,58,98,0) calc(100% - 22px),rgba(38,58,98,.05) calc(100% - 9px),rgba(38,58,98,.17)),linear-gradient(#DCE6F3,var(--bg));box-shadow:0 -1px 0 rgba(255,255,255,.22),0 -8px 22px rgba(8,14,30,.28);clip-path:inset(-40px 0 0 0)}
 .nh .top{margin:0}.gtop .nh .top{margin:0}
-.nh .kicker{color:#B9C9E4;margin:0!important}
+.nh .kicker{color:#DCE7F6;margin:0!important}
 .nh .back{color:#CFE4F8}
 .nh .opill{color:#fff;background:rgba(255,255,255,.18)}
-.nh:has(>.backrow:only-child){padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}
+.nh:has(>.backrow:only-child){padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:32px}
 .nh .plus:not(.alt){background:var(--g-white);color:var(--ink);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,0,0,.35)}
 .nh .plus.alt{background:linear-gradient(rgba(255,255,255,.26) 0,rgba(255,255,255,.17) 49%,rgba(255,255,255,.1) 51%,rgba(255,255,255,.15) 100%);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .nh :focus-visible{outline-color:#fff}
@@ -54,6 +61,8 @@ nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
 
 /* Next gig: the month's color across the top with the date, everything else a little tighter so the page below shows. */
 .metal-card.ngig>div{padding:0;overflow:hidden}
+/* Swipe it: earlier gigs to the left, later ones to the right, their edges just showing. */
+.nclip{--hgap:9px;margin-top:-4px}.nclip~*{opacity:1}.ng-back{display:block;margin:-6px auto 4px;padding:8px 16px}
 .mq{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background-color:var(--mc);padding:9px 16px;text-align:left}
 .mq h2{font-size:18px;letter-spacing:-.01em;min-width:0}.mq b{flex:none;font-size:14px}
 .ng-b{padding:12px 14px 14px}
@@ -65,8 +74,10 @@ nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
 .ng-s .stat .v{font-size:17px}.ng-s .s-drive .v:not(.num){font-size:15px;line-height:1.35}
 .ng-b .btn,.ng-b .btn2{padding-top:8px;padding-bottom:8px}
 
-/* The wizards' top row matches. */
-.wz-top{position:relative;padding-bottom:8px;background:linear-gradient(var(--night),var(--night2));box-shadow:0 0 0 100vmax var(--night2);clip-path:inset(0 -100vmax)}
+/* The wizards match: dark top, the question on a sheet with the same shoulders. */
+.wiz{background:var(--night2)}.wz-top{background:linear-gradient(var(--night),var(--night2));padding-bottom:10px}
+.wz-body{background:linear-gradient(#DCE6F3,var(--bg) 300px);border-radius:26px 26px 0 0;padding-top:20px}.wz-foot{background:var(--bg)}
+html.typing .wz-body{border-radius:0}
 .wz-top .back{color:#CFE4F8}.wz-top progress{background:rgba(255,255,255,.22)}.wz-top progress::-webkit-progress-value{background:#CFE4F8}.wz-top progress::-moz-progress-bar{background:#CFE4F8}
 /* Times never break in two: each tile is as wide as its time needs, and the row wraps when four (a gig with a call time) don't fit. */
 .ng-s{flex-wrap:wrap}.ng-s .stat{flex:1 1 auto;width:auto}.ng-s .stat :is(.k,.v){white-space:nowrap}.ng-s .s-play .s{white-space:nowrap}.ng-s .s-drive .s{width:0;min-width:100%}

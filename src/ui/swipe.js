@@ -29,9 +29,11 @@ function segAnimate() {
 const txOf = el => { if (!el) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0; };
 function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.transition = "none"; el.style.transform = `translateX(${from}px)`; void el.offsetWidth; el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.3,1)`; el.style.transform = ""; }
 let SW = null;
+// For news that arrives on its own (a drive time): waits until no finger is down, so nothing is redrawn under one.
+function renderSoon() { SW ? setTimeout(renderSoon, 300) : render(); }
 const SWX = "input,textarea,select,.chips,.swipe,.segbar,.selbar";
 const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
-const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + 28;
+const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + S.gap;
 const swCan = (S, d) => { if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };
 const swTouch = (S, list) => [...list].find(t => t.identifier === S.id);
 addEventListener("touchstart", e => {
@@ -42,7 +44,7 @@ addEventListener("touchstart", e => {
   const kind = z.dataset.sw; if (kind === "seg" && el.closest(SWX)) return;
   const card = kind === "gig" ? $("#hsw") : swCard(z), wh = kind === "gig" ? $("#gwheel") : null, track = wh && wh.querySelector(".w-track");
   const bar = kind === "seg" ? $("#" + z.dataset.seg) : null; if (kind === "seg" && !bar) return;
-  SW = { id: t.identifier, kind, zone: z, zid: z.id, seg: z.dataset.seg, x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "", card, wh, track, hl: bar && bar.querySelector(".sg-hl"), cb: txOf(card), tb: txOf(track) };
+  SW = { id: t.identifier, gap: +z.dataset.gap || 28, kind, zone: z, zid: z.id, seg: z.dataset.seg, x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, axis: "", card, wh, track, hl: bar && bar.querySelector(".sg-hl"), cb: txOf(card), tb: txOf(track) };
 }, { passive: true });
 addEventListener("touchmove", e => {
   const S = SW; if (!S) return; const t = swTouch(S, e.touches); if (!t) return;
@@ -54,7 +56,7 @@ addEventListener("touchmove", e => {
   S.card.style.transform = `translateX(${S.cb + S.dx}px)`;
   if (S.track) S.track.style.transform = `translateX(${S.tb + S.dx * (S.wh.offsetWidth / 3 / W)}px)`;
   if (S.hl) S.hl.style.transform = `translateX(${(+$("#" + S.seg).dataset.i - S.dx / W) * 100}%)`;
-  if (S.kind === "gig") $("#app").style.setProperty("--swf", 1 - Math.min(1, Math.abs(S.dx) / W) * .6);
+  if (S.kind === "gig" && !S.zone.dataset.home) $("#app").style.setProperty("--swf", 1 - Math.min(1, Math.abs(S.dx) / W) * .6);
 }, { passive: true });
 function swEnd(e, cancel) {
   const S = SW; if (!S) return;
@@ -65,7 +67,7 @@ function swEnd(e, cancel) {
     [S.card, S.track, S.hl].forEach(x => { if (x) { x.style.transition = x === S.hl ? "" : "transform .24s cubic-bezier(.2,.8,.3,1)"; x.style.transform = ""; } });
     $("#app").style.removeProperty("--swf"); return;
   }
-  if (S.kind === "gig") return gigStep(d, S.dx + S.cb);
+  if (S.kind === "gig") return S.zone.dataset.home ? homeStep(d, S.dx + S.cb) : gigStep(d, S.dx + S.cb);
   const bar = $("#" + S.seg), i = +bar.dataset.i;
   SEGLAST[S.seg] = i - S.dx / W;                           // the pill carries on from where your finger left it
   bar.querySelectorAll("button")[i + d].click();

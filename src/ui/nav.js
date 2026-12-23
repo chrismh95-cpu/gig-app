@@ -66,7 +66,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") ui.moneySide = "in"; scrollTo(0, 0); render(); }
+function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") ui.moneySide = "in"; if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];

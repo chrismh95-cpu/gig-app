@@ -75,6 +75,26 @@ function needsYou() {
   N.sort((a, b) => b.pri - a.pri || b.urg - a.urg || a.ease - b.ease);
   return N;
 }
+// The Next gig card. Swipe it for the gigs around it: earlier to the left, later to the right. Home always opens on the next one.
+const homeSeq = () => VG().filter(g => g.status !== "cancelled").sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
+function nextDeck(next) {
+  const seq = homeSeq(), at = Math.max(0, seq.findIndex(g => g.id === (seq.some(g => g.id === ui.homeGig) ? ui.homeGig : next.id))), side = d => { const g = seq[at + d]; return g ? `<div class="hsw-x ${d < 0 ? "hsw-p" : "hsw-n"}" aria-hidden="true" inert>${homeCard(g, next, true)}</div>` : ""; };
+  return `<div class="hclip nclip" data-sw="gig" data-home="1" data-gap="9"><div class="hsw" id="hsw">${homeCard(seq[at], next)}${side(-1)}${side(1)}</div></div>` + (seq[at].id !== next.id ? `<button class="back ng-back" onclick="ui.homeGig='';render()">Back to your next gig</button>` : "");
+}
+function homeStep(d, dx = 0) {
+  const seq = homeSeq(), cur = $("#hsw .ngig"), i = seq.findIndex(g => g.id === cur.dataset.id), to = seq[i + d]; if (!to) return;
+  const W = $("#hsw").offsetWidth + 9; ui.homeGig = to.id; render(); slideIn($("#hsw"), d * W + dx);
+}
+// The month's color runs across the top with the date, so the card needs no heading and no date box.
+function homeCard(g, next, side) {
+  const t = today(), past = g.date < t, c = client(g.clientId), lu = lineup(g), th = takeHome(g), split = payoutTotal(g) > 0, nd = pd(g.date), mc = MPAL[nd.getMonth()], to = addressOf(g) || venueLabel(g);
+  const st = (k, l, v, s = "") => v ? `<div class="stat s-${k}"><div class="k">${l}</div><div class="v num">${ftime(v)}</div>${s}</div>` : "";
+  const tiles = st("call", "Call", g.call) + st("load", "Load-in", g.loadIn) + st("play", past ? "Played" : "Plays", g.start, g.end ? `<div class="s">until ${ftime(g.end)}</div>` : "") + driveStat(g, side || past);
+  return `<div class="metal-card ngig r-${gigTier(th)}" data-id="${g.id}"><div><button class="mq" style="--mc:${mc[0]};color:${mc[1]}" onclick="openGig('${g.id}')"><h2>${g.id === next.id ? "Next gig: " : ""}${DOW[nd.getDay()]}, ${MON[nd.getMonth()]} ${nd.getDate()}</h2><b>${relDays(g.date)}</b></button><div class="ng-b">
+      <button class="ng-t" onclick="openGig('${g.id}')"><span class="grow"><span class="ng-n">${gno(g)}${esc(g.title)}</span><span class="t2"><b>${esc(actName(g))}${lu ? " · " + esc(lu.name) : ""}</b></span><span class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(g))}</span></span><span class="ng-p">${pill(th, gigTier(th))}<span class="t2">${split ? `yours of <b class="num">${money(g.pay)}</b>` : "all yours"}</span></span></button>
+      ${tiles ? `<div class="ng-s">${tiles}</div>` : `<div style="height:10px"></div>`}
+      <div class="btns">${past ? `<button class="btn2" onclick="openMoney('gigexp','${g.id}')">Expenses</button>` : to ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(to)}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${g.id}')">Go to gig</button></div></div></div></div>`;
+}
 VIEWS.home = () => {
   const t = today(), d = new Date(), s = D.settings;
   const next = D.gigs.filter(g => g.date >= t && ["booked", "invoiced", "paid"].includes(g.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
@@ -89,16 +109,7 @@ VIEWS.home = () => {
     const W = needsYou(); NEEDS = {}; W.forEach(x => { if (x.key) NEEDS[x.key] = x; });
     return h + firstGig() + (W.length ? `<div id="needs">${sec("Needs you", W.length)}</div><div class="card">${W.map(needRow).join("")}</div>` : "");
   }
-  if (next) {
-    const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
-    const th = takeHome(next), split = payoutTotal(next) > 0;
-    // The gig's month color runs across the top with the date, so the card needs no heading and no date box.
-    const nd = pd(next.date), mc = MPAL[nd.getMonth()], left = diff(next.date, t);
-    h += `<div class="metal-card ngig r-${gigTier(th)}"><div><button class="mq" style="--mc:${mc[0]};color:${mc[1]}" onclick="openGig('${next.id}')"><h2>Next gig: ${DOW[nd.getDay()]}, ${MON[nd.getMonth()]} ${nd.getDate()}</h2><b>${left === 0 ? "Today" : left === 1 ? "Tomorrow" : `In ${left} days`}</b></button><div class="ng-b">
-      <button class="ng-t" onclick="openGig('${next.id}')"><span class="grow"><span class="ng-n">${gno(next)}${esc(next.title)}</span><span class="t2"><b>${esc(actName(next))}${lu ? " · " + esc(lu.name) : ""}</b></span><span class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(next))}</span></span><span class="ng-p">${pill(th, gigTier(th))}<span class="t2">${split ? `yours of <b class="num">${money(next.pay)}</b>` : "all yours"}</span></span></button>
-      <div class="ng-s">${next.call ? `<div class="stat s-call"><div class="k">Call</div><div class="v num">${ftime(next.call)}</div></div>` : ""}${next.loadIn ? `<div class="stat s-load"><div class="k">Load-in</div><div class="v num">${ftime(next.loadIn)}</div></div>` : ""}<div class="stat s-play"><div class="k">Plays</div><div class="v num">${ftime(next.start)}</div>${next.end ? `<div class="s">until ${ftime(next.end)}</div>` : ""}</div>${driveStat(next)}</div>
-      <div class="btns">${addressOf(next) || venueLabel(next) ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(addressOf(next) || venueLabel(next))}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${next.id}')">Go to gig</button></div></div></div></div>`;
-  }
+  if (next) h += nextDeck(next);
   let N = needsYou(); const quiet = !N.length; if (quiet) N = marketingNeeds();   // all caught up: only then the check-ins
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
   const nAll = allNeeds().length;

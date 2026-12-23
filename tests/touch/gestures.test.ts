@@ -567,6 +567,29 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
   });
 });
 
+describe("Home: swipe the Next gig card", () => {
+  const cur = () => ph.run(() => { const t = "2026-12-22", l = D.gigs.filter((g: any) => g.status !== "cancelled" && VG().includes(g)).sort((a: any, b: any) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || ""))), id = (document.querySelector("#hsw .ngig") as HTMLElement).dataset.id; return l.findIndex((g: any) => g.id === id) - l.findIndex((g: any) => g.date >= t && ["booked", "invoiced", "paid"].includes(g.status)); });
+  const still = () => ph.run(() => getComputedStyle(document.querySelector("#hsw")!).transform);
+  test("left is later, right is earlier; four fast ones all count; it never opens a gig or widens the page", async () => {
+    for (const device of ["iPhone 14", "iPhone SE"]) {
+      await ph.close(); ph = await Phone.open(device); await ph.wait(100); const y = (await ph.box("#hsw")).cy, R = device === "iPhone SE" ? 290 : 330; expect(await cur()).toBe(0);
+      for (let i = 0; i < 3; i++) { await ph.swipe(R, y, 60, y); await ph.wait(40); } await ph.wait(SETTLE); expect(await cur()).toBe(3); expect(await still()).toBe("none"); await fine();
+      for (let i = 0; i < 5; i++) { await ph.swipe(60, y, R, y); await ph.wait(40); } await ph.wait(SETTLE); expect(await cur()).toBe(-2); await fine();
+      expect(await ph.run(() => [nav.tab, nav.stack.length, scrollY])).toEqual(["home", 0, 0]);
+      await ph.run(() => (document.querySelector(".ng-back") as HTMLElement).click()); expect(await cur()).toBe(0); expect(await ph.run(() => document.querySelector(".ngig h2")!.textContent)).toMatch(/^Next gig:/);
+    }
+  });
+  test("a swipe that starts on a button doesn't press it; out and back stays; up and down scrolls the page; Home reopens on the next gig", async () => {
+    const b = await ph.box("#hsw .btns .btn"), y = (await ph.box("#hsw")).cy; await ph.swipe(b.cx + 40, b.cy, 40, b.cy); await ph.wait(SETTLE); expect(await cur()).toBe(1); expect(await ph.run(() => nav.stack.length)).toBe(0);
+    await ph.down([300, y]); for (const x of [240, 160, 240, 296]) { await ph.move([x, y]); await ph.wait(12); } await ph.up(); await ph.wait(SETTLE); expect(await cur()).toBe(1); expect(await still()).toBe("none");
+    await ph.swipe(200, y + 120, 206, y - 120, 8, 10); await ph.wait(SETTLE); expect(await cur()).toBe(1); expect(await ph.run(() => scrollY)).toBeGreaterThan(50);
+    await ph.run(() => { tab("gigs"); tab("home"); }); expect(await cur()).toBe(0); await fine();
+  });
+  test("a drive time that arrives mid-swipe waits for the finger", async () => {
+    const y = (await ph.box("#hsw")).cy; await ph.run(() => { (window as any).__c = document.querySelector("#hsw"); }); await ph.down([300, y]); await ph.move([240, y]); await ph.run(() => (window as any).eval("renderSoon()")); await ph.wait(400);
+    expect(await ph.run(() => document.querySelector("#hsw") === (window as any).__c)).toBe(true); await ph.move([40, y]); await ph.up(); await ph.wait(SETTLE); expect(await cur()).toBe(1);
+  });
+});
 describe("Money: Income and Expenses", () => {
   const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(80); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(320); };
   const h1 = () => ph.run(() => document.querySelector("#app h1")!.textContent), js = (c: string) => ph.run((c: string) => (window as any).eval(c), c), text = (s: string) => ph.run((s: string) => document.querySelector(s)!.textContent, s);

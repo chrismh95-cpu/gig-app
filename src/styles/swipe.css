@@ -26,7 +26,7 @@
 .hclip{overflow:hidden;margin:0 -16px;padding:4px 16px 14px}
 /* The hero card follows your finger; the next and previous cards wait just off each side. */
 .hsw{position:relative;touch-action:pan-y;will-change:transform}
-.hsw-x{position:absolute;top:0;width:100%;pointer-events:none}.hsw-p{right:calc(100% + 28px)}.hsw-n{left:calc(100% + 28px)}
+.hsw-x{position:absolute;top:0;width:100%;pointer-events:none}.hsw-p{right:calc(100% + var(--hgap,28px))}.hsw-n{left:calc(100% + var(--hgap,28px))}
 #app{touch-action:pan-y}
 .hclip~*{opacity:var(--swf,1);transition:opacity .15s}
 body.swiping{user-select:none}
