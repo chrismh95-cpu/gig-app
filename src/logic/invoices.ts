@@ -53,6 +53,9 @@ export function tidyLocks() {
   });
 }
 // Names you invoice as: solo name from More, plus each band's "invoices go out as".
-export const fromNames = () => [...new Set([D.settings.business, ...D.bands.map(b => b.invoiceAs || b.name), D.settings.name].filter(Boolean))];
-export const defaultFrom = (g: Gig) => { const b = band(g.act); return b ? (b.invoiceAs || b.name) : (D.settings.business || D.settings.name); };
+// What invoices say about you: your profile, unless you've set something different for invoices (D.settings.inv, Money › Invoices ›
+// the cog). A blank set there counts: it means leave that line off.
+export const invSet = (k: string): string => { const o = D.settings.inv || {}; return o[k] !== undefined ? o[k] : D.settings[k] || ""; };
+export const fromNames = () => [...new Set([invSet("business"), ...D.bands.map(b => b.invoiceAs || b.name), D.settings.name].filter(Boolean))];
+export const defaultFrom = (g: Gig) => { const b = band(g.act); return b ? (b.invoiceAs || b.name) : (invSet("business") || D.settings.name); };
 export const invTotal = v => v.items.reduce((a, x) => a + (+x.qty || 0) * (+x.rate || 0), 0);

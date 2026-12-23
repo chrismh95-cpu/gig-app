@@ -2,7 +2,9 @@
 const invDays = v => (+v.terms || 0) + (+v.extra || 0);
 // Invoices: quick invoice, the builder, the PDF, emailing, texting a reminder.
 const smsHref = (phone, body) => `sms:${encodeURIComponent(phone)}${body ? "&body=" + encodeURIComponent(body) : ""}`;
-function payHow() { const s = D.settings; return [s.venmo && "Venmo " + s.venmo, s.zelle && "Zelle " + s.zelle, s.checkTo && "check to " + s.checkTo].filter(Boolean).join(", or "); }
+// Who the invoice is from and how to pay: your profile, or what Money › Invoices › the cog says instead.
+const invMe = () => Object.fromEntries(["business", "email", "phone", "venmo", "zelle", "checkTo", "note"].map(k => [k, invSet(k)]));
+function payHow() { const s = invMe(); return [s.venmo && "Venmo " + s.venmo, s.zelle && "Zelle " + s.zelle, s.checkTo && "check to " + s.checkTo].filter(Boolean).join(", or "); }
 function textReminder(id) {
   const g = gig(id), c = client(g.clientId), k = c && billTo(c);
   if (!k || !k.phone) return toast("Add a phone number for this client's contact first");
@@ -16,12 +18,12 @@ function invFor(g) {
     number: inv.number || g.no || s.nextInv, date: today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : termsOf(g), extra: extraDays(g),
     to: (() => { const em = invEmailsFor(c), who = c && c.contacts.find(x => em.some(e => emailsOf(x).includes(e))) || k; return { name: c ? c.name : "", contact: who ? who.name : "", emails: em, email: em.join(", ") }; })(),
     items: inv.items && inv.items.length ? inv.items.map(x => ({ ...x })) : [{ desc: `Live music: ${g.title}, ${fdate(g.date)}${where}`, qty: 1, rate: +g.pay }],
-    paid: paidTotal(g), notes: inv.notes || "",
+    paid: paidTotal(g), notes: inv.notes != null ? inv.notes : invSet("note"),
   };
 }
 let IV = null; // the invoice being edited: { gid, v }
 function paperHTML(v) {
-  const s = D.settings, tot = invTotal(v);
+  const s = { ...invMe(), name: D.settings.name }, tot = invTotal(v);
   return `<div class="paper"><div class="ph"><div><div style="font-weight:800;font-size:15px">${esc(v.from || s.business || s.name)}</div><div class="hint" style="font-size:11px">${esc([s.email, s.phone].filter(Boolean).join(" · "))}</div></div><div style="text-align:right"><div style="font-weight:800;letter-spacing:.08em">INVOICE</div><div class="hint" style="font-size:11px">#${v.number} · due ${invDays(v) ? fshort(addD(v.date, invDays(v))) : "on receipt"}</div></div></div>
    <div style="margin-top:10px"><span class="hint" style="font-size:10px;font-weight:700;letter-spacing:.06em">BILL TO</span><div style="font-weight:700">${esc(v.to.name)}</div>${v.to.contact ? `<div class="hint" style="font-size:11px">${esc(v.to.contact)}${v.to.email ? " · " + esc(v.to.email) : ""}</div>` : ""}</div>
    <div style="margin-top:8px">${v.items.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(x.desc)}${+x.qty !== 1 ? ` × ${x.qty}` : ""}</span><span class="num">${money((+x.qty || 0) * (+x.rate || 0))}</span></div>`).join("")}</div>
@@ -31,7 +33,7 @@ function paperHTML(v) {
 function quickInvoice(id) {
   const g = gig(id); IV = { gid: id, v: invFor(g) };
   const c = client(g.clientId), contacts = c ? c.contacts : [];
-  if (!D.settings.business && !D.settings.email) toast("Tip: add your business name and Venmo in More › Profile");
+  if (!invSet("business") && !invSet("email")) toast("Tip: add your business name and Venmo in More › Profile");
   const v = IV.v;
   openSheet(shead("Quick invoice") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
     `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field(v.extra ? `Due (+${v.extra} extra days)` : "Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
@@ -108,7 +110,7 @@ async function sendInvoice(how) {
 function download(file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 // A tiny PDF writer: one Letter page, Helvetica, text and lines. No library needed.
 function makePDF(v) {
-  const s = D.settings;
+  const s = { ...invMe(), name: D.settings.name };
   const clean = t => String(t ?? "").replace(/[–—−]/g, "-").replace(/[·•]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, "x").replace(/[^\x20-\x7E]/g, "").replace(/([\\()])/g, "\\$1");
   const W = { " ": .278, ",": .278, ".": .278, "$": .556, "-": .333, "#": .556, ":": .278, "/": .278, "@": 1.015 };
   const width = (t, sz, bold) => [...String(t)].reduce((a, ch) => a + (W[ch] || (/[0-9]/.test(ch) ? .556 : /[A-Z]/.test(ch) ? (bold ? .72 : .67) : /[iljtf]/.test(ch) ? .28 : /[mw]/.test(ch) ? .83 : .53)), 0) * sz;

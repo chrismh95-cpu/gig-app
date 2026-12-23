@@ -33,6 +33,8 @@ function incomeView() {
   h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:#fff;box-shadow:var(--sh)"><div class="k">Your take-home, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
+  const toSend = moneyNeeds(gs).filter(x => x.key.startsWith("inv:")).length, wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length;
+  h += `<div class="card" style="margin-top:12px">${kindRow("Invoices", [toSend ? toSend + " to send" : "", wait ? wait + " waiting to be paid" : ""].filter(Boolean).join(", ") || "All sent, all paid", "", "go('invoices')", "m_inv")}</div>`;
   // last 12 months bars
   const months = []; const d0 = pd(t); d0.setDate(1);
   for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
@@ -88,4 +90,31 @@ function exportCSV(tips = "none") {
   const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
   const file = new File([csv], `gig-app-payments-${y}.csv`, { type: "text/csv" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
+}
+// Every invoice: to send, waiting, paid. The cog (top right) sets how they go out.
+VIEWS.invoices = () => {
+  const t = today(), gs = VG().filter(inAct), send = moneyNeeds(gs).filter(x => x.key.startsWith("inv:")); send.forEach(x => NEEDS[x.key] = x);
+  const by = (a, b) => b.date.localeCompare(a.date), wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), done = gs.filter(g => g.status === "paid" && g.invoice && g.invoice.sentAt).sort(by);
+  const row = g => { const c = client(g.clientId); return `<button class="row" onclick="quickInvoice('${g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${gno(g)}${esc(g.title)}, ${fshort(g.date)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g) || g.pay)}</b>${stHTML(status(g))}</div></button>`; };
+  let h = backBtn("Money", `<button class="back" id="i_cog" style="padding:8px 4px" aria-label="How your invoices go out" onclick="go('invset')">${ICON.cog}</button>`) + `<div class="chead"><h1>Invoices</h1>${ui.moneyAct === "all" ? "" : `<p class="t2">${ui.moneyAct === "solo" ? "Solo gigs" : esc((band(ui.moneyAct) || {}).name || "")}</p>`}</div>`;
+  h += sec("To send", send.length || "") + `<div class="card">${capList("is", send.map(needRow), empty("Nothing to send."))}</div>`;
+  h += sec("Waiting to be paid", wait.length ? money(wait.reduce((a, g) => a + owed(g), 0)) : "") + `<div class="card">${capList("iw", wait.map(row), empty("Nobody owes you on an invoice."))}</div>`;
+  if (done.length) h += sec("Paid", done.length) + `<div class="card">${capList("ip", done.map(row))}</div>`;
+  return h;
+};
+// How invoices go out. Starts as a copy of your profile; what you change here is only for invoices (an LLC, say), and wins.
+const IVF = [["business", "Business name", 'placeholder="Night Owl Music LLC"'], ["email", "Email", 'type="email"'], ["phone", "Phone", 'type="tel"'], ["venmo", "Venmo", 'placeholder="@you"'], ["zelle", "Zelle", 'placeholder="email or phone"'], ["checkTo", "Checks payable to", ""]];
+VIEWS.invset = () => {
+  const s = D.settings, o = s.inv || {}, own = IVF.filter(([k]) => o[k] !== undefined);
+  return backBtn("Invoices") + `<div class="chead"><h1>How your invoices go out</h1></div>${pickySays("This starts out the same as your profile. Change something here and only your invoices change. Handy if you have an LLC.", "wink")}
+    <div class="card pad" style="margin-top:14px;padding-top:4px">${IVF.map(([k, l, at]) => field(l + (o[k] !== undefined ? " (only on invoices)" : ""), input("iv_" + k, invSet(k), at))).join("")}${field("Note on every invoice", `<textarea id="iv_note" rows="2" placeholder="Thanks for having us!">${esc(invSet("note"))}</textarea>`)}
+    <div class="f2">${field("Usually due", select("iv_terms", TERMS, s.terms))}${field("Next gig #", input("iv_no", s.nextNo, 'type="number" inputmode="numeric"'))}</div>
+    <button class="btn" style="width:100%;margin-top:14px" onclick="invSetSave()">Save</button>${own.length ? `<button class="btn2" id="iv_same" style="width:100%;margin-top:10px" onclick="delete D.settings.inv;save();toast('Same as your profile again')">Go back to my profile's</button>` : ""}</div>
+    <p class="hint" style="margin:10px 6px 0">Band gigs go out under the band's own invoice name (People › Bands), with the rest from here. Each invoice can still be changed before you send it.</p>`;
+};
+// Only what differs from the profile is kept, so everything else keeps following it.
+function invSetSave() {
+  const s = D.settings, o = {}; IVF.forEach(([k]) => { const v = val("iv_" + k); if (v !== (s[k] || "")) o[k] = v; }); const n = val("iv_note"); if (n) o.note = n;
+  if (Object.keys(o).length) s.inv = o; else delete s.inv;
+  s.terms = +val("iv_terms"); s.nextNo = +val("iv_no") || s.nextNo; save(); toast("Saved");
 }

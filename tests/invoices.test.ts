@@ -115,3 +115,16 @@ test("extra days sit on top of whatever the gig follows, sent or not, and aren't
   const g = gigOf({ clientId: "c2", extra: 30, invoice: { sentAt: "2026-12-01", terms: 14 } }); expect(dueDate(g)).toBe("2027-01-14"); expect(termsOf(g)).toBe(45); expect(isLocked(g)).toBe(false);
   expect(dueDate(gigOf({ clientId: "c2", extra: 30, invoice: { sentAt: "2026-12-01", auto: true } }))).toBe("2027-02-14"); expect(payDays(gigOf({ clientId: "c2", extra: 30 }))).toBe(75);
 });
+
+describe("how invoices go out", () => {
+  test("follows the profile until you change something for invoices; a blank there counts", async () => {
+    const { invSet, defaultFrom, fromNames } = await import("../src/logic"); const d: any = setup(); d.settings.business = "Dana Reed"; d.settings.venmo = "@dana";
+    expect([invSet("business"), defaultFrom(gigOf()), invSet("venmo")]).toEqual(["Dana Reed", "Dana Reed", "@dana"]);
+    d.settings.inv = { business: "Reed Music LLC", venmo: "" }; expect([defaultFrom(gigOf()), invSet("venmo"), fromNames()[0]]).toEqual(["Reed Music LLC", "", "Reed Music LLC"]);
+    d.settings.venmo = "@new"; expect(invSet("venmo")).toBe(""); delete d.settings.inv; expect(invSet("venmo")).toBe("@new");
+  });
+  test("the old Accounts payable tag becomes Invoicing, once, wherever it was", async () => {
+    const { migrate, sample } = await import("../src/data"); const d: any = sample(); d.settings.tags = ["Primary", "Accounts payable", "Invoicing"]; d.clients[0].contacts[1].tags = ["Accounts payable"]; migrate(d);
+    expect(d.settings.tags).toEqual(["Primary", "Invoicing"]); expect(d.clients[0].contacts[1].tags).toEqual(["Invoicing"]);
+  });
+});

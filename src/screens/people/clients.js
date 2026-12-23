@@ -9,10 +9,11 @@ VIEWS.client = id => {
    <label class="check" style="padding:12px 2px 0;min-height:0;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" ${c.autoInvoice ? "checked" : ""} onchange="setAutoInv('${c.id}',this.checked)"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">Auto invoice</div><div class="t2">They pay without an invoice from me</div></div></label>
    <button class="dl" style="border-top:1px solid var(--line);margin-top:12px;width:100%" onclick="clientEdit('${c.id}','terms')"><span class="k">Payment due</span><span class="v">${c.terms != null && c.terms !== "" ? termsTxt(+c.terms) : `${termsTxt(+D.settings.terms || 0)} <span class="t2">(your usual)</span>`}</span></button>
    <button class="dl" style="border-top:1px solid var(--line);width:100%" onclick="clientEdit('${c.id}','notes')"><span class="k">Notes</span><span class="v">${c.notes ? esc(c.notes) : `<span class="t2">Add notes</span>`}</span></button>
-   <div class="btns" style="margin-top:10px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
+   <div class="btns cbtns" style="margin-top:10px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}${mailFor(c).length ? `<a class="btn2" href="mailto:${mailFor(c).map(encodeURIComponent).join(",")}">Email</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
   </div></div>`;
   h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`);
   h += `<div class="card">${capList("cc:" + id, c.contacts.map(k => contactRow(c.id, k)), empty("No contacts yet."))}</div>`;
+  if (c.contacts.some(k => emailsOf(k).length)) h += `<button class="btn2 gomore" id="c_mail" onclick="mailSheet('${c.id}')">Who gets which emails ›</button>`;
   // Gigs: History (played) or Upcoming. Select lets you mark many paid / invoiced / a status at once.
   const mine = VG().filter(g => g.clientId === id), hist = mine.filter(g => g.date < t).sort((a, b) => b.date.localeCompare(a.date)), up = mine.filter(g => g.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const seg = (ui.cseg[id] || "hist") === "up" && up.length ? "up" : "hist", rows = seg === "up" ? up : hist;
@@ -68,9 +69,9 @@ function whyText(s) {
 const contactRow = (oid, k, type = "c") => `<button class="row" onclick="contactForm('${oid}','${k.id}'${type === "v" ? ",'v'" : ""})">${ring(k.name)}<div class="grow"><div class="t1">${esc(k.name)}</div><div class="t2">${esc([k.role, k.note, phonesOf(k)[0], phonesOf(k).length > 1 ? "+" + (phonesOf(k).length - 1) + " phone" : "", emailsOf(k).length ? emailsOf(k).length + " email" + (emailsOf(k).length === 1 ? "" : "s") : ""].filter(Boolean).join(" · "))}</div><div>${(k.tags || []).map(tagHTML).join("")}</div></div>${ICON.chev}</button>`;
 const phonesOf = k => (k.phones && k.phones.length ? k.phones : [k.phone]).filter(Boolean);
 const emailsOf = k => (k.emails && k.emails.length ? k.emails : [k.email]).filter(Boolean);
-const tagHTML = t => t === "Primary" ? `<span class="tag primary">★ Primary</span>` : t === "Accounts payable" ? `<span class="tag ap">$ Accounts payable</span>` : `<span class="tag">${esc(t)}</span>`;
+const tagHTML = t => t === "Primary" ? `<span class="tag primary">★ Primary</span>` : t === "Invoicing" ? `<span class="tag ap">$ Invoicing</span>` : `<span class="tag">${esc(t)}</span>`;
 const primary = c => c.contacts.find(k => (k.tags || []).includes("Primary")) || c.contacts[0];
-const billTo = c => c.contacts.find(k => (k.tags || []).includes("Accounts payable")) || primary(c);
+const billTo = c => c.contacts.find(k => (k.tags || []).includes("Invoicing")) || primary(c);
 const YN = { yes: "Yes", no: "No", "": "Not sure" };
 function clientForm(id) {
   const c = id ? client(id) : { name: "", kind: "", city: "", diamond: false, autoInvoice: false, notes: "" };
@@ -134,21 +135,22 @@ async function delClient(id) {
 }
 const ownerOf = (type, id) => type === "v" ? venue(id) : client(id);
 // A contact can have several phones and emails. On a client, an email marked "Invoices" gets every quick invoice
-// (e.g. a "Casino Accounts Payable" contact with the two addresses they want invoices sent to).
-let KF = null;
+// (e.g. a casino's bookkeeping office with the two addresses they want invoices sent to).
+let KF = null, CNEXT = false;   // CNEXT = came from "N clients need a contact": go back to that list after saving
 function contactForm(cid, kid, type = "c") {
+  CNEXT = false;
   const c = ownerOf(type, cid), k = kid ? c.contacts.find(x => x.id === kid) : { name: "", role: "", note: "", tags: c.contacts.length ? [] : ["Primary"] };
   KF = { type, phones: phonesOf(k).slice(), emails: emailsOf(k).map(e => ({ v: e, inv: (k.invEmails || []).includes(e) })) };
   if (!KF.phones.length) KF.phones.push("");
   if (!KF.emails.length) KF.emails.push({ v: "", inv: false });
   const tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
-  openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name, 'placeholder="Jess Moreno, or Casino Accounts Payable"')) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
+  openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name, 'placeholder="Jess Moreno, or the billing office"')) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
     `<label class="f"><span>Phone</span></label><div id="k_phones"></div><button class="lnk" onclick="kfRead();KF.phones.push('');kfDraw()">+ Another phone</button>` +
     `<label class="f"><span>Email</span></label><div id="k_emails"></div><button class="lnk" onclick="kfRead();KF.emails.push({v:'',inv:false});kfDraw()">+ Another email</button>` +
     (type === "c" ? `<p class="hint" style="margin:6px 4px 0">Tap <b>Invoices</b> on an email and every quick invoice for this client goes there. Mark as many as they want.</p>` : "") +
     `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
     field("New tag", input("k_newtag", "", 'placeholder="e.g. Sound contact"')) +
-    `<p class="hint" style="margin:6px 4px 0">One person can be Primary and Accounts payable. Invoices go to the emails marked Invoices; if none are, to Accounts payable, or Primary if there isn't one.</p>` +
+    `<p class="hint" style="margin:6px 4px 0"><b>Primary</b> gets your calls and texts. <b>Invoicing</b> gets your invoices. One person can be both. Mark an email Invoices to send them there and nowhere else.</p>` +
     `<button class="btn sbtn" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"},'${type}')">${kid ? "Save" : "Add contact"}</button>` +
     (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}','${type}')">Delete contact</button>` : ""));
   kfDraw();
@@ -164,15 +166,16 @@ function saveContact(cid, kid, type = "c") {
   kfRead();
   const tags = [...document.querySelectorAll("#k_tags input:checked")].map(i => i.value), nt = val("k_newtag");
   if (nt) { tags.push(nt); if (!D.settings.tags.includes(nt)) D.settings.tags.push(nt); }
-  // Only one Primary and one Accounts payable per client.
-  ["Primary", "Accounts payable"].forEach(t => { if (tags.includes(t)) c.contacts.forEach(x => { if (x.id !== kid) x.tags = (x.tags || []).filter(y => y !== t); }); });
+  // Only one Primary and one Invoicing per client.
+  ["Primary", "Invoicing"].forEach(t => { if (tags.includes(t)) c.contacts.forEach(x => { if (x.id !== kid) x.tags = (x.tags || []).filter(y => y !== t); }); });
   const phones = [...new Set(KF.phones.filter(Boolean))], emails = KF.emails.filter(e => e.v);
   const k = kid ? c.contacts.find(x => x.id === kid) : { id: uid() };
   Object.assign(k, { name, role: val("k_role"), note: val("k_note"), phones, emails: [...new Set(emails.map(e => e.v))], invEmails: [...new Set(emails.filter(e => e.inv).map(e => e.v))], phone: phones[0] || "", email: (emails[0] || {}).v || "", tags });
+  if (k.otherEmails) k.otherEmails = k.otherEmails.filter(e => k.emails.includes(e));
   if (!kid) c.contacts.push(k);
-  closeSheet(); save();
+  const more = CNEXT; closeSheet(); save(); if (more && contactNeeds().length) contactSheet();
 }
-// Where a client's invoices go: every email marked Invoices; if none, the Accounts payable (or Primary) contact's first email.
+// Where a client's invoices go: every email marked Invoices; if none, the Invoicing (or Primary) contact's first email.
 function invEmailsFor(c) {
   if (!c) return [];
   const marked = [...new Set(c.contacts.flatMap(k => (k.invEmails || []).filter(e => emailsOf(k).includes(e))))];
@@ -180,3 +183,43 @@ function invEmailsFor(c) {
   const k = billTo(c); return k ? emailsOf(k).slice(0, 1) : [];
 }
 async function delContact(cid, kid, type = "c") { if (!await ask("Delete this contact?", "", { yes: "Delete", danger: true })) return; const c = ownerOf(type, cid); c.contacts = c.contacts.filter(x => x.id !== kid); closeSheet(); save(); }
+// Everything that isn't an invoice (the client page's Email button): the emails ticked for it; if none, the Primary contact's first.
+function mailFor(c) {
+  const marked = [...new Set(c.contacts.flatMap(k => (k.otherEmails || []).filter(e => emailsOf(k).includes(e))))];
+  if (marked.length) return marked;
+  const k = primary(c); return k ? emailsOf(k).slice(0, 1) : [];
+}
+// Who gets which emails, all of a client's contacts at once. "All emails" ticks everything above it.
+let MS = [];
+function mailSheet(cid) {
+  const c = client(cid), inv = invEmailsFor(c), oth = mailFor(c);
+  MS = c.contacts.flatMap(k => emailsOf(k).map(e => ({ k: k.id, name: k.name, e, inv: inv.includes(e), oth: oth.includes(e) })));
+  pushSheet(shead("Who gets which emails") + pickySays("Calls and texts always go to your ★ Primary contact. Emails go to whoever you tick here.", "hi") +
+    MS.map((m, i) => `<div class="card pad" style="margin-top:12px;padding-bottom:4px"><div class="t1">${esc(m.name)}</div><div class="t2 ell">${esc(m.e)}</div>${[["inv", "Invoices"], ["oth", "Everything else"], ["all", "All emails"]].map(([k, l]) => `<label class="check" style="padding:8px 0;min-height:46px"><input type="checkbox" id="ms_${k}${i}" onchange="mailTick(${i},'${k}',this.checked)"><span class="grow t1" style="font-weight:${k === "all" ? 700 : 500}">${l}</span></label>`).join("")}</div>`).join("") +
+    `<p class="hint" id="ms_note" style="margin:10px 4px 0" role="status"></p><button class="btn sbtn" onclick="mailSave('${cid}')">Save</button>`);
+  mailDraw();
+}
+function mailDraw() {
+  MS.forEach((m, i) => { $("#ms_inv" + i).checked = m.inv; $("#ms_oth" + i).checked = m.oth; $("#ms_all" + i).checked = m.inv && m.oth; });
+  $("#ms_note").textContent = !MS.some(m => m.inv) ? "Nobody's ticked for invoices, so they'd go to your Invoicing contact, or Primary if there isn't one." : !MS.some(m => m.oth) ? "Nobody's ticked for everything else, so that goes to your Primary contact." : "";
+}
+function mailTick(i, k, on) { if (k === "all") MS[i].inv = MS[i].oth = on; else MS[i][k] = on; mailDraw(); }
+function mailSave(cid) {
+  client(cid).contacts.forEach(k => { const l = MS.filter(m => m.k === k.id); k.invEmails = l.filter(m => m.inv).map(m => m.e); k.otherEmails = l.filter(m => m.oth).map(m => m.e); });
+  closeSheet(); save(); toast("Saved");
+}
+// ---- Clients you've got no way to reach (Needs you › People) ----
+// Only ones you're working with: a gig in the last year or coming up. "Skip" on one = stop asking about it.
+const reachable = c => c.contacts.some(k => phonesOf(k).length || emailsOf(k).length);
+function contactNeeds() {
+  const from = addD(today(), -365), live = new Set(VG().filter(g => g.status !== "cancelled" && g.date >= from).map(g => g.clientId));
+  return D.clients.filter(c => live.has(c.id) && !c.noContact && !reachable(c)).sort((a, b) => a.name.localeCompare(b.name));
+}
+function contactSheet() {
+  const l = contactNeeds(); if (!l.length) { closeSheet(); return toast("Everyone has a contact"); }
+  const html = shead("Who do you call?") + pickySays("Add one person per client. Your ★ Primary contact gets the calls and texts. Invoices go to them too, unless someone else is tagged Invoicing, like a bookkeeper.", "hi") +
+    `<div class="card" id="cn_list" style="margin-top:14px">${l.map(c => { const k = c.contacts[0]; return `<div class="row"><div class="grow"><div class="t1 ell">${esc(c.name)}</div><div class="t2">${k ? `${esc(k.name)} has no phone or email` : "No contact yet"}</div></div><button class="lnk" style="padding:12px 10px;color:var(--mute)" onclick="contactSkip('${c.id}')">Skip</button><button class="btn sm" onclick="contactAsk('${c.id}'${k ? `,'${k.id}'` : ""})">Add</button></div>`; }).join("")}</div>`;
+  $("#cn_list") ? openSheet(html) : pushSheet(html);
+}
+function contactAsk(cid, kid) { pushSheet(shead("Contact")); contactForm(cid, kid); CNEXT = true; }
+function contactSkip(cid) { client(cid).noContact = true; save(); contactSheet(); }
