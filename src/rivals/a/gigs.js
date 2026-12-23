@@ -4,7 +4,7 @@ const ra_gigRow0 = gigRow, ra_gigs0 = VIEWS.gigs;
 function ra_gigRow(g, o = {}) {
   let h = ra_gigRow0(g, o);
   if (!(+g.pay) && !o.owed) h = h.replace(/<span class="pill num p-none">\$0<\/span>/, "");   // no pay written down: no "$0"
-  if (!h.includes("gno")) return h;
+  if (ra_simple()) h = h.replace('<span class="dot d-blue"></span>Invoiced', '<span class="dot d-yellow"></span>Not paid yet');   // Drummer Mode has no invoice words
   h = h.replace(gno(g), "");                                                                  // the number lives on the gig's page
   return o.sel || o.owed || g.needsInfo && !g.pay ? h : h + ra_ask(g);
 }
