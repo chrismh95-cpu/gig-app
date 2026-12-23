@@ -1,0 +1,5 @@
+/* Front Office: banker's green and brass, ivory paper, a warm serif. Light and dark. */
+@font-face{font-family:"Fraunces";font-weight:600;font-style:normal;font-display:swap;src:url("./fonts/fraunces-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Fraunces";font-weight:700;font-style:normal;font-display:swap;src:url("./fonts/fraunces-latin-700-normal.woff2") format("woff2")}
+html[data-look=office]{--night:#0F2A22;--night2:#1B4034;--hf:"Fraunces",Georgia,"Times New Roman",serif}
+html[data-look=office].dark{--night:#0A1C17;--night2:#12302A}

@@ -1,0 +1,6 @@
+/* Jukebox: cherry and chrome, cream paper, glowing tubes as pops, round friendly type. Light and dark. */
+@font-face{font-family:"Lilita One";font-weight:400;font-style:normal;font-display:swap;src:url("./fonts/lilita-one-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Fredoka";font-weight:500;font-style:normal;font-display:swap;src:url("./fonts/fredoka-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Fredoka";font-weight:700;font-style:normal;font-display:swap;src:url("./fonts/fredoka-latin-700-normal.woff2") format("woff2")}
+html[data-look=jukebox]{--night:#3A0D1C;--night2:#6B1730;--hf:"Lilita One","Fredoka",-apple-system,system-ui,sans-serif}
+html[data-look=jukebox].dark{--night:#24070F;--night2:#4A1022}

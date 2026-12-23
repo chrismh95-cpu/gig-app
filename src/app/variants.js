@@ -51,6 +51,7 @@ const vPiece = a => { const c = vPick(a); return c === "0" ? null : VPIECES[a][c
 const vRunning = (a, c) => vPick(a) === c;
 const vChanged = () => Object.keys(VAREAS).some(a => vPick(a) !== "0");   // is any part of the app not today's?   // is this area on that code right now?
 function vBoot() {
+  lookBoot();
   try { VPICKS = JSON.parse(localStorage.getItem(PICK_KEY)) || {}; } catch (e) { VPICKS = {}; }
   const took = {}; document.documentElement.classList.add("v-all-" + vWorld());
   Object.keys(VAREAS).forEach(a => {
@@ -67,6 +68,46 @@ function vBoot() {
   Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
   // Picky's tips and tours describe today's app. Off for the testers, and wherever any page isn't today's (they'd point at things that moved).
   if (JUDGE || vChanged()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; document.documentElement.classList.add("v-notips"); }
+}
+// ---- Looks: the whole app in another skin. Like light or dark: this phone only, the same on every page of every version. ----
+// A look is one stylesheet scoped to html[data-look=<code>] and one look("<code>", { … }) line, both in src/rivals/_looks/.
+//   label, note   for the Dev page.
+//   top           the color at the very top of the page, which the phone's own bar takes: "#hex", or ["#light", "#dark"].
+//   sw            three or four colors for its swatch on the Dev page.
+//   dark          "always" = this look has no light side (Light or dark is then left alone, and the app is dark).
+//   voice         how this look talks: { "a whole line the app says": "the same thing its way" }. See lookTalk.
+//   icons         { name: svg } swapped into ICON when the app opens.   boot()  anything else, once, when the app opens.
+// Nothing here runs for the testers, and a look never changes what the app does or where anything is.
+const LOOKS = [];
+function look(code, o) { LOOKS.push({ code, ...o }); }
+const lookNow = () => JUDGE ? null : LOOKS.find(l => l.code === lsGet("gig-app-look")) || null;
+const lookVoiceOn = () => lsGet("gig-app-look-voice") !== "off";
+// Picked on the Dev page. The app reopens where it was (reopen = false leaves that to the caller).
+function lookSet(code, re = true) {
+  const l = LOOKS.find(x => x.code === code); lsSet("gig-app-look", l ? code : null); lsSet("gig-app-look-dark", l && l.dark === "always" ? "1" : null); if (re) reopen();
+}
+// The phone's own bar wears the top's color. Runs when the app opens and whenever light or dark changes.
+function lookTop() {
+  const l = lookNow(), m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+  const t = l && l.top; m.content = !t ? "#18233D" : Array.isArray(t) ? t[document.documentElement.classList.contains("dark") ? 1 : 0] : t;
+}
+function lookBoot() {
+  const l = lookNow(), h = document.documentElement;
+  if (l) h.dataset.look = l.code; else delete h.dataset.look;   // index.html already set it before anything was drawn; this is the check that the look still exists
+  themeOn(); if (!l) return;
+  if (l.icons) Object.assign(ICON, l.icons);
+  if (l.voice && lookVoiceOn()) lookTalk(l.voice);
+  if (l.boot) l.boot();
+}
+// How a look talks. Whole lines only: a piece of text on the page that is exactly one of the keys is shown as its value, as it
+// arrives and before it is drawn. Never inside a box you type in, a pick list's choices, or paper (an invoice, a set list, print),
+// and never in anything handed to Messages or Mail: those are written elsewhere and stay as they are.
+function lookTalk(V) {
+  const has = k => Object.prototype.hasOwnProperty.call(V, k);
+  const swap = n => { const t = n.nodeValue, k = t.trim(); if (k && has(k) && n.parentElement && !n.parentElement.closest("input,textarea,select,option,script,style,.paper,.setl,#print,[data-plain]")) n.nodeValue = t.replace(k, V[k]); };
+  const walk = r => { if (r.nodeType === 3) return swap(r); if (r.nodeType !== 1) return; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); while (w.nextNode()) swap(w.currentNode); };
+  new MutationObserver(ms => ms.forEach(m => { if (m.type === "characterData") swap(m.target); else m.addedNodes.forEach(walk); })).observe(document.body, { childList: true, subtree: true, characterData: true });
+  walk(document.body);
 }
 function vSave() { try { localStorage.setItem(PICK_KEY, JSON.stringify(VPICKS)); } catch (e) {} }
 // Reopen the app where you are: same tab, same page, same spot. Used after a pick, a change of person, a reset.
