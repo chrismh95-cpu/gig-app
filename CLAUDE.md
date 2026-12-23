@@ -329,6 +329,14 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **"Two different copies" only asks when it has to** (`sync/sync.js`): `schedulePush(true)` = the app did it (calendar matching, drive times), and `SYNC.mine` says whether you changed anything yourself; app-only changes give way to the online copy. `SYNC.sent` = fingerprints of saves that never got an answer (app closed mid-save), so your own save coming back isn't taken for another phone's. An edit made while a save is on its way now stays unsaved until it's really sent. **New background changes must call `schedulePush(true)`; anything a person did, `schedulePush()`.**
 - Backup: backup/v0.43-before-v0.44.
 
+## v0.45: the new look (Dec 23, his picks 1C, 2D, 3C + 3D, 4A, 5B)
+- All of it is in `src/styles/look.css`, loaded last so it wins over the plain versions. Take the import out of `index.css` and the old look is nearly back (the Next gig markup is new).
+- **Dark top on every page:** `night(html)` → `<header class="nh">`, always the first thing in `#app` (tab roots, `moreTop`, `backBtn`). A new page must start with one of those (a test checks). `html` itself is navy (`--night`), so the clock strip and the bounce past either end match; `theme-color` and the manifest say the same navy. The status bar style stays `default` on purpose: changing it needs the app re-added to the home screen. **How the clock strip looks on a real iPhone isn't checked.**
+- **A color per tab:** `--t-home/gigs/people/money/more`; `render()` puts `data-tab` on `<html>`, `.sec` headings wear `--tc`; `sec(l, r, "money")` borrows another tab's color (Home does). Colors are for headings, icons and decorative tiles, never a status.
+- **Shine:** `--g-ink` (black buttons, take-home pills), `--g-white` (white buttons), `--gl` (an overlay on any color). The tab bar is solid (no blur) and the page fades out behind it (`body::after`, hidden while typing).
+- **Next gig** (`.ngig`): the month's color (`MPAL`) across the top with the date and countdown (`.mq`), no heading or date box, tighter tiles.
+- Backup: backup/v0.44-before-v0.45.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

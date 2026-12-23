@@ -1,0 +1,74 @@
+/* The look (v0.45, Christopher's picks 1C 2D 3C+3D 4A 5B): a dark top on every page, a dark tab bar, a color per tab, and the
+   money tiles' shine on everything you tap. Loads last, so it wins over the plain versions above.
+   Color rule: a tab's color is only for its headings, its icon and decorative tiles, never for a status. */
+:root{--night:#18233D;--night2:#263A62;
+ --t-home:#2F6A9E;--t-gigs:#B34A08;--t-people:#6A4FB0;--t-money:#237347;--t-more:#12707A;
+ --gl:linear-gradient(rgba(255,255,255,.26) 0,rgba(255,255,255,.1) 49%,rgba(0,0,0,.06) 51%,rgba(255,255,255,.04) 100%);
+ --g-ink:linear-gradient(#4B505E 0,#2B2F3A 49%,#1B1E27 51%,#272B36 100%);
+ --g-white:linear-gradient(#fff 0,#F8FAFC 49%,#E9EDF3 51%,#F3F6F9 100%)}
+html{--tc:var(--t-home)}
+html[data-tab=gigs],[data-c=gigs]{--tc:var(--t-gigs)}
+html[data-tab=people],[data-c=people]{--tc:var(--t-people)}
+html[data-tab=money],[data-c=money]{--tc:var(--t-money)}
+html[data-tab=more],[data-c=more]{--tc:var(--t-more)}
+.sec{color:var(--tc)}.sec span{color:var(--mute)}
+
+/* The dark top. The html color shows behind the clock and when the page bounces, so the page begins and ends in the same dark. */
+html{background:var(--night)}
+body{min-height:100vh;min-height:100svh}
+html::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--night);z-index:14;pointer-events:none}
+.nh{margin:calc(-18px - env(safe-area-inset-top)) -16px 16px;padding:calc(env(safe-area-inset-top) + 16px) 16px 16px;background:linear-gradient(var(--night),var(--night2));color:#fff;
+ box-shadow:0 0 0 100vmax var(--night2);clip-path:inset(0 -100vmax)}
+.nh .top{margin:0}.gtop .nh .top{margin:0}
+.nh .kicker{color:#B9C9E4;margin:0!important}
+.nh .back{color:#CFE4F8}
+.nh .opill{color:#fff;background:rgba(255,255,255,.18)}
+.nh:has(>.backrow:only-child){padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}
+.nh .plus:not(.alt){background:var(--g-white);color:var(--ink);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,0,0,.35)}
+.nh .plus.alt{background:linear-gradient(rgba(255,255,255,.26) 0,rgba(255,255,255,.17) 49%,rgba(255,255,255,.1) 51%,rgba(255,255,255,.15) 100%);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.nh :focus-visible{outline-color:#fff}
+.nh+.sec,.nh+.sec+.card{margin-top:0}
+
+/* Shine */
+.btn,.pill:not(.p-none),.chip.on{background:var(--g-ink)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
+.btn.sbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 22px rgba(20,20,40,.28)}
+.btn.red,.chip.clr{background:linear-gradient(180deg,#F66A60 0%,#EC4239 48%,#E0342B 52%,#CB2820 100%)}
+.btn2,.plus.alt{background:var(--g-white);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #CBD1DB,0 1px 3px rgba(20,30,60,.1)}
+html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--g-ink);border-color:transparent;background-origin:border-box}
+:where(.plus:not(.alt)){background:var(--g-ink)}
+.cal b,.mq{background-image:var(--gl)}
+.stat{background:linear-gradient(#F3F7FB,#E4ECF5);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(60,90,130,.1)}
+.s-call{background:linear-gradient(#E9F6F6,#CFE9EA)}.s-load{background:linear-gradient(#FFF3E8,#FADFC8)}.s-play{background:linear-gradient(#EDF5FD,#CFE3F7)}.s-drive{background:linear-gradient(#F4F0FC,#DFD6F5)}
+.ring.doc{background:none;padding:2px}.ring.doc span{background:var(--gl),var(--t-people);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(40,20,90,.3)}
+.mtab .mt-i{background:var(--gl),var(--mc,var(--ink));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
+.mt-admin{--mc:var(--t-people)}.mt-marketing{--mc:var(--t-gigs)}.mt-profile{--mc:var(--t-home)}.mt-settings{--mc:var(--t-more)}
+
+/* The tab bar: dark and solid, the open tab is a light blue key, each icon in its tab's color. The page fades out behind it. */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 112px);background:linear-gradient(rgba(242,242,245,0),var(--bg) 78%);z-index:8;pointer-events:none}
+nav.tabs{background:linear-gradient(#323C55 0,#222A3E 49%,#1A2030 51%,#1E2537 100%);-webkit-backdrop-filter:none;backdrop-filter:none;padding:6px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(20,30,60,.36)}
+nav.tabs button{color:#D3DAE6;padding:6px 0 5px;margin:0 3px;border-radius:15px}
+nav.tabs button.on{color:var(--ink);background:linear-gradient(#EAF4FD 0,#D3E7F9 49%,#BAD8F4 51%,#C9E1F7 100%);box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(0,0,0,.35)}
+nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
+[data-t=home]{--ic:#8EC5F7}[data-t=gigs]{--ic:#FFAD70}[data-t=people]{--ic:#C3AEF8}[data-t=money]{--ic:#80DD9E}[data-t=more]{--ic:#7DD6DE}
+
+/* Next gig: the month's color across the top with the date, everything else a little tighter so the page below shows. */
+.metal-card.ngig>div{padding:0;overflow:hidden}
+.mq{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background-color:var(--mc);padding:9px 16px;text-align:left}
+.mq h2{font-size:18px;letter-spacing:-.01em;min-width:0}.mq b{flex:none;font-size:14px}
+.ng-b{padding:12px 14px 14px}
+.ng-t{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:0 2px}
+.ng-t .t2{display:block}.ng-t .t2 b{font-weight:700;color:var(--ink)}
+.ng-n{display:block;font-family:var(--hf);font-size:19px;font-weight:800;line-height:1.2}
+.ng-p{flex:none;text-align:right}.ng-p .t2{margin-top:6px}.ng-p .pill{display:inline-block}
+.ng-s{display:flex;gap:8px;margin:10px 0}.ng-s .stat{display:flex;flex-direction:column;justify-content:flex-start;padding:7px 10px 8px;border-radius:12px}
+.ng-s .stat .v{font-size:17px}.ng-s .s-drive .v:not(.num){font-size:15px;line-height:1.35}
+.ng-b .btn,.ng-b .btn2{padding-top:8px;padding-bottom:8px}
+
+/* The wizards' top row matches. */
+.wz-top{position:relative;padding-bottom:8px;background:linear-gradient(var(--night),var(--night2));box-shadow:0 0 0 100vmax var(--night2);clip-path:inset(0 -100vmax)}
+.wz-top .back{color:#CFE4F8}.wz-top progress{background:rgba(255,255,255,.22)}.wz-top progress::-webkit-progress-value{background:#CFE4F8}.wz-top progress::-moz-progress-bar{background:#CFE4F8}
+/* Times never break in two: each tile is as wide as its time needs, and the row wraps when four (a gig with a call time) don't fit. */
+.ng-s{flex-wrap:wrap}.ng-s .stat{flex:1 1 auto;width:auto}.ng-s .stat :is(.k,.v){white-space:nowrap}.ng-s .s-play .s{white-space:nowrap}.ng-s .s-drive .s{width:0;min-width:100%}
+.ng-s:has(>:nth-child(4)){gap:6px}.ng-s:has(>:nth-child(4)) .stat{padding:7px 8px 8px}.ng-s:has(>:nth-child(4)) .stat .v{font-size:14.5px;letter-spacing:-.01em}.ng-s:has(>:nth-child(4)) .stat .s{font-size:11px}
+@media (max-width:350px){.ng-s{gap:6px}.ng-s .stat{padding:7px 8px 8px}.ng-s .stat .v,.ng-s .s-drive .v:not(.num){font-size:15px}.mq{padding-left:14px;padding-right:14px}.mq h2{font-size:16px}}

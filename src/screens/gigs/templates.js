@@ -22,7 +22,7 @@ function fillFromTemplates() {
   return n;
 }
 VIEWS.templates = () => {
-  let h = backBtn("Gigs") + `<div class="top"><h1>Templates</h1><button class="plus" aria-label="Add template" onclick="tplForm()">${ICON.plus}</button></div>`;
+  let h = backBtn("Gigs") + `<div class="top" style="margin-top:0"><h1>Templates</h1><button class="plus" aria-label="Add template" onclick="tplForm()">${ICON.plus}</button></div>`;
   h += `<p class="hint" style="margin:0 6px 12px">For gigs you play again and again. Calendar events with the same name (and place) fill in from a template by themselves. Hours change by season? Duplicate it and make a summer and a winter version.</p>`;
   if (!D.templates.length) return h + `<div class="card">${empty("No templates yet. Tap + or open any gig › Save as a template.")}</div>`;
   return h + `<div class="card">${D.templates.slice().sort((a, b) => a.name.localeCompare(b.name)).map(t => {

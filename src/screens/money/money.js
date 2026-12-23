@@ -21,7 +21,7 @@ VIEWS.money = () => {
   const yr = pays.filter(p => p.date.slice(0, 4) === y), earnedY = yr.reduce((a, p) => a + +p.amount, 0);
   const owing = gs.filter(g => owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), owedSum = owing.reduce((a, g) => a + owed(g), 0);
   const ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + (g.pay - paidTotal(g)), 0);
-  let h = `<div class="top"><h1>Money</h1></div>`;
+  let h = night(`<div class="top"><h1>Money</h1></div>`);
   // Money wheel: Solo · Everything · your bands, biggest first (by gigs this year).
   const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
   h += segBar("w-money", [...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ["all", "Everything"], ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])], act, k => `ui.moneyAct='${k}';render()`);

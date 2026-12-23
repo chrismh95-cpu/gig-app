@@ -7,8 +7,8 @@ const MT_ICON = {
 };
 VIEWS.more = () => {
   const nAll = needsYou().length, nMk = marketingNeeds().length, s = D.settings;
-  const mt = (k, l, sub, n) => `<button class="mtab" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
-  let h = `<div class="top"><h1>More</h1></div>`;
+  const mt = (k, l, sub, n) => `<button class="mtab mt-${k}" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
+  let h = night(`<div class="top"><h1>More</h1></div>`);
   h += sec("More tabs");
   const c1 = D.coach && D.coach.quiz && nextUp(1)[0];
   h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;

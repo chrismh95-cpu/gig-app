@@ -497,7 +497,7 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
   });
   test("Home: Needs you, then Money; check-ins live in Marketing and only reach Home when nothing else needs you", async () => {
     await ph.run(() => tab("home")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec, #needs > .sec")].map(e => e.firstChild!.textContent))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
+    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec, #needs > .sec, .ngig h2")].map(e => e.firstChild!.textContent!.split(":")[0]))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
     const has = () => ph.run(() => /Check in with/.test(document.querySelector("#app")!.textContent!));
     expect(await ph.run(() => marketingNeeds().length)).toBeGreaterThan(0); expect(await has()).toBe(false);
     await ph.run(() => tab("marketing")); expect(await has()).toBe(true);
@@ -545,6 +545,20 @@ describe("More tabs: Loose Ends, Marketing, Profile, Settings", () => {
 });
 
 describe("tab bar and page width", () => {
+  test("every page starts with the dark top, edge to edge; Next gig's times stay on one line, call time included", async () => {
+    for (const device of ["iPhone SE", "iPhone 14"]) {
+      ph = await Phone.open(device); const bad: string[] = [];
+      for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client",D.clients[0].id)`, `openPeople("band",D.bands[0].id)`]) {
+        await ph.run((c: string) => { (window as any).eval(c); }, go); await ph.wait(60);
+        const r = await ph.run(() => { const e = document.querySelectorAll("#app .nh"), b = e[0]?.getBoundingClientRect(); return { n: e.length, top: b && Math.round(b.top + scrollY), left: b && Math.round(b.left), right: b && Math.round(innerWidth - b.right) }; });
+        if (JSON.stringify(r) !== JSON.stringify({ n: 1, top: 0, left: 0, right: 0 })) bad.push(go + JSON.stringify(r));
+      }
+      expect(bad).toEqual([]); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
+      await ph.run(() => { D.gigs.forEach((g: any) => { g.call = "10:30"; g.loadIn = "10:15"; g.start = "11:30"; }); tab("home"); }); await ph.wait(60);
+      expect(await ph.run(() => [...document.querySelectorAll(".ng-s .v.num")].filter(e => { const t = e.closest(".stat")!; return t.scrollWidth > t.clientWidth + 1 || e.clientHeight > 30; }).map(e => e.textContent))).toEqual([]);
+      if (device === "iPhone SE") { expect(ph.errors).toEqual([]); await ph.close(); }
+    }
+  });
   test("a tab switches the moment it's touched", async () => {
     const b = await ph.box('#tabs button[data-t="money"]');
     await ph.down([b.cx, b.cy]); await ph.wait(50);

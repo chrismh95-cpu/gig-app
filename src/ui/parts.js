@@ -17,9 +17,12 @@ const MCOL = MPAL.map(m => m[0]), MTXT = MPAL.map(m => m[2]);
 const cal = s => { const d = pd(s), m = MPAL[d.getMonth()]; return `<span class="cal" aria-hidden="true"><b style="--mc:${m[0]};color:${m[1]}">${MON[d.getMonth()]}</b><i class="num">${d.getDate()}</i><u>${d.getFullYear()}</u></span>`; };
 const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` style="width:${size}px;height:${size}px"` : ""}><span${size ? ` style="font-size:${Math.round(size / 3)}px"` : ""}>${esc(initials(name))}</span></span>`;
 const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
-const sec = (l, r = "") => `<div class="sec">${l}<span>${r}</span></div>`;
+// c = whose color the heading wears (a tab key); without it, the tab you're in.
+const sec = (l, r = "", c = "") => `<div class="sec"${c ? ` data-c="${c}"` : ""}>${l}<span>${r}</span></div>`;
 const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
-const backBtn = (label, right = "") => `<div class="backrow"><button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>${originPill()}${right ? `<span class="bkr">${right}</span>` : ""}</div>`;
+// The dark top of every page: the title row, or the way back.
+const night = html => `<header class="nh">${html}</header>`;
+const backBtn = (label, right = "") => night(`<div class="backrow"><button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>${originPill()}${right ? `<span class="bkr">${right}</span>` : ""}</div>`);
 const empty = t => `<div class="empty">${t}</div>`;
 const medal = t => ""; // v0.12: badges dropped; client names are tinted bronze / silver / gold / icy blue instead
 const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${esc(c.name)}</span>` : "";

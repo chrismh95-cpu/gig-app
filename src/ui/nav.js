@@ -16,7 +16,7 @@ const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", 
 const MORETABS = ["admin", "marketing", "coach", "profile", "settings"];
 // Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Loose Ends ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
-const moreTop = title => `<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`;
+const moreTop = title => night(`<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
 const PEOPLE_SEG = { client: "clients", venue: "venues", musician: "musicians", band: "bands" };
 function markOrigin() {
   const top = nav.stack[nav.stack.length - 1];
@@ -63,7 +63,7 @@ function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
-  $("#app").innerHTML = v;
+  $("#app").innerHTML = v; document.documentElement.dataset.tab = MORETABS.includes(nav.tab) ? "more" : nav.tab;   // whose color the page wears
   if (!top) guideTip();
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
@@ -78,5 +78,5 @@ const VIEWS = {};
 function guideTip() {
   const n = playTier(); if (n < 0 || D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
   const off = tipsOff(), g = GUIDE.filter(x => x.tab === nav.tab && n >= x.from && (x.to == null || n <= x.to) && !off[x.k]).sort((a, b) => b.from - a.from)[0];
-  const at = g && ($("#app [data-guide]") || $("#app .gtop") || $("#app .top")); if (at) at.insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t)}</div>`);
+  const at = g && ($("#app [data-guide]") || $("#app .gtop") || $("#app .top")); if (at) (at.closest(".nh") || at).insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t)}</div>`);
 }
