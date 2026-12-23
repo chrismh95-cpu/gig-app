@@ -19,7 +19,9 @@ function fk_stage(g, top, edit) {
 function fk_ask(g, bare) {
   const k = ra_step(g), id = g.id; if (!k || k === "paid" && !rb_on("pay")) return "";
   if (k !== "paid") return ra_ask(g);
-  return `<div class="ra-q${bare ? " fk-bare" : ""}">${bare ? "" : "<b>Got paid?</b>"}<div>${["Cash", "Venmo", "Check"].map(m => ra_b(`ra_pay('${id}','${m}')`, m)).join("")}${ra_b(`fk_notyet('${id}')`, "Not yet", "lnk ra-no")}</div></div>`;
+  /* The card above shows your take-home; one tap here records what's owed. When those differ (a band's gig), the question says which. */
+  const o = owed(g), amt = o > 0 && Math.round(o) !== Math.round(takeHome(g)) ? ` <span class="fk-qamt num">${money(o)}</span>` : "";
+  return `<div class="ra-q${bare ? " fk-bare" : ""}">${bare ? "" : `<b>Got paid?${amt}</b>`}<div>${["Cash", "Venmo", "Check"].map(m => ra_b(`ra_pay('${id}','${m}')`, m)).join("")}${ra_b(`fk_notyet('${id}')`, "Not yet", "lnk ra-no")}</div></div>`;
 }
 function fk_notyet(id) {
   const g = gig(id), c = client(g.clientId), row = (fn, t, s) => `<button class="row" onclick="${fn}"><div class="grow"><div class="t1">${t}</div>${s ? `<div class="t2">${s}</div>` : ""}</div>${ICON.chev}</button>`;

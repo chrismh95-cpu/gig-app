@@ -12,7 +12,7 @@ function fk_needsYou() {
     return true;
   }).map(x => {
     // "Resume sorting 6" told nobody what it was.
-    if (/Resume sorting <span class="cnt">\d+<\/span>/.test(x.html || "")) return { ...x, html: x.html.replace(/Resume sorting <span class="cnt">(\d+)<\/span>/, (_, n) => `${n} ${D.gigs.some(g => g.calKey) ? "other " : ""}calendar ${n === "1" ? "event" : "events"} might be ${n === "1" ? "a gig" : "gigs"}`).replace(/<div class="t2">\d+ calendar events? the AI wasn't sure about\. Gig or not\?/, `<div class="t2">Gig or not? One tap each`).replace(">Sort<", ">Answer<") };
+    if (/Resume sorting <span class="cnt">\d+<\/span>/.test(x.html || "")) return { ...x, html: x.html.replace(/Resume sorting <span class="cnt">(\d+)<\/span>/, (_, n) => `${n} ${D.gigs.some(g => g.calKey) ? "other " : ""}calendar ${n === "1" ? "event" : "events"} might be ${n === "1" ? "a gig" : "gigs"}`).replace(/<div class="t2">\d+ calendar events? the AI wasn't sure about\. Gig or not\?/, `<div class="t2">${D.gigs.some(g => g.calKey) && !D.gigs.some(g => g.needsInfo) ? "Your gigs are all set. These are extras: gig or not?" : "Gig or not? One tap each"}`).replace(">Sort<", ">Answer<") };
     if (x.fresh) return { ...x, html: x.html.replace(/Missing: [^<]*/, asks ? "One screen: " + asks : "One screen to look them over") };   // what the tidy-up really asks
     const k = (x.nid || "").startsWith("need:") ? x.nid.slice(5) : "", n = +(/^(\d+)/.exec(x.title || "") || [])[1]; if (!FK_ASKS[k] || !n) return x;
     const title = FK_ASKS[k](n); return { ...x, title, html: x.html.replace(`<div class="t1">${x.title}</div>`, `<div class="t1">${title}</div>`).replace(">Fill in<", ">Answer<") };

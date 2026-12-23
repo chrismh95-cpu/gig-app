@@ -54,6 +54,10 @@ test("person C is exactly what this path leaves behind when only the sure gigs g
 test("person C on the phone: the six open questions are back in Needs you", async () => {
   await ph.run(() => { localStorage.setItem(ownKey("gig-app-slot"), "C"); localStorage.setItem(ownKey("as-C-gig-app-data"), JSON.stringify(PERSONAS.find((p: any) => p.id === "C").make())); }); await ph.page.reload(); await ph.wait(500);
   expect(await ph.run(() => [D.settings.name, D.gigs.length, mc_on(), !!document.querySelector("#wiz")])).toEqual(["Juniper", 40, true, false]); expect(await queue()).toBe(6); expect(await text("#app")).toContain("6 other calendar events might be gigs");
+  // While the 40 still wait to be tidied, the row just asks; once they're done it says so, so the six don't read as unfinished work.
+  expect(await text("#app")).toContain("Gig or not? One tap each");
+  await ph.run(() => { D.gigs.forEach((g: any) => { delete g.needsInfo; }); save(); }); await ph.wait(300); expect(await text("#app")).toContain("Your gigs are all set. These are extras: gig or not?");
+  await ph.run(() => { D.gigs.forEach((g: any) => { g.needsInfo = true; }); save(); }); await ph.wait(300);
   // Nine days on, the calendar is the same one: nothing moved, nothing added, nothing dropped.
   const was = await ph.run(() => JSON.stringify(D.gigs)); await ph.page.clock.setFixedTime(new Date("2026-12-31T12:00:00")); await ph.page.reload(); await ph.wait(500); expect(await ph.run(() => JSON.stringify(D.gigs))).toBe(was); expect(await queue()).toBe(6);
 });

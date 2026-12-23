@@ -126,6 +126,10 @@ test("who owes you: Got paid asks how, Nudge hands the words to the phone and se
 test("a played gig asks Got paid? on its own dark card; Not yet offers the rest", async () => {
   await as("D"); const id = await js("rb_owing().find(g => ra_step(g) === 'paid').id"); await js(`openGig('${id}')`); await ph.wait(200);
   expect(await text("#hsw .ra-card")).toMatch(/Started[\s\S]*Got paid\?[\s\S]*Cash[\s\S]*Venmo[\s\S]*Check[\s\S]*Not yet/i);
+  // A band's gig shows your take-home on the card, so the question says what a tap records; a gig that's all yours doesn't repeat its number.
+  const said = async (band: boolean) => { const gid = await js(`(rb_owing().find(g => ra_step(g) === 'paid' && (Math.round(owed(g)) !== Math.round(takeHome(g))) === ${band}) || {}).id || ''`); if (!gid) return null; await js(`openGig('${gid}')`); await ph.wait(200); return [await text("#hsw .ra-card .ra-q > b"), await js(`money(owed(D.gigs.find(g => g.id === '${gid}')))`)]; };
+  const b1 = await said(true), s1 = await said(false); expect(b1, "the sample has a played band gig that's owed").not.toBeNull(); expect(b1![0]).toBe(`Got paid? ${b1![1]}`); if (s1) expect(s1[0]).toBe("Got paid?");
+  await js(`openGig('${id}')`); await ph.wait(200);
   await tap("#hsw .ra-card .ra-no", "Not yet"); const sh = await text("#sheet"); for (const w of ["Nudge", "Paid another way", "Only part of it came in", "invoice"]) expect(sh).toContain(w);
   await js("closeSheet()"); await ph.wait(200); await tap("#hsw .ra-card .ra-q .btn2", "Check");
   expect(await js(`gig('${id}').status + gig('${id}').payments.slice(-1)[0].method`)).toBe("paidCheck"); expect(await text("#hsw .ra-card")).toContain("by check"); await sound("paid on the gig");
