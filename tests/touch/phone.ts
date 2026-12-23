@@ -30,6 +30,8 @@ export class Phone {
   static async open(device = "iPhone 14", fresh = false, path = "") {
     const ctx = await browser.newContext({ ...devices[device], serviceWorkers: "block" });
     await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
+    // WIDE=1: every letter in a wider font, like the one GitHub's test machine falls back to. Catches rows that only just fit.
+    if (process.env.WIDE) await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = `body,button,input,select,textarea,h1,h2,h3{font-family:"DejaVu Sans","Liberation Sans",sans-serif!important}`; document.head.appendChild(s); }));
     // Same made-up ids every run.
     await ctx.addInitScript(() => { let s = 12345; Math.random = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; });
     const page = await ctx.newPage(); const ph = new Phone(ctx, page, await ctx.newCDPSession(page));
