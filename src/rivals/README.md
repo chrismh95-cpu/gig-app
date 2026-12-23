@@ -7,6 +7,7 @@ Read this before building a rival, the Frankenstein or a lettered choice. The pl
 - A **piece** is one version's take on one area. `"0"` means today's app: no piece, nothing replaced.
 - Which piece each area runs is settled once, as the app opens (`vBoot`). Changing a pick saves it and reopens the app on the same page (`vPickSet` → `reopen`). Nothing is ever swapped while a page is up.
 - In a locked preview, a page whose area has more than one version shows a small **A · B bar** under the dark top. Blind testers never see it (`JUDGE`).
+- `VHOOKS.push(here => { … })` runs after every page is drawn (`here` = the tab or page name), whichever version drew it.
 
 ## The rules for a builder
 1. **Today's version stays where it is.** Don't edit a function or page that exists. Copy what you need into your own folder under a new name and change the copy.

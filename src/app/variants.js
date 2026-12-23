@@ -79,9 +79,12 @@ function vResume() {
 const vBarsOn = () => !!PREVIEW && !JUDGE && lsGet("gig-app-bars") !== "off";
 const vbar = a => `<div class="vbar" role="group" aria-label="${VAREAS[a].name}: versions"><b>${VAREAS[a].n}</b><span>${VAREAS[a].name}</span>${vLineup(a).map(c => `<button type="button" class="${vPick(a) === c ? "on" : ""}" ${vPick(a) === c ? 'aria-pressed="true"' : ""} onclick="vPickSet('${a}','${c}')">${vLetter(a, c)}</button>`).join("")}</div>`;
 const vBarAreas = here => Object.keys(VAREAS).filter(a => !VAREAS[a].fixed && vLineup(a).length > 1 && (VAREAS[a].at.includes(here) || Object.values(VPIECES[a] || {}).some(p => (p.at || []).includes(here))));
+const VHOOKS = [];   // run after every page is drawn, with the page's name (a tab or a page): VHOOKS.push(here => { … })
 function vBars() {
+  const top = nav.stack[nav.stack.length - 1], here = top ? top.view : nav.tab;
+  VHOOKS.forEach(f => { try { f(here); } catch (e) { console.error(e); } });
   if (!vBarsOn()) return;
-  const top = nav.stack[nav.stack.length - 1], as = vBarAreas(top ? top.view : nav.tab);
+  const as = vBarAreas(here);
   if (!as.length) return;
   const h = `<div class="vbars">${as.map(vbar).join("")}</div>`, nh = $("#app > header.nh");
   nh ? nh.insertAdjacentHTML("afterend", h) : $("#app").insertAdjacentHTML("afterbegin", h);
