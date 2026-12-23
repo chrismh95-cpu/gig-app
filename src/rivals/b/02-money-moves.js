@@ -36,7 +36,7 @@ function rb_quiet() {
   const t = today();
   return D.clients.map(c => ({ c, s: stats(c.id) })).filter(({ c, s }) => { const due = s.last && campDue(c.id, s, t); return due && !D.dismissed[due.key]; }).sort((a, b) => a.s.last.slice(0, 7).localeCompare(b.s.last.slice(0, 7)) || b.s.countAll - a.s.countAll);   // quiet the longest first (by month); among those, whoever booked you most
 }
-const rb_ago = d => { const n = diff(today(), d); return n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : n < 700 ? `${Math.round(n / 30.4)} months ago` : `${Math.round(n / 365)} years ago`; };
+const rb_ago = d => { const n = diff(today(), d); return n < 1 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : n < 700 ? `${Math.round(n / 30.4)} months ago` : `${Math.round(n / 365)} years ago`; };
 const rb_quietRow = ({ c, s }) => `<div class="row rb-q"><button class="row-in grow" onclick="openPeople('client','${c.id}')"><span class="grow"><span class="t1 ell">${esc(c.name)}</span><span class="t2 ell">Last gig ${rb_ago(s.last)}${s.countAll > 1 ? ` · ${s.countAll} gigs so far` : ""}</span></span></button><button class="btn sm" onclick="rb_hi('${c.id}')">Say hi</button></div>`;
 // Someone who owes you: who, how much, how long, and the two things you can do about it.
 function rb_oweRow(g) {

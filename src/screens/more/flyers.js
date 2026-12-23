@@ -6,7 +6,7 @@ const FLY_LOOKS = [["marquee", "Marquee"], ["stripes", "Stripes"], ["print", "Pr
 const FLY_COLS = [["night", "Midnight", "#18233D", "#F2B94B", "#FFFFFF"], ["brick", "Brick", "#8E2F22", "#F6D9A8", "#FFFFFF"], ["pine", "Pine", "#1F5139", "#F3C56B", "#FFFFFF"], ["plum", "Plum", "#4A2C5E", "#F5A97F", "#FFFFFF"], ["sky", "Sky", "#BFDDF2", "#1D3E6B", "#14223C"], ["mustard", "Mustard", "#E9B23C", "#7A2418", "#2A1A0C"]];
 const flyers = () => (D.flyers || []).slice().sort((a, b) => b.at - a.at);
 // Gigs a flyer makes sense for: coming up, booked, and not somebody's wedding.
-const flyPublic = g => { const c = client(g.clientId); return !/^(Private|Corporate|Planner|Church)$/.test((c || {}).kind || "") && !/wedding|reception|private|birthday|party|corporate|rehearsal|ceremony|anniversary/i.test(g.title); };
+const flyPublic = g => { const c = client(g.clientId); return !/^(Private|Corporate|Planner|Church)$/.test((c || {}).kind || "") && !/wedding|reception|private|birthday|party|corporate|rehearsal|ceremony|anniversary|church|service|worship|funeral|memorial/i.test(g.title); };
 const flyComing = () => VG().filter(g => g.date >= today() && ["booked", "invoiced", "paid"].includes(g.status) && flyPublic(g)).sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
 const flyOf = gid => flyers().find(f => f.gigId === gid || (f.ids || []).includes(gid));
 const flyWant = () => { const to = addD(today(), 30); return flyComing().filter(g => g.date <= to && !flyOf(g.id)); };
@@ -102,7 +102,7 @@ function flyDraw(cv, f) {
     x.fillStyle = B; rr(70, 180, 940, 500, 44); x.fill(); x.fillStyle = A; rr(122, 232, 836, 396, 20); x.fill();
     const bulb = (cx, cy) => { x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.arc(cx, cy + 3, 14, 0, 7); x.fill(); x.fillStyle = "#FFFBEA"; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); };
     for (let i = 0; i < 18; i++) { const cx = 96 + i * (888 / 17); bulb(cx, 206); bulb(cx, 654); } for (let i = 1; i < 9; i++) { const cy = 206 + i * (448 / 9); bulb(96, cy); bulb(984, cy); }
-    x.save(); rr(122, 232, 836, 396, 20); x.clip(); x.fillStyle = C; const t = document.createElement("canvas").getContext("2d"), hh = flyText(t, f.act, 0, 0, 760, 210, 3); flyText(x, f.act, mid, 430 - hh / 2, 760, 210, 3); x.restore();
+    x.save(); rr(122, 232, 836, 396, 20); x.clip(); x.fillStyle = C; const t = document.createElement("canvas").getContext("2d"), fit = z => flyText(t, f.act, 0, 0, 760, z, 3); let az = 210, hh = fit(az); while (hh > 356 && az > 70) { az -= 10; hh = fit(az); } flyText(x, f.act, mid, 430 - hh / 2, 760, az, 3); x.restore();   /* a long name on three lines gets smaller letters until it fits inside the bulbs */
     const bh = f.note ? many ? 520 : 400 : 550; fill("#FBFAF5", 70, 726, 940, bh); x.fillStyle = "rgba(0,0,0,.1)"; for (let y = 726 + 100; y < 726 + bh - 20; y += 100) x.fillRect(70, y, 940, 3);
     if (many) flyRows(x, f, 110, 860, 740, 712 + bh, "#B3261E", "#1A1A1F"); else { x.fillStyle = "#1A1A1F"; const m = document.createElement("canvas").getContext("2d"), pa = flyText(m, f.place, 0, 0, 860, 104, 2), wz = Math.max(36, Math.min(78, (bh - 90 - pa) / 2.1)), pb = flyText(m, f.when, 0, 0, 860, wz, 2), y = 726 + (bh - pa - pb - 30) / 2; flyText(x, f.place, mid, y, 860, 104, 2); x.fillStyle = "#B3261E"; flyText(x, f.when, mid, y + pa + 30, 860, wz, 2); }
     x.fillStyle = C; flyText(x, f.note, mid, many ? 1270 : 1178, 900, many ? 44 : 60, many ? 1 : 2, { w: 600 });

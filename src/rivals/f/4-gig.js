@@ -3,12 +3,12 @@
 function fk_gigRow(g, opts = {}) {
   const c = rb_on("clients") && client(g.clientId), v = venueLabel(g), vn = (venue(g.venueId) || {}).name, b = rb_on("bands") && band(g.act), same = (x, y) => !!y && plain(x) === plain(y);
   // The time, who's playing (short), the place, who booked it. It may run to a second line; nothing is cut to a few letters.
-  const thisYear = g.date.slice(0, 4) === today().slice(0, 4);   // this year: the tile says the weekday where the year was, so the line under the name starts with the time
+  const thisYear = g.date.slice(0, 4) === today().slice(0, 4) || g.date > today() && diff(g.date, today()) < 300;   // this year, or the coming months: the tile says the weekday where the year was, so the line under the name starts with the time
   const when = [!thisYear && DOW[pd(g.date).getDay()], g.start && ftime(g.start)].filter(Boolean).join(" "), bits = [when, b ? esc(bandShort(b)) : "", v && !same(v, g.title) ? esc(v) : "", !opts.history && c && !same(c.name, g.title) && !same(c.name, v) && !same(c.name, vn) ? cname(c) : ""].filter(Boolean);
   let h = rb_gigRow(g, opts).replace(/<div class="t2 ell">[\s\S]*?<\/div>/, () => `<div class="t2 ell fk-t2">${bits.join(" · ") || relDays(g.date)}</div>`);
   if (thisYear) h = h.replace(/<u>\d{4}<\/u>/, `<u>${DOW[pd(g.date).getDay()]}</u>`);
-  // Drummer Mode: a gig that's simply booked and still ahead doesn't need the word, only the dot.
-  if (rb_simple() && g.status === "booked" && !ra_played(g)) h = h.replace(/(<span class="st"><span class="dot d-[a-z]+"><\/span>)Booked(<\/span>)/, `$1<span class="sr">Booked</span>$2`);
+  // A gig that's simply booked and still ahead doesn't need the word, only the dot.
+  if (g.status === "booked" && !ra_played(g)) h = h.replace(/(<span class="st"><span class="dot d-[a-z]+"><\/span>)Booked(<\/span>)/, `$1<span class="sr">Booked</span>$2`);
   if (!rb_on("pay")) h = h.replace('<span class="dot d-yellow"></span>Not paid yet', '<span class="dot d-green"></span>Played');   // pay is off: nothing to wait for
   return h;
 }

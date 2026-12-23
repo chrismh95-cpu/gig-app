@@ -19,7 +19,7 @@ function rb_money(o) {
   if (pays.length || ahead) h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Came in, ${y}</div><div class="v num">${money(yr.reduce((a, p) => a + +p.amount, 0))}</div><div class="s">${plural(yr.length, "payment")}</div></div><div class="tile gl-gray"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">Not in yet</div></div></div>`;
   if (rb_on("invoices")) {
     const MN = moneyNeeds(gs), wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length, send = MN.filter(x => x.key.startsWith("inv:")); rb_fillNeeds(MN);
-    h += rb_head("Invoices", "", "", "invoices", "") + `<div class="card">${kindRow("All invoices", [send.length ? send.length + " to send" : "", wait ? wait + " waiting to be paid" : ""].filter(Boolean).join(", ") || "Nothing waiting", "", "go('invoices')", "m_inv")}${capList("rbinv", send.map(x => rb_needRow(x, false)), "", { n: 3 })}</div>`;
+    h += rb_head("Invoices", "", "", "invoices", "") + `<div class="card">${kindRow("All invoices", [send.length ? send.length + " to send" : "", wait ? wait + " waiting to be paid" : ""].filter(Boolean).join(", ") || "Nothing waiting", "", "go('invoices')", "m_inv")}${o.noSend ? "" : capList("rbinv", send.map(x => rb_needRow(x, false)), "", { n: 3 })}</div>`;
   }
   if (pays.length && !rb_hid("money:year")) {
     const months = [], d0 = pd(t); d0.setDate(1); for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
@@ -42,7 +42,7 @@ function rb_people() {
   const cur = L.find(x => x[0] === ui.people), q = ui.people === "clients" && rb_on("marketing") && !rb_hid("home:quiet") ? rb_quiet() : [];
   let h = night(`<div class="top"><h1>${L.length > 1 ? "People" : cur[1]}</h1><div style="display:flex;gap:8px;align-items:center">${rb_dots(cur[2], "", cur[1], "rb-onnight")}<button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div></div>`);
   if (L.length > 1) h += segBar("w-people", L.map(x => x.slice(0, 2)), ui.people, k => `ui.people='${k}';render()`);
-  const body = PEOPLE[ui.people]();
+  let body = PEOPLE[ui.people](); if ((body.match(/class="row[ "]/g) || []).length < 6) body = body.replace(/<div class="chips"><span class="lbl">Sort<\/span>[\s\S]*?<\/div>/, "");   /* a handful of names needs no sorting */
   const quiet = q.length ? rb_head("Been a while", "", "", "marketing", "home:quiet") + `<div class="card">${capList("rbquiet", q.map(rb_quietRow), "", { n: 3 })}</div>` + sec(cur[1], "") : "";
   return h + (L.length > 1 ? `<div class="sclip" id="pw" data-sw="seg" data-seg="w-people" data-swc=".sin"><div class="sin">${quiet}${body}</div></div>` : quiet + body);
 }

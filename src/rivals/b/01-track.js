@@ -82,7 +82,7 @@ let RB_U = null;
 function rb_undo(msg, back, where, keep) {   /* keep: Undo leaves the pop-up you're in open */
   rb_undoEnd(); document.querySelectorAll(".toast").forEach(x => x.remove());
   const e = document.createElement("div"); e.className = "rb-undo" + (layers().length ? " rb-over" : ""); e.setAttribute("role", "status");
-  e.innerHTML = `<div class="grow"><b>${esc(msg)}</b>${where && nav.tab !== "track" ? `<button type="button" class="lnk" onclick="rb_goTrack()">Find it in What I track ›</button>` : ""}</div>${back ? `<button type="button" class="btn2 sm" onclick="rb_undoDo()">Undo</button>` : ""}`;
+  e.innerHTML = `<div class="grow"><b>${esc(msg)}</b>${where && nav.tab !== "track" ? `<button type="button" class="lnk" onclick="rb_goTrack()">Change it in More, What I track ›</button>` : ""}</div>${back ? `<button type="button" class="btn2 sm" onclick="rb_undoDo()">Undo</button>` : ""}`;
   document.body.appendChild(e); RB_U = { back, e, keep, at: nav.tab, t: setTimeout(rb_undoEnd, 9000) };
 }
 function rb_undoEnd() { if (RB_U) { clearTimeout(RB_U.t); RB_U.e.remove(); RB_U = null; } }

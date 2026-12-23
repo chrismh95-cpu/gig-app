@@ -15,7 +15,7 @@ VWHOLE.push(
 if (VMAIN.code === "f") Object.assign(VLINEUP, {
   nav: ["f"], more: ["f"],
   setup: ["f", "b", "0"], home: ["f", "b", "0"], gigs: ["f", "b", "0"], gig: ["f", "b", "0"], add: ["f", "b", "0"],
-  import: ["f", "0"], needs: ["f", "b"], money: ["f", "b"], people: ["f", "a", "c"],
+  import: ["f", "0"], needs: ["f", "b"], money: ["f", "b"], people: ["f", "b", "a"],   /* people: B's is the full-length client page; A's is the next best list */
 });
 if (VMAIN.code === "b") Object.assign(VLINEUP, {
   nav: ["b"], setup: ["b"], needs: ["b"], money: ["b"], more: ["b"],

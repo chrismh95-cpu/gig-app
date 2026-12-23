@@ -31,7 +31,7 @@ function fk_batchFill() {
 // "I don't keep track of who books me", said right where the app asks. The column goes, what was typed stays, and Undo brings it back.
 function fk_noClients() {
   const back = rb_snap(), sh = () => $("#sheet .ov:last-child .sheet"), y = sh() ? sh().scrollTop : 0; rb_put("clients", false); fk_batchFill(); if (sh()) sh().scrollTop = y;
-  rb_undo("Not asking who booked you. Phone numbers and Follow-ups are off with it", () => { back(); if ($("#sheet .ra-pl")) fk_batchFill(); }, 1, 1);
+  rb_undo("OK, no more questions about who booked you", () => { back(); if ($("#sheet .ra-pl")) fk_batchFill(); }, 1, 1);
 }
 function fk_pileKeep(i, k, v) { const x = fk_pileOf(FK_P.gr[i]); x[k] = v; if (k === "c") x.ct = true; }
 // The long way for one line. What was typed on the line comes along, and a line of several opens on "Some different".
@@ -51,7 +51,7 @@ async function fk_pileSave() {
   // Old gigs with a pay are paid (the tick). The newer ones: asked once, here, instead of leaving a chore per gig.
   const newer = pay ? FK_P.gr.filter(l => num(fk_pileOf(l).p)).map(l => [l[0].title, l.filter(g => g.date >= old && g.date < t).length]).filter(x => x[1]) : [], fresh = newer.reduce((a, x) => a + x[1], 0);
   // Which ones, by name, so the question can be answered; and what "not sure" costs: nothing.
-  if (fresh && FK_P.recent == null) FK_P.recent = await ask(fresh === 1 ? "Is the newest one paid too?" : "Are the newer ones paid too?", `${plural(fresh, "gig")} from the last 60 days: ${esc(newer.slice(0, 4).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(", "))}${newer.length > 4 ? ` and ${newer.length - 4} more` : ""}.<br><br>Not sure? Say some still owe you: they wait under Who owes you, and one tap marks each one paid.`, { yes: "All paid", no: "Some still owe me", must: true });
+  if (fresh && FK_P.recent == null) FK_P.recent = await ask(fresh === 1 ? "Is the newest one paid too?" : "Are the newer ones paid too?", `${plural(fresh, "gig")} from the last 60 days: ${newer.slice(0, 4).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(", ")}${newer.length > 4 ? ` and ${newer.length - 4} more` : ""}.\nNot sure? Say some still owe you: they wait under Who owes you, and one tap marks each one paid.`, { yes: "All paid", no: "Some still owe me", must: true });
   const pNew = !!FK_P.recent;
   FK_P.gr.forEach(l => {
     const f = l[0], x = fk_pileOf(l), own = guessGig(f); let cid = cl ? x.c : "";

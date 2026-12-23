@@ -123,7 +123,10 @@ function fk_addSave() {
   const g = { id: uid(), payments: [], invoice: null, title, date: x.date, clientId, pay: rb_on("pay") ? x.pay || 0 : 0, start: x.start || "", end: x.end || "", loadIn: x.loadIn || "", venueId, roomId: "", status: "booked", act, lineupId: l ? l.id : "", notes: x.loose || !cl && (x.clientId || x.newClient) ? FK_A.text.trim() : "", quick: true };
   if (x.call) g.call = x.call;
   g.payouts = rulePayouts(g) || []; markBlank(g);   // a blank place or booker stays quiet; the pay is asked about once, after it's played
-  D.gigs.push(g); FK_A = null; closeSheet(); save(); openGig(g.id); toast(`Saved: ${fdate(g.date)}`);
+  D.gigs.push(g); FK_A = null; closeSheet(); save();
+  /* The very first gig: back to Home, where it now sits in big type, and say plainly that that's it. */
+  if (D.gigs.length === 1) { tab("home"); toast("Saved. That's it: you're set up"); return; }
+  openGig(g.id); toast(`Saved: ${fdate(g.date)}`);
 }
 // More than the tiles. Drummer Mode gets B's short form (only what you track, with its own way on to the long one);
 // otherwise today's whole form. Either way what's understood so far comes along.
