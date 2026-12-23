@@ -1,6 +1,6 @@
 // Picky, the helper: a matte green guitar pick (the standard Tortex shape) with opinions. Shows up in the wizards, on empty screens
 // and on tips. As Coach he wears a cap and a whistle and carries a clipboard (coach = true).
-// Never blocks anything, never uses the AI: every line is written ahead of time. Settings › Picky turns the tips off for good.
+// Never blocks anything, never uses the AI: every line is written ahead of time. Options › Picky turns him off for good.
 // The shell and the outfit are drawn once (hidden symbols) and reused; the face depends on the mood.
 document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="pkg" cx=".4" cy=".25" r=".95"><stop offset="0" stop-color="#3FB56C"/><stop offset=".55" stop-color="#23924F"/><stop offset="1" stop-color="#166B38"/></radialGradient></defs>
 <symbol id="pkshell" viewBox="0 0 100 108"><path d="M50 3C66 3 79 5 87 9C95 13 97.5 21 95 32C90 54 76 80 62 98C55 107 45 107 38 98C24 80 10 54 5 32C2.5 21 5 13 13 9C21 5 34 3 50 3Z" fill="url(#pkg)"/></symbol>

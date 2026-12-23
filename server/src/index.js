@@ -2,7 +2,7 @@
 // Runs as a Cloudflare Worker with one D1 (SQLite) database bound as DB.
 // Accounts and passwords are in accounts.js.
 // Every user's data is one JSON document, the same shape the app keeps on the phone.
-import { findCars } from "./mpg.js";
+import { findCars, gasPrice } from "./mpg.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { ACCOUNT_SCHEMA, isOwner, myAccount, openAccounts, rand, userFrom } from "./accounts.js";
 import { aiTask, sortEvents } from "./sort.js";
@@ -127,6 +127,9 @@ export default {
       if (path === "/api/mpg" && req.method === "GET") {
         try { const r = await findCars(Object.fromEntries(url.searchParams)); return r.error ? E(r.error) : R(r); }
         catch (e) { return E("The fuel economy list isn't answering right now", 502); }
+      }
+      if (path === "/api/gas" && req.method === "GET") {
+        try { return R(await gasPrice()); } catch (e) { return E("The gas price site isn't answering right now", 502); }
       }
       if (path === "/api/data" && req.method === "GET") return R({ data: u.data ? JSON.parse(u.data) : null, version: u.version, updated: u.updated });
       if (path === "/api/data" && req.method === "PUT") {

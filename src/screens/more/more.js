@@ -1,8 +1,9 @@
-// More: the tabs that aren't on the tab bar (Coach, Needs you, Marketing, Profile, Settings), and what's coming next.
+// More: the tabs that aren't on the tab bar (Coach, Needs you, Marketing, Profile, Options, Settings), and what's coming next.
 const MT_ICON = {
   marketing: '<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1 5h2.5l-1-4"/>',
   admin: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M3.5 5l1 1 2-2M3.5 12l1 1 2-2M3.5 19l1 1 2-2"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
+  options: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
 };
 VIEWS.more = () => {
@@ -11,7 +12,7 @@ VIEWS.more = () => {
   let h = night(`<div class="top"><h1>More</h1></div>`);
   h += sec("More tabs");
   const c1 = D.coach && D.coach.quiz && nextUp(1)[0];
-  h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Needs you", nAll ? "Gigs, people, money, loose ends" : "All caught up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
+  h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Needs you", nAll ? "Gigs, people, money, loose ends" : "All caught up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", "You, how you get paid, and your usual numbers")}${mt("options", "Options", "How the app looks and acts: dark mode, tiers, Picky")}${mt("settings", "Settings", "Your account: sign-in, calendar link, your data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
@@ -34,45 +35,58 @@ VIEWS.admin = () => {
   if (signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
   return h;
 };
-// Profile: who you are and how you get paid (what goes on your invoices).
+// Profile: who you are, how you get paid (what goes on your invoices) and your usual numbers. One Save keeps the whole page.
+// The usuals fill things in; a client, a gig or an invoice can still say otherwise (Money › Invoices has its own settings).
 VIEWS.profile = () => {
   const s = D.settings;
   return moreTop("Profile") + sec("You and your invoices") +
-    `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Your full name or stage name"'))}<p class="hint" id="s_invnote" style="margin:6px 4px 0">${s.inv && s.inv.business !== undefined ? `Your invoices say “${esc(s.inv.business || s.name)}” instead. That's set in the Money tab.` : "You can use a different name on invoices, like an LLC, in the Money tab."} <button class="lnk" style="padding:0" onclick="openMoney('invset','')">Change it there ›</button></p><div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
+    `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Your full name or stage name"'))}<p class="hint" id="s_invnote" style="margin:6px 4px 0">${s.inv && s.inv.business !== undefined ? `Your invoices say “${esc(s.inv.business || s.name)}” instead. That's set in the Money tab.` : "You can use a different name on invoices, like an LLC, in the Money tab."} <button class="lnk" style="padding:0" onclick="goMoneySpot('invset','','#iv_business')">Change it there ›</button></p><div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
    <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}${field("Home address (for drive times)", input("s_home", s.home, 'placeholder="Street, town" autocomplete="street-address"'))}
-   ${field("How do you normally get to gigs?", select("s_travel", [...(s.travel ? [] : [["", "Pick one"]]), ...TRAVEL], s.travel || ""))}
-   <p class="hint" style="margin:6px 4px 0">To work out drive times and miles, your home address and your venues' addresses are sent to two outside map services (OpenStreetMap and OSRM). Leave it blank and nothing is sent.</p>
-   <button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">Save</button></div>` +
-    `<p class="hint" style="margin:10px 6px 0">Each band's invoice name is on the band's page (People › Bands).</p>`;
-};
-// Settings: how the app behaves. Account and calendar, your usual numbers, tiers, your data.
-VIEWS.settings = () => {
-  const s = D.settings, c = s.cut;
-  let h = moreTop("Settings");
-  h += sec("How you work");
-  const sw = (on, js, t, sub) => `<label class="check" style="padding:12px 0 0"><input type="checkbox" ${on ? "checked" : ""} onchange="${js}"><div class="grow"><div class="t1">${t}</div><div class="t2">${sub}</div></div></label>`;
-  h += `<div class="card pad">${field("You play", select("s_plays", [...(s.plays ? [] : [["", "Not picked yet"]]), ...PLAYS], s.plays || "", 'onchange="D.settings.plays=this.value;save()"'))}
-   <label class="f"><span>How much to keep track of</span></label><div class="seg">${LEVELS.map(([k, l]) => `<button class="${(s.level || "advanced") === k ? "on" : ""}" aria-pressed="${(s.level || "advanced") === k}" onclick="D.settings.level='${k}';save()">${l}</button>`).join("")}</div><p class="hint" style="margin:8px 2px 0">Drummer Mode is for those who need things a little more… simple. Your pick is saved; for now both show everything.</p>
-   ${sw(!s.coachOff, "D.settings.coachOff=!this.checked;save()", "Show Coach", "The guide to getting and playing gigs, in More")}${sw(!s.pickyOff, "D.settings.pickyOff=!this.checked;save()", "Tips from Picky", "The guitar pick. Unlike some office supplies, it stays gone when you ask")}
-   <button class="btn2" style="width:100%;margin-top:14px" onclick="setupOpen(true)">Run setup again</button><p class="hint" style="margin:6px 2px 0">Adds to what you have. Nothing gets deleted.</p></div>`;
-  h += sec("Online copy") + accountHTML();
-  h += sec("Calendar") + calHTML();
-  h += sec("Your usuals");
-  h += `<div class="card pad"><div class="f2">${field("Next gig #", input("s_nextNo", s.nextNo, 'type="number" inputmode="numeric"'))}${field("Usually due", select("s_terms", TERMS, s.terms))}</div>
+   ${field("How do you normally get to gigs?", select("s_travel", [...(s.travel ? [] : [["", "Pick one"]]), ...TRAVEL], s.travel || "", `onchange="D.settings.travel=this.value;suKeep();toast('Saved')"`))}
+   <p class="hint" style="margin:6px 4px 0">To work out drive times and miles, your home address and your venues' addresses are sent to two outside map services (OpenStreetMap and OSRM). Leave it blank and nothing is sent.</p></div>` +
+    `<p class="hint" style="margin:10px 6px 0">Each band's invoice name is on the band's page (People › Bands).</p>` +
+    `<div id="p_usual">${sec("Your usuals")}</div><div class="card pad"><p class="hint" style="margin:0 2px">What the app fills in for you, on gigs and on invoices. A client, a gig or an invoice can still have its own.</p><div class="f2">${field("Usually due", select("s_terms", TERMS, s.terms))}${field("Next gig #", input("s_nextNo", s.nextNo, 'type="number" inputmode="numeric"'))}</div>
    ${field("Tips on a slow night (fills in gigs with none written down)", moneyIn("s_tipFloor", s.tipFloor || "", 'placeholder="0"'))}
    <div class="f2">${field("Usual load-in (minutes before)", input("s_loadInMin", s.loadInMin ?? USUAL_LOADIN, 'type="number" inputmode="numeric" min="0"'))}${field("Usual pack-out (minutes after)", input("s_packOutMin", s.packOutMin ?? USUAL_PACKOUT, 'type="number" inputmode="numeric" min="0"'))}</div>
-   <p class="hint" style="margin:6px 2px 0">For "per hour" on gigs and clients. A gig with its own load-in or call time uses that instead.</p>
-   <button class="btn" style="width:100%;margin-top:14px" onclick="saveUsuals()">Save</button></div>`;
-  h += sec("Tiers");
+   <p class="hint" style="margin:6px 2px 0">For "per hour" on gigs and clients. A gig with its own load-in or call time uses that instead.</p></div>
+   <button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">Save</button>`;
+};
+// Options: how the app looks and acts. Nothing in here touches your gigs, your money or your account.
+VIEWS.options = () => {
+  const s = D.settings, c = s.cut, th = themePick(), pm = pickyMode();
+  const seg = (l, cur, fn) => `<div class="seg">${l.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" aria-pressed="${cur === k}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`;
+  let h = moreTop("Options") + `<div id="o_look">${sec("Light or dark")}</div><div class="card pad">${seg([["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]], th, "themeSet")}<p class="hint" style="margin:8px 2px 0">Just for this phone.</p></div>`;
+  h += `<div id="o_picky">${sec("Picky")}</div><div class="card pad"><div style="display:flex;gap:14px;align-items:center">${picky({ tour: "yay", btn: "hi", off: "smirk" }[pm], 54)}<p class="hint grow" style="margin:0;color:var(--ink)">${{ tour: "I'll point out what matters on each page. A few cards, then I'm out of your way.", btn: "I'll wait at the top of the page. Tap the pick when you want me.", off: "Gone. Unlike some office supplies, I stay gone when you ask." }[pm]}</p></div><div style="height:12px"></div>${seg([["tour", "Show me around"], ["btn", "Just the button"], ["off", "Off"]], pm, "pickySet")}${pm === "tour" ? `<button class="lnk" style="padding:14px 2px 0" onclick="tipsAgain()">Start the tips over</button>` : ""}</div>`;
+  h += `<div id="o_mode">${sec("How much to keep track of")}</div><div class="card pad">${seg(LEVELS, s.level || "advanced", "levelSet")}<p class="hint" style="margin:8px 2px 0">Drummer Mode is for those who need things a little more… simple. Your pick is saved; for now both show everything.</p>
+   ${field("You play", select("s_plays", [...(s.plays ? [] : [["", "Not picked yet"]]), ...PLAYS], s.plays || "", 'onchange="D.settings.plays=this.value;save()"'))}<p class="hint" style="margin:8px 2px 0">Picky picks his tips by this.</p></div>`;
+  h += `<div id="o_tiers">${sec("Tiers")}</div>`;
   h += `<div class="card pad"><label class="check" style="padding:0"><input type="checkbox" ${s.tiersOff ? "" : "checked"} onchange="D.settings.tiersOff=!this.checked;save()"><div class="grow"><div class="t1">Show tiers</div><div class="t2">Bronze, silver, gold and diamond on gigs, clients and venues</div></div></label>${s.tiersOff ? "" : `
    <p class="hint" style="margin:12px 2px 0">Cutoffs are on <b>your take-home</b> (gig pay minus what you pay out). A client or venue is as good as its best gig in the last 12 months; their names show <span class="c-bronze">Bronze</span>, <span class="c-silver">Silver</span>, <span class="c-gold">Gold</span> or <span class="c-diamond">Diamond</span>.</p><div class="f2">${field("Silver: from $", input("c_silver", c.silver, 'type="number" inputmode="numeric"'))}${field("Gold: from $", input("c_gold", c.gold, 'type="number" inputmode="numeric"'))}</div>
    ${field("Diamond: a gig from $ (or 3 gold gigs, or picked by hand)", input("c_dg", c.diamondGig, 'type="number" inputmode="numeric"'))}
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button>`}</div>`;
+  h += `<div id="o_coach">${sec("Coach")}</div><div class="card pad"><label class="check" style="padding:0"><input type="checkbox" ${s.coachOff ? "" : "checked"} onchange="D.settings.coachOff=!this.checked;save()"><div class="grow"><div class="t1">Show Coach</div><div class="t2">The guide to getting and playing gigs, in More</div></div></label></div>`;
+  return h;
+};
+function levelSet(k) { D.settings.level = k; save(); }
+// Light, dark, or whatever the phone is on. Kept on this phone only (index.html reads it before the first paint).
+const THEME_KEY = ownKey("gig-app-theme"), darkPhone = matchMedia("(prefers-color-scheme:dark)");
+const themePick = () => { try { return localStorage.getItem(THEME_KEY) || "light"; } catch { return "light"; } };
+function themeOn() { const k = themePick(); document.documentElement.classList.toggle("dark", k === "dark" || k === "auto" && darkPhone.matches); }
+function themeSet(k) { try { localStorage.setItem(THEME_KEY, k); } catch (e) {} themeOn(); render(); }
+darkPhone.addEventListener("change", themeOn); themeOn();
+
+// Settings: what belongs to your account. Your sign-in and online copy, your calendar link, your data.
+VIEWS.settings = () => {
+  const s = D.settings;
+  let h = moreTop("Settings");
+  h += `<div id="s_online">${sec("Online copy")}</div>` + accountHTML();
+  h += `<div id="s_cal">${sec("Calendar")}</div>` + calHTML();
   h += sec("Your data");
   h += `<div class="card"><label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Import from Apple Calendar</div><div class="t2">Pick a calendar file (.ics). How to get one: on your Mac, open Calendar, click your gigs calendar, then File › Export › Export.</div></div>${ICON.chev}<input type="file" accept=".ics,text/calendar" style="display:none" onchange="importICS(this.files[0]);this.value=''"></label><button class="row" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">A file copy of everything, for safekeeping. Signed in? Your data is also saved online.</div></div>${ICON.chev}</button>
    <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything in the app. Nothing is mixed or doubled.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
    <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
+  h += `<button class="btn2" style="width:100%;margin-top:16px" onclick="setupOpen(true)">Run setup again</button><p class="hint" style="margin:6px 6px 0">Adds to what you have. Nothing gets deleted.</p>`;
   return h;
 };
 // ======================================================================
@@ -80,10 +94,6 @@ VIEWS.settings = () => {
 // ======================================================================
 function saveProfile() {
   const s = D.settings; ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home", "travel"].forEach(k => s[k] = val("s_" + k));
-  save(); toast("Saved");
-}
-function saveUsuals() {
-  const s = D.settings;
   s.nextNo = +val("s_nextNo") || s.nextNo; s.terms = +val("s_terms"); s.tipFloor = num(val("s_tipFloor")) || 0;
   const mn = (id, d) => { const v = val(id); return v === "" || isNaN(+v) ? d : Math.max(0, Math.round(+v)); }; s.loadInMin = mn("s_loadInMin", USUAL_LOADIN); s.packOutMin = mn("s_packOutMin", USUAL_PACKOUT);
   save(); toast("Saved");

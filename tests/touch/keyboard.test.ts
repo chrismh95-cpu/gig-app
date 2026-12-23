@@ -21,7 +21,7 @@ const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")]
 const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clients[0].id`, V = `D.venues[0].id`, M = `D.musicians[0].id`, B = `D.bands[0].id`;
 const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
 const PLACES: [string, string][] = [
-  ["Settings", `tab("settings")`], ["Profile", `tab("profile")`],
+  ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`],
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
   ["Tips", `tipsForm(${G})`], ["Payment", `payForm(${G})`], ["Pay split", `payoutForm(${G})`], ["Template", `tplForm()`],
@@ -71,7 +71,7 @@ test("the bars come back: after Done, after a pop-up closes with the keyboard up
   await ph.keyboard(false, "home"); await ph.wait(100); expect(await cls()).toBe(false); expect(await pinned()).toContain("btns sbar");   // Android's back button: the box is still active
   await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true);
   await js("closeSheet()"); await ph.keyboard(false, "home"); await ph.wait(150); expect(await cls()).toBe(false); expect(await pinned()).toContain("tabs");
-  await js(`tab("settings")`); await ph.page.focus("#s_nextNo"); expect(await pinned()).toEqual([]); await js(`tab("home")`); await ph.wait(150); expect(await pinned()).toContain("tabs");   // the box was redrawn away
+  await js(`tab("profile")`); await ph.page.focus("#s_nextNo"); expect(await pinned()).toEqual([]); await js(`tab("home")`); await ph.wait(150); expect(await pinned()).toContain("tabs");   // the box was redrawn away
 });
 test("your finger wins: scrolling right after tapping a box isn't pulled back to the middle", async () => {
   ph = await Phone.open(); await js("gigForm()"); await ph.wait(400); await ph.page.focus("#g_title"); await ph.keyboard(true, "home"); await ph.wait(60);

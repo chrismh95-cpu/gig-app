@@ -1,25 +1,63 @@
-// What Picky points out on each page, by how you play (PLAYS in logic/modes.ts: 0 hired gun, 1 solo, 2 band leader, 3 manager).
-// from = the first level that sees it, to = the last (none = everyone past it). One at a time, the most advanced first; the ✕
-// closes one for good and the next shows on the next visit. Written ahead: no AI. Nobody who hasn't picked a level sees any.
-// at = what it explains: Picky sits right under it (no such thing on the page = that tip waits). No at = the top of the page.
-// seg = only on that part of People or that side of Money. go = what tapping the tip opens, l = the words for it.
-type Guide = { k: string; tab: string; from: number; to?: number; at?: string; seg?: string; l?: string; go?: string; t: string };
+// What Picky points out. Two kinds, all written ahead (no AI):
+// 1) The tour: `tab` set, no `more`. A few essentials per tab, 5 at most, the most important first. One card at a time, right
+//    under the thing it explains: Open it, Skip for now (back next time the app opens) or Dismiss (gone for good).
+// 2) `more: 1`: extra tips behind the pick at the top of every screen, along with that page's tour ones. `view` = a page inside a tab.
+// from / to = who gets it on the tour (PLAYS in logic/modes.ts: 0 hired gun, 1 solo, 2 band leader, 3 manager). The pick shows them all.
+// at = what it explains (not on the page = the tip waits). seg = only on that part of People or that side of Money.
+// go = opens the exact thing it talks about, l = the button's words. A tip that says "tap this" opens this, not the page it's on.
+type Guide = { k: string; tab?: string; view?: string; from?: number; to?: number; more?: 1; at?: string; seg?: string; l?: string; go?: string; t: string };
 export const GUIDE: Guide[] = [
-  { k: "g-home-0", tab: "home", from: 0, to: 0, l: "Add a gig", go: "gigForm()", t: "Got the call? Tap the big + and put the gig in before you forget: the date, who's paying and how much. That's the whole job." },
-  { k: "g-home-1", tab: "home", from: 1, to: 2, at: "#needs", l: "Open Needs you", go: "needsGo(1)", t: "<b>Needs you</b> is your to-do list. Start at the top and stop when you've had enough. The top is what matters." },
-  { k: "g-home-3", tab: "home", from: 3, at: "#needs", l: "Open Needs you", go: "needsGo(1)", t: "Ten minutes a week keeps this running: open <b>Needs you</b> and clear it out, gigs first, loose ends last." },
-  { k: "g-gigs-0", tab: "gigs", from: 0, to: 0, at: ".gchips", l: "Open your next gig", go: "guideGig('next')", t: "Your next gig is always on top. Tap it for the time, the place and what you're getting paid." },
+  { k: "g-home-0", tab: "home", to: 0, at: "[data-guide]", l: "Add a gig", go: "gigForm()", t: "Got the call? Tap the big + and put the gig in before you forget: the date, who's paying and how much. That's the whole job." },
+  { k: "g-home-1", tab: "home", from: 1, at: "#needs", l: "Open Needs you", go: "needsGo(1)", t: "<b>Needs you</b> is your to-do list. Start at the top and stop when you've had enough. The top is what matters." },
+  { k: "g-home-next", tab: "home", at: ".nclip", l: "Open your next gig", go: "guideGig('next')", t: "Your next gig is always right here. Swipe the card sideways for the ones before and after it." },
+  { k: "g-home-find", tab: "home", from: 1, at: "[data-guide]", l: "Open Search", go: "searchSheet()", t: "Can't remember which bar it was? <b>Search</b> finds gigs and people. Part of a name is enough, and I forgive spelling." },
+
+  { k: "g-gigs-0", tab: "gigs", at: ".gchips", l: "Open your next gig", go: "guideGig('next')", t: "Your next gig is always on top. Everything on its page changes with a tap: the time, the place, the pay." },
+  { k: "g-gigs-st", tab: "gigs", at: ".gchips", l: "Open its status", go: "guideGig('status')", t: "Inquiry, booked, invoiced, paid. Tap where a gig is at, and the reminders and the money keep up on their own." },
+  { k: "g-gigs-2", tab: "gigs", from: 2, at: ".gchips", l: "Open in your next gig", go: "guideGig('split')", t: "Everyone's share fills in from the band's page. Paid someone differently one night? Change it on that gig. The rest stay put." },
   { k: "g-gigs-1", tab: "gigs", from: 1, at: ".gchips", l: "Start selecting", go: "selStart('gigs')", t: "Playing the same gig over and over? <b>Link</b> them, and one change fixes them all. Tap Select, pick them, then Link." },
-  { k: "g-gigs-2", tab: "gigs", from: 2, at: ".gchips", l: "Open your next gig", go: "guideGig('next')", t: "Everyone's share fills in from the band's page. Paid someone differently one night? Change it on that gig. The rest stay put." },
-  { k: "g-gigs-3", tab: "gigs", from: 3, at: ".gchips", l: "Open Sort &amp; filter", go: "filterForm()", t: "<b>Sort &amp; filter</b> narrows this to one client, venue, band or pay range. Then <b>Select</b> changes the whole batch at once." },
-  { k: "g-people-1", tab: "people", from: 1, seg: "clients", at: "#pw .chips", l: "Open a client", go: "guideClient()", t: "On a client's page, add a contact and mark which email invoices go to. Sending one is quick after that." },
-  { k: "g-people-2", tab: "people", from: 2, at: "#w-people", l: "Open Bands", go: "ui.people='bands';render()", t: "Under <b>Bands</b>, name a backup for every part. When your drummer cancels, you already know who's next." },
-  { k: "g-people-3", tab: "people", from: 3, seg: "clients", at: "#pw .chips", l: "Sort by Earned", go: "ui.clientSort='earned';render()", t: "Sort clients by <b>Earned</b> to see who's worth your time, or by <b>Active</b> to see who's going quiet." },
-  { k: "g-money-0", tab: "money", from: 0, to: 0, at: "#owes", l: "Go to unpaid gigs", go: "seeUnpaid()", t: "<b>Who owes you</b> is the part to watch. Open one and you can text them a friendly reminder." },
+  { k: "g-gigs-3", tab: "gigs", more: 1, l: "Open Sort &amp; filter", go: "filterForm()", t: "<b>Sort &amp; filter</b> narrows this to one client, venue, band or pay range. Then <b>Select</b> changes the whole batch at once." },
+  { k: "g-gigs-cal", tab: "gigs", more: 1, l: "Open the calendar", go: "calJump()", t: "\"Are you free on the 14th?\" The little calendar up top shows which days are taken." },
+
+  { k: "g-people-1", tab: "people", seg: "clients", at: "#pw .chips", l: "Pick who gets invoices", go: "guideClient('mail')", t: "Tick which email a client's invoices go to. After that, sending one takes two taps." },
+  { k: "g-people-2", tab: "people", from: 2, at: "#w-people", l: "Add a backup", go: "guideBand('backup')", t: "Name a backup for every part in your band. When your drummer cancels, you already know who's next." },
+  { k: "g-people-3", tab: "people", from: 1, seg: "clients", at: "#pw .chips", l: "Sort by Earned", go: "ui.clientSort='earned';render()", t: "Sort clients by <b>Earned</b> to see who's worth your time, or by <b>Active</b> to see who's going quiet." },
+  { k: "g-people-v", tab: "people", more: 1, l: "Open a venue", go: "guideVenue()", t: "Write down where to load in and who has the stage key on the venue's page. Future you says thanks." },
+
+  { k: "g-money-0", tab: "money", to: 0, at: "#owes", l: "Go to unpaid gigs", go: "seeUnpaid()", t: "<b>Who owes you</b> is the part to watch. Open one and you can text them a friendly reminder." },
   { k: "g-money-1", tab: "money", from: 1, at: "#owes", l: "Go to unpaid gigs", go: "seeUnpaid()", t: "<b>Go to unpaid gigs</b> opens them already ticked. Untick what you're still waiting on and mark the rest paid." },
-  { k: "g-money-2", tab: "money", from: 2, at: "#w-money", t: "The second bar splits everything below by band, or just your solo gigs. Tap one." },
-  { k: "g-money-3", tab: "money", from: 3, at: "#owes", l: "Open an unpaid gig", go: "guideGig('owed')", t: "Client asking for more time? Open the gig and tap <b>+30 days to pay</b>. It only changes that gig." },
-  { k: "g-exp-0", tab: "money", from: 0, seg: "exp", at: "#x_where", l: "Set up my car", go: "go('car')", t: "Tell me what you drive once and I'll fill in the gas and miles for every gig that has an address. The miles alone can knock a lot off your taxes." },
-  { k: "g-ends-1", tab: "admin", from: 1, t: "Everything waiting on you, in four piles. <b>Gigs</b> to lock in or finish filling in. <b>People</b> who've gone quiet. <b>Money</b> to invoice or chase. <b>Loose ends</b> for the rest, like calendar events to sort. Swipe a row left and it stops asking." },
-  { k: "g-mk-3", tab: "marketing", from: 1, at: "#leads", l: "Open a client", go: "guideClient('lead')", t: "Set <b>Found via</b> on each client's page and this shows you what's really bringing in work." },
+  { k: "g-money-3", tab: "money", from: 2, at: "#owes", l: "Open it on an unpaid gig", go: "guideGig('owed')", t: "Client asking for more time? Tap <b>+30 days to pay</b> on the gig. It only changes that gig." },
+  { k: "g-exp-0", tab: "money", seg: "exp", at: "#x_where", l: "Set up my car", go: "go('car')", t: "Tell me what you drive once and I'll fill in the gas and miles for every gig that has an address. The miles alone can knock a lot off your taxes." },
+  { k: "g-money-2", tab: "money", more: 1, seg: "in", at: "#w-money", l: "Show me", go: "spot('#w-money')", t: "The second bar splits everything below by band, or just your solo gigs. Tap one." },
+  { k: "g-money-inv", tab: "money", more: 1, seg: "in", l: "Open invoice settings", go: "openMoney('invset','')", t: "Have an LLC? Your invoices can carry a different name than you do." },
+
+  { k: "g-ends-1", tab: "admin", at: ".ntiles", t: "Everything waiting on you, in four piles: <b>Gigs</b>, <b>People</b>, <b>Money</b> and <b>Loose ends</b>. Swipe a row left and it stops asking." },
+  { k: "g-ends-2", tab: "admin", more: 1, t: "Rows go away by themselves once the thing is done. The number up in More is the same count." },
+
+  { k: "g-mk-best", tab: "marketing", at: "#mk_best", l: "Show me", go: "spot('#mk_best')", t: "These are the ones who paid you the big bucks this past year. Don't let them slip through the cracks. A campaign makes sure I nag you." },
+  { k: "g-mk-camp", tab: "marketing", at: "#mk_camps", l: "Make a campaign", go: "campForm()", t: "A campaign is my nagging schedule. <b>Steady clients</b> is the default and covers everybody. Put a client in a campaign of their own and that one wins. So the patio can sleep all winter while I chase the hotel." },
+  { k: "g-mk-3", tab: "marketing", at: "#leads", l: "Add a lead source", go: "leadSheet()", t: "Where does the work come from? A website, a fair, a client who talks you up. Tick who came from where and this shows what's paying off." },
+
+  { k: "g-prof-1", tab: "profile", at: "#p_usual", l: "Show me", go: "spot('#p_usual')", t: "Fill in <b>Your usuals</b> once and I'll use them everywhere. A client, a gig or an invoice can still have its own." },
+  { k: "g-prof-2", tab: "profile", more: 1, l: "Go to your address", go: "spot('#s_home')", t: "Your home address gives you drive times, miles and gas. It isn't on your invoices." },
+  { k: "g-set-1", tab: "settings", at: "#s_cal", l: "Show me", go: "spot('#s_cal')", t: "Link the calendar you already use and I'll help you sort the gigs from the dentist." },
+  { k: "g-set-2", tab: "settings", more: 1, l: "Save a backup", go: "exportBackup()", t: "A backup is one file with everything in it. Good before you try anything drastic." },
+  { k: "g-opt-1", tab: "options", more: 1, l: "Show me", go: "spot('#o_tiers')", t: "Bronze, silver and gold go by your take-home. If $250 is a great night where you are, move the lines." },
+  { k: "g-more-1", tab: "more", more: 1, l: "Open Options", go: "markOrigin();tab2('options')", t: "<b>Profile</b> is you. <b>Options</b> is how the app looks. <b>Settings</b> is your account and your data." },
+  { k: "g-coach-1", tab: "coach", more: 1, t: "One thing at a time. Tick what you've done and come back for the next one after a gig." },
+
+  { k: "v-gig-split", view: "gig", more: 1, l: "Open the pay split", go: "payoutForm(nav.stack.at(-1).id)", t: "Paid someone differently tonight? Change it here and it stays on this gig." },
+  { k: "v-gig-exp", view: "gig", more: 1, l: "Open its expenses", go: "openMoney('gigexp',nav.stack.at(-1).id)", t: "Parking, gas, that sad gas station sandwich. It all counts against the night." },
+  { k: "v-gig-swipe", view: "gig", more: 1, t: "Swipe the card sideways to go through your gigs without going back to the list." },
+  { k: "v-client-mail", view: "client", more: 1, at: "#c_mail", l: "Pick the emails", go: "mailSheet(nav.stack.at(-1).id)", t: "Invoices can go to the bookkeeper while everything else goes to your friend at the bar." },
+  { k: "v-client-camp", view: "client", more: 1, l: "Pick a campaign", go: "campPick(nav.stack.at(-1).id)", t: "Seasonal, or just high maintenance? Put them on their own reminder schedule." },
+  { k: "v-client-ref", view: "client", more: 1, l: "Add who they sent", go: "leadSheet(null,'c:'+nav.stack.at(-1).id)", t: "Did they send someone your way? Write it down. Those are the clients you buy a drink." },
+  { k: "v-venue-addr", view: "venue", more: 1, l: "Open the address", go: "venueEdit(nav.stack.at(-1).id,'address')", t: "With an address here, every gig at this place gets directions, a drive time and miles." },
+  { k: "v-band-rule", view: "band", more: 1, l: "Add a backup", go: "backupForm(nav.stack.at(-1).id)", t: "List backups in the order you'd call them. You'll be glad you did it on a calm day." },
+  { k: "v-exp-trip", view: "gigexp", more: 1, t: "Miles come from the map. Took the long way for tacos? Type your own number." },
+  { k: "v-car-tax", view: "car", more: 1, l: "Go to the mileage box", go: "spot('#v_mpg')", t: "Even with no gas price, the miles are what count at tax time. Get those right first." },
+  { k: "v-inv-cog", view: "invoices", more: 1, l: "Open the cog", go: "go('invset')", t: "The cog up top changes the name, email and note on every invoice at once." },
+
+  { k: "z-tap", tab: "*", more: 1, t: "Almost everything changes with a tap. If you can read it, try tapping it." },
+  { k: "z-back", tab: "*", more: 1, t: "The ↩ button up top takes you back to where you were, even from another tab." },
 ];

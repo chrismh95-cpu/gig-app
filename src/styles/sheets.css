@@ -9,35 +9,35 @@
 @keyframes ovin{from{background:rgba(20,20,28,0)}}@keyframes sheetin{from{transform:translateY(100%)}}
 /* The main button of a sheet floats at the bottom while you scroll, so it's always one tap away. */
 .sbtn{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:3;width:100%;margin-top:18px;box-shadow:0 8px 22px rgba(20,20,40,.22)}
-.sbar{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:rgba(242,242,245,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
+.sbar{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:var(--bar,rgba(242,242,245,.86));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
 /* Press feedback: everything you can tap gives a little. */
 .btn,.btn2,.chip,.plus,.tile,.seg button{transition:transform .15s ease-out,background-color .15s,box-shadow .15s}
 .btn:active,.btn2:active,.chip:active,.plus:active,.tile:active{transform:scale(.96)}
 button.row:active,label.check:active{background:rgba(20,20,40,.04)}
 .btn:disabled{opacity:.4}
 :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.grab{width:40px;height:5px;border-radius:3px;background:#CFCFD6;margin:0 auto 10px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--edge,#CFCFD6);margin:0 auto 10px}
 .shtop{position:sticky;top:0;z-index:6;background:var(--bg);margin:0 -16px;padding:10px 16px 2px;box-shadow:0 1px 0 rgba(20,20,40,0)}
 .shtop .shead{margin-bottom:10px}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .f{display:block;margin-top:12px}
 .f>span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 4px 5px}
-.f input,.f select,.f textarea,.in{width:100%;font-size:17px;min-height:50px;padding:13px 15px;border-radius:14px;border:0;background:#fff;box-shadow:0 0 0 1px #E1E1E7,0 1px 2px rgba(20,20,40,.04);outline:none;-webkit-appearance:none;appearance:none;transition:box-shadow .15s}
+.f input,.f select,.f textarea,.in{width:100%;font-size:17px;min-height:50px;padding:13px 15px;border-radius:14px;border:0;background:var(--surf,#fff);box-shadow:0 0 0 1px var(--edge,#E1E1E7),0 1px 2px rgba(20,20,40,.04);outline:none;-webkit-appearance:none;appearance:none;transition:box-shadow .15s}
 .f textarea{min-height:0}
-.f input::placeholder,.f textarea::placeholder,.in::placeholder{color:#A6A6AF}
+.f input::placeholder,.f textarea::placeholder,.in::placeholder{color:var(--faint,#A6A6AF)}
 /* Money boxes: a $ inside the box, big tabular numbers. */
 .mi{position:relative;display:block}
 .mi>b{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute);pointer-events:none;font-size:17px}
 .mi>input{padding-left:30px!important;font-variant-numeric:tabular-nums;font-weight:700}
 .mi.sm>input{min-height:44px;padding-top:9px;padding-bottom:9px}
 /* A little $ / % switch next to an amount. */
-.unit{display:flex;flex:none;background:#E4E4EA;border-radius:11px;padding:3px;gap:2px;height:44px}
-.unit button{width:36px;border-radius:8px;font-weight:700;color:#4A4A52}
-.unit button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.unit{display:flex;flex:none;background:var(--track,#E4E4EA);border-radius:11px;padding:3px;gap:2px;height:44px}
+.unit button{width:36px;border-radius:8px;font-weight:700;color:var(--ink2,#4A4A52)}
+.unit button.on{background:var(--surf,#fff);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 /* The helper: a small, friendly tip in context. Never blocks anything. */
-.tip{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:16px;padding:12px 14px;margin-top:12px;box-shadow:0 0 0 1px #E6E9F5,0 4px 14px rgba(47,111,222,.08);font-size:14px;line-height:1.4}
+.tip{display:flex;gap:10px;align-items:flex-start;background:var(--surf,#fff);border-radius:16px;padding:12px 14px;margin-top:12px;box-shadow:0 0 0 1px var(--edge,#E6E9F5),0 4px 14px rgba(47,111,222,.08);font-size:14px;line-height:1.4}
 .tip .who{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#4C8BF0,#2F6FDE);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
-.tip b{font-weight:700}.tip .x{flex:none;color:#A1A1AA;font-size:18px;line-height:1;padding:2px 2px 6px 6px}
+.tip b{font-weight:700}.tip .x{flex:none;color:var(--faint,#A1A1AA);font-size:18px;line-height:1;padding:2px 2px 6px 6px}
 @media (prefers-reduced-motion:no-preference){.tip.pop{animation:tipin .35s cubic-bezier(.2,.9,.25,1.2) both}}@keyframes tipin{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .rec{font-size:11px;font-weight:700;color:var(--blue);background:#E8F0FF;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:2px}
 .lnk{color:var(--blue);font-weight:600;font-size:14px;padding:8px 4px 0}
@@ -47,25 +47,25 @@ button.row:active,label.check:active{background:rgba(20,20,40,.04)}
 .check{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:52px}
 .check input{width:22px;height:22px;accent-color:var(--ink)}
 .check+.check{border-top:1px solid var(--line)}
-.paper{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 24px rgba(20,20,40,.1);padding:16px;font-size:12px;line-height:1.35}
+.paper{background:var(--surf,#fff);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 24px rgba(20,20,40,.1);padding:16px;font-size:12px;line-height:1.35}
 .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.paper .tot{display:flex;justify-content:space-between;border-top:1px solid #E5E5EA;margin-top:8px;padding-top:6px;font-weight:800;font-size:14px}
+.paper .tot{display:flex;justify-content:space-between;border-top:1px solid var(--edge,#E5E5EA);margin-top:8px;padding-top:6px;font-weight:800;font-size:14px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding:0 4px}
 .bars>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
-.bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#D4D4DC;min-height:2px}
+.bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--edge,#D4D4DC);min-height:2px}
 .bars .now i{background:linear-gradient(180deg,#5BCF4F,#259F29)}
 /* With a sheet open, toasts show at the top so they never cover its Save button. */
 body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--fill,var(--ink));color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
 /* "Not a gig" on a batch card */
-.ngbtn{flex:none;align-self:flex-start;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:800;color:var(--red);background:#fff;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--red) 55%,#fff)}
+.ngbtn{flex:none;align-self:flex-start;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:800;color:var(--red);background:var(--surf,#fff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--red) 55%,#fff)}
 /* Sort assistant: the "AI not sure" chip is loud while anything still waits on you (yellow = waiting on someone), and the step 2 button can't be missed. */
 .chip.ask{background:var(--yellow);color:var(--ink);font-weight:800;box-shadow:0 0 0 2px var(--ink)}
-.chip.ask.on{background:var(--ink);color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
-.impgo{width:100%;margin-top:16px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));min-height:54px;font-size:16px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(0,0,0,.3)}
-.impgo:disabled{opacity:1;background:#C9C9D0}
+.chip.ask.on{background:var(--fill,var(--ink));color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+.impgo{width:100%;margin-top:16px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));min-height:54px;font-size:16px;box-shadow:0 0 0 4px var(--surf,#fff),0 10px 26px rgba(0,0,0,.3)}
+.impgo:disabled{opacity:1;background:var(--edge,#C9C9D0)}
 .pencil.sm{width:30px;height:30px;border-radius:10px;margin-top:-2px}.pencil.sm svg{width:15px;height:15px}
 /* Needed boxes: a small * by the label; red with a reason when left empty. */
 .ast{color:var(--mute);font-weight:800}.reqnote{margin:0 4px}
@@ -78,8 +78,8 @@ body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) +
 .f.srch{margin:6px 2px 0}.sheet:has(#sq){min-height:calc(100% - 30px)}
 /* The app's own "are you sure?" */
 .askov{position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,20,28,.45);touch-action:none}
-.askbox{width:100%;max-width:340px;max-height:100%;overflow:auto;background:#fff;border-radius:24px;padding:22px 18px 16px;box-shadow:0 24px 60px rgba(20,20,40,.35)}
-.askbox h2{font-size:20px;margin:0 4px 6px;overflow-wrap:anywhere}.askbox p{margin:0 4px 8px;font-size:15px;line-height:1.4;color:#4A4A52;overflow-wrap:anywhere}
+.askbox{width:100%;max-width:340px;max-height:100%;overflow:auto;background:var(--surf,#fff);border-radius:24px;padding:22px 18px 16px;box-shadow:0 24px 60px rgba(20,20,40,.35)}
+.askbox h2{font-size:20px;margin:0 4px 6px;overflow-wrap:anywhere}.askbox p{margin:0 4px 8px;font-size:15px;line-height:1.4;color:var(--ink2,#4A4A52);overflow-wrap:anywhere}
 .askbox .btns{margin-top:16px}.askbox .btns.tall{flex-direction:column-reverse}.askbox .btns.tall>*{flex:none}
 .btn.red{background:var(--red)}
 @media (prefers-reduced-motion:no-preference){.askov{animation:ovin .16s ease-out both}.askbox{animation:askin .2s cubic-bezier(.2,.9,.25,1) both}}

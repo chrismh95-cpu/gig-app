@@ -1,0 +1,58 @@
+/* Dark mode (Options › Light or dark; html.dark). The styles above say their neutral colors as roles with the light value as the
+   fallback, like var(--surf,#fff): light mode never sets the roles, dark mode sets them all here.
+   surf = cards and boxes, fill = what white words sit on, track = switch bars, soft = a quiet patch, edge = outlines,
+   ink2 = softer words, faint = arrows and hints. A new color on a card should use a role, or it'll glow in the dark. */
+html.dark{color-scheme:dark;
+ --bg:#0F131D;--ink:#EDF0F6;--mute:#A0A8B8;--line:#2A3245;--field:#262E40;
+ --surf:#1B2130;--fill:#46516B;--track:#262E40;--soft:#2A3346;--edge:#364058;--ink2:#C6CDDA;--faint:#76809A;
+ --blue:#86B6FF;--bluef:#2F6FDE;--red:#FF7A70;--redf:#D8392F;--green:#2DA83A;--gray:#8B93A5;--warn:#F0BE4A;
+ --badbg:#3A2023;--baded:#6B3438;--wash:#1C2740;--bar:rgba(15,19,29,.88);--bg0:rgba(15,19,29,0);
+ --sh:0 0 0 1px rgba(255,255,255,.05),0 8px 20px rgba(0,0,0,.35);
+ --g-ink:linear-gradient(#66728F 0,#48536E 49%,#3A445C 51%,#434E68 100%);
+ --g-white:linear-gradient(#323B50 0,#2A3245 49%,#232A3B 51%,#293145 100%);
+ --g-none:linear-gradient(#3A445C,#3A445C)}
+/* Paper stays paper: the invoice, the set list, and anything printed. */
+html.dark :is(.paper,.setl,#print){color-scheme:light;color:#17171C;--ink:#17171C;--mute:#6B6B73;--line:#ECECF0;--field:#F2F2F6;--surf:#fff;--fill:#17171C;--track:#E4E4EA;--soft:#F4F4F6;--edge:#DADAE0;--ink2:#4A4A52;--faint:#A9A9B4;--blue:#2F6FDE;--red:#E5342B}
+/* A tab's color is made for a light page: lighter when it's words, as it is when white words sit on it. */
+html.dark .sec{color:color-mix(in srgb,var(--tc) 48%,#fff)}html.dark .sec span{color:var(--mute)}
+html.dark .w-s.c b{color:var(--ink)!important}html.dark .bars i{--edge:#4A5672}
+html.dark .mline{color:color-mix(in srgb,var(--mc) 45%,#fff)}
+/* The dark top's own buttons, and the lit tab, are light in both modes. */
+html.dark .nh .plus:not(.alt){background:linear-gradient(#fff 0,#F8FAFC 49%,#E9EDF3 51%,#F3F6F9 100%);color:#17171C}
+html.dark nav.tabs button.on{color:#17171C}
+html.dark .btn2,html.dark .plus.alt{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px #414C66,0 1px 3px rgba(0,0,0,.3)}
+html.dark .nh .plus.alt{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+html.dark .chip{box-shadow:0 0 0 1px #414C66}html.dark .chip.on{box-shadow:none}
+html.dark :is(.seg button.on,.unit button.on,.sg-hl,.w-win){background:#4A5672}
+html.dark .segbar button.on{color:#fff}
+html.dark .switch i::after{background:#fff}
+html.dark .switch i{background:#4A5672}html.dark .switch input:checked+i{background:var(--green)}
+html.dark .stat{background:linear-gradient(#2B3448,#222A3C);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(150,180,230,.1)}
+html.dark .stat.lite{background:var(--surf);box-shadow:var(--sh)}
+html.dark .s-call{background:linear-gradient(#1F4147,#19343A)}html.dark .s-load{background:linear-gradient(#4A3422,#3B2A1C)}html.dark .s-play{background:linear-gradient(#243F5F,#1D334D)}html.dark .s-drive{background:linear-gradient(#382F58,#2D2648)}
+html.dark .cal{box-shadow:0 0 0 1px #414C66}
+html.dark .opill{background:#22345A}html.dark .nh .opill{background:rgba(255,255,255,.18)}
+html.dark .tag.primary,html.dark .rec{background:#22345A;color:#A9CBFF}
+html.dark :is(.tag.ap,.invt.on){background:#1E3B26;color:#8FDF9C}html.dark .invt.on{box-shadow:inset 0 0 0 1.5px #3E7A4B}
+html.dark .banner{background:#33301F;box-shadow:0 0 0 1px #5A5230}
+html.dark .stbar .due{background:#3B341A;color:var(--ink)}
+html.dark :is(.btn.red,.chip.clr,.stbar .s-red,.cnt){background:var(--redf)}
+html.dark .f :is(.why),html.dark .f.bad>span:first-child,html.dark .f.bad .ast{color:var(--red)}
+html.dark .f.bad :is(input,select){background-color:#3A2023}
+html.dark .ntiles button:disabled{background:var(--track)}
+html.dark .impgo{box-shadow:0 0 0 4px var(--surf),0 10px 26px rgba(0,0,0,.5)}html.dark .impgo:disabled{background:var(--track);color:var(--mute)}
+html.dark .opt:has(:checked) .t2{color:#DCE2EE}html.dark .pyr .opt:has(~ .opt :checked){background:#36415A}
+html.dark :is(button.row,label.check,.dl):active{background:rgba(255,255,255,.06)}
+html.dark .tl-i[data-call]::before{box-shadow:0 0 0 3px var(--bg)}
+html.dark .toast{background:#EDF0F6;color:#17171C}
+html.dark .ov{background:rgba(4,6,12,.62)}html.dark .askov{background:rgba(4,6,12,.68)}
+html.dark .sheet{box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+html.dark .cj-d i b.dt-gold{background:#F0CF6B}html.dark .cj-d i b.dt-silver{background:#C2CAD8}
+html.dark .mark{background:var(--ink)}
+html.dark .d-ink,html.dark .st.ink{color:var(--ink)}
+/* Client names in their metal, bright enough for a dark card. */
+html.dark.shine .c-bronze{--ct:linear-gradient(100deg,#D99A62,#F3C79B 45%,#D08E53)}
+html.dark.shine .c-silver{--ct:linear-gradient(100deg,#AEB7C6,#EEF2F8 45%,#B4BDCB)}
+html.dark.shine .c-gold{--ct:linear-gradient(100deg,#D9AB3C,#FBE39A 45%,#D6A533)}
+html.dark.shine .c-diamond{--ct:linear-gradient(100deg,#6FC1F0,#D8F2FF 45%,#74C6F3)}
+html.dark .ring span{color:var(--ink)}

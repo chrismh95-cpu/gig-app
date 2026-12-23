@@ -370,6 +370,19 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **Invoices page** (`openMoney("invoices")`) with a cog → `VIEWS.invset`. `D.settings.inv` holds only what differs from the profile; read everything on an invoice through `invSet(k)` / `invMe()`, never `D.settings` directly. "Usually due" and "Next gig #" there are the same numbers as in Settings.
 - Backup: backup/v0.48-before-v0.49.
 
+## v0.50: Marketing, Options, dark mode, Picky's cards, metal picks (Dec 23, round 27)
+- **Tier look on gigs (his pick C):** a gig shows its tier in one place, a small metal guitar pick before the take-home (`pill()`, `--pk` in `tiers-shine.css`). No metal borders, black pills or tinted client names on gig cards, Next gig or the gig page. Clients and venues keep their rings and names.
+- **Campaigns** (`src/logic/campaigns.ts`, `D.campaigns`, screens in `more/marketing.js`): reminder schedules, nothing is ever sent. Kinds: quiet for / every / once a year / never, with months off. A client is in one campaign of their own or follows the default ("Steady clients", `D.settings.camp`): `campOf(cid)` decides, `campDue()` says when. "I reached out" sets `client.reached` and restarts the clock.
+- **Lead sources:** `client.lead` (a source) or `client.leadId` (the client who sent them); your own sources in `settings.leads`. Read with `leadName(c)` / `leadKey(c)`. A client's page has **Referrals** (`sentHTML`): the gigs of the clients they sent; "Go to Gigs" uses the `ui.gf.ref` filter.
+- **Website card** (bottom of Marketing) is built but hidden until `WEB_EMAIL` in `marketing.js` has an address: this repo is public, so he picks which one.
+- **More tabs:** Profile = you, how you get paid, Your usuals. **Options** = how the app looks and acts (light / dark, Picky, Drummer / Manager Mode, tiers, Coach). Settings = online copy, calendar, your data.
+- **Dark mode** (`html.dark`, this phone only, `gig-app-theme`; `themeSet`): `src/styles/dark.css`. Neutral colors in the other styles are written as roles with the light value as fallback (`var(--surf,#fff)`, `--fill`, `--track`, `--soft`, `--edge`, `--ink2`, `--faint`). **Any new color on a card must use a role.** Paper (invoice, set list, print) stays white. A test reads every page in dark for words too close to their background.
+- **Deep links (rule):** anything that points at a setting lands on that exact box: `goSpot(tab, sel)`, `goMoneySpot(view, id, sel)`, `spot(sel)` (scrolls to it, lights it up).
+- **Picky** (`data/guide.ts`, `guideTip` in `nav.js`): one card at a time under what it explains, with its button / Skip for now (until the app reopens) / Dismiss (for good). Five a page at most (tested). None left = the small pick in the page's top row (`pickBtn` → `pickyHelp`, all tips for that page). `settings.pickyBtn` = just the pick, `pickyOff` = gone. Startup asks. `guideGig('split')` etc. open the exact pop-up on a real gig.
+- **Gas price:** "Fill in today's US average" on the car page (`GET /api/gas`, `gasPrice` in `server/src/mpg.js`). There's no free official price by ZIP. **Not tried against the real site** (it was down for maintenance on Dec 23); tested with a pretend one.
+- Touch tests: `Phone.open` puts Picky on "just the pick" so his cards don't shift other tests; a Picky test sets `D.settings.pickyBtn = false`.
+- Backup: backup/v0.49-before-v0.50.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

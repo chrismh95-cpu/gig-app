@@ -12,7 +12,7 @@ VIEWS.band = id => {
   h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
   if (lu) {
     h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
-    h += `<div class="card">${capList("bl:" + lu.id, lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${instList(m.inst)}</div></div><span class="tag" style="margin:0;background:var(--ink);color:#fff">Starting</span></button>` : ""; }).filter(Boolean), empty("Nobody in this lineup yet."))}</div>`;
+    h += `<div class="card">${capList("bl:" + lu.id, lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${instList(m.inst)}</div></div><span class="tag" style="margin:0;background:var(--fill,var(--ink));color:#fff">Starting</span></button>` : ""; }).filter(Boolean), empty("Nobody in this lineup yet."))}</div>`;
   }
   h += sec("Backups", `<button class="back" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`);
   h += `<div class="card">${capList("bb:" + id, b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`), empty("No backups yet."))}</div>`;
@@ -147,7 +147,7 @@ function rfSave() {
   if (r.min && r.max && +r.min >= +r.max) return toast("The first amount has to be lower than the second");
   const clash = rfClash(b, r);
   if (clash) {
-    $("#rf_err").innerHTML = `<div class="banner" style="margin:12px 0 0;background:#FFECEA;box-shadow:0 0 0 1px #F6C4BF"><b>That overlaps another rule.</b> ${hasRange(r) ? `You already have one for gigs ${rangeWords(clash)}. A gig in both ranges wouldn't know which split to use. Change the amounts here, or edit that rule first.` : "You already have a rule for any amount (the catch-all). Edit that one instead."}</div>`;
+    $("#rf_err").innerHTML = `<div class="banner" style="margin:12px 0 0;background:var(--badbg,#FFECEA);box-shadow:0 0 0 1px var(--baded,#F6C4BF)"><b>That overlaps another rule.</b> ${hasRange(r) ? `You already have one for gigs ${rangeWords(clash)}. A gig in both ranges wouldn't know which split to use. Change the amounts here, or edit that rule first.` : "You already have a rule for any amount (the catch-all). Edit that one instead."}</div>`;
     $("#rf_err").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }

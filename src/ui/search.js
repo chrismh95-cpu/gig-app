@@ -22,7 +22,7 @@ function searchAll(q) {
     .sort((a, b) => (a.date >= t) !== (b.date >= t) ? (a.date >= t ? -1 : 1) : a.date >= t ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
   const by = (a, b) => a.name.localeCompare(b.name);
   return { gigs,
-    clients: D.clients.filter(c => hit([c.name, c.kind, c.lead, c.notes, kon(c)].join(" "))).sort(by),
+    clients: D.clients.filter(c => hit([c.name, c.kind, leadName(c), c.notes, kon(c)].join(" "))).sort(by),
     venues: D.venues.filter(v => hit([v.name, v.address, v.city, (v.rooms || []).map(r => r.name).join(" "), v.notes, kon(v)].join(" "))).sort(by),
     musicians: D.musicians.filter(m => hit([m.name, (m.inst || []).join(" "), m.note, m.phone, m.email].join(" "))).sort(by),
     bands: D.bands.filter(b => hit([b.name, b.short, b.invoiceAs].join(" "))).sort(by) };

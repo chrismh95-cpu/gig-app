@@ -18,7 +18,7 @@ function gigHero(g) {
   // Rows that go to another page keep their small ›; a quiet pencil at the end changes them. Every other row: tap it to edit.
   const chg = (fn, what) => `<button class="dchg ped" onclick="${fn}" aria-label="Change the ${what}${lnk ? " (this gig is linked)" : ""}">${PENCIL}</button>`;
   const lki = (...ks) => ks.some(k => fieldLock(g, k)) ? ` <span class="lk" style="margin:0 0 0 4px" title="Changed on this gig only">${ICON.lock}</span>` : "";
-  return `<div class="metal-card ghero r-${gigTier(th)}"><div>
+  return `<div class="metal-card ghero"><div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:22px"><span>${stNote(g)}</span><span style="display:flex;gap:6px;align-items:center">${inv0.number && inv0.sentAt && inv0.number !== g.no ? `<span class="t2">Invoice #${inv0.number}</span>` : ""}${lockI(g)}<span class="gno big" title="Gig number (also its invoice number)">Gig #${g.no || "–"}</span></span></div>
    ${statusBar(g)}
    <button style="display:flex;align-items:center;gap:10px;text-align:left;width:100%" onclick="gigEdit('${g.id}','title')" aria-label="Rename ${esc(g.title)}"><h1 style="font-size:28px;margin:4px 0 8px;min-width:0">${esc(g.title)}${lki("title")}</h1><span class="tpen" aria-hidden="true">${PENCIL}</span></button>
@@ -94,8 +94,8 @@ VIEWS.gig = id => {
   // Down at the bottom, tucked away: what this gig pays per hour once you count everything around it.
   const to = addressOf(g), dv = to && D.settings.home ? driveFor(to, true) : null, gm = gigMinutes(g, dv && dv.min != null ? dv.min : null);
   if (gm && g.status !== "cancelled") {
-    const parts = [`playing ${fmtMin(gm.play)}`, `${gm.ownBefore ? (g.loadIn ? "load-in" : "call") : "usual load-in"} ${fmtMin(gm.before)}`, `pack-out ${fmtMin(gm.after)}`, gm.drive ? `driving ${fmtMin(gm.drive)} there and back` : dv && dv.busy ? "drive time on its way (shows next time you open this)" : !D.settings.home ? "no drive time (add your home address in More › Profile)" : "no drive time (no address for the venue)"];
-    h += sec("Fun stats") + `<div style="display:flex;gap:8px">${statBtn("ghr", "Per hour", money(Math.round(takeHome(g) / (gm.total / 60))), "", 1)}${statBtn("ghrs", "Hours, door to door", fmtMin(gm.total), "font-size:18px", 1)}</div>${statHelp(["ghr", "ghrs"])}<p class="hint" style="margin:8px 4px 0">${esc(parts.join(" · "))}</p>`;
+    const parts = [`playing ${fmtMin(gm.play)}`, `${gm.ownBefore ? (g.loadIn ? "load-in" : "call") : "usual load-in"} ${fmtMin(gm.before)}`, `pack-out ${fmtMin(gm.after)}`, gm.drive ? `driving ${fmtMin(gm.drive)} there and back` : dv && dv.busy ? "drive time on its way (shows next time you open this)" : !D.settings.home ? "no drive time yet" : "no drive time (no address for the venue)"];
+    h += sec("Fun stats") + `<div style="display:flex;gap:8px">${statBtn("ghr", "Per hour", money(Math.round(takeHome(g) / (gm.total / 60))), "", 1)}${statBtn("ghrs", "Hours, door to door", fmtMin(gm.total), "font-size:18px", 1)}</div>${statHelp(["ghr", "ghrs"])}<p class="hint" style="margin:8px 4px 0">${esc(parts.join(" · "))}${D.settings.home ? "" : ` <button class="lnk" style="padding:0" onclick="goSpot('profile','#s_home')">Add your home address ›</button>`}</p>`;
   }
   h += `<div class="btns" style="margin-top:20px"><button class="btn2 danger" onclick="delGig('${g.id}')">Delete gig</button></div>`;
   return h;

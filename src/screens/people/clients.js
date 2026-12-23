@@ -25,11 +25,14 @@ VIEWS.client = id => {
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
   h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);
   h += `<div class="card">${capList("cv:" + id, vids.map(vid => { const v = venue(vid), n = mine.filter(g => g.venueId === vid).length; return `<button class="row" onclick="go('venue','${vid}')"><span class="ring r-${venueTier(vid) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.rooms.length ? v.rooms.map(r => r.name).join(", ") : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }), empty("No venues yet."))}</div>`;
+  h += sentHTML(id);
   // Marketing & follow-up: what kind of client, and where you found them.
-  h += sec("Marketing & follow-up");
+  h += `<div id="c_mk">${sec("Marketing & follow-up")}</div>`;
   h += `<div class="card pad" style="padding-top:4px;padding-bottom:4px">
     <button class="dl" style="width:100%" onclick="clientEdit('${id}','kind')"><span class="k">Kind</span><span class="v">${c.kind ? esc(c.kind) : `<span class="t2">Bar, hotel, planner…</span>`}</span></button>
-    <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="clientEdit('${id}','lead')"><span class="k">Found via</span><span class="v">${c.lead ? esc(c.lead) : `<span class="t2">Where you found this client</span>`}</span></button>
+    <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="clientEdit('${id}','lead')"><span class="k">Found via</span><span class="v">${leadName(c) ? esc(leadName(c)) : `<span class="t2">Where you found this client</span>`}</span></button>
+    <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="campPick('${id}')"><span class="k">Campaign</span><span class="v">${ownCamp(id) ? esc(ownCamp(id).name) : `Steady clients <span class="t2">(default)</span>`}</span></button>
+    <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="reachedOut('${id}')"><span class="k">In touch</span><span class="v">${c.reached ? fdate(c.reached) : `<span class="t2">Tap when you've reached out</span>`}</span></button>
     <label class="check" style="padding:10px 0;border-top:1px solid var(--line);cursor:pointer"><span class="switch"><input type="checkbox" role="switch" ${c.diamond ? "checked" : ""} onchange="client('${id}').diamond=this.checked;save()"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">Diamond by hand</div><div class="t2">Treat them as Diamond, whatever the numbers say</div></div></label></div>`;
   // Down at the bottom, tucked away: the fun stuff. Averages, your take-home by month, and why they're the tier they are.
   if (s.n) {
@@ -41,7 +44,7 @@ VIEWS.client = id => {
     for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
     const per = months.map(m => hist.filter(g => counts(g) && g.date.slice(0, 7) === m).reduce((a, g) => a + takeHome(g), 0)), mx = Math.max(1, ...per);
     h += sec("Your take-home by month", "last 12");
-    h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div><i style="height:${Math.round(per[i] / mx * 86)}%;background:${per[i] ? MCOL[+m.slice(5) - 1] : "#E4E4EA"};opacity:.85" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
+    h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<div><i style="height:${Math.round(per[i] / mx * 86)}%;background:${per[i] ? MCOL[+m.slice(5) - 1] : "var(--track,#E4E4EA)"};opacity:.85" title="${money(per[i])}"></i>${MON[+m.slice(5) - 1][0]}</div>`).join("")}</div></div>`;
   }
   if (s.tier) {
     const pos = Math.min(98, Math.max(1, (s.best / (cut.gold * 1.6)) * 100));
@@ -76,7 +79,7 @@ const YN = { yes: "Yes", no: "No", "": "Not sure" };
 function clientForm(id) {
   const c = id ? client(id) : { name: "", kind: "", city: "", diamond: false, autoInvoice: false, notes: "" };
   openSheet(shead(id ? "Edit client" : "New client") + field("Name", input("c_name", c.name, 'placeholder="The Driftwood Bar"')) +
-    `<div class="f2">${field("Kind", select("c_kind", [["", "—"], ...KINDS.map(k => [k, k])], c.kind))}${field("Found via", select("c_lead", [["", "—"], ...LEADS.map(k => [k, k])], c.lead || ""))}</div>` +
+    `<div class="f2">${field("Kind", select("c_kind", [["", "—"], ...KINDS.map(k => [k, k])], c.kind))}${field("Found via", leadPick("c_lead", c))}</div>${leadNew("c_lead")}` +
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_auto" ${c.autoInvoice ? "checked" : ""}><div class="grow"><div class="t1">They pay without an invoice from me</div><div class="t2">For clients with their own system (auto-invoices, payroll). After each gig it shows as awaiting payment, and they're never in your "Invoice" to-dos.</div></div></label>` +
     `<label class="check card" style="margin-top:12px"><input type="checkbox" id="c_dia" ${c.diamond ? "checked" : ""}><div class="grow"><div class="t1">Make them Diamond</div><div class="t2">Picked by hand, whatever the numbers say.</div></div></label>` +
     field("Notes", `<textarea id="c_notes" rows="3">${esc(c.notes)}</textarea>`) +
@@ -86,15 +89,14 @@ function clientForm(id) {
 function saveClient(id) {
   const name = val("c_name"); if (!name) return toast("Add a name");
   const c = id ? client(id) : { id: "c_" + uid(), contacts: [] };
-  const was = c.autoInvoice;
-  Object.assign(c, { name, kind: val("c_kind"), lead: val("c_lead"), diamond: $("#c_dia").checked, autoInvoice: $("#c_auto").checked, notes: val("c_notes") });
+  const was = c.autoInvoice, no = leadSet(c, val("c_lead"), val("c_lead_name")); if (no) return toast(no);
+  Object.assign(c, { name, kind: val("c_kind"), diamond: $("#c_dia").checked, autoInvoice: $("#c_auto").checked, notes: val("c_notes") });
   if (!id) D.clients.push(c);
   if (id && was && !c.autoInvoice) D.gigs.forEach(g => { if (g.clientId === id && g.invoice && g.invoice.auto && g.status === "invoiced") { delete g.invoice.sentAt; delete g.invoice.auto; g.status = "booked"; } });
   closeSheet(); save(); if (!id) go("client", c.id);
 }
 // Edit one piece of a client from its page.
 const KINDS = ["Bar", "Restaurant", "Hotel", "Winery", "Brewery", "Casino", "Agency", "Planner", "Private", "Corporate", "Festival", "Church", "Other"];
-const LEADS = ["Referral", "Repeat / they found me again", "Website", "Social media", "Gig listing site", "Agency", "I reached out", "Heard me at a gig", "Other"];
 function clientEdit(id, part) {
   const c = client(id);
   const P = {
@@ -103,7 +105,7 @@ function clientEdit(id, part) {
     kind: ["Kind of client", () => field("Kind", select("c_kind", [["", "—"], ...KINDS.map(k => [k, k])], c.kind))],
     terms: ["Payment due", () => field("Payment due", select("c_terms", [["", `Your usual (${termsTxt(+D.settings.terms || 0)})`], ...TERMS], c.terms != null ? c.terms : "")) +
       `<p class="hint" style="margin:8px 4px 0">Every gig with ${esc(c.name)} follows this, past and upcoming, except gigs you've locked (${ICON.lock}). Invoices already sent keep the terms printed on them.</p>`],
-    lead: ["Found via", () => field("Where you found this client", select("c_lead", [["", "—"], ...LEADS.map(k => [k, k])], c.lead || ""))],
+    lead: ["Found via", () => field("Where you found this client", leadPick("c_lead", c)) + leadNew("c_lead")],
   }[part];
   pushSheet(shead(P[0]) + P[1]() + `<button class="btn sbtn" onclick="clientSavePart('${id}')">Save</button>`);
 }
@@ -112,7 +114,7 @@ function clientSavePart(id) {
   if (has("c_name")) { const n = val("c_name"); if (!n) return toast("Add a name"); c.name = n; }
   if (has("c_notes")) c.notes = val("c_notes");
   if (has("c_kind")) c.kind = val("c_kind");
-  if (has("c_lead")) c.lead = val("c_lead");
+  if (has("c_lead")) { const no = leadSet(c, val("c_lead"), val("c_lead_name")); if (no) return toast(no); }
   if (has("c_terms")) { const tv = val("c_terms"); if (tv === "") delete c.terms; else c.terms = +tv; closeSheet(); save(); const gs = D.gigs.filter(g => g.clientId === id), lk = gs.filter(lockedTerms).length; return toast(`${gs.length - lk} gigs follow${lk ? `, ${lk} keep their own` : ""}`); }
   closeSheet(); save(); toast("Saved");
 }
@@ -131,7 +133,7 @@ function clientVenueSave(id) {
 async function delClient(id) {
   const n = D.gigs.filter(g => g.clientId === id).length;
   if (!await ask("Delete this client?", n ? `Their ${n} gig${n === 1 ? " stays" : "s stay"}, with no client.` : "", { yes: "Delete", danger: true })) return;
-  D.clients = D.clients.filter(c => c.id !== id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); closeSheet(); save(); back();
+  D.clients = D.clients.filter(c => c.id !== id); forgetClient(id); D.gigs.forEach(g => { if (g.clientId === id) g.clientId = ""; }); closeSheet(); save(); back();
 }
 const ownerOf = (type, id) => type === "v" ? venue(id) : client(id);
 // A contact can have several phones and emails. On a client, an email marked "Invoices" gets every quick invoice

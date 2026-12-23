@@ -2,7 +2,7 @@
 // The Gigs tab is musician mode: what's next and what's coming up, soonest on top, in the page itself (no window
 // inside the page to scroll). ui.gigWhen = "up" (the usual) | "past" (a filter, newest first, on its own: never tacked on
 // under the upcoming ones) | "all" (a venue's, band's or link's gigs, and Unpaid). 15 cards at a time (ui.gigN).
-const gigMatch = (g, f = ui.gf) => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub) && (!f.owed || owed(g) > 0);
+const gigMatch = (g, f = ui.gf) => (!f.client || (f.client === "__none" ? !g.clientId : g.clientId === f.client)) && (!f.venue || g.venueId === f.venue) && (!f.act || g.act === f.act) && (f.min === "" || takeHome(g) >= +f.min) && (f.max === "" || takeHome(g) <= +f.max) && (!f.link || g.linkId === f.link) && (!f.sub || subKey(g) === f.sub) && (!f.owed || owed(g) > 0) && (!f.ref || g.clientId && (client(g.clientId) || {}).leadId === f.ref);
 VIEWS.gigs = () => {
   const t = today(), f = ui.gf;
   if (ui.gigSort === "tier" && !tiersOn()) ui.gigSort = "date";
@@ -10,10 +10,10 @@ VIEWS.gigs = () => {
   // Back from a gig that isn't on this side of today (you swiped from an upcoming one into the past): show its side.
   const fx = ui.focus && gig(ui.focus); if (fx && ui.gigWhen !== "all" && gigMatch(fx)) ui.gigWhen = fx.date < t ? "past" : "up";
   const all = VG().filter(g => gigMatch(g)), up = all.filter(g => g.date >= t), past = all.filter(g => g.date < t), when = ui.gigWhen, list = when === "all" ? all : when === "past" ? past : up;
-  const nf = ["client", "venue", "act", "link", "owed"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
+  const nf = ["client", "venue", "act", "link", "owed", "ref"].filter(k => f[k]).length + (f.min !== "" || f.max !== "" ? 1 : 0);
   let h = `<div class="gtop"><header class="nh"><div class="top">${ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : "<h1>Gigs</h1>"}<div style="display:flex;gap:8px;align-items:center"><button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus alt" aria-label="Jump to a date" onclick="calJump()">${ICON.calendar}</button><button class="plus" aria-label="Add gig" onclick="gigForm()">${ICON.plus}</button></div></div></header>`;
   // One small row: what you're looking at (filters: tap one to remove it), then Select and Sort & filter.
-  const fl = [f.owed && ["owed", "Unpaid"], f.link && ["link", "Linked: " + link(f.link).name], f.client && ["client", (client(f.client) || { name: "No client" }).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
+  const fl = [f.owed && ["owed", "Unpaid"], f.ref && ["ref", "Sent by " + (client(f.ref) || { name: "a client" }).name], f.link && ["link", "Linked: " + link(f.link).name], f.client && ["client", (client(f.client) || { name: "No client" }).name], f.venue && ["venue", (venue(f.venue) || {}).name], f.act && ["act", f.act === "solo" ? "Solo" : (band(f.act) || {}).name], (f.min !== "" || f.max !== "") && ["pay", (f.min !== "" ? money(f.min) : "$0") + (f.max !== "" ? "–" + money(f.max) : "+")]].filter(Boolean);
   // The sort: hidden until you use it. Then it sits up here: tap it to flip the direction, ✕ to go back to normal.
   const sorted = ui.sortChip || ui.gigSort !== "date" || ui.gigRev, sortL = { date: "Date", pay: "Pay", tier: "Tier" }[ui.gigSort];
   h += `<div class="chips gchips" style="margin-top:4px">${when === "past" ? `<button class="chip on" id="c_past" onclick="gigsWhen('up')" aria-label="Remove filter Past gigs">Past gigs ✕</button>` : ""}${fl.map(([k, l]) => `<button class="chip on" onclick="clearFilter('${k}')" aria-label="Remove filter ${esc(l)}">${esc(l)} ✕</button>`).join("")}${(!nf || list.length) && !(sorted && (nf || when !== "up")) ? `<span class="lbl" id="gsum">${nf || when !== "up" ? list.length : `${up.length} coming up`}</span>` : ""}${sorted ? `<span class="chip on two"><button id="c_sort" onclick="gFlip()" aria-label="Sorted by ${sortL}. Flip the direction">${sortL} <b>${ui.gigRev ? "↑" : "↓"}</b></button><button onclick="gSortOff()" aria-label="Back to the usual order">✕</button></span>` : ""}<span style="flex:1"></span><button class="chip ${SEL.for === "gigs" ? "on" : ""}" onclick="SEL.for==='gigs'?selEnd():selStart('gigs')">${SEL.for === "gigs" ? "Done" : "Select"}</button><button class="chip" onclick="filterForm()">Sort &amp; filter</button></div></div>`;
@@ -36,8 +36,8 @@ VIEWS.gigs = () => {
   if (!D.gigs.length) return h.replace(/<div class="chips gchips"[\s\S]*$/, "</div>") + firstGig();   // no gigs at all: the way in, not an empty list with filters
   if (!list.length) return h + `<div class="card" style="margin-top:16px;min-height:160px">${empty(f.owed ? "Nobody owes you anything. Nice." : nf ? (when === "up" && past.length ? "Nothing coming up matches these filters." : "No gigs match these filters.") : when === "past" ? "No past gigs yet." : "No upcoming gigs. Tap + to add one.")}</div>` + foot;
   const next = up.filter(live).sort(asc)[0], last = past.filter(g => live(g) && g.status !== "inquiry").sort((a, b) => asc(b, a))[0];
-  const call = g => next && g.id === next.id ? ` data-next data-call="Up next · ${esc(relDays(g.date))}" class="card tl-i call-next tb-${gigTier(takeHome(g))}"`
-    : last && g.id === last.id ? ` data-last data-call="Last played" class="card tl-i call-last tb-${gigTier(takeHome(g))}"` : ` class="card tl-i tb-${gigTier(takeHome(g))}"`;
+  const call = g => next && g.id === next.id ? ` data-next data-call="Up next · ${esc(relDays(g.date))}" class="card tl-i call-next"`
+    : last && g.id === last.id ? ` data-last data-call="Last played" class="card tl-i call-last"` : ` class="card tl-i"`;
   const picking = SEL.for === "gigs";
   const item = g => `<div data-id="${g.id}" data-d="${g.date}"${call(g)}>${gigRow(g, { sel: picking, owed: f.owed })}</div>`;
   // In date order, a thin colored line marks where each month starts.
@@ -117,7 +117,7 @@ function filterForm() {
 }
 function filterSave() {
   const owedOnly = $("#f_owed").checked;
-  ui.gf = { client: val("f_client"), venue: val("f_venue"), act: val("f_act"), min: val("f_min"), max: val("f_max"), link: ui.gf.link, sub: ui.gf.sub, owed: owedOnly };
+  ui.gf = { client: val("f_client"), venue: val("f_venue"), act: val("f_act"), min: val("f_min"), max: val("f_max"), link: ui.gf.link, sub: ui.gf.sub, ref: ui.gf.ref, owed: owedOnly };
   ui.gigWhen = owedOnly ? "all" : $("#f_when .on").dataset.k; ui.gigN = STEP; ui.center = true; closeSheet(); render();
 }
 // Open the Gigs tab filtered to one band, client or venue: one list, never a second copy of it.

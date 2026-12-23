@@ -41,7 +41,7 @@ const minus = (t, m) => { const [h, mm] = t.split(":").map(Number); let x = h * 
 // quiet = only what's already known (the cards waiting either side of the Next gig card, and gigs already played).
 function driveStat(g, quiet) {
   const to = addressOf(g), s = D.settings; if (!to) return "";
-  if (!s.home) return quiet && g.date < today() ? "" : `<button class="stat s-drive" style="text-align:left" onclick="markOrigin();tab2('profile')"><div class="k">Drive</div><div class="v">Add home</div><div class="s">in Profile</div></button>`;
+  if (!s.home) return quiet && g.date < today() ? "" : `<button class="stat s-drive" style="text-align:left" onclick="goSpot('profile','#s_home')"><div class="k">Drive</div><div class="v">Add home</div><div class="s">in Profile</div></button>`;
   if (quiet && driveKnown(g) == null) return "";
   const d = quiet ? { min: driveKnown(g) } : driveFor(to), href = `https://maps.apple.com/?saddr=${encodeURIComponent(s.home)}&daddr=${encodeURIComponent(to)}&dirflg=d`;
   const v = d.min != null ? fmtMin(d.min) : d.busy ? "…" : "Maps ›";

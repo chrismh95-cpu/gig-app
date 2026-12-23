@@ -10,13 +10,26 @@ const TABS = [
 
 // Every kind of page has one home: gigs live in the Gigs tab; clients, venues, musicians and bands in People.
 // Jumping across tabs leaves a "↩ <where you were>" pill (a gig shows as its number: "Gig #227").
-const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Needs you", marketing: "Marketing", coach: "Coach", profile: "Profile", settings: "Settings" };
+const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Needs you", marketing: "Marketing", coach: "Coach", profile: "Profile", options: "Options", settings: "Settings" };
 // More tabs: tabs that don't have a spot on the tab bar (yet). They work like the others (pages jump to them, ↩ pills
 // come back from them); the More button stays lit while you're in one, and tapping it goes back to More.
-const MORETABS = ["admin", "marketing", "coach", "profile", "settings"];
+const MORETABS = ["admin", "marketing", "coach", "profile", "options", "settings"];
 // Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Needs you ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
-const moreTop = title => night(`<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
+// Straight to the exact thing: a tab (or a Money page) and the spot on it. It scrolls to the middle and glows for a moment.
+// Rule: anything that says "set this in …" goes to the box itself, never just to the page it's on. No keyboard pops up.
+function goSpot(t, sel) {
+  const here = nav.tab === t && !nav.stack.length;
+  if (here) closeSheet(); else { if (nav.tab !== t || nav.stack.length) markOrigin(); closeSheet(); tab2(t); }
+  spot(sel);
+}
+function goMoneySpot(view, id, sel) { openMoney(view, id); spot(sel); }
+function spot(sel) {
+  const e = $("#app " + sel); if (!e) return; const x = e.matches("input,select,textarea") && e.closest("label") || e, r = x.getBoundingClientRect();
+  if (r.height > innerHeight * .5) scrollBy(0, r.top - 90); else scrollBy(0, r.top + r.height / 2 - innerHeight * .42);
+  x.classList.add("spot"); setTimeout(() => x.classList.remove("spot"), 2600);
+}
+const moreTop = title => night(`<div class="moretop" style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
 const PEOPLE_SEG = { client: "clients", venue: "venues", musician: "musicians", band: "bands" };
 function markOrigin() {
   const top = nav.stack[nav.stack.length - 1];
@@ -72,7 +85,7 @@ function render() {
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v; document.documentElement.dataset.tab = MORETABS.includes(nav.tab) ? "more" : nav.tab;   // whose color the page wears
-  if (!top) guideTip();
+  guideTip();
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
   if (SEL.for) selCount();
@@ -82,20 +95,55 @@ function render() {
 // VIEWS
 // ======================================================================
 const VIEWS = {};
-// Picky's pointer for this page, for the way you play: right under the thing it explains, one at a time. Tapping it opens that thing.
-// ui.show = a page Picky just sent you to: its tip shows there even if you'd closed it, so there's always more to read.
-function guideTip() {
-  if (D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
-  const n = playTier(), off = tipsOff(), force = ui.show === nav.tab; if (n < 0 && !force) return;
-  const g = GUIDE.filter(x => x.tab === nav.tab && (force || n >= x.from && (x.to == null || n <= x.to) && !off[x.k]) && (!x.seg || x.seg === ui.people || x.seg === ui.moneySide) && (x.k !== "g-exp-0" || !(D.settings.car || {}).mpg) && (!x.at || $("#app " + x.at))).sort((a, b) => b.from - a.from)[0];
-  const at = g && ($("#app " + (g.at || "[data-guide]")) || $("#app .gtop") || $("#app .top")); if (!at) return;
-  (at.closest(".nh") || at).insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t, 0, { go: g.go, l: g.l, force })}</div>`);
+// ---- Picky on the page (the words are in data/guide.ts) ----
+// "tour" = cards on each page, then the pick at the top · "btn" = just the pick · "off" = no Picky (Options › Picky).
+const pickyMode = () => D.settings.pickyOff ? "off" : D.settings.pickyBtn ? "btn" : "tour";
+function pickySet(k) { D.settings.pickyOff = k === "off"; D.settings.pickyBtn = k === "btn"; if (k === "tour") TSKIP.clear(); save(); }
+function tipsAgain() { try { localStorage.removeItem(TIPS_KEY); } catch (e) {} TSKIP.clear(); render(); toast("He's back on every page"); }
+const TSKIP = new Set();   // "Skip for now": back the next time the app opens
+const tipFits = x => (!x.seg || x.seg === ui.people && nav.tab === "people" || x.seg === ui.moneySide && nav.tab === "money") && (x.k !== "g-exp-0" || !(D.settings.car || {}).mpg) && (!x.at || !!$("#app " + x.at));
+// The tour cards left on this page, for the way you play (nobody's said = as a solo act).
+function tourLeft() {
+  const n = playTier() < 0 ? 1 : playTier(), off = tipsOff(), force = ui.show === nav.tab;
+  return GUIDE.filter(x => x.tab === nav.tab && !x.more && n >= (x.from || 0) && (x.to == null || n <= x.to) && (force || !off[x.k]) && tipFits(x));
+}
+// One card at a time, right under what it explains. No card = the pick at the top of the page, for more whenever you want it.
+// ui.show = a page Picky just sent you to: its tips show there even if you'd closed them.
+function guideTip(moved) {
+  document.querySelectorAll("#app .gtip,#app .pkbtn").forEach(x => x.remove());
+  const m = pickyMode(); if (m === "off") return;
+  const top = nav.stack.length, all = m === "tour" && !top && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft() : [], left = all.filter(x => !TSKIP.has(x.k)), g = left[0];
+  if (!g) return pickBtn();
+  const e = $("#app " + (g.at || ".nh")), at = e.closest(".nh") || e;
+  at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${g.t}</p></div></div><div class="tr-b">${g.go ? `<button class="btn sm tipgo" onclick="${g.go}">${g.l}</button>` : ""}<button class="lnk" onclick="tipSkip('${g.k}')">Skip for now</button><span class="tr-n">${left.length > 1 ? `${left.length} on this page` : ""}</span><button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button></div></div></div>`);
+  if (moved) { const r = $("#app .gtip").getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 110) scrollBy({ top: r.top + r.height / 2 - innerHeight * .42, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+}
+function tipSkip(k) { TSKIP.add(k); guideTip(1); }
+function tipDone(k) { tipOff(k); guideTip(1); }
+// The pick: at the end of the page's top row. Tap it for everything he knows about the screen you're on.
+function pickBtn() {
+  const row = $("#app .nh .backrow,#app .nh .moretop") || $("#app .nh .kicker") || $("#app .nh h1") || $("#app .nh .top > div"); if (!row) return;
+  row.classList.add("haspk"); row.insertAdjacentHTML("beforeend", `<button class="pkbtn" aria-label="Tips for this page" onclick="pickyHelp()">${picky("hi", 26)}</button>`);
+}
+function pickyHelp() {
+  const top = nav.stack[nav.stack.length - 1], l = GUIDE.filter(x => (top ? x.view === top.view : x.tab === nav.tab) && tipFits(x)), any = GUIDE.filter(x => x.tab === "*");
+  const all = [...l, ...any.slice(0, l.length > 3 ? 1 : 2)];
+  pushSheet(shead("Tips for this page") + pickySays(l.length ? "Here's what I know about this one." : "Not much to it, this page. Here's what works everywhere.", "hi") +
+    `<div class="card" style="margin-top:14px">${all.map(x => `<div class="row pk-r"><div class="grow"><p>${x.t}</p>${x.go ? `<button class="lnk" onclick="closeSheet();${x.go}">${x.l} ›</button>` : ""}</div></div>`).join("")}</div>
+    <button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);
 }
 // The whole Needs you page. picky = he sent you, so he's there to explain it.
 function needsGo(picky) { markOrigin(); ui.show = picky ? "admin" : ""; tab2("admin"); }
-// Something real for a tip to open: the next gig, the gig that's been owed longest, a client.
+// Something real for a tip to open, straight to the exact thing: your next gig (its pay split, its status), the gig that's
+// been owed longest, a client's emails, a band's backups, a venue.
 function guideGig(k) {
   const t = today(), l = VG().filter(g => k === "owed" ? owed(g) > 0 : g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
-  l.length ? openGig(l[0].id) : toast(k === "owed" ? "Nobody owes you anything" : "Nothing coming up yet");
+  const g = k === "split" ? l.find(g => band(g.act) && !g.cx) || l[0] : l[0]; if (!g) return toast(k === "owed" ? "Nobody owes you anything" : "Nothing coming up yet");
+  openGig(g.id); if (k === "split") payoutForm(g.id); if (k === "status") spot(".stbar"); if (k === "owed") spot("#g_ext");
 }
-function guideClient(k) { const c = k === "lead" && D.clients.find(c => !c.lead) || D.clients[0]; c ? openPeople("client", c.id) : clientForm(); }
+function guideClient(k) {
+  const l = D.clients, c = k === "mail" && l.find(c => c.contacts.some(x => emailsOf(x).length > 0)) || l[0]; if (!c) return clientForm();
+  openPeople("client", c.id); if (k === "mail") c.contacts.some(x => emailsOf(x).length) ? mailSheet(c.id) : contactForm(c.id);
+}
+function guideBand() { const b = D.bands[0]; if (!b) { ui.people = "bands"; return render(); } openPeople("band", b.id); backupForm(b.id); }
+function guideVenue() { const v = D.venues[0]; v ? openPeople("venue", v.id) : (ui.people = "venues", render()); }

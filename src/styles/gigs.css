@@ -6,22 +6,22 @@
 .tl-i>.row{border-radius:16px}
 /* Up next / Last played: a colored frame and a label on the card. */
 .tl-i[data-call]{margin-top:10px;outline:2.5px solid var(--cc);outline-offset:3px}
-.tl-i[data-call]::before{content:attr(data-call);position:absolute;z-index:2;top:-13px;left:14px;background:var(--cc);color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;box-shadow:0 0 0 3px #E9E9EF}
-.call-next{--cc:var(--blue)}.call-last{--cc:#4A4A52}
+.tl-i[data-call]::before{content:attr(data-call);position:absolute;z-index:2;top:-13px;left:14px;background:var(--cc);color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;box-shadow:0 0 0 3px var(--track,#E9E9EF)}
+.call-next{--cc:var(--bluef,var(--blue))}.call-last{--cc:var(--fill,#4A4A52)}
 /* Calendar jump sheet */
 .cj-h{display:flex;align-items:center;justify-content:space-between;background:var(--mc);border-radius:16px;padding:8px;margin-bottom:10px;font-size:18px}
 .cj-h button{width:44px;height:40px;border-radius:12px;font-size:26px;line-height:1;color:inherit}
 .cj-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cj-w{font-size:11px;font-weight:700;color:var(--mute);padding-bottom:4px}
 .cj-d{height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:600;font-variant-numeric:tabular-nums}
-.cj-d.has{background:var(--field);font-weight:800}.cj-d.now span{background:var(--blue);color:#fff;border-radius:999px;padding:1px 7px}
-.cj-d i{display:flex;gap:2px}.cj-d i b{width:6px;height:6px;border-radius:50%;background:#C9C9D1}.cj-d i b.dt-silver{background:#7C7C86}.cj-d i b.dt-gold{background:var(--ink)}
+.cj-d.has{background:var(--field);font-weight:800}.cj-d.now span{background:var(--bluef,var(--blue));color:#fff;border-radius:999px;padding:1px 7px}
+.cj-d i{display:flex;gap:2px}.cj-d i b{width:6px;height:6px;border-radius:50%;background:var(--edge,#C9C9D1)}.cj-d i b.dt-silver{background:#7C7C86}.cj-d i b.dt-gold{background:var(--fill,var(--ink))}
 .pageend{display:flex;align-items:center;gap:10px;margin:18px 6px 0;font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
-.pageend::before,.pageend::after{content:"";flex:1;height:1px;background:#D6D6DC}
+.pageend::before,.pageend::after{content:"";flex:1;height:1px;background:var(--edge,#D6D6DC)}
 .mline{display:flex;align-items:center;gap:8px;margin:6px 4px 0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc)}
 .mline::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--mc);opacity:.4}
 .nowline{display:flex;align-items:center;gap:10px;margin:8px 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
-.nowline::before,.nowline::after{content:"";flex:1;height:1.5px;background:var(--ink);opacity:.25;border-radius:1px}
+.nowline::before,.nowline::after{content:"";flex:1;height:1.5px;background:var(--fill,var(--ink));opacity:.25;border-radius:1px}
 /* Gigs tab (v0.35): the cards sit in the page itself, no window and no slot tilt, so there's only one thing to scroll. */
 .glist .tl{padding:14px 0 0}
 /* A handful of gig cards fixed in a page (Home's Coming up, a client's gigs, a venue's), then a button to the Gigs tab. */

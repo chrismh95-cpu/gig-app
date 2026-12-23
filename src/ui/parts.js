@@ -68,7 +68,7 @@ function gigRow(g, opts = {}) {
 // to the Gigs tab: gigs always live in Gigs. opts.n = how many cards, opts.more = [label, onclick].
 function gigCards(gs, opts = {}) {
   const n = opts.n || 5, show = gs.slice(0, n);
-  return `<div class="gcards">${show.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i tb-${gigTier(takeHome(g))}">${gigRow(g, opts)}</div>`).join("")}</div>` +
+  return `<div class="gcards">${show.map(g => `<div data-id="${g.id}" data-d="${g.date}" class="card tl-i">${gigRow(g, opts)}</div>`).join("")}</div>` +
     (opts.more ? `<button class="btn2 gomore" onclick="${opts.more[1]}">${opts.more[0]}</button>` : "");
 }
 function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
@@ -111,6 +111,7 @@ const ph = t => `<span class="add">+ ${t}</span>`;
 const PENCIL = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/></svg>`;
 const pencil = (fn, what) => `<button class="pencil" onclick="${fn}" aria-label="Edit ${esc(what)}">${PENCIL}</button>`;
 // Short stat labels you can tap to see what they mean.
+const HELPGO = `<button class="lnk" style="padding:0" onclick="goSpot('profile','#s_loadInMin')">Change them ›</button>`;
 const HELP = {
   c30: "Gig pay for the gigs you played for them in the last 30 days, paid or not.",
   cytd: "Gig pay for the gigs you've played for them since January 1.",
@@ -118,10 +119,10 @@ const HELP = {
   cavg: "Your average take-home per gig with them over the last 12 months (gig pay minus what you paid others, plus tips).",
   cpm: "Your take-home from them over the last 12 months, divided by 12.",
   cp12: "How many gigs you've played for them in the last 12 months.",
-  chr: "Your take-home from their gigs in the last 12 months, divided by all the hours they took: playing, load-in (or call time), pack-out and the drive there and back when it's known. Usual load-in and pack-out are set in More.",
+  chr: "Your take-home from their gigs in the last 12 months, divided by all the hours they took: playing, load-in (or call time), pack-out and the drive there and back when it's known. Usual load-in and pack-out are in your Profile. " + HELPGO,
   chrs: "All the hours their gigs took in the last 12 months, door to door.",
   ghr: "Your take-home from this gig divided by the hours it took, door to door.",
-  ghrs: "Playing, plus load-in (or call time), pack-out and the drive there and back. Usual load-in and pack-out are set in More › Settings; a load-in or call time on this gig is used instead.",
+  ghrs: "Playing, plus load-in (or call time), pack-out and the drive there and back. Usual load-in and pack-out are in your Profile; a load-in or call time on this gig is used instead. " + HELPGO,
 };
 const statBtn = (key, k, v, style = "", light) => `<button class="stat${light ? " lite" : ""}" style="text-align:left${ui.help === key ? ";box-shadow:inset 0 0 0 2px var(--blue)" : ""}" onclick="ui.help=ui.help==='${key}'?'':'${key}';render()" aria-expanded="${ui.help === key}"><div class="k">${k} <span style="opacity:.6" aria-hidden="true">ⓘ</span></div><div class="v num" style="${style}">${v}</div></button>`;
 const statHelp = keys => keys.includes(ui.help) ? `<p class="hint" style="margin:8px 4px 0;color:var(--ink)">${HELP[ui.help]}</p>` : "";
@@ -131,10 +132,9 @@ const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, 
 const TIPS_KEY = ownKey("gig-app-tips");
 const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
 function tipOff(k, el) { ui.show = ""; const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
-// o.go = tapping the words does this (o.l says what), o.force = show it even if it was closed before.
-const tip = (k, html, pop, o = {}) => D.settings.pickyOff || tipsOff()[k] && !o.force ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span>${o.go ? `<button class="grow tipgo" onclick="${o.go}">${html}<b class="tipl">${o.l} ›</b></button>` : `<div class="grow">${html}</div>`}<button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
+const tip = (k, html, pop) => pickyMode() !== "tour" || tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
 let TIMER = null;
 function slowTip(ms, k, html, where) {
   clearTimeout(TIMER);
-  TIMER = setTimeout(() => { const box = document.getElementById(where); if (box && box.isConnected && !D.settings.pickyOff && !box.querySelector(".tip")) box.insertAdjacentHTML("afterbegin", tip(k, html, true)); }, ms);
+  TIMER = setTimeout(() => { const box = document.getElementById(where); if (box && box.isConnected && pickyMode() === "tour" && !box.querySelector(".tip")) box.insertAdjacentHTML("afterbegin", tip(k, html, true)); }, ms);
 }

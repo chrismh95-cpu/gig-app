@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { costRows, costSum, gigCost, mapMiles, mileRate, mileage, tripOf } from "../src/logic";
 import { cleanData } from "../src/data/clean";
 import { gigOf, setup } from "./fixture";
-import { findCars } from "../server/src/mpg.js";
+import { findCars, gasPrice } from "../server/src/mpg.js";
 
 const HOME = "1 Home St", mk = (s: any = {}, gigs: any[] = []) => { const d: any = setup({ gigs, expenses: [], gear: [] } as any); Object.assign(d.settings, { home: HOME, travel: "drive", car: { mpg: 25, gas: 4 }, ...s }); d.drive = { [HOME + "|12 Main St"]: { min: 30, mi: 25 } }; return d; };
 const G = (x: any = {}) => gigOf({ venueId: "v1", date: "2026-12-01", ...x });
@@ -28,4 +28,5 @@ describe("looking up miles per gallon", () => {
   const site = say({ "menu/make": { menuItem: [{ text: "Toyota", value: "Toyota" }, { text: "Mercedes-Benz", value: "Mercedes-Benz" }] }, "menu/model": { menuItem: [{ value: "Sienna 2WD" }, { value: "Sienna AWD" }, { value: "Camry" }] }, "menu/options": { menuItem: { text: "Auto 6-spd, 6 cyl", value: "123" } }, "vehicle/123": { comb08: "21" } });
   test("part of the model is enough, whatever the capitals", async () => { expect(await findCars({ year: "2016", make: "toyota", model: "sienna" }, site)).toEqual({ cars: [{ name: "2016 Toyota Sienna 2WD, Auto 6-spd, 6 cyl", mpg: 21 }, { name: "2016 Toyota Sienna AWD, Auto 6-spd, 6 cyl", mpg: 21 }] }); });
   test("no match, or half filled in", async () => { expect(await findCars({ year: "2016", make: "Zzz", model: "x" }, site)).toEqual({ cars: [] }); expect((await findCars({ year: "16", make: "Toyota", model: "x" }, site) as any).error).toMatch(/year/); });
+  test("the gas price is one sane number, or a plain failure", async () => { const say2 = (t: string, ok = true) => async () => ({ ok, text: async () => t }) as any; expect(await gasPrice(say2('{"regular":"3.179","e85":"2.5"}'))).toEqual({ regular: 3.18 }); for (const bad of ['{}', '{"regular":"0"}', "<html>"]) await expect(gasPrice(say2(bad))).rejects.toThrow(); await expect(gasPrice(say2("", false))).rejects.toThrow(); });
 });

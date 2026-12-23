@@ -14,9 +14,9 @@ function needOpen(key) {
     (() => {
       const [kind, ref] = key.split(":"), B = (fn, l, main) => `<button class="${main ? "btn" : "btn2"}" style="width:100%;margin-top:${main ? 12 : 8}px" onclick="${fn}">${l}</button>`;
       if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : "") + (() => { const n = VG().filter(x => owed(x) > 0).length; return kind !== "lock" && n > 1 ? B("seeUnpaid()", `Go to all ${n} unpaid gigs ›`) : ""; })(); }
-      return kind === "check" && client(ref) ? B(`openPeople('client','${ref}')`, `Go to ${esc(client(ref).name)} ›`, 1) : "";
+      return kind === "check" && client(ref) ? B(`reachedOut('${ref}')`, "I reached out", 1) + B(`openPeople('client','${ref}')`, `Go to ${esc(client(ref).name)} ›`) + B(`campPick('${ref}')`, `Campaign: ${esc(campOf(ref).name)} ›`) : "";
     })() +
-    `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until there's a new gig with them" : ""}.</p>` +
+    `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until it's time again" : ""}.</p>` +
     `<button class="btn2" style="width:100%;margin-top:10px" onclick="dismissForm('${esc(key)}')">Dismiss…</button>`);
 }
 function dismissForm(key, editing) {
@@ -92,7 +92,7 @@ function homeCard(g, next, side) {
   const t = today(), past = g.date < t, c = client(g.clientId), lu = lineup(g), th = takeHome(g), split = payoutTotal(g) > 0, nd = pd(g.date), mc = MPAL[nd.getMonth()], to = addressOf(g) || venueLabel(g);
   const st = (k, l, v, s = "") => v ? `<div class="stat s-${k}"><div class="k">${l}</div><div class="v num">${ftime(v)}</div>${s}</div>` : "";
   const tiles = st("call", "Call", g.call) + st("load", "Load-in", g.loadIn) + st("play", past ? "Played" : "Plays", g.start, g.end ? `<div class="s">until ${ftime(g.end)}</div>` : "") + driveStat(g, side || past);
-  return `<div class="metal-card ngig r-${gigTier(th)}" data-id="${g.id}"><div><button class="mq" style="--mc:${mc[0]};color:${mc[1]}" onclick="openGig('${g.id}')"><h2>${g.id === next.id ? "Next gig: " : ""}${DOW[nd.getDay()]}, ${MON[nd.getMonth()]} ${nd.getDate()}</h2><b>${relDays(g.date)}</b></button><div class="ng-b">
+  return `<div class="metal-card ngig" data-id="${g.id}"><div><button class="mq" style="--mc:${mc[0]};color:${mc[1]}" onclick="openGig('${g.id}')"><h2>${g.id === next.id ? "Next gig: " : ""}${DOW[nd.getDay()]}, ${MON[nd.getMonth()]} ${nd.getDate()}</h2><b>${relDays(g.date)}</b></button><div class="ng-b">
       <button class="ng-t" onclick="openGig('${g.id}')"><span class="grow"><span class="ng-n">${gno(g)}${esc(g.title)}</span><span class="t2"><b>${esc(actName(g))}${lu ? " · " + esc(lu.name) : ""}</b></span><span class="t2" style="font-weight:600">${c ? cname(c) : esc(venueLabel(g))}</span></span><span class="ng-p">${pill(th, gigTier(th))}<span class="t2">${split ? `yours of <b class="num">${money(g.pay)}</b>` : "all yours"}</span></span></button>
       ${tiles ? `<div class="ng-s">${tiles}</div>` : `<div style="height:10px"></div>`}
       <div class="btns">${past ? `<button class="btn2" onclick="openMoney('gigexp','${g.id}')">Expenses</button>` : to ? `<a class="btn2" href="https://maps.apple.com/?daddr=${encodeURIComponent(to)}&dirflg=d" target="_blank" rel="noopener">${ICON.pin} Directions</a>` : ""}<button class="btn" onclick="openGig('${g.id}')">Go to gig</button></div></div></div></div>`;

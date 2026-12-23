@@ -25,7 +25,7 @@ body::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100%;max
 .nh::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(var(--night),var(--night2))}
 /* The sheet's shoulders, and a wash of blue that fades out going down. */
 .nh::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 24px);height:300px;z-index:-1;border-radius:26px 26px 0 0;pointer-events:none;
- background:linear-gradient(90deg,rgba(38,58,98,.17),rgba(38,58,98,.05) 9px,rgba(38,58,98,0) 22px,rgba(38,58,98,0) calc(100% - 22px),rgba(38,58,98,.05) calc(100% - 9px),rgba(38,58,98,.17)),linear-gradient(#DCE6F3,var(--bg));box-shadow:0 -1px 0 rgba(255,255,255,.22),0 -8px 22px rgba(8,14,30,.28);clip-path:inset(-40px 0 0 0)}
+ background:linear-gradient(90deg,rgba(38,58,98,.17),rgba(38,58,98,.05) 9px,rgba(38,58,98,0) 22px,rgba(38,58,98,0) calc(100% - 22px),rgba(38,58,98,.05) calc(100% - 9px),rgba(38,58,98,.17)),linear-gradient(var(--wash,#DCE6F3),var(--bg));box-shadow:0 -1px 0 rgba(255,255,255,.22),0 -8px 22px rgba(8,14,30,.28);clip-path:inset(-40px 0 0 0)}
 .nh .top{margin:0}.gtop .nh .top{margin:0}
 .nh .kicker{color:#DCE7F6;margin:0!important}
 .nh .back{color:#CFE4F8}
@@ -37,12 +37,12 @@ body::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100%;max
 .nh+.sec,.nh+.sec+.card{margin-top:0}
 
 /* Shine */
-.btn,.pill:not(.p-none),.chip.on{background:var(--g-ink)}
+.btn,.chip.on{background:var(--g-ink)}
 .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
 .btn.sbtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 22px rgba(20,20,40,.28)}
 .btn.red,.chip.clr{background:linear-gradient(180deg,#F66A60 0%,#EC4239 48%,#E0342B 52%,#CB2820 100%)}
-.btn2,.plus.alt{background:var(--g-white);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #CBD1DB,0 1px 3px rgba(20,30,60,.1)}
-html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--g-ink);border-color:transparent;background-origin:border-box}
+.btn2,.plus.alt{background:var(--g-white);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--edge,#CBD1DB),0 1px 3px rgba(20,30,60,.1)}
+
 :where(.plus:not(.alt)){background:var(--g-ink)}
 .cal b,.mq{background-image:var(--gl)}
 .stat{background:linear-gradient(#F3F7FB,#E4ECF5);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(60,90,130,.1)}
@@ -52,7 +52,7 @@ html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--g-ink);b
 .mt-admin{--mc:var(--t-home)}.mt-marketing{--mc:var(--t-gigs)}.mt-profile{--mc:var(--t-people)}.mt-settings{--mc:var(--t-more)}
 
 /* The tab bar: dark and solid, the open tab is a light blue key, each icon in its tab's color. The page fades out behind it. */
-body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 112px);background:linear-gradient(rgba(242,242,245,0),var(--bg) 78%);z-index:8;pointer-events:none}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 112px);background:linear-gradient(var(--bg0,rgba(242,242,245,0)),var(--bg) 78%);z-index:8;pointer-events:none}
 nav.tabs{background:linear-gradient(#323C55 0,#222A3E 49%,#1A2030 51%,#1E2537 100%);-webkit-backdrop-filter:none;backdrop-filter:none;padding:6px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(20,30,60,.36)}
 nav.tabs button{color:#D3DAE6;padding:6px 0 5px;margin:0 3px;border-radius:15px}
 nav.tabs button.on{color:var(--ink);background:linear-gradient(#EAF4FD 0,#D3E7F9 49%,#BAD8F4 51%,#C9E1F7 100%);box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(0,0,0,.35)}
@@ -69,14 +69,14 @@ nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
 .ng-t{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:0 2px}
 .ng-t .t2{display:block}.ng-t .t2 b{font-weight:700;color:var(--ink)}
 .ng-n{display:block;font-family:var(--hf);font-size:19px;font-weight:800;line-height:1.2}
-.ng-p{flex:none;text-align:right}.ng-p .t2{margin-top:6px}.ng-p .pill{display:inline-block}
+.ng-p{flex:none;text-align:right}.ng-p .t2{margin-top:6px}.ng-p .pill{justify-content:flex-end}
 .ng-s{display:flex;gap:8px;margin:10px 0}.ng-s .stat{display:flex;flex-direction:column;justify-content:flex-start;padding:7px 10px 8px;border-radius:12px}
 .ng-s .stat .v{font-size:17px}.ng-s .s-drive .v:not(.num){font-size:15px;line-height:1.35}
 .ng-b .btn,.ng-b .btn2{padding-top:8px;padding-bottom:8px}
 
 /* The wizards match: dark top, the question on a sheet with the same shoulders. */
 .wiz{background:var(--night2)}.wz-top{background:linear-gradient(var(--night),var(--night2));padding-bottom:10px}
-.wz-body{background:linear-gradient(#DCE6F3,var(--bg) 300px);border-radius:26px 26px 0 0;padding-top:20px}.wz-foot{background:var(--bg)}
+.wz-body{background:linear-gradient(var(--wash,#DCE6F3),var(--bg) 300px);border-radius:26px 26px 0 0;padding-top:20px}.wz-foot{background:var(--bg)}
 html.typing .wz-body{border-radius:0}
 .wz-top .back{color:#CFE4F8}.wz-top progress{background:rgba(255,255,255,.22)}.wz-top progress::-webkit-progress-value{background:#CFE4F8}.wz-top progress::-moz-progress-bar{background:#CFE4F8}
 /* Times never break in two: each tile is as wide as its time needs, and the row wraps when four (a gig with a call time) don't fit. */
@@ -86,17 +86,33 @@ html.typing .wz-body{border-radius:0}
 
 /* Picky's tips open what they're about: the whole bubble is the button. */
 .tipgo{text-align:left;line-height:1.4;font-size:14px}.tipl{display:block;margin-top:6px;color:var(--blue)}
-.tip:has(.tipgo:active){background:#F4F8FD}
+.tip:has(.tipgo:active){background:var(--soft,#F4F8FD)}
 .gtip{margin:10px 0 14px}.nh+.gtip{margin-top:0}#needs+.gtip,#owes+.gtip,#leads+.gtip{margin-top:0}
 .sec .seeall{padding:8px 0 8px 14px;margin:-8px 0;font-size:15px}
 /* Needs you: how much is in each area; tap one to go down to it. */
 .ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ntiles button{min-width:0;border-radius:14px;padding:8px 4px 9px;color:#fff;background:var(--gl),var(--tc);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(20,30,60,.2)}
 .ntiles b{display:block;font-family:var(--hf);font-size:22px;line-height:1.1}.ntiles span{font-size:12px;font-weight:600;white-space:nowrap}
-.ntiles button:disabled{background:#E4E4EA;color:var(--mute);box-shadow:none}
+.ntiles button:disabled{background:var(--track,#E4E4EA);color:var(--mute);box-shadow:none}
 section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .nh>div+.top{margin-top:8px}   /* room under "‹ More" and the ↩ pill */
 #w-side{margin-bottom:10px}.btn2:disabled{opacity:.4}
 /* Call, Text, Email, New gig on one line. */
 .cbtns:has(>:nth-child(4)){gap:7px}.cbtns:has(>:nth-child(4))>*{padding-left:3px;padding-right:3px;font-size:14px;white-space:nowrap}
 @media (max-width:350px){.cbtns:has(>:nth-child(4))>*{font-size:12.5px}}
+/* Picky on the page: a card you can open, skip for now or dismiss; after the last one, the pick waits in the top row. */
+.tip.tour{display:block;padding:14px 14px 8px}.tr-t{display:flex;gap:12px;align-items:flex-start}.tr-t p{margin:2px 0 0;font-size:15px;line-height:1.42}
+.tip.tour .who{width:44px;height:48px}
+.tr-b{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:12px}.tr-b .btn{grid-column:1/-1;white-space:normal}.tr-b .tr-n{font-size:12px;color:var(--mute);text-align:center}
+.tr-b .lnk{padding:12px 6px;text-align:left}.tr-b .lnk:last-child{text-align:right;color:var(--mute)}
+.pkbtn{flex:none;margin:-9px -6px -9px auto;padding:8px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
+.pkbtn:active{transform:scale(.92)}.haspk{display:flex;align-items:center}.nh h1.haspk{gap:4px}.nh h1 .pkbtn{margin-left:2px;margin-right:0}
+.nh .kicker.haspk{min-height:28px}
+.pk-r p{margin:0;font-size:15px;line-height:1.4}.pk-r .lnk{padding:10px 0 2px}
+/* "Go straight to it": what you were sent to glows for a moment. */
+.spot{border-radius:16px;outline:3px solid var(--blue);outline-offset:5px}
+.mt-options{--mc:var(--t-money)}
+.mt-settings{grid-column:1/-1}
+.tr-b .lnk{white-space:nowrap}
+#pc_box .t1,#pc_box .t2,.row-in .t1,.row-in .t2{display:block}#pc_box .grow,.row-in .grow{min-width:0}
+#sheet .f2:has(#cd_min){align-items:end}

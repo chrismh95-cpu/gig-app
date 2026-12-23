@@ -252,7 +252,7 @@ describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", ()
   test("a client's gigs are a few fixed cards: a tap goes to the gig in the Gigs tab, filtered to the client, with a ↩ pill; so does Go to Gigs", async () => {
     const cid = await ph.run(() => { const n: Record<string, number> = {}; D.gigs.forEach((g: any) => { if (g.clientId && g.date < "2026-12-22") n[g.clientId] = (n[g.clientId] || 0) + 1; }); const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; openPeople("client", id); return id; });
     await ph.wait(300);
-    expect(await ph.run(() => document.querySelectorAll(".gcards .tl-i").length)).toBe(4); expect(await windows()).toBe(0);
+    expect(await ph.run(() => document.querySelector(".gcards")!.querySelectorAll(".tl-i").length)).toBe(4); expect(await windows()).toBe(0);
     const m = await ph.run(() => { const e = document.querySelector(".gcards + .gomore") as HTMLElement; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     expect(m.t).toMatch(/Go to Gigs ›$/); await ph.wait(200); await tapAt(m.x, m.y);
     expect(await ph.run(() => [nav.tab, nav.stack.length, ui.gf.client])).toEqual(["gigs", 0, cid]); expect(await ph.run(() => !!document.querySelector(".opill"))).toBe(true);
@@ -520,8 +520,8 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Needs you", "Marketing", "Profile", "Settings"]);
-    for (const [i, name] of [[1, "Coach"], [2, "Needs you"], [3, "Marketing"], [4, "Profile"], [5, "Settings"]] as const) {
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Needs you", "Marketing", "Profile", "Options", "Settings"]);
+    for (const [i, name] of [[1, "Coach"], [2, "Needs you"], [3, "Marketing"], [4, "Profile"], [5, "Options"], [6, "Settings"]] as const) {
       await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }
@@ -538,27 +538,65 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
     await tapOn(".ntiles button:nth-child(4)"); await ph.wait(700); const y = await ph.run(() => { const r = document.querySelector("#ny_loose")!.getBoundingClientRect(); return r.top < innerHeight - 120; }); expect(y).toBe(true); await fine();
     await ph.run(() => scrollTo(0, 0)); await ph.wait(100); await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
   });
-  test("Picky's Home tip sits under the Needs you heading and opens that page, where he explains it, even after he's been closed there", async () => {
-    await ph.run(() => { D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-ends-1":1}'); tab("home"); }); await ph.wait(150);
+  test("Picky's Home card sits under what it explains and opens that page, where his card shows even after he's been closed there", async () => {
+    await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-ends-1":1}'); tab("home"); }); await ph.wait(150);
     expect(await ph.run(() => document.querySelector(".gtip")!.previousElementSibling!.id)).toBe("needs");
     await ph.run(() => document.querySelector(".gtip")!.scrollIntoView({ block: "center" })); await ph.wait(150); await tapOn(".gtip .tipgo");
     expect(await title()).toBe("Needs you"); expect(await ph.run(() => document.querySelector(".gtip")!.textContent)).toMatch(/four piles/); await fine();
-    await tapOn(".gtip .x"); expect(await ph.run(() => document.querySelectorAll(".gtip .tip").length)).toBe(0); await ph.run(() => tab("home")); await ph.run(() => tab("admin")); expect(await ph.run(() => document.querySelectorAll(".gtip").length)).toBe(0);
+    await tapOn(".gtip .lnk:last-child"); await ph.run(() => tab("home")); await ph.run(() => tab("admin")); expect(await ph.run(() => document.querySelectorAll(".gtip").length)).toBe(0);
   });
-  test("every one of Picky's tips finds the thing it explains, and tapping it goes somewhere", async () => {
+  test("every card of Picky's finds the thing it explains, and every button of his goes somewhere; five a page at most", async () => {
     const out = await ph.run(() => {
-      const W = window as any, bad: string[] = []; D.settings.plays = "manager"; const G = W.eval("GUIDE");
+      const W = window as any, bad: string[] = [], G = W.eval("GUIDE"); D.settings.pickyBtn = false; D.settings.travel = "drive";
+      const past = D.gigs.find((g: any) => g.act !== "solo" && g.date < "2026-12-01").id, page: any = { gig: `openGig("${past}")`, client: `openPeople("client",D.clients[0].id)`, venue: `openPeople("venue",D.venues[0].id)`, band: `openPeople("band",D.bands[0].id)`, gigexp: `openMoney("gigexp","${past}")`, car: `openMoney("car","")`, invoices: `openMoney("invoices","")` };
+      for (const t of new Set(G.map((g: any) => g.tab))) for (const n of [0, 1, 2, 3]) if (G.filter((g: any) => t && g.tab === t && !g.more && n >= (g.from || 0) && (g.to == null || n <= g.to)).length > 5) bad.push(`${t}: too many at level ${n}`);
       for (const g of G) {
-        D.settings.plays = ["hired", "solo", "leader", "manager"][g.from]; ui.people = "clients"; ui.clientSort = "az";
-        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(`closeSheet();tab("${g.tab}")`); if (g.seg === "exp") { ui.moneySide = "exp"; W.eval("render()"); }
-        const e = document.querySelector("#app .gtip"); if (!e) { bad.push(g.k + ": not shown"); continue; }
-        if (g.at && !e.previousElementSibling!.matches(g.at)) bad.push(g.k + ": not under " + g.at);
-        const was = document.body.innerHTML; const b = e.querySelector(".tipgo") as HTMLElement; if (b) { b.click(); if (document.body.innerHTML === was) bad.push(g.k + ": nothing happened"); }
+        W.eval("closeSheet();SEL.for='';SEL.ids.clear();D.settings.pickyBtn=false"); D.settings.plays = ["hired", "solo", "leader", "manager"][g.from || 0]; ui.people = "clients"; ui.clientSort = "az";
+        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(g.view ? page[g.view] : `tab("${g.tab === "*" ? "home" : g.tab}")`); if (g.seg === "exp") { ui.moneySide = "exp"; W.eval("render()"); }
+        if (!g.more) { const e = document.querySelector("#app .gtip"); if (!e) { bad.push(g.k + ": not shown"); continue; } const up = e.previousElementSibling as any; if (g.at && !up.matches(g.at) && !(up.matches(".nh") && up.querySelector(g.at))) bad.push(g.k + ": not under " + g.at); }
+        if (!g.go) continue; const was = document.body.innerHTML; try { W.eval(g.go); if (document.body.innerHTML === was && !g.go.startsWith("spot(")) bad.push(g.k + ": nothing happened"); const m = g.go.match(/spot\('([^']+)'/); if (m && !document.querySelector(m[1])) bad.push(g.k + ": no " + m[1]); } catch (e) { bad.push(g.k + ": " + e); }
       } return bad;
     }); expect(out).toEqual([]);
   });
+  test("Picky's 'Everyone's share' button opens that gig's pay split itself; the band tip opens a backup, the status one the status row", async () => {
+    await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-gigs-0":1,"g-gigs-st":1}'); tab("gigs"); }); await ph.wait(150);
+    expect(await ph.run(() => document.querySelector(".gtip .tipgo")!.textContent)).toBe("Open in your next gig"); await tapOn(".gtip .tipgo"); await ph.wait(200);
+    expect(await ph.run(() => nav.stack.at(-1).view)).toBe("gig"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toMatch(/split|gets what|pay/i); await fine();
+  });
+  test("a pointer to a setting lands on that exact box, lit up and on screen", async () => {
+    const at = async (code: string, sel: string) => { await ph.run((c: string) => (window as any).eval(c), code); await ph.wait(500); expect(await ph.run((s: string) => { const e = document.querySelector(s)!, r = e.getBoundingClientRect(); return [!!document.querySelector(".spot"), r.top >= 0 && r.bottom <= innerHeight - 80]; }, sel), code).toEqual([true, true]); };
+    await at(`goSpot("profile","#s_travel")`, "#s_travel"); expect(await title()).toBe("Profile"); await at(`tab("home");goSpot("profile","#s_home")`, "#s_home"); await at(`goSpot("options","#o_look")`, "#o_look"); await at(`goSpot("settings","#s_online")`, "#s_online"); await at(`goMoneySpot("invset","","#iv_business")`, "#iv_business");
+    await ph.run(() => { tab("money"); ui.moneySide = "exp"; delete D.settings.travel; render(); }); const b = await ph.run(() => { const e = [...document.querySelectorAll("#app button")].find(e => /I drive/.test(e.textContent!)) as HTMLElement; e?.click(); return !!e; }); if (b) { await ph.wait(400); expect(await ph.run(() => { const r = document.querySelector("#s_travel")!.getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; })).toBe(true); }
+  });
+  test("light or dark: the tap changes it at once, it's still there after closing the app, and white never shows behind white words", async () => {
+    await ph.run(() => tab("options")); await ph.wait(150); await tapOn("#o_look .seg button:nth-child(2), #o_look + .card .seg button:nth-child(2)");
+    const dark = () => ph.run(() => document.documentElement.classList.contains("dark")); expect(await dark()).toBe(true); await ph.page.reload(); await ph.wait(300); expect(await dark()).toBe(true); const bad: string[] = [];
+    for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client","c_drift")`, `openPeople("band",D.bands[0].id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `gigForm()`, `payoutForm(D.gigs.find(g=>g.act!=="solo").id)`, `filterForm()`, `campForm()`, `leadSheet()`, `searchSheet()`, `openMoney("gear","")`, `openMoney("car","")`, `calJump()`, `D.setup={at:"plays"};setupOpen()`]) {
+      await ph.run((c: string) => (window as any).eval(`closeSheet();${c}`), go); await ph.wait(250);
+      bad.push(...(await ph.run(() => {   // words too close in brightness to the flat color right behind them
+        const px = (s: string) => (s.match(/[\d.]+/g) || []).map(Number).map((v, i) => s.startsWith("color(") && i < 3 ? v * 255 : v), lum = (c: number[]) => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }, out: string[] = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (W.nextNode()) { const e = W.currentNode.parentElement!, t = W.currentNode.textContent!.trim(); if (!t || !e.getClientRects().length || e.closest("nav,.nh,script,style,option,svg,:disabled")) continue; const cs = getComputedStyle(e), c = px(cs.color); if (c.length === 4 && c[3] < .2) continue; if (cs.webkitBackgroundClip === "text") continue;
+          let b: Element | null = e, bg: number[] | null = null; for (; b; b = b.parentElement) { const s = getComputedStyle(b); if (s.backgroundImage !== "none") break; const k = px(s.backgroundColor); if (k.length === 3 || k[3] > .9) { bg = k; break; } } if (!bg || b === document.body || b === document.documentElement) bg = b && getComputedStyle(b).backgroundImage !== "none" ? null : [15, 19, 29]; if (!bg) continue;
+          const x = lum(c), y = lum(bg), r = (Math.max(x, y) + .05) / (Math.min(x, y) + .05); if (r < 3) out.push(`${t.slice(0, 30)} ${r.toFixed(1)} .${e.className}`); }
+        return [...new Set(out)].slice(0, 6); })).map(x => go + ": " + x));
+    } expect(bad).toEqual([]);
+    await ph.run(() => { (window as any).wizClose(); (window as any).themeSet("light"); }); expect(await dark()).toBe(false);
+  });
+  test("a campaign of their own beats the default: make one from a premium client, silence a patio's winter, delete it and the default is back", async () => {
+    const W = (c: string) => ph.run((c: string) => (window as any).eval(c), c), need = () => W(`marketingNeeds().map(x=>x.key.split(":")[1]).join()`); expect(await need()).toBe("c_corner");
+    await W(`tab("marketing")`); await ph.wait(150); expect(await ph.run(() => [...document.querySelectorAll("#mk_best + .card .row .t1")].length)).toBeGreaterThan(2); await fine();
+    await ph.run(() => document.querySelector("#mk_best")!.scrollIntoView()); await ph.wait(150); await tapOn("#mk_best + .card .row:nth-child(2) .mk-camp"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("New campaign"); expect(await W(`[val("cp_name"),PC.ids.size]`)).toEqual([await W(`premium()[1].c.name`), 1]); await fine();
+    await W(`closeSheet();campForm("","c_corner")`); await ph.page.fill("#cp_name", "patio season"); await W(`document.querySelectorAll(".offm .chip")[11].click();campSave()`); expect(await W(`campOf("c_corner").name`)).toBe("Patio Season"); expect(await need()).toBe("");   // December is off
+    await W(`void campDel(ownCamp("c_corner").id)`); await ph.wait(200); await ph.run(() => ([...document.querySelectorAll("#ask button")].find(b => b.textContent === "Delete") as HTMLElement).click()); await ph.wait(200); expect(await need()).toBe("c_corner");
+    await W(`reachedOut("c_corner")`); expect(await need()).toBe("");
+  });
+  test("lead sources: one of my own, a client who sends work, and their Referrals on their page", async () => {
+    const W = (c: string) => ph.run((c: string) => (window as any).eval(c), c); await W(`tab("marketing");leadSheet()`); await ph.wait(300); await ph.page.fill("#ls_name", "wedding fair"); await W(`document.querySelector('#pc_box input[value="c_blue"]').click();leadSave()`); expect(await W(`leadName(client("c_blue"))`)).toBe("Wedding Fair");
+    expect(await ph.run(() => document.querySelector("#leads + .card")!.textContent)).toContain("Wedding Fair"); await W(`leadSheet()`); await ph.wait(300); await tapOn("#ls_seg button:nth-child(2)"); await ph.page.selectOption("#ls_who", "c_corner"); expect(await W(`!!document.querySelector('#pc_box input[value="c_corner"]')`)).toBe(false); await W(`document.querySelector('#pc_box input[value="c_lake"]').click();leadSave()`);
+    await W(`openPeople("client","c_corner")`); await ph.wait(150); expect(await ph.run(() => document.querySelector("#c_sent ~ .hint")!.textContent)).toMatch(/They sent you Lakeview Lodge/); await W(`seeGigs("ref","c_corner")`); await ph.wait(150); expect(await ph.run(() => [...document.querySelectorAll("#glist .tl-i")].every(e => /Lodge/.test(e.textContent!)))).toBe(true); await fine();
+  });
   test("tiers can be switched off: no tier borders, rings or Tier sorts anywhere, and back on again", async () => {
-    const tiered = () => ph.run(() => document.querySelectorAll("#app :is(.tb-bronze,.tb-silver,.tb-gold,.r-bronze,.r-silver,.r-gold,.r-diamond,.c-gold,.c-silver,.c-bronze,.c-diamond)").length);
+    const tiered = () => ph.run(() => document.querySelectorAll("#app :is(.r-bronze,.r-silver,.r-gold,.r-diamond,.p-gold,.p-silver,.p-bronze,.c-gold,.c-silver,.c-bronze,.c-diamond)").length);
     await ph.run(() => tab("gigs")); expect(await tiered()).toBeGreaterThan(0);
     await ph.run(() => { D.settings.tiersOff = true; tab("gigs"); }); expect(await tiered()).toBe(0);
     await ph.run(() => { ui.people = "clients"; ui.clientSort = "tier"; tab("people"); }); expect(await tiered()).toBe(0);
@@ -653,7 +691,7 @@ describe("tab bar and page width", () => {
   test("every page starts with the dark top, edge to edge; Next gig's times stay on one line, call time included", async () => {
     for (const device of ["iPhone SE", "iPhone 14"]) {
       ph = await Phone.open(device); const bad: string[] = [];
-      for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client",D.clients[0].id)`, `openPeople("band",D.bands[0].id)`]) {
+      for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client",D.clients[0].id)`, `openPeople("band",D.bands[0].id)`]) {
         await ph.run((c: string) => { (window as any).eval(c); }, go); await ph.wait(60);
         const r = await ph.run(() => { const e = document.querySelectorAll("#app .nh"), b = e[0]?.getBoundingClientRect(); return { n: e.length, top: b && Math.round(b.top + scrollY), left: b && Math.round(b.left), right: b && Math.round(innerWidth - b.right) }; });
         if (JSON.stringify(r) !== JSON.stringify({ n: 1, top: 0, left: 0, right: 0 })) bad.push(go + JSON.stringify(r));

@@ -40,7 +40,8 @@ export class Phone {
     await page.clock.install({ time: new Date("2026-12-22T12:00:00") });
     await page.goto(`http://127.0.0.1:${port}/gig-app/${path}`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML);
-    if (!fresh) await page.evaluate("suSample()");
+    // Picky's cards are off unless a test asks for them (D.settings.pickyBtn = false): they'd sit in the way of everything else.
+    if (!fresh) await page.evaluate("suSample();D.settings.pickyBtn=true;render()");
     return ph;
   }
   close() { return this.ctx.close(); }

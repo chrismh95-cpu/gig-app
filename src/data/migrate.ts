@@ -30,6 +30,7 @@ export function migrate(d) {
   if (!d.dismissed) d.dismissed = {};
   if (!d.links) d.links = [];
   if (!d.expenses) d.expenses = [];
+  if (!d.campaigns) d.campaigns = [];
   if (!d.gear) d.gear = [];
   // v0.49: "Accounts payable" read like a bill to pay. The tag is "Invoicing" now.
   const tagFix = (l: any) => Array.isArray(l) ? [...new Set(l.map(t => t === "Accounts payable" ? "Invoicing" : t))] : l;

@@ -39,7 +39,7 @@ VIEWS.gigexp = id => {
   h += `<label class="check" style="padding:0;min-height:44px;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" id="x_drove" ${t.drove ? "checked" : ""} onchange="tripSet('${id}',{drove:this.checked})"><i></i></span><div class="grow"><div class="t1">I drove to this gig</div><div class="t2">${(g.trip || {}).drove != null || !s.travel || s.travel === "mix" ? "Just for this gig" : "From your profile"}</div></div></label>`;
   if (t.drove) {
     h += field("Miles, there and back", input("x_miles", t.miles ?? "", `type="number" inputmode="numeric" min="0" placeholder="0" onchange="tripSet('${id}',{miles:this.value})"`));
-    h += `<p class="hint" style="margin:6px 4px 0">${t.own ? `Your number.${mapMiles(g) != null ? ` <button class="lnk" style="padding:0" onclick="tripSet('${id}',{miles:''})">Use the map's ${mapMiles(g)}</button>` : ""}` : t.miles != null ? "From the map: your address to the venue, and home again." : !s.home ? `Add your home address and this fills itself in. <button class="lnk" style="padding:0" onclick="markOrigin();tab2('profile')">Go to Profile ›</button>` : !to ? `The venue has no address yet.${g.venueId ? ` <button class="lnk" style="padding:0" onclick="venueEdit('${g.venueId}','address')">Add it ›</button>` : ""}` : (driveFor(to) || {}).err ? "The map couldn't find that address. Type the miles in." : "Looking it up…"}</p>`;
+    h += `<p class="hint" style="margin:6px 4px 0">${t.own ? `Your number.${mapMiles(g) != null ? ` <button class="lnk" style="padding:0" onclick="tripSet('${id}',{miles:''})">Use the map's ${mapMiles(g)}</button>` : ""}` : t.miles != null ? "From the map: your address to the venue, and home again." : !s.home ? `Add your home address and this fills itself in. <button class="lnk" style="padding:0" onclick="goSpot('profile','#s_home')">Add it ›</button>` : !to ? `The venue has no address yet.${g.venueId ? ` <button class="lnk" style="padding:0" onclick="venueEdit('${g.venueId}','address')">Add it ›</button>` : ""}` : (driveFor(to) || {}).err ? "The map couldn't find that address. Type the miles in." : "Looking it up…"}</p>`;
     h += `<div class="ng-s" style="margin:14px 0 0"><div class="stat"><div class="k">Gas</div><div class="v num">${t.gas ? money(t.gas) : "–"}</div></div><div class="stat"><div class="k">Worth at tax time</div><div class="v num">${t.tax ? money(t.tax) : "–"}</div></div></div>`;
     if (!+car.mpg) h += `<button class="lnk" onclick="go('car')">Add your car's mileage to work out the gas ›</button>`;
   } else if (t.drove === false) h += field("What the ride cost", moneyIn("x_fare", (g.trip || {}).fare || "", `placeholder="0" onchange="tripSet('${id}',{fare:num(this.value)||0})"`));
@@ -126,12 +126,12 @@ VIEWS.car = () => {
   let h = backBtn("Money") + `<div class="chead"><h1>Vehicle and travel</h1></div>${pickySays("Miles per gallon is how far you go on one gallon. I use it to work out the gas for each gig. The miles are what count at tax time.", "hi")}`;
   h += sec("What you drive") + `<div class="card pad"><div class="f2"><div style="flex:0 0 30%">${field("Year", input("v_year", c.year || "", 'type="number" inputmode="numeric" placeholder="2016"'))}</div>${field("Make", input("v_make", c.make || "", 'placeholder="Toyota"'))}</div>${field("Model", input("v_model", c.model || "", 'placeholder="Sienna"'))}
     <button class="btn2" id="v_find" style="width:100%;margin-top:12px" onclick="mpgFind()">Look up the miles per gallon</button><div id="v_hits"></div>
-    <div class="f2">${field("Miles per gallon", input("v_mpg", c.mpg || "", 'type="number" inputmode="decimal" placeholder="24"'))}${field("Gas, a gallon", moneyIn("v_gas", c.gas || USUAL_GAS))}</div>
+    <div class="f2">${field("Miles per gallon", input("v_mpg", c.mpg || "", 'type="number" inputmode="decimal" placeholder="24"'))}${field("Gas, a gallon", moneyIn("v_gas", c.gas || USUAL_GAS))}</div>${signedIn() && !PREVIEW ? `<button class="lnk" id="v_gasnow" onclick="gasNow(this)">Fill in today's US average</button>` : ""}<p class="hint" id="v_gasnote" role="status" style="margin:4px 4px 0">Close is good enough. Gas only guesses what each trip cost.</p>
     <button class="btn" style="width:100%;margin-top:14px" onclick="carSave()">Save</button></div>`;
   h += sec("Your miles", y) + `<div class="tiles"><div class="tile gl-gray"><div class="k">Driven to gigs</div><div class="v num">${ml.miles.toLocaleString("en-US")}</div><div class="s">${ml.rows.length} gig${ml.rows.length === 1 ? "" : "s"}${gas ? ", " + money(Math.round(gas)) + " in gas" : ""}</div></div><div class="tile gl-green"><div class="k">Worth at tax time</div><div class="v num">${money(Math.round(ml.tax))}</div><div class="s">at the IRS mileage rate</div></div></div>`;
   const no = [];
-  if (!s.travel) no.push(`<button class="row" onclick="markOrigin();tab2('profile')"><div class="grow"><div class="t1">How do you normally get to gigs?</div><div class="t2">Say “I drive” in your profile and your gigs count on their own</div></div>${ICON.chev}</button>`);
-  if (!s.home) no.push(`<button class="row" onclick="markOrigin();tab2('profile')"><div class="grow"><div class="t1">Add your home address</div><div class="t2">That's where the miles start</div></div>${ICON.chev}</button>`);
+  if (!s.travel) no.push(`<button class="row" onclick="goSpot('profile','#s_travel')"><div class="grow"><div class="t1">How do you normally get to gigs?</div><div class="t2">Say “I drive” and your gigs count on their own</div></div>${ICON.chev}</button>`);
+  if (!s.home) no.push(`<button class="row" onclick="goSpot('profile','#s_home')"><div class="grow"><div class="t1">Add your home address</div><div class="t2">That's where the miles start</div></div>${ICON.chev}</button>`);
   if (ml.waiting.length && s.home) no.push(`<div class="row"><div class="grow"><div class="t1">Looking up ${ml.waiting.length} gig${ml.waiting.length === 1 ? "" : "s"}</div><div class="t2">Give it a minute. Any the map can't find, you can type in</div></div></div>`);
   const vs = [...new Set(ml.noAddress.map(g => g.venueId).filter(Boolean))]; vs.forEach(v => no.push(`<button class="row" onclick="venueEdit('${v}','address')"><div class="grow"><div class="t1">${esc((venue(v) || {}).name || "")} needs an address</div><div class="t2">${plural(ml.noAddress.filter(g => g.venueId === v).length, "gig")} with no miles</div></div>${ICON.chev}</button>`));
   if (no.length) h += sec("To count them all") + `<div class="card">${capList("vno", no)}</div>`;
@@ -147,13 +147,19 @@ async function mpgFind() {
   const c = carRead(), b = $("#v_find"), out = $("#v_hits"), say = t => out.innerHTML = `<p class="hint" role="status" style="margin:8px 4px 0">${t}</p>`;
   if (!c.year || !c.make || !c.model) return say("Fill in the year, make and model first.");
   if (PREVIEW) return say("The preview can't look cars up. Type the number below; fueleconomy.gov has it.");
-  if (!signedIn()) return say(`Looking it up needs an account (More › Settings). Or find it at fueleconomy.gov and type it below.`);
+  if (!signedIn()) return say(`Looking it up needs an account. <button class="lnk" style="padding:0" onclick="goSpot('settings','#s_online')">Sign in ›</button> Or find it at fueleconomy.gov and type it below.`);
   b.disabled = true; b.textContent = "Looking…";
   try { const r = await api(`/api/mpg?year=${encodeURIComponent(c.year)}&make=${encodeURIComponent(c.make)}&model=${encodeURIComponent(c.model)}`); MPGH = r.cars || [];
     if (!out.isConnected) return; if (!MPGH.length) say("No match. Check the spelling, or type the number below.");
     else out.innerHTML = `<p class="hint" style="margin:10px 4px 6px">Which one is yours?</p><div class="card" style="box-shadow:inset 0 0 0 1px var(--line)">${MPGH.map((x, i) => `<button class="row" onclick="mpgPick(${i})"><div class="grow"><div class="t1">${esc(x.name)}</div></div><b class="num">${+x.mpg} mpg</b></button>`).join("")}</div>`;
   } catch (e) { if (out.isConnected) say(esc(e.message) + ". You can type the number below."); }
   finally { if (b.isConnected) { b.disabled = false; b.textContent = "Look up the miles per gallon"; } }
+}
+// One tap, one number: the whole country's average for regular. Nobody gives prices by ZIP code away for free.
+async function gasNow(b) {
+  b.disabled = true; const say = t => { const e = $("#v_gasnote"); if (e) e.textContent = t; };
+  try { const r = await api("/api/gas"), e = $("#v_gas"); if (!e) return; e.value = (+r.regular).toFixed(2); say("That's the whole country, regular. Yours may run higher, so change it if it looks off. Then tap Save."); }
+  catch (e) { say(e.message + ". Type what you paid last."); } finally { b.disabled = false; }
 }
 function mpgPick(i) { $("#v_mpg").value = MPGH[i].mpg; $("#v_hits").innerHTML = ""; carSave(); }
 

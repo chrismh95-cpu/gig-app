@@ -16,7 +16,7 @@ test("a brand-new phone: questions, you, band, clients, venues, then an empty Gi
   ph = await Phone.open("iPhone SE", true); expect(await q()).toMatch(/^First, a few questions/); await fine(); await next();
   await next(); expect(await q()).toMatch(/usually play/); expect(await say()).toMatch(/closest/);   // nothing picked: Picky says so, it stays put
   const y = (await ph.box('input[value="manager"]')).y; await pick("leader"); expect(await filled()).toEqual(["hired", "solo", "leader"]); expect(Math.abs((await ph.box('input[value="manager"]')).y - y)).toBeLessThan(1);   // a new line from Picky never moves the choices
-  await next(); await pick("advanced"); await next(); await pick("apple"); await next();
+  await next(); await pick("advanced"); await next(); expect(await q()).toMatch(/want my help/); expect(await ph.run(() => document.querySelector("#wiz")!.textContent)).toMatch(/Strongly recommended/); await fine(); await next(); await pick("apple"); await next();
   await next(); expect(await say()).toMatch(/first name/i); await type("#su_name", "chris"); await pick("Guitar"); await fine(); await next();
   expect(await btn()).toBe("Skip for now"); await type("#su_band", "lupine friday"); expect(await btn()).toBe("Next"); await type("#su_person", "ainsley"); await fine(); await next();   // the name left in the box counts too
   expect(await ph.run(() => document.querySelector(".qadd button")!.textContent)).toBe("+ Add client"); await type("#su_client", "corner tap, harbor lights"); await tapOn(".qadd .btn2"); await type("#su_client", "one more"); await next();
@@ -30,7 +30,7 @@ test("a brand-new phone: questions, you, band, clients, venues, then an empty Gi
   await tapOn(".fgig .btn2"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toMatch(/gig/i);
 });
 test("Drummer Mode skips venues, bands can be skipped; closing half way keeps the place, and Home offers to pick it up", async () => {
-  ph = await Phone.open("iPhone 14", true); await next(); await pick("solo"); await next(); await pick("simple"); await next(); await pick("paper"); await next(); await type("#su_name", "Sam"); await next(); expect(await btn()).toBe("Skip for now"); await next();
+  ph = await Phone.open("iPhone 14", true); await next(); await pick("solo"); await next(); await pick("simple"); await next(); await pick("off"); await next(); expect(await ph.run(() => D.settings.pickyOff)).toBe(true); await pick("paper"); await next(); await type("#su_name", "Sam"); await next(); expect(await btn()).toBe("Skip for now"); await next();
   expect(await q()).toMatch(/books you/); await type("#su_client", "joes"); await tapOn(".wz-top .back:last-child");
   expect(await ph.run(() => [nav.tab, D.clients.length, !!document.querySelector("#wiz")])).toEqual(["home", 1, false]);
   await ph.page.reload(); await ph.wait(300); expect(await ph.run(() => !!document.querySelector("#wiz"))).toBe(false);   // it doesn't nag on every open
@@ -39,7 +39,7 @@ test("Drummer Mode skips venues, bands can be skipped; closing half way keeps th
 test("closing the app mid-setup reopens on the same question; running it again on real data removes nothing", async () => {
   ph = await Phone.open("iPhone 14", true); await next(); await pick("manager"); await next(); await ph.page.reload(); await ph.wait(300); expect(await q()).toMatch(/keep track/); await ph.close();
   ph = await Phone.open(); const n = () => ph.run(() => [D.gigs.length, D.clients.length, D.venues.length, D.bands.length, D.musicians.length]); const was = await n();
-  await ph.run(() => { D.settings.sample = false; setupOpen(true); }); await ph.wait(200); await next(); await pick("manager"); await next(); await pick("advanced"); await next(); await pick("other"); await next(); await next(); await next(); await next(); await next(); await next();
+  await ph.run(() => { D.settings.sample = false; setupOpen(true); }); await ph.wait(200); await next(); await pick("manager"); await next(); await pick("advanced"); await next(); await next(); await pick("other"); await next(); await next(); await next(); await next(); await next(); await next();
   expect(await ph.run(() => nav.tab)).toBe("gigs"); expect(await n()).toEqual(was); expect(await ph.run(() => document.querySelectorAll("#glist .tl-i").length)).toBeGreaterThan(0);
 });
 test("the wizard scrolls inside itself, never the page behind it", async () => {
@@ -64,12 +64,16 @@ test("two bands with their own people; reopening one keeps the other; taking one
   await tapOn(".wz-top .back"); await type("#su_band", "night owls"); await next(); expect(await say()).toMatch(/already in here/); await tapOn("#su_bands .danger"); await next();
   expect((await bands()).length).toBe(1); expect(await ph.run(() => D.musicians.map((m: any) => m.name))).toEqual(["Me", "Sam", "Derek"]);
 });
-test("picking a lower level fills in the ones above; Picky's tips follow the level, and each closes for good", async () => {
-  ph = await Phone.open(); const tipText = () => ph.run(() => document.querySelector("#app .gtip")?.textContent ?? ""); await ph.run(() => tab("gigs")); expect(await tipText()).toBe("");   // nobody's asked for a level: no tips
-  await ph.run(() => { D.settings.plays = "hired"; tab("gigs"); }); expect(await tipText()).toMatch(/always on top/);
-  await ph.run(() => { D.settings.plays = "manager"; tab("gigs"); }); expect(await tipText()).toMatch(/Sort & filter/); await tapOn("#app .gtip .x"); expect(await tipText()).toBe(""); await ph.run(() => tab("gigs")); expect(await tipText()).toMatch(/Everyone's share/); await fine();
-  for (const t of ["home", "people", "money", "admin", "marketing"]) { await ph.run((t: string) => tab(t), t); expect(await tipText()).not.toBe(""); await fine(); }
-  await ph.run(() => { D.settings.pickyOff = true; tab("money"); }); expect(await tipText()).toBe("");
+test("Picky: one card at a time by level, Skip for now, Dismiss for good, then just the pick; the switch turns him off", async () => {
+  ph = await Phone.open(); const tip = () => ph.run(() => document.querySelector("#app .gtip p")?.textContent ?? ""), pk = () => ph.run(() => document.querySelectorAll("#app .pkbtn").length);
+  await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "hired"; tab("gigs"); }); expect(await tip()).toMatch(/always on top/); expect(await pk()).toBe(0); await fine();
+  await tapOn("#app .gtip .lnk:last-child"); expect(await tip()).toMatch(/Inquiry, booked/); await ph.run(() => { D.settings.plays = "manager"; tab("gigs"); }); expect(await tip()).toMatch(/Inquiry, booked/);
+  await tapOn("#app .gtip .tr-b .lnk"); expect(await tip()).toMatch(/Everyone's share/);   // skipped: the next one, and not back until the app opens again
+  await tapOn("#app .gtip .lnk:last-child"); await tapOn("#app .gtip .lnk:last-child"); expect(await tip()).toBe(""); expect(await pk()).toBe(1); await fine();
+  await tapOn("#app .pkbtn"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("Tips for this page"); expect(await ph.run(() => document.querySelectorAll("#sheet .pk-r").length)).toBeGreaterThan(5); await ph.run(() => (window as any).closeSheet());
+  for (const t of ["home", "people", "money", "marketing", "profile"]) { await ph.run((t: string) => tab(t), t); expect(await tip()).not.toBe(""); await fine(); }
+  await ph.run(() => { D.settings.pickyOff = true; tab("money"); }); expect([await tip(), await pk()]).toEqual(["", 0]);
+  await ph.run(() => { D.settings.pickyOff = false; (window as any).save(); }); await ph.page.reload(); await ph.wait(400); await ph.run(() => tab("gigs")); expect(await tip()).toMatch(/Inquiry, booked/);
 });
 test("the box you're typing in sits in the middle of the space above the keyboard, in the wizard and in a pop-up", async () => {
   ph = await Phone.open("iPhone 14", true);
@@ -130,5 +134,5 @@ describe("Coach", () => {
     await tapOn(".backrow .bkr button"); expect(await title()).toBe("Coach"); expect(await next()).not.toBe(first); expect(await ph.run(() => Object.keys(D.coach.done).length)).toBe(1); await fine();
     await ph.run(() => go("coachmod", Object.keys(D.coach.skip)[0])); await tapOn(".ci:nth-child(2) input"); await tapOn(".backrow .bkr button"); expect(await next()).toBe(first);   // working on it again brings it back
   });
-  test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(4); });
+  test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(5); });
 });

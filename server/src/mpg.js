@@ -18,3 +18,8 @@ export async function findCars(q, get = (u) => fetch(u, { headers: { accept: "ap
   }
   return { cars };
 }
+// Today's average price of regular across the country, from the same place. There's no free official price by ZIP code.
+export async function gasPrice(get = (u) => fetch(u, { headers: { accept: "application/json" }, cf: { cacheTtl: 43200, cacheEverything: true } })) {
+  const r = await get("https://www.fueleconomy.gov/ws/rest/fuelprices"); if (!r.ok) throw new Error("gas " + r.status);
+  const n = +JSON.parse(await r.text()).regular; if (!(n > 0.5 && n < 20)) throw new Error("gas: no price"); return { regular: Math.round(n * 100) / 100 };
+}
