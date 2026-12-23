@@ -1,5 +1,6 @@
 [
   "app/base.js",
+  "app/variants.js",
   "app/data.js",
   "ui/icons.js",
   "ui/picky.js",

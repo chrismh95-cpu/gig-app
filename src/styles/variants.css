@@ -1,0 +1,7 @@
+/* The A · B bar (previews only): which version of this page is showing. */
+.vbars{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0 0 10px}
+.vbar{display:inline-flex;align-items:center;gap:3px;padding:3px 3px 3px 9px;border-radius:999px;background:var(--fill,#eceff4);color:var(--ink2,#5a6475);font-size:12px;font-weight:700;line-height:1}
+.vbar b{font-weight:800;opacity:.55}
+.vbar span{margin-right:4px;white-space:nowrap}
+.vbar button{min-width:30px;height:28px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit}
+.vbar button.on{background:var(--night,#18233D);color:#fff}

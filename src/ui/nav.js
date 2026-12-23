@@ -99,7 +99,7 @@ function render() {
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v; document.documentElement.dataset.tab = MORETABS.includes(nav.tab) ? "more" : nav.tab;   // whose color the page wears
-  guideTip();
+  vBars(); guideTip();
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
   if (SEL.for) selCount();

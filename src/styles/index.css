@@ -11,4 +11,8 @@
 @import "./needs-you.css";
 @import "./look.css";
 @import "./dark.css";
+@import "./variants.css";
+@import "../rivals/a/a.css";
+@import "../rivals/b/b.css";
+@import "../rivals/c/c.css";
 @import "./print.css";

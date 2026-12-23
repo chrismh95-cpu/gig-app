@@ -38,7 +38,10 @@ function mainScript() {
       const onDisk = ["app", "ui", "screens"].flatMap(d => readdirSync("src/" + d, { recursive: true }).filter(f => String(f).endsWith(".js")).map(f => d + "/" + String(f).replaceAll("\\", "/")));
       const lost = onDisk.filter(f => !files.includes(f));
       if (lost.length) throw new Error("Not listed in src/app/order.json: " + lost.join(", "));
-      const code = '"use strict";\n' + files.map(f => readFileSync("src/" + f, "utf8")).join("");
+      // The effortless run: every .js under src/rivals loads on its own, in name order, just before the app starts.
+      const rivals = readdirSync("src/rivals", { recursive: true }).map(f => "rivals/" + String(f).replaceAll("\\", "/")).filter(f => f.endsWith(".js")).sort();
+      const last = files.pop(); files.push(...rivals, last);
+      const code = '"use strict";\n' + files.map(f => readFileSync("src/" + f, "utf8").replace(/\n?$/, "\n")).join("");
       if (code.includes("</script")) throw new Error("main script contains </script");
       return [{ tag: "script", children: "\n" + code, injectTo: "body" }];
     },

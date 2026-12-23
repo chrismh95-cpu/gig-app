@@ -1,0 +1,94 @@
+// One app, several versions of a page (the effortless run; the rules are in src/rivals/README.md).
+// An AREA is a part of the app (Home, the gig page, adding a gig…). A PIECE is one version's take on one area.
+// "0" is today's app: no piece, nothing replaced. Which piece each area runs is settled once, when the app opens.
+// Changing a pick saves it and reopens the app on the same page, so nothing is ever swapped under a finger.
+const VAREAS = {
+  setup: { n: 1, name: "Setup", at: [] },
+  nav: { n: 2, name: "Getting around", at: [], fixed: true },   // the taskbar and what lives where: never a lettered choice
+  home: { n: 3, name: "Home", at: ["home"] },
+  gigs: { n: 4, name: "Gigs list", at: ["gigs"] },
+  gig: { n: 5, name: "Gig page", at: ["gig"] },
+  add: { n: 6, name: "Adding a gig", at: ["gigs"] },
+  import: { n: 7, name: "Calendar clean-up", at: [] },
+  needs: { n: 8, name: "Needs you", at: ["admin"] },
+  people: { n: 9, name: "People", at: ["people", "client", "venue", "musician", "band"] },
+  money: { n: 10, name: "Money", at: ["money", "month", "invoices"] },
+  more: { n: 11, name: "More and Options", at: ["more", "options", "profile", "settings"] },
+};
+const VPIECES = {};   // VPIECES[area][code] = { label, note, views, fns, boot, at, needs }
+// code: "a" | "b" | "c" (the rivals), "f" (the Frankenstein). Everything in def is optional:
+//   label  two or three words for the Dev page ("One long list")       note   one plain sentence: what's different
+//   views  { home: ra_home }: pages this piece draws instead of today's (the keys of VIEWS)
+//   fns    { gigForm: ra_gigForm }: top-level functions it replaces everywhere, by name (functions only, never a const)
+//   boot   () => {}: runs once as the app opens, after views and fns (change TABS, TABNAME, MORETABS here)
+//   at     ["month"]: extra pages its A · B bar shows on               needs  ["nav"]: other areas of the same code it can't work without
+function piece(code, area, def) {
+  if (!VAREAS[area]) throw new Error("piece(): there is no area called " + area);
+  (VPIECES[area] = VPIECES[area] || {})[code] = def || {};
+}
+const VMAIN = { code: "0" };   // the version this build runs unless a pick says otherwise (set in src/rivals/main.js)
+const VLINEUP = {};            // VLINEUP.home = ["f", "a", "0"]: what Home's bar offers, in order (A · B · C). Not listed: main, the rest, today last.
+const PICK_KEY = ownKey("gig-app-picks"), RESUME_KEY = ownKey("gig-app-resume");
+const lsGet = k => { try { return localStorage.getItem(ownKey(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(ownKey(k)) : localStorage.setItem(ownKey(k), v); } catch (e) {} };
+// Judge mode: what the blind testers get. No A · B bars, no Dev page, no tips or tours from Picky.
+const JUDGE = lsGet("gig-app-judge") === "1";
+let VPICKS = {};
+const vLineup = a => {
+  const have = Object.keys(VPIECES[a] || {});
+  return (VLINEUP[a] || [VMAIN.code, ...have, "0"]).filter((c, i, all) => all.indexOf(c) === i && (c === "0" || have.includes(c)));
+};
+const vPick = a => { const l = vLineup(a); return l.includes(VPICKS[a]) ? VPICKS[a] : l[0] || "0"; };
+const vLetter = (a, c) => "ABCDEFGH"[vLineup(a).indexOf(c)] || "?";
+const vPiece = a => { const c = vPick(a); return c === "0" ? null : VPIECES[a][c]; };
+const vRunning = (a, c) => vPick(a) === c;   // is this area on that code right now?
+function vBoot() {
+  try { VPICKS = JSON.parse(localStorage.getItem(PICK_KEY)) || {}; } catch (e) { VPICKS = {}; }
+  const took = {};
+  Object.keys(VAREAS).forEach(a => {
+    const c = vPick(a), p = vPiece(a); document.documentElement.classList.add(`v-${a}-${c}`);
+    if (!p) return;
+    Object.assign(VIEWS, p.views || {});
+    Object.entries(p.fns || {}).forEach(([k, f]) => {
+      if (typeof window[k] !== "function" || typeof f !== "function") return console.error(`piece ${c}/${a}: ${k} can't be replaced (not a top-level function)`);
+      if (took[k]) console.error(`pieces ${took[k]} and ${c}/${a} both replace ${k}`);
+      took[k] = c + "/" + a; window[k] = f;
+    });
+    (p.needs || []).forEach(n => { if (vPick(n) !== c) console.error(`piece ${c}/${a} needs ${c}/${n}, which isn't vRunning`); });
+  });
+  Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
+  if (JUDGE) { window.guideTip = () => {}; window.tourStart = () => {}; }
+}
+function vSave() { try { localStorage.setItem(PICK_KEY, JSON.stringify(VPICKS)); } catch (e) {} }
+// Reopen the app where you are: same tab, same page, same spot. Used after a pick, a change of person, a reset.
+function reopen() {
+  try { sessionStorage.setItem(RESUME_KEY, JSON.stringify({ tab: nav.tab, stack: nav.stack, y: scrollY, at: Date.now() })); } catch (e) {}
+  location.reload();
+}
+function vPickSet(a, c) { if (vPick(a) === c) return; VPICKS[a] = c; vSave(); reopen(); }
+function vResume() {
+  let r = null; try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY)); sessionStorage.removeItem(RESUME_KEY); } catch (e) {}
+  if (!r || Date.now() - r.at > 15000 || !VIEWS[r.tab]) return false;
+  const st = (r.stack || []).filter(s => VIEWS[s.view]), lined = history.state && history.state.d === st.length;
+  nav = { tab: r.tab, stack: [] };
+  st.forEach(s => { nav.stack.push(s); if (!lined) history.pushState({ d: nav.stack.length }, ""); });
+  try { render(); } catch (e) { console.error(e); nav = { tab: "home", stack: [] }; render(); return true; }
+  scrollTo(0, r.y || 0); return true;
+}
+// The A · B bar: on a page whose area has more than one version in this build. Previews only, never for the testers.
+const vBarsOn = () => !!PREVIEW && !JUDGE && lsGet("gig-app-bars") !== "off";
+const vbar = a => `<div class="vbar" role="group" aria-label="${VAREAS[a].name}: versions"><b>${VAREAS[a].n}</b><span>${VAREAS[a].name}</span>${vLineup(a).map(c => `<button type="button" class="${vPick(a) === c ? "on" : ""}" ${vPick(a) === c ? 'aria-pressed="true"' : ""} onclick="vPickSet('${a}','${c}')">${vLetter(a, c)}</button>`).join("")}</div>`;
+const vBarAreas = here => Object.keys(VAREAS).filter(a => !VAREAS[a].fixed && vLineup(a).length > 1 && (VAREAS[a].at.includes(here) || Object.values(VPIECES[a] || {}).some(p => (p.at || []).includes(here))));
+function vBars() {
+  if (!vBarsOn()) return;
+  const top = nav.stack[nav.stack.length - 1], as = vBarAreas(top ? top.view : nav.tab);
+  if (!as.length) return;
+  const h = `<div class="vbars">${as.map(vbar).join("")}</div>`, nh = $("#app > header.nh");
+  nh ? nh.insertAdjacentHTML("afterend", h) : $("#app").insertAdjacentHTML("afterbegin", h);
+}
+// "I don't want to track this": one switchboard for every version. D.settings.off = { key: true }. Never deletes anything.
+const trackOff = k => !!(D.settings.off && D.settings.off[k]);
+function trackSet(k, off) { const o = D.settings.off = D.settings.off || {}; if (off) o[k] = true; else delete o[k]; save(); }
+// Is this part of the app showing for this person? Off when they said they don't track it, or when Drummer Mode leaves it out.
+// Keys: the ones in FEATURES (src/logic/modes.ts) plus any a version adds ("tips", "expenses", "contacts"…).
+const shows = k => !trackOff(k) && inMode(k);

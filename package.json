@@ -9,7 +9,8 @@
     "test": "vitest run",
     "check": "tsc",
     "test:touch": "vitest run --config vitest.touch.config.ts",
-    "freeze": "vite build && node tools/freeze.mjs"
+    "freeze": "vite build && node tools/freeze.mjs",
+    "names": "node tools/names.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
