@@ -13,10 +13,11 @@ function rb_money(o) {
   if (sw) h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   const first = `<div class="rb-first${o.owedFirst ? " rb-second" : ""}">${o.first ? o.first(gs, act) : rb_vs(gs)}</div>`;
   if (!o.owedFirst) h += first;
-  if (owing.length) h += `<div id="owes">${rb_head("Who owes you", (o.oweHead ? o.oweHead(owing) : "") + `<b class="num">${money(owedSum)}</b>`, "", "pay", "")}</div><div class="card">${capList("rbowe", owing.map(o.owe || rb_oweRow), "", { n: o.oweN || 3 })}</div>${owing.length > 2 ? `<button class="lnk rb-mid" onclick="seeUnpaid('${act}')">Mark a few paid at once ›</button>` : ""}`;
+  if (owing.length) h += `<div id="owes">${rb_head("Who owes you", `<b class="num">${money(owedSum)}</b>` + (o.oweHead ? o.oweHead(owing) : ""), "", "pay", "")}</div><div class="card">${capList("rbowe", owing.map(o.owe || rb_oweRow), "", { n: o.oweN || 3 })}</div>${owing.length > 2 ? `<button class="lnk rb-mid" onclick="seeUnpaid('${act}')">Mark a few paid at once ›</button>` : ""}`;
   else if (pays.length) h += `<div class="card pad rb-quietline" id="owes">${ICON.check}<span class="grow">Nobody owes you anything.</span></div>`;
   if (o.owedFirst) h += first;
-  const tiles = pays.length || ahead ? `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Came in, ${y}</div><div class="v num">${money(yr.reduce((a, p) => a + +p.amount, 0))}</div><div class="s">${plural(yr.length, "payment")}</div></div><div class="tile gl-gray"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">Not in yet</div></div></div>` : "";
+  const band = rb_on("splits") && gs.some(g => g.act !== "solo" && +g.pay && Math.round(takeHome(g)) !== Math.round(+g.pay));   /* the bars are your take-home; these two are the whole gig pay, so they say so */
+  const tiles = pays.length || ahead ? `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Came in, ${y}</div><div class="v num">${money(yr.reduce((a, p) => a + +p.amount, 0))}</div><div class="s">${plural(yr.length, "payment")}${band ? " · gig pay" : ""}</div></div><div class="tile gl-gray"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">${band ? "Gig pay · not in yet" : "Not in yet"}</div></div></div>` : "";
   if (!o.tilesLow) h += tiles;
   if (rb_on("invoices")) {
     const MN = moneyNeeds(gs), wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length, send = MN.filter(x => x.key.startsWith("inv:")); rb_fillNeeds(MN);

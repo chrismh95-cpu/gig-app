@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 
-declare const gigsWhen: any, seeUnpaid: any, gigForm: any, bDates: any, owed: any, ask: any, delGig: any, needsYou: any, marketingNeeds: any; declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
+declare const lookNow: any, gigsWhen: any, seeUnpaid: any, gigForm: any, bDates: any, owed: any, ask: any, delGig: any, needsYou: any, marketingNeeds: any; declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
 declare const impList: any; declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
@@ -569,7 +569,8 @@ describe("More tabs: Flyers, Follow-up, Needs you, Profile, Settings", () => {
     await ph.run(() => { tab("money"); ui.moneySide = "exp"; delete D.settings.travel; render(); }); const b = await ph.run(() => { const e = [...document.querySelectorAll("#app button")].find(e => /I drive/.test(e.textContent!)) as HTMLElement; e?.click(); return !!e; }); if (b) { await ph.wait(400); expect(await ph.run(() => { const r = document.querySelector("#s_travel")!.getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; })).toBe(true); }
   });
   test("light or dark: the tap changes it at once, it's still there after closing the app, and white never shows behind white words", async () => {
-    await ph.run(() => tab("options")); await ph.wait(150); await tapOn("#o_look + .card .seg button:nth-child(3)");
+    await ph.run(() => tab("options")); await ph.wait(150);
+    if (await ph.run(() => !!document.querySelector("#o_look + .card .seg"))) await tapOn("#o_look + .card .seg button:nth-child(3)");   // a look that's always dark has no switch to tap: the rest still holds
     const dark = () => ph.run(() => document.documentElement.classList.contains("dark")); expect(await dark()).toBe(true); await ph.page.reload(); await ph.wait(300); expect(await dark()).toBe(true); const bad: string[] = [];
     for (const go of [...["home", "gigs", "people", "money", "more", "admin", "flyers", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client","c_drift")`, `openPeople("band",D.bands[0].id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `gigForm()`, `payoutForm(D.gigs.find(g=>g.act!=="solo").id)`, `filterForm()`, `campForm()`, `leadSheet()`, `searchSheet()`, `openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id);rfAdd("oth");rfAdd("sp")`, `tab("flyers");flyNew("dates")`, `tab("money");monthTap("2026-11")`, `openMoney("gear","")`, `openMoney("car","")`, `calJump()`, `D.setup={at:"plays"};setupOpen()`]) {
       await ph.run((c: string) => (window as any).eval(`closeSheet();${c}`), go); await ph.wait(250);
@@ -580,7 +581,7 @@ describe("More tabs: Flyers, Follow-up, Needs you, Profile, Settings", () => {
           const x = lum(c), y = lum(bg), r = (Math.max(x, y) + .05) / (Math.min(x, y) + .05); if (r < 3) out.push(`${t.slice(0, 30)} ${r.toFixed(1)} .${e.className}`); }
         return [...new Set(out)].slice(0, 6); })).map(x => go + ": " + x));
     } expect(bad).toEqual([]);
-    await ph.run(() => { (window as any).wizClose(); (window as any).themeSet("light"); }); expect(await dark()).toBe(false);
+    await ph.run(() => { (window as any).wizClose(); (window as any).themeSet("light"); }); expect(await dark()).toBe(await ph.run(() => typeof lookNow === "function" && !!lookNow() && lookNow().dark === "always"));   // back to light, unless the look is always dark
   });
   test("a campaign of their own beats the default: make one from a premium client, silence a patio's winter, delete it and the default is back", async () => {
     const W = (c: string) => ph.run((c: string) => (window as any).eval(c), c), need = () => W(`marketingNeeds().map(x=>x.key.split(":")[1]).join()`); expect(await need()).toBe("c_corner");

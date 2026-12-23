@@ -57,7 +57,7 @@ function rb_menu(ks, id, name, key) {
   const row = (ic, t, sub, fn) => `<button class="row" onclick="${fn}"><span class="rb-mi">${rb_ic(ic)}</span><div class="grow"><div class="t1">${t}</div>${sub ? `<div class="t2">${sub}</div>` : ""}</div></button>`;
   pushSheet(shead("Hide this?") + `<p class="rb-mt">${esc(RB_M.name)}</p><div class="card rb-menu">` +
     (RB_M.id ? row("later", "Not now", "Comes back in a week", "rb_notNow()") : "") +
-    RB_M.ks.map(k => row("off", rb_dontSay(k), "Off everywhere. Nothing is deleted", `rb_dont('${k}')`)).join("") +
+    RB_M.ks.map(k => row("off", rb_dontSay(k), rb_takes(k).length ? `Off everywhere, along with ${esc(rb_list(rb_takes(k).map(n => n.toLowerCase().replace("phone numbers and emails", "phone numbers, emails"))))}. Nothing is deleted` : "Off everywhere. Nothing is deleted", `rb_dont('${k}')`)).join("") +
     (RB_M.key ? row("gone", "This one's dealt with", "", "rb_gone()") : "") + `</div>`);
 }
 // Things you keep track of are "I don't track …". Things the app offers (Coach, Flyers, tiers, stats, Picky) are simply hidden.

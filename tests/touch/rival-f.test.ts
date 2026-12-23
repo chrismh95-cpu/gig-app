@@ -17,7 +17,12 @@ async function tap(sel: string, text = "") {
   expect(b[2], `${sel} ${text} isn't covered by something else`).toBe(1);
   await ph.wait(40); await ph.down([b[0], b[1]]); await ph.wait(30); await ph.up(); await ph.wait(360);
 }
-const text = (sel = "#app") => ph.run((s: string) => (document.querySelector(s) as HTMLElement)?.innerText || "", sel);
+// With a look on (LOOK_ALL), words are read as they were written: a look may set headings in capitals, which is the look's
+// business and not what these tests are about.
+const text = (sel = "#app") => ph.run(([s, asWritten]: [string, boolean]) => {
+  const el = document.querySelector(s) as HTMLElement; if (!el) return ""; if (!asWritten) return el.innerText || "";
+  const st = document.createElement("style"); st.textContent = "*{text-transform:none!important}"; document.head.appendChild(st); const t = el.innerText || ""; st.remove(); return t;
+}, [sel, !!process.env.LOOK_ALL] as [string, boolean]);
 async function sound(where: string) {
   expect(ph.errors, where).toEqual([]);
   expect(await ph.sideways(), where + ": sideways").toEqual({ canPan: 0, scrolledX: 0, wider: 0 });
@@ -287,7 +292,7 @@ test("fix round 1: who owes you leads Money and every row says where it stands; 
   expect(await js("(() => { const o = document.querySelector('#owes'), m = document.querySelector('.rb-first'); return !!(o.compareDocumentPosition(m) & 4); })()"), "who owes you is above the month").toBe(true);
   expect(await js("document.querySelectorAll('#owes + .card .fk-owe').length")).toBe(5);
   const owe = await text("#owes + .card"); expect(owe).toMatch(/79 days late/); expect(owe).toMatch(/due Jan 13/);
-  const m = await text(".rb-first"); expect(m).toMatch(/so far/); expect(m).toMatch(/with \$1,888 more booked/); expect(m).toMatch(/paid or not/);
+  const m = await text(".rb-first"); expect(m).toMatch(/so far/); expect(m).toMatch(/with \$1,888 still to come/); expect(m).toMatch(/paid or not/);
   await sound("money");
   // People: quiet the longest first, each with how many gigs.
   await js("tab('people')"); await ph.wait(300); const q = await js<string[]>("[...document.querySelectorAll('.rb-q .t2')].map(e => e.textContent)");
@@ -345,7 +350,7 @@ test("fix round 2: Money shows a debt once and every row says where it stands; t
   expect(rows.length).toBeGreaterThan(2); rows.forEach(r => expect(r, "late, due, or how long ago it was played").toMatch(/days? late|due [A-Z][a-z]{2} \d|played (today|yesterday|\d+ (days|weeks|months|years) ago)/));
   expect(rows.join(" ")).not.toMatch(/\b1 days/);
   expect(await js("document.querySelectorAll('#app .fk-owe').length + ':' + [...document.querySelectorAll('#app .card')].filter(c => /All invoices/.test(c.innerText)).map(c => c.querySelectorAll('.row').length).join()"), "the invoices card is one row: what's to send is already above, with its button").toMatch(/^\d+:[01]$/);
-  const m = await text(".rb-first"); expect(m).toMatch(/so far, with \$[\d,]+ more booked/); expect(m).toMatch(/Your take-home by the night you played, paid or not/);
+  const m = await text(".rb-first"); expect(m).toMatch(/so far, with \$[\d,]+ still to come/); expect(m).toMatch(/Your take-home by the night you played, paid or not/);
   await sound("round 2 money");
 }, 60000);
 
@@ -379,26 +384,26 @@ test("fix round 3: Money counts one way: the month's sentence sits on the year's
   expect(await js("document.querySelectorAll('#app .bars').length"), "one chart").toBe(1); expect(await js("!!document.querySelector('.rb-first #m_year .bars')")).toBe(true);
   // December's bar is what the sentence says: what's played, with what's booked as the pale top. November's is the other number in the sentence.
   const lab = await js<string[]>("[...document.querySelectorAll('.bars button')].map(b => b.getAttribute('aria-label'))"); expect(lab.length).toBe(12);
-  const m = await js<any>("fk_monthNums('all')"); expect(lab[11]).toBe(`Dec 2026, ${await js(`money(${m.a})`)}, ${await js(`money(${m.c})`)} more booked`); expect(lab[10]).toBe(`Nov 2026, ${await js(`money(${m.b})`)}`);
+  const m = await js<any>("fk_monthNums('all')"); expect(lab[11]).toBe(`Dec 2026, ${await js(`money(${m.a})`)}, ${await js(`money(${m.c})`)} still to come`); expect(lab[10]).toBe(`Nov 2026, ${await js(`money(${m.b})`)}`);
   expect(await js("(() => { const b = document.querySelectorAll('.bars button')[11], i = b.querySelectorAll('i'); return i.length === 2 && i[0].className === 'nx' && i[0].getBoundingClientRect().bottom <= i[1].getBoundingClientRect().top + 1; })()"), "booked sits on top of played").toBe(true);
   expect(await js("[...document.querySelectorAll('.bars button')].every(b => b.getBoundingClientRect().height <= document.querySelector('.bars').getBoundingClientRect().height + 1 && [...b.querySelectorAll('i')].every(i => i.getBoundingClientRect().top >= document.querySelector('.bars').getBoundingClientRect().top - 1))"), "no bar pokes out of the chart").toBe(true);
   // What came in (payments) is its own thing, down with the payments.
   expect(await js("(() => { const t = document.querySelector('#app .tiles'), y = document.querySelector('#m_year'); return !!(y.compareDocumentPosition(t) & 4); })()"), "the year's tiles sit below").toBe(true);
   // What's late out of the total, in the heading.
-  expect(await text("#owes")).toMatch(/\$950 late/);
+  expect(await text("#owes"), "the total first, then how much of it is late").toMatch(/\$2,800\s*\$950 late/);
   // A bar still opens its month: first tap shows it under the chart, the second goes there.
   await tap(".bars button:nth-child(11)"); expect(await text(".mpeek")).toMatch(/^November 2026/); expect(await text(".mpeek")).toMatch(/Came in/); await tap(".bars button:nth-child(11)"); await ph.wait(300); expect(await text("#app h1")).toMatch(/Nov/);
   await sound("round 3 money");
   // No pay anywhere: it counts gigs and says so in the sentence itself; filling in the pay leads the page.
   await as("C"); await js("tab('money')"); await ph.wait(300);
-  expect(await text(".fk-mon-t")).toMatch(/December has \d+ (fewer|more) gigs? than November|as many gigs as November/); expect(await js("(() => { const b = document.querySelector('.fk-blank'), f = document.querySelector('.rb-first'); return !!b && !!(b.compareDocumentPosition(f) & 4); })()"), "fill in the pay comes first").toBe(true);
+  expect(await text(".fk-mon-t")).toMatch(/^December: \d+ gigs? so far(, \d+ still to come)?\. November had \d+$/); expect(await js("(() => { const b = document.querySelector('.fk-blank'), f = document.querySelector('.rb-first'); return !!b && !!(b.compareDocumentPosition(f) & 4); })()"), "fill in the pay comes first").toBe(true);
   expect(await js("[...document.querySelectorAll('#app .rb-quietline')].filter(e => /no pay written down/.test(e.innerText)).length")).toBe(1);
 }, 60000);
 
 test("fix round 3: a played gig's card stops at what's still true, so Got paid? is in view; a first gig offers the next one", async () => {
   await as("D"); const id = await js<string>("VG().filter(g => g.date < today() && owed(g) > 0 && g.status !== 'cancelled').sort((a, b) => b.date.localeCompare(a.date))[0].id"); await js(`openGig("${id}")`); await ph.wait(300);
   const card = await text("#hsw .ra-card"); expect(card).not.toContain("Directions"); expect(card).not.toMatch(/Load-in|Done by|Leave by/);
-  expect(await js("(() => { const q = [...document.querySelectorAll('#app .ra-q button')].find(b => b.innerText.trim() === 'Cash'); const r = q.getBoundingClientRect(), bar = document.querySelector('#tabs').getBoundingClientRect(); return r.bottom <= bar.top; })()"), "Cash is on screen above the taskbar when the page opens").toBe(true);
+  expect(await js("(() => { const q = [...document.querySelectorAll('#app .ra-q button')].find(b => b.textContent.trim() === 'Cash'); const r = q.getBoundingClientRect(), bar = document.querySelector('#tabs').getBoundingClientRect(); return r.bottom <= bar.top; })()"), "Cash is on screen above the taskbar when the page opens").toBe(true);
   // A gig still ahead keeps both.
   const up = await js<string>("VG().filter(g => g.date > today() && g.status === 'booked' && g.loadIn && addressOf(g)).sort((a, b) => a.date.localeCompare(b.date))[0].id"); await js(`openGig("${up}")`); await ph.wait(300);
   const c2 = await text("#hsw .ra-card"); expect(c2).toContain("Directions"); expect(c2).toMatch(/Load-in/);

@@ -13,7 +13,7 @@ function fk_stage(g, top, edit) {
   return `${top}<button type="button" class="ra-big" onclick="${go("when")}"><span class="ra-date">${ra_date(g)}</span>
     <span class="ra-time num">${g.start ? `<em class="fk-lab">${lab}</em>${ra_t(g.start)}` : off ? "Cancelled" : done ? "No time" : "No time yet"}</span>
     <span class="ra-place">${esc(w || g.title)}</span>${w && plain(w) !== plain(g.title) ? `<span class="ra-sub">${esc(g.title)}</span>` : ""}${who ? `<span class="ra-sub fk-who">${esc(who)}</span>` : ""}${a && !done && plain(a) !== plain(w) ? `<span class="ra-sub">${esc(a)}</span>` : ""}${low.length ? `<span class="ra-low"><span class="fk-lps">${low.map(x => `<span class="fk-lp"><i></i>${x}</span>`).join("")}</span></span>` : ""}</button>
-    <div class="ra-foot fk-foot">${off ? "" : (pay && (+g.pay || th) ? `<button type="button" class="ra-pay" onclick="${go("pay")}"><b class="num">${money(th)}</b><span>${split ? `your take-home${+g.pay && +g.pay !== th ? ` of ${money(g.pay)}` : ""}` : bd && +g.pay ? "band pay" : "for you"}</span></button>` : pay && edit && !(g.skip && g.skip.pay) ? `<button type="button" class="ra-pay fk-nopay" onclick="gigEdit('${g.id}','pay')">+ Add the pay</button>` : "<span></span>") + (done ? "" : ra_dir(g))}</div>`;
+    <div class="ra-foot fk-foot">${off ? "" : (pay && (+g.pay || th) ? `<button type="button" class="ra-pay" onclick="${go("pay")}"><b class="num">${money(th)}</b><span>${split ? `your take-home${+g.pay && +g.pay !== th ? ` of ${money(g.pay)}` : ""}` : bd && +g.pay ? "band pay" : rb_simple() ? "for you" : "gig pay"}</span></button>` : pay && edit && !(g.skip && g.skip.pay) ? `<button type="button" class="ra-pay fk-nopay" onclick="gigEdit('${g.id}','pay')">+ Add the pay</button>` : "<span></span>") + (done ? "" : ra_dir(g))}</div>`;
 }
 // The one question a gig asks. Cash, Venmo or Check is one tap (with an Undo); anything else is behind "Not yet".
 function fk_ask(g, bare) {
@@ -48,13 +48,10 @@ function fk_monthNums(act) {
   return m;
 }
 function fk_monthHead(m) {
-  const gap = Math.abs(m.a - m.b), gs = n => n === 1 ? "gig" : "gigs";
+  const gap = Math.abs(m.a - m.b);
   if (!m.a && !m.b) return `${plural(m.next.length, "gig")} booked in ${m.name}${m.paid ? `, ${money(m.c)}` : ""}`;
-  if (!m.paid) {   /* nothing to add up: say plainly that it's gigs being counted */
-    const sf = m.c ? ` so far, with ${m.c} more booked` : "", fewer = `${m.name} has ${gap} fewer ${gs(gap)} than ${m.last}`;
-    return m.a === m.b ? `${m.name} has as many gigs as ${m.last}${sf}` : m.a > m.b ? `${m.name} has ${gap} more ${gs(gap)} than ${m.last}${sf}` : m.a + m.c > m.b ? `${fewer} so far. The ${m.c} still booked ${m.c === 1 ? "puts" : "put"} it ahead` : m.a + m.c === m.b ? `${fewer} so far. The ${m.c} still booked ${m.c === 1 ? "evens" : "even"} it up` : fewer + sf;
-  }
-  const sf = m.c ? ` so far, with ${money(m.c)} more booked` : "";
+  if (!m.paid) return `${m.name}: ${plural(m.a, "gig")} so far${m.c ? `, ${m.c} still to come` : ""}. ${m.last} had ${m.b}`;   /* nothing to add up: the three counts, said plainly */
+  const sf = m.c ? ` so far, with ${money(m.c)} still to come` : "";
   return m.a === m.b ? `${m.name} is even with ${m.last}${sf}` : m.a > m.b ? `${m.name} is ahead of ${m.last} by ${money(gap)}${sf}` : m.a + m.c > m.b ? `${m.name} is ${money(gap)} behind ${m.last} so far. The ${money(m.c)} still booked puts it ahead` : m.a + m.c === m.b ? `${m.name} is ${money(gap)} behind ${m.last} so far. The ${money(m.c)} still booked evens it up` : `${m.name} is behind ${m.last} by ${money(gap)}${sf}`;
 }
 function fk_made(gs, act) {
@@ -64,8 +61,8 @@ function fk_made(gs, act) {
   // A bar is what you played that month. This month's also carries what's still booked, paler, on top.
   const per = months.map(ym => ym === m.ym ? [m.a, m.c] : [val(gs.filter(g => counts(g) && g.date.slice(0, 7) === ym)), 0]), mx = Math.max(1, ...per.map(x => x[0] + x[1])), hi = v => `height:calc((100% - 27px) * ${(v / mx).toFixed(3)})`;
   const pick = months.includes(ui.moneyMonth) ? ui.moneyMonth : "", came = ym => paysIn(gs).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
-  const note = (m.paid ? "Your take-home by the night you played, paid or not." : "No pay is written down, so this counts gigs.") + (m.c ? " The pale part is still booked." : "") + (m.blank ? ` ${plural(m.blank, "gig")} ${m.blank === 1 ? "has" : "have"} no pay written down.` : "");
-  return `<div class="card pad fk-mon fk-made" id="m_year"><span class="fk-mon-t">${fk_monthHead(m)}</span><div class="bars${pick ? " has" : ""}">${months.map((ym, i) => `<button class="${ym === m.ym ? "now" : ""}${ym === pick ? " on" : ""}" aria-pressed="${ym === pick}" onclick="monthTap('${ym}')" aria-label="${MON[+ym.slice(5) - 1]} ${ym.slice(0, 4)}, ${f(per[i][0])}${per[i][1] ? `, ${f(per[i][1])} more booked` : ""}">${per[i][1] ? `<i class="nx" style="${hi(per[i][1])}"></i>` : ""}<i style="${hi(per[i][0])}"></i><span>${MON[+ym.slice(5) - 1][0]}</span></button>`).join("")}</div>${pick ? monthPeek(pick, gs, came(pick)) : ""}<span class="t2 fk-mon-n">${note}</span></div>`;
+  const note = (m.paid ? "Your take-home by the night you played, paid or not." : "No pay is written down, so this counts gigs.") + (m.c ? " The pale part is still to come." : "") + (m.blank ? ` ${plural(m.blank, "gig")} ${m.blank === 1 ? "has" : "have"} no pay written down.` : "");
+  return `<div class="card pad fk-mon fk-made" id="m_year"><span class="fk-mon-t">${fk_monthHead(m)}</span><div class="bars${pick ? " has" : ""}">${months.map((ym, i) => `<button class="${ym === m.ym ? "now" : ""}${ym === pick ? " on" : ""}" aria-pressed="${ym === pick}" onclick="monthTap('${ym}')" aria-label="${MON[+ym.slice(5) - 1]} ${ym.slice(0, 4)}, ${f(per[i][0])}${per[i][1] ? `, ${f(per[i][1])} still to come` : ""}">${per[i][1] ? `<i class="nx" style="${hi(per[i][1])}"></i>` : ""}<i style="${hi(per[i][0])}"></i><span>${MON[+ym.slice(5) - 1][0]}</span></button>`).join("")}</div>${pick ? monthPeek(pick, gs, came(pick)) : ""}<span class="t2 fk-mon-n">${note}</span></div>`;
 }
 function fk_home() {
   const t = today(), s = D.settings, pay = rb_on("pay"), nx = ra_next(), g = nx[0], same = g ? nx.filter(x => x !== g && x.date === g.date) : [];
