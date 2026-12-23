@@ -3,6 +3,7 @@ const driveBusy = {};
 async function geocode(q) {
   D.geo = D.geo || {};
   if (D.geo[q]) return D.geo[q];
+  if (PREVIEW && SLOT) throw new Error("no map lookups for the made-up people");   // "Try it as" never calls an outside address
   const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
   const j = await r.json(); if (!j[0]) throw new Error("not found");
   return (D.geo[q] = [+j[0].lat, +j[0].lon]);

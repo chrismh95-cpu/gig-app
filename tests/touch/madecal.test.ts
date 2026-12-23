@@ -15,9 +15,11 @@ const tapOn = async (sel: string, wait = 300) => { await ph.done(sel); await ph.
 const text = (sel = "#sheet") => ph.run((s: string) => document.querySelector(s)!.textContent || "", sel);
 const past = () => ph.run(() => { wizClose(); D.setup.done = "2026-12-22"; D.settings.name = "Pat"; D.settings.pickyBtn = true; save(); tab("gigs"); });
 const queue = () => ph.run(() => (CALQ || []).length);
+// The made-up calendar is only for the made-up people: a brand-new phone inside person A's own copy.
+const asA = async () => { await ph.run(() => localStorage.setItem(ownKey("gig-app-slot"), "A")); await ph.page.reload(); await ph.wait(300); };
 
 test("a brand-new phone: the calendar, a card, Later, Resume, step 2, the details", async () => {
-  await past(); expect(await text("#app")).toContain("Nothing here yet"); await ph.wait(200);
+  await asA(); await past(); expect(await text("#app")).toContain("Nothing here yet"); await ph.wait(200);
   await tapOn(`.fgig button[onclick="calStart()"]`); expect(await text()).toMatch(/Pick a calendar file/); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
   // In: the sure ones ticked, one question per kind of event it couldn't call.
   await tapOn("#mc_use", 500); expect(await text(".ov:last-child h2")).toBe("Gig or not?"); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
@@ -41,7 +43,7 @@ test("a brand-new phone: the calendar, a card, Later, Resume, step 2, the detail
 });
 
 test("person C is exactly what this path leaves behind when only the sure gigs go in", async () => {
-  await past(); await ph.run(() => calStart()); await ph.wait(300); await tapOn("#mc_use", 500); await tapOn("#imp_go", 600);
+  await asA(); await past(); await ph.run(() => calStart()); await ph.wait(300); await tapOn("#mc_use", 500); await tapOn("#imp_go", 600);
   const got = await ph.run(() => {
     const look = (d: any) => ({ gigs: d.gigs.map((g: any) => ({ ...g, id: "", venueId: (d.venues.find((v: any) => v.id === g.venueId) || {}).name || "" })), cal: { ...d.cal, seen: Object.entries(d.cal.seen).sort() }, venues: d.venues.map((v: any) => ({ ...v, id: "" })), clients: d.clients, links: d.links });
     const c = PERSONAS.find((p: any) => p.id === "C").make(); return JSON.parse(JSON.stringify([look(D), look(c)]));
