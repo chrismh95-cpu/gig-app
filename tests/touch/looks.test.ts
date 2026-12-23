@@ -40,6 +40,9 @@ describe.each((process.env.LOOK ? [process.env.LOOK] : ["roadcase", "office", "j
     await ph.run(() => { D.settings.pickyBtn = true; }); const L = await ph.run((c: string) => { const l = LOOKS.find((x: any) => x.code === c); return l ? { top: l.top, dark: l.dark } : null; }, code); expect([code, !!L]).toEqual([code, true]);
     await ph.run((c: string) => { lookSet(c, false); }, code); await ph.page.reload(); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML); await ph.wait(300);
     expect(await ph.run(() => document.documentElement.dataset.look)).toBe(code); const bad: string[] = [];
+    // How it talks: a line the app says comes out the look's way, as it's drawn.
+    const v1 = await ph.run((c: string) => { const l = LOOKS.find((x: any) => x.code === c), e = Object.entries(l.voice || {})[0]; if (!e) return null; const p = document.createElement("p"); p.id = "vz"; p.textContent = e[0] as string; document.body.appendChild(p); return e; }, code);
+    if (v1) { await ph.wait(80); expect(await ph.run(() => { const p = document.querySelector("#vz")!, t = p.textContent; p.remove(); return t; })).toBe(v1[1]); }
     for (const mode of L!.dark === "always" ? ["dark"] : ["light", "dark"]) {
       await ph.run((m: string) => themeSet(m), mode); await ph.wait(120);
       const top = Array.isArray(L!.top) ? L!.top[mode === "dark" ? 1 : 0] : L!.top, rgb = [1, 3, 5].map(i => parseInt(top.slice(i, i + 2), 16)).join(", ");

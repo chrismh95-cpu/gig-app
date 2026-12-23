@@ -32,7 +32,9 @@ one is on.
    glow, a pop-up's shadow), with `@media (prefers-reduced-motion: reduce)` switching it off.
 3. **The top of the page.** `html` and `body` keep one flat background color, the same as the look's `top` (the iPhone blends the
    strip behind the clock from it), in light and in dark. The dark top (`.nh`) and the rounded sheet lying on it stay: restyle
-   them, don't remove them. Set `--night` and `--night2` and the rest follows.
+   them, don't remove them. Set `--night` and `--night2` and most of it follows. **Home's big card paints its own dark**
+   (`.nh.ra-stage` in `src/rivals/a/a.css` and `src/rivals/f/f.css`, tinted by the gig's month color `--mc`): restyle it too, so its
+   top edge is the look's `top` color. Check the very top of every page against the phone's bar in the pictures.
 4. **Colors that mean something keep their meaning** in every look: gray = an inquiry, green = booked, blue = invoiced, yellow =
    waiting on something, red = a problem, black with a check = paid, the metals (bronze, silver, gold, diamond) = tiers. Shades can
    shift to suit the look; the hue family can't. A tab's color (`--t-home` and so on) is never a status. A look's own accent color

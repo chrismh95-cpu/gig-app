@@ -2,7 +2,8 @@
 //   node tools/looks/shots.mjs --look roadcase --out /abs/folder [--dark] [--who D] [--device "iPhone 14"] [--only home,gig] [--dist dist]
 // Serves a built folder (npm run build first), opens it on a pretend iPhone as one of the four made-up people (A brand new,
 // B a drummer who gets called, C fresh from a calendar with 40 gigs, D a bandleader with two bands; default D), turns the look on,
-// and saves one picture per page: what a person sees first (the screen), and for long pages the whole page as well (-full).
+// and saves one picture per page: what a person sees first (the screen), and for long pages the whole page as well (-full),
+// plus a .txt with every line of words on that page (what a look's voice can swap).
 // --look "" (or none) = the standard look. --dark = with Light or dark on Dark. Clock frozen at noon, Dec 22 2026.
 import { chromium, devices } from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -56,6 +57,8 @@ for (const [name, js] of PAGES) {
     const ok = await page.evaluate(js); if (ok === false) { console.log("skipped", name, "(not there for this person)"); continue; }
     await page.waitForTimeout(650); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(80);
     await page.screenshot({ path: path.join(out, name + ".png") });
+    // Every line of words on the page, as the app says them (for a look's voice: a key must be one of these, exactly).
+    fs.writeFileSync(path.join(out, name + ".txt"), (await page.evaluate(() => { const o = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.nodeValue.trim(); if (t && e && e.getClientRects().length && !e.closest("script,style,option,select,input,textarea,.paper,.setl,#print")) o.add(t); } return [...o]; })).join("\n") + "\n");
     const tall = await page.evaluate(() => document.querySelector("#sheet .ov, #wiz:not(:empty), #ask:not(:empty)") ? 0 : Math.min(3600, document.documentElement.scrollHeight));
     if (tall > W.height + 40) { await page.setViewportSize({ width: W.width, height: tall }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(out, name + "-full.png") }); await page.setViewportSize(W); await page.waitForTimeout(150); }
     console.log("saved", name + (tall > W.height + 40 ? " (+ -full)" : ""));
