@@ -291,6 +291,12 @@ test("They're fine as they are means it, and Money's Fill in lands on a pay box"
 }, 60000);
 
 
+test("the say-it box's hint shows it reads who booked you, where you keep track of that, and the hint itself reads right", async () => {
+  await as("D"); await js("gigForm()"); await ph.wait(300); const hint = await js<string>("document.querySelector('#fk_say_note').placeholder"); expect(hint).toBe("Blue Heron this Saturday 7 to 10, $250, booked by Jo");
+  expect(await js(`(() => { const r = fk_read(${JSON.stringify("Blue Heron this Saturday 7 to 10, $250, booked by Jo")}); return [r.date, r.start, r.end, r.pay, r.place, r.newClient].join("|"); })()`)).toBe("2026-12-26|19:00|22:00|250|Blue Heron|Jo");
+  await js("closeSheet(); rb_put('clients', false); gigForm()"); await ph.wait(300); expect(await js("document.querySelector('#fk_say_note').placeholder")).toBe("Blue Heron this Saturday 7 to 10, $250"); await sound("say-it hint");
+}, 60000);
+
 test("a tidy-up opened from Money's Fill in comes back to Money, where the numbers now show; from Home it lands on Home as before", async () => {
   await as("C"); await js("tab('money')"); await ph.wait(300); expect(await text(".fk-mon-t")).toMatch(/gigs? so far/);
   await js("fk_fillPay()"); await ph.wait(400); expect(await text("#sheet")).toContain("40 gigs to tidy up");

@@ -86,7 +86,7 @@ const fk_lu = x => { const b = band(fk_act(x)); return b ? b.lineups.find(l => l
 function fk_gigForm(id, clientId) {
   if (id) return ra_gigForm0(id, clientId);
   FK_A = { text: "", fix: clientId ? { clientId } : {}, open: "" }; REOPEN = null;
-  pushSheet(shead("New gig") + `<label class="f" style="margin-top:0"><span>Say it like you'd text it</span><textarea id="fk_say_note" class="ra-say" rows="3" placeholder="Blue Heron this Saturday 7 to 10, $250" enterkeyhint="done" oninput="FK_A.text=this.value;this.style.height='auto';this.style.height=this.scrollHeight+2+'px';fk_addDraw()"></textarea></label>
+  pushSheet(shead("New gig") + `<label class="f" style="margin-top:0"><span>Say it like you'd text it</span><textarea id="fk_say_note" class="ra-say" rows="3" placeholder="Blue Heron this Saturday 7 to 10, $250${rb_on("clients") ? ", booked by Jo" : ""}" enterkeyhint="done" oninput="FK_A.text=this.value;this.style.height='auto';this.style.height=this.scrollHeight+2+'px';fk_addDraw()"></textarea></label>
     <div id="fk_got"></div><div id="fk_fix"></div>
     <button type="button" class="btn sbtn" onclick="fk_addSave()">Save gig</button>
     <button type="button" class="lnk ra-all" onclick="fk_addAll()">All the details</button>`);
