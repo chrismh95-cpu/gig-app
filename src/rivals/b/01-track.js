@@ -57,9 +57,13 @@ function rb_menu(ks, id, name, key) {
   const row = (ic, t, sub, fn) => `<button class="row" onclick="${fn}"><span class="rb-mi">${rb_ic(ic)}</span><div class="grow"><div class="t1">${t}</div>${sub ? `<div class="t2">${sub}</div>` : ""}</div></button>`;
   pushSheet(shead("Hide this?") + `<p class="rb-mt">${esc(RB_M.name)}</p><div class="card rb-menu">` +
     (RB_M.id ? row("later", "Not now", "Comes back in a week", "rb_notNow()") : "") +
-    RB_M.ks.map(k => row("off", `I don't track ${esc(rb_thing(k)[4])}`, "Off everywhere. Nothing is deleted", `rb_dont('${k}')`)).join("") +
+    RB_M.ks.map(k => row("off", rb_dontSay(k), "Off everywhere. Nothing is deleted", `rb_dont('${k}')`)).join("") +
     (RB_M.key ? row("gone", "This one's dealt with", "", "rb_gone()") : "") + `</div>`);
 }
+// Things you keep track of are "I don't track …". Things the app offers (Coach, Flyers, tiers, stats, Picky) are simply hidden.
+const rb_dontSay = k => ["coach", "flyers", "tiers", "stats", "picky"].includes(k) ? `Hide ${esc(rb_thing(k)[2])}` : ["marketing", "links"].includes(k) ? `I don't use ${esc(rb_thing(k)[4])}` : `I don't track ${esc(rb_thing(k)[4])}`;
+// Switching one thing off can take others with it (no clients: nobody to phone or follow up with). Said out loud, never a surprise.
+const rb_takes = k => Object.keys(RB_NEEDS).filter(d => RB_NEEDS[d] === k && rb_own(d) && shows(d) !== false && rb_things().some(x => x[0] === d)).map(d => rb_thing(d)[2]);
 // What the switches looked like before, for Undo.
 const rb_snap = () => { const s = D.settings, o = {}; ["off", "on", "level", "tiersOff", "coachOff", "pickyOff", "notNow"].forEach(k => o[k] = s[k] === undefined ? undefined : JSON.stringify(s[k])); return () => { Object.entries(o).forEach(([k, v]) => v === undefined ? delete D.settings[k] : D.settings[k] = JSON.parse(v)); save(); }; };
 function rb_notNow() {
@@ -68,19 +72,21 @@ function rb_notNow() {
 }
 function rb_dont(k) {
   const back = rb_snap(), pile = !!$("#b_save"), typed = pile ? [...document.querySelectorAll("#sheet [id^=b_]")].filter(e => "value" in e && e.type !== "checkbox" && e.tagName !== "BUTTON").map(e => [e.id, e.value]) : []; closeSheet(); rb_put(k, false); if (pile) { BG ? batchDetails() : batchFill(); typed.forEach(([id, v]) => { const e = document.getElementById(id); if (e && e.closest(".f") && e.closest(".f").style.display !== "none") e.value = v; }); }   // told from inside the details pop-up: carry on there, one question fewer
-  rb_undo(`${rb_are(k)} off`, back, 1);
+  rb_undo(`${rb_are(k)} off${rb_wentWith(k)}`, back, 1);
 }
+const rb_list = w => w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}` : w[0] || "";
+const rb_wentWith = k => { const w = rb_takes(k); return w.length ? `. ${rb_list(w)} went with ${["pay", "splits", "coach"].includes(k) ? "it" : "them"}` : ""; };
 function rb_gone() { const k = RB_M.key; closeTop(); if (k.startsWith("need:")) { const n = k.slice(5), gs = needGigs(n).filter(g => !g.needsInfo), was = gs.map(rb_back); skipNeed(gs, n); save(); return rb_undo(`Not asking about ${NEED_WORDS[n]} on ${plural(gs.length, "gig")}`, () => was.forEach(f => f()), 1); } D.dismissed[k] = { at: today(), reason: "" }; save(); rb_undo("Done with that one", () => { delete D.dismissed[k]; save(); }, 1); }
 // ---- Undo: a bar over the taskbar for a few seconds, that says where the thing went ----
 let RB_U = null;
-function rb_undo(msg, back, where) {
+function rb_undo(msg, back, where, keep) {   /* keep: Undo leaves the pop-up you're in open */
   rb_undoEnd(); document.querySelectorAll(".toast").forEach(x => x.remove());
   const e = document.createElement("div"); e.className = "rb-undo" + (layers().length ? " rb-over" : ""); e.setAttribute("role", "status");
-  e.innerHTML = `<div class="grow"><b>${esc(msg)}</b>${where && nav.tab !== "track" ? `<button type="button" class="lnk" onclick="rb_goTrack()">Find it in What I track ›</button>` : ""}</div>${back ? `<button type="button" class="btn2 sm" onclick="rb_undoDo()">Undo</button>` : ""}`;
-  document.body.appendChild(e); RB_U = { back, e, at: nav.tab, t: setTimeout(rb_undoEnd, 9000) };
+  e.innerHTML = `<div class="grow"><b>${esc(msg)}</b>${where && nav.tab !== "track" ? `<button type="button" class="lnk" onclick="rb_goTrack()">Change it in More, What I track ›</button>` : ""}</div>${back ? `<button type="button" class="btn2 sm" onclick="rb_undoDo()">Undo</button>` : ""}`;
+  document.body.appendChild(e); RB_U = { back, e, keep, at: nav.tab, t: setTimeout(rb_undoEnd, 9000) };
 }
 function rb_undoEnd() { if (RB_U) { clearTimeout(RB_U.t); RB_U.e.remove(); RB_U = null; } }
-function rb_undoDo() { const u = RB_U; rb_undoEnd(); if (u && u.back) { const pile = !!$("#b_save"); closeSheet(); u.back(); if (pile) BG ? batchDetails() : batchFill(); toast("Put back"); } }
+function rb_undoDo() { const u = RB_U; rb_undoEnd(); if (u && u.back) { const pile = !!$("#b_save"); if (!u.keep) closeSheet(); u.back(); if (pile) BG ? batchDetails() : batchFill(); toast("Put back"); } }
 function rb_goTrack() { rb_undoEnd(); markOrigin(); closeSheet(); tab2("track"); }
 // A page about something that's off: says so, and switches it back on right there.
 const rb_offCard = k => `<div class="card pad rb-off"><h2>${esc(rb_are(k))} off</h2><p>Everything you had is still here.</p><button class="btn" onclick="rb_put('${k}',true)">Turn back on</button></div>`;

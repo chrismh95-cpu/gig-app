@@ -58,3 +58,17 @@ html.v-gigs-f .tl-i .grow>.t2.ell{white-space:normal;display:-webkit-box;-webkit
 .fk-bar strong small{font-weight:600;color:var(--mute);margin-left:4px}
 .fk-det .drow .v span[class^="c-"]{white-space:normal!important}
 html.v-setup-f .wiz:has(.ra-su) .pks:not(.hop){display:flex}
+
+/* Fix round 1 */
+.fk-just .fk-qn{font-weight:800}
+.ra-q.fk-bare{padding-top:0}
+.fk-noask{display:block;margin:0 4px 6px;padding:8px 0;min-height:44px;text-align:left;font-size:15px}
+.rb-first.rb-second{margin-top:14px}
+
+/* Fix round 2. The fold on a client's page: one row, and what's inside opens under it (the phone's own open-and-close, nothing is redrawn). */
+.fk-cmore{margin-top:18px}.fk-cmore>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 14px;border-radius:16px;background:var(--surf,#fff);box-shadow:var(--sh);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.fk-cmore>summary::-webkit-details-marker{display:none}.fk-cmore>summary .t1{display:block;font-weight:700}.fk-cmore>summary .t2{display:block;color:var(--mute);font-size:13px}.fk-cmore>summary .grow{min-width:0}
+.fk-cmore>summary svg{flex:none;width:18px;height:18px;color:var(--faint,#9A9AA5);transition:transform .18s}.fk-cmore[open]>summary svg{transform:rotate(90deg)}
+.ra-sub.fk-who{font-weight:600}
+/* The month bars: what's still booked sits under the amount, so the bar keeps its width on a small phone. */
+.fk-bar strong{text-align:right;line-height:1.15}.fk-bar strong small{display:block;margin-left:0;font-size:11.5px}
