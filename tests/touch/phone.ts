@@ -40,6 +40,9 @@ export class Phone {
     await ctx.addInitScript(() => { let s = 12345; Math.random = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; });
     const picks = process.env.PICKS ? JSON.parse(process.env.PICKS) : Phone.picks;
     if (picks && !path) await ctx.addInitScript((p: string) => { try { if (localStorage.getItem("gig-app-picks") == null) localStorage.setItem("gig-app-picks", p); } catch (e) {} }, JSON.stringify(picks));
+    // LOOK_ALL=roadcase: every test runs with that look on (its own words off, so tests that read the app's words still mean something).
+    // For checking that a look leaves gestures, the keyboard and what fits on a row alone.
+    if (process.env.LOOK_ALL && !path) await ctx.addInitScript((c: string) => { try { if (localStorage.getItem("gig-app-look") == null) { localStorage.setItem("gig-app-look", c); localStorage.setItem("gig-app-look-voice", "off"); if (c === "roadcase") localStorage.setItem("gig-app-look-dark", "1"); } } catch (e) {} }, process.env.LOOK_ALL);
     const page = await ctx.newPage(); const ph = new Phone(ctx, page, await ctx.newCDPSession(page));
     page.on("pageerror", e => ph.errors.push(String(e)));
     page.on("dialog", d => { ph.errors.push("browser pop-up: " + d.message()); d.dismiss(); });   // questions are asked in the app (ask()), never by the browser
