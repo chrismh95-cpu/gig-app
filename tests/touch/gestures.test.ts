@@ -572,7 +572,7 @@ describe("Home: swipe the Next gig card", () => {
   const still = () => ph.run(() => getComputedStyle(document.querySelector("#hsw")!).transform);
   test("left is later, right is earlier; four fast ones all count; it never opens a gig or widens the page", async () => {
     for (const device of ["iPhone 14", "iPhone SE"]) {
-      await ph.close(); ph = await Phone.open(device); await ph.wait(100); const y = (await ph.box("#hsw")).cy, R = device === "iPhone SE" ? 290 : 330; expect(await cur()).toBe(0);
+      await ph.close(); ph = await Phone.open(device); await ph.wait(100); const y = (await ph.box("#hsw")).y + 70, R = device === "iPhone SE" ? 290 : 330; expect(await cur()).toBe(0);
       for (let i = 0; i < 3; i++) { await ph.swipe(R, y, 60, y); await ph.wait(40); } await ph.wait(SETTLE); expect(await cur()).toBe(3); expect(await still()).toBe("none"); await fine();
       for (let i = 0; i < 5; i++) { await ph.swipe(60, y, R, y); await ph.wait(40); } await ph.wait(SETTLE); expect(await cur()).toBe(-2); await fine();
       expect(await ph.run(() => [nav.tab, nav.stack.length, scrollY])).toEqual(["home", 0, 0]);
