@@ -34,7 +34,7 @@ function renderSoon() { SW ? setTimeout(renderSoon, 300) : render(); }
 const SWX = "input,textarea,select,.chips,.swipe,.segbar,.selbar";
 const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
 const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + S.gap;
-const swCan = (S, d) => { if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };
+const swCan = (S, d) => { if (S.kind === "menu") return d > 0; if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };
 const swTouch = (S, list) => [...list].find(t => t.identifier === S.id);
 addEventListener("touchstart", e => {
   if (SW && SW.axis === "x") return;                       // a swipe is under way: other fingers don't count
@@ -62,6 +62,8 @@ function swEnd(e, cancel) {
   const S = SW; if (!S) return;
   if (e && swTouch(S, e.touches)) return;                  // our finger is still down (another one lifted)
   SW = null; if (S.axis !== "x") return;
+  // A row you pull left for its little menu (kind "menu"): it always springs back; past 56px it says so and the page opens the menu.
+  if (S.kind === "menu") { S.card.style.transition = "transform .24s cubic-bezier(.2,.8,.3,1)"; S.card.style.transform = ""; if (!cancel && S.dx < -56 && S.zone.isConnected) S.zone.dispatchEvent(new CustomEvent("swmenu", { bubbles: true })); return; }
   const d = S.dx < 0 ? 1 : -1, W = swW(S), fast = Math.abs(S.dx) / Math.max(1, Date.now() - S.at) > .5;
   if (cancel || !S.card.isConnected || !swCan(S, d) || !(Math.abs(S.dx) > W / 3 || (fast && Math.abs(S.dx) > 30))) {
     [S.card, S.track, S.hl].forEach(x => { if (x) { x.style.transition = x === S.hl ? "" : "transform .24s cubic-bezier(.2,.8,.3,1)"; x.style.transform = ""; } });
