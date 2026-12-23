@@ -77,7 +77,10 @@ function vResume() {
 }
 // The A · B bar: on a page whose area has more than one version in this build. Previews only, never for the testers.
 const vBarsOn = () => !!PREVIEW && !JUDGE && lsGet("gig-app-bars") !== "off";
-const vbar = a => `<div class="vbar" role="group" aria-label="${VAREAS[a].name}: versions"><b>${VAREAS[a].n}</b><span>${VAREAS[a].name}</span>${vLineup(a).map(c => `<button type="button" class="${vPick(a) === c ? "on" : ""}" ${vPick(a) === c ? 'aria-pressed="true"' : ""} onclick="vPickSet('${a}','${c}')">${vLetter(a, c)}</button>`).join("")}</div>`;
+// What a version is called and what's different about it, in its own words ("0" = today's app).
+const vOption = (a, c) => c === "0" ? { label: "Today's app", note: "How it is in the live app." } : { label: "Version " + vLetter(a, c), note: "", ...VPIECES[a][c] };
+// The one that's running says its name; the others are just their letter.
+const vbar = a => `<div class="vbar" role="group" aria-label="${VAREAS[a].name}: versions"><b>${VAREAS[a].n}</b><span>${VAREAS[a].name}</span>${vLineup(a).map(c => { const on = vPick(a) === c, l = vLetter(a, c), n = esc(vOption(a, c).label); return `<button type="button" class="${on ? "on" : ""}" aria-pressed="${on}" aria-label="${l}: ${n}" onclick="vPickSet('${a}','${c}')">${l}${on ? `<i>${n}</i>` : ""}</button>`; }).join("")}</div>`;
 const vBarAreas = here => Object.keys(VAREAS).filter(a => !VAREAS[a].fixed && vLineup(a).length > 1 && (VAREAS[a].at.includes(here) || Object.values(VPIECES[a] || {}).some(p => (p.at || []).includes(here))));
 const VHOOKS = [];   // run after every page is drawn, with the page's name (a tab or a page): VHOOKS.push(here => { … })
 function vBars() {
@@ -86,7 +89,7 @@ function vBars() {
   if (!vBarsOn()) return;
   const as = vBarAreas(here);
   if (!as.length) return;
-  const h = `<div class="vbars">${as.map(vbar).join("")}</div>`, nh = $("#app > header.nh");
+  const h = `<div class="vbars">${as.map(vbar).join("")}</div>`, nh = $("#app header.nh");   // the Gigs list keeps its dark top inside a box of its own
   nh ? nh.insertAdjacentHTML("afterend", h) : $("#app").insertAdjacentHTML("afterbegin", h);
 }
 // "I don't want to track this": one switchboard for every version. D.settings.off = { key: true }. Never deletes anything.
