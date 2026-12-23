@@ -64,7 +64,7 @@ test(`${process.env.STORE_V || "this build, locked"}: every Dev control, a resto
   // Looks, once there are any: every one of them.
   await dev(); const looks = await ph.run(() => [...document.querySelectorAll(".dv-lk")].map(e => (e as HTMLElement).dataset.lk!)); if (process.env.NEED_LOOKS) expect(looks.length, "the looks are on the Dev page").toBeGreaterThan(+process.env.NEED_LOOKS);   // NEED_LOOKS=3: a build that should have three looks
   const again = async () => { await ph.wait(500); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML && !!document.querySelector("#tabs")?.innerHTML); await ph.wait(250); };
-  for (const l of [...looks.filter(Boolean), ""]) {   // each look, how it talks both ways, and back to Standard at the end
+  for (const l of looks.length ? [...looks.filter(Boolean), ""] : []) {   // each look, how it talks both ways, and back to Standard at the end
     await dev(); await js("window.wasOpen=1"); await tapOn(`.dv-lk[data-lk="${l}"]`); await again(); expect(await ph.run(() => document.documentElement.dataset.look || "")).toBe(l);
     for (let i = 0; i < 2; i++) { await dev(); if (!(await ph.run(() => !!document.querySelector(".dv-voice button:not(.on)")))) break; await tapOn(".dv-voice button:not(.on)"); await again(); }
   }
