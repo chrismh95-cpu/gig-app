@@ -49,7 +49,7 @@ function ra_addSave() {
 }
 // Today's whole form, carrying over what's understood so far.
 function ra_addAll() {
-  const x = ra_got(); closeTop(); ra_gigForm0(null, x.clientId || undefined);
+  const x = ra_got(); ra_gigForm0(null, x.clientId || undefined);
   const put = (id, v) => { const e = $("#" + id); if (e && v) { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); } };
   put("g_title", x.title || (venue(x.venueId) || {}).name || x.place); put("g_date", x.date); put("g_start", x.start); if (x.start) $("#g_end").value = x.end || ""; put("g_loadIn", x.loadIn); put("g_act", x.act); put("g_notes", x.said);
   if (x.venueId) put("g_venueId", x.venueId); else if (x.place) { put("g_venueId", "__new"); $("#g_newvname").value = x.place; }

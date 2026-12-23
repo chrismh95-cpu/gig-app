@@ -5,9 +5,9 @@ function ra_next() {
 }
 // The gig on the dark. top = what sits in the first row (Home's buttons, or a page's way back).
 function ra_stage(g, top) {
-  const th = takeHome(g), split = payoutTotal(g) > 0, w = ra_where(g), a = addressOf(g), low = [g.call && `Call ${ftime(g.call)}`, g.loadIn && `Load-in ${ftime(g.loadIn)}`, g.end && `Done by ${ftime(g.end)}`].filter(Boolean);
+  const th = takeHome(g), split = payoutTotal(g) > 0, w = ra_where(g), a0 = addressOf(g) || "", a = w && a0.toLowerCase().startsWith(w.toLowerCase()) ? a0.slice(w.length).replace(/^[\s,]+/, "") : a0, low = [g.call && `Call ${ftime(g.call)}`, g.loadIn && `Load-in ${ftime(g.loadIn)}`, g.end && `Done by ${ftime(g.end)}`].filter(Boolean);
   return `${top}<button type="button" class="ra-big" onclick="openGig('${g.id}')"><span class="ra-date">${ra_date(g)}</span>
-    <span class="ra-time num">${g.start ? ra_t(g.start) : "Time to come"}</span>
+    <span class="ra-time num">${g.start ? ra_t(g.start) : "No time yet"}</span>
     <span class="ra-place">${esc(w || g.title)}</span>${w && plain(w) !== plain(g.title) ? `<span class="ra-sub">${esc(g.title)}</span>` : ""}${a && plain(a) !== plain(w) ? `<span class="ra-sub">${esc(a)}</span>` : ""}${low.length ? `<span class="ra-low">${low.join("<i></i>")}</span>` : ""}</button>
     <div class="ra-foot">${g.pay ? `<button type="button" class="ra-pay" onclick="openGig('${g.id}')"><b class="num">${money(th)}</b><span>${split ? "your take-home" : "for you"}</span></button>` : ""}${ra_dir(g)}</div>`;
 }
