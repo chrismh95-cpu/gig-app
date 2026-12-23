@@ -45,10 +45,12 @@ function wire(v) {
   try { Object.defineProperty(navigator, "clipboard", { value: clip, configurable: true }); } catch (e) {}
 }
 
+// Every request is blocked and written down below; this makes sure of it: the browser itself can only find this machine.
+const OFFLINE = ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"];
 let browser = null, launching = null;
 export async function getBrowser() {
   if (browser && browser.isConnected()) return browser;
-  return launching ||= chromium.launch().then(b => { browser = b; launching = null; return b; });
+  return launching ||= chromium.launch({ args: OFFLINE }).then(b => { browser = b; launching = null; return b; });
 }
 export const stopBrowser = () => browser && browser.close();
 
