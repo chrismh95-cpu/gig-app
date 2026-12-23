@@ -9,16 +9,17 @@ Act as a senior developer reviewing this before real people rely on it. You didn
 
 ## Rules
 
-- **Report only. Don't change, fix, commit or deploy any code.** The report is the only file you write.
+- **Report only. Don't change, fix, commit or deploy any code.** The report and its row in the check log are the only things you write.
 - **Model:** this review is meant for Fable, at high effort. If you're on another model, tell me before starting so I can switch with `/model`.
 - **Don't touch the live app or real data.** Test on a local copy with made-up data. Never print passwords, keys or codes.
 - **No invented problems.** If an area is solid, say so and move on. Don't pad the list.
 - **Prove it.** For each finding, point to the file and line and describe exactly how it goes wrong. Try to disprove it first. Mark it **Confirmed** (you traced or reproduced it) or **Suspected**.
 - **Save the report** to the **private Builds repo**, `gig-app/reviews/YYYY-MM-DD.md`. **NEVER save, commit or paste findings into this gig-app repo: it is public**, and a list of security holes would be readable by anyone. That includes issues, pull requests and commit messages. If Builds isn't in this session, ask me to add it, and give me the report in chat meanwhile.
+- **Log it:** when the report is saved, add a row on top of `gig-app/reviews/check-log.md` in Builds: date, `pro-review`, the commit reviewed, pass or fail per area, and a link to the report. Use the columns and area names in Builds `.claude/skills/change-check/SKILL.md`. This review still covers the whole app every time, not just what changed.
 
 ## First
 
-Read this repo's CLAUDE.md, then `gig-app/CLAUDE.md` in Builds for what the app is meant to do. Read all of `index.html`, `sw.js` and `server/`. Tell me in two or three sentences what you think the app does. Then carry on with the review.
+Read this repo's CLAUDE.md, then `gig-app/CLAUDE.md` in Builds for what the app is meant to do. Read all of `src/` (the app itself), `index.html`, `public/sw.js`, `vite.config.js` and `server/`. Tell me in two or three sentences what you think the app does. Then carry on with the review.
 
 ## What to look at, in this order
 
