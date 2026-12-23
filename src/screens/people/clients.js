@@ -117,7 +117,7 @@ function clientSavePart(id) {
 }
 function clientVenueAdd(id) {
   const c = client(id), have = new Set(c.venueIds || []);
-  pushSheet(shead("Add a venue") + field("Venue", select("cv_pick", [["", "Pick one…"], ...D.venues.filter(v => !have.has(v.id)).sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], "", `onchange="showNew('cv_new',this.value==='__new','cv_name')"`)) +
+  pushSheet(shead("Add a venue") + field("Venue", select("cv_pick", [["", "Pick one…"], ["__new", "+ New venue…"], ...D.venues.filter(v => !have.has(v.id)).sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], "", `onchange="showNew('cv_new',this.value==='__new','cv_name')"`)) +
     `<div id="cv_new" style="display:none">${field("New venue's name", input("cv_name", ""))}${field("Address (for directions)", input("cv_addr", ""))}</div>` +
     `<button class="btn sbtn" onclick="clientVenueSave('${id}')">Add venue</button>`);
 }

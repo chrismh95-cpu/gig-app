@@ -109,3 +109,9 @@ describe("who an invoice is from", () => {
   });
   test("invoice total", () => { expect(invTotal({ items: [{ qty: 2, rate: 150 }, { qty: 1, rate: "50.5" }] })).toBe(350.5); });
 });
+
+test("extra days sit on top of whatever the gig follows, sent or not, and aren't a lock", async () => {
+  const { dueDate, payDays, isLocked, termsOf } = await import("../src/logic"); setup();
+  const g = gigOf({ clientId: "c2", extra: 30, invoice: { sentAt: "2026-12-01", terms: 14 } }); expect(dueDate(g)).toBe("2027-01-14"); expect(termsOf(g)).toBe(45); expect(isLocked(g)).toBe(false);
+  expect(dueDate(gigOf({ clientId: "c2", extra: 30, invoice: { sentAt: "2026-12-01", auto: true } }))).toBe("2027-02-14"); expect(payDays(gigOf({ clientId: "c2", extra: 30 }))).toBe(75);
+});

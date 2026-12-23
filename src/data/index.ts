@@ -5,3 +5,4 @@ export * from "./sample";
 export * from "./load";
 export * from "./coach";
 export * from "./clean";
+export * from "./guide";

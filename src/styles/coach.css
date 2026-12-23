@@ -75,3 +75,24 @@ html.kb .wz-foot{padding-bottom:10px}
 .su-v+.su-v{border-top:1px solid var(--line)}.su-v .f{margin:-6px 0 0;padding:0 16px 14px}.su-v .f select{background-color:var(--field);box-shadow:none}
 .csteps .btns>*{min-width:0;padding-left:8px;padding-right:8px}
 #cs_k button{min-width:0;font-size:13.5px}
+/* How you play: a pyramid. Smallest job on top; picking one fills in everything above it. */
+.pyr .opts{gap:6px}.pyr .opt{margin:0 auto;width:100%;min-height:66px;border-radius:14px;gap:12px;padding:11px 14px}
+.pyr .opt:nth-of-type(1){width:79%}.pyr .opt:nth-of-type(2){width:86%}.pyr .opt:nth-of-type(3){width:93%}
+.pyr .opt input{appearance:none;-webkit-appearance:none;border-radius:50%;box-shadow:inset 0 0 0 2px #B9B9C2;background:center/14px no-repeat}
+.pyr .opt:has(:checked) input,.pyr .opt:has(~ .opt :checked) input{box-shadow:none;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317171C' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E")}
+.pyr .opt:has(~ .opt :checked){background:#55555F;color:#fff;box-shadow:none}.pyr .opt:has(~ .opt :checked) .t2{color:#DCDCE3}
+.qadd.tall{flex-direction:column}.qadd.tall .in{flex:none}.qadd.tall .btn2{min-height:52px;font-size:16px}
+.wz-big{width:100%;min-height:54px;font-size:16px;margin-top:12px}
+.su-b{padding-top:6px;padding-bottom:18px;margin-bottom:10px}.su-b .in,.sheet #su_venue{background:var(--field);box-shadow:none}.sheet #su_venue{background:#fff;box-shadow:0 0 0 1px #E1E1E7}
+.su-bc{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-bottom:10px;text-align:left}.su-bc .t1,.su-bc .t2{display:block}
+.su-b .wz-tags{margin:2px 0 10px}
+.gtip{margin:0 0 14px}.gtip .tip{margin-top:0}
+/* Room to bring any box to the middle while the keyboard is up. */
+html.kb .wz-body,html.kb .sheet:not(:has(#sq)){padding-bottom:calc(var(--vvh,600px)*.45)}
+/* Importer: one line per kind of event, its dates tucked under it. */
+.ig+.ig,.ig+.check,.check+.ig{border-top:1px solid var(--line)}.ig .check input{flex:none}
+.ig-t{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px}.ig-t .t1,.ig-t .t2{display:block}.ig-t svg{transition:transform .18s;transform:rotate(90deg)}.ig-t[aria-expanded=true] svg{transform:rotate(-90deg)}
+.ig-d{background:var(--field);padding-left:18px}
+.gtop+.gtip{margin-top:12px}
+/* The narrowest phones: long buttons wrap instead of running off the edge. */
+@media (max-width:350px){.btn,.btn2{white-space:normal;padding-left:8px;padding-right:8px;line-height:1.2}.seg button{font-size:12px;padding-left:2px;padding-right:2px}}

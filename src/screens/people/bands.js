@@ -156,7 +156,7 @@ function rfSave() {
   closeSheet(); save(); toast("Split rule saved");
 }
 function rfDel() { const b = band(RF.bid); b.rules = b.rules.filter(x => x.id !== RF.rid); closeSheet(); save(); }
-const actOpts = () => [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name]), ["__new", "+ New band…"]];
+const actOpts = () => [["solo", "Solo"], ["__new", "+ New band…"], ...D.bands.map(b => [b.id, b.name])];
 // Every pick is remembered on the picker, so backing out of "+ New band…" puts it back where it was.
 function actPick(sel) { if (sel.value !== "__new") { sel.dataset.prev = sel.value; return false; } groupWizard(sel.id); return true; }
 let GW = null;

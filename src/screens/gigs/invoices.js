@@ -1,3 +1,5 @@
+// Days to pay on an invoice: the terms you picked plus any extra days given on this gig.
+const invDays = v => (+v.terms || 0) + (+v.extra || 0);
 // Invoices: quick invoice, the builder, the PDF, emailing, texting a reminder.
 const smsHref = (phone, body) => `sms:${encodeURIComponent(phone)}${body ? "&body=" + encodeURIComponent(body) : ""}`;
 function payHow() { const s = D.settings; return [s.venmo && "Venmo " + s.venmo, s.zelle && "Zelle " + s.zelle, s.checkTo && "check to " + s.checkTo].filter(Boolean).join(", or "); }
@@ -11,7 +13,7 @@ function invFor(g) {
   const c = client(g.clientId), k = c ? billTo(c) : null, s = D.settings, inv = g.invoice || {};
   const where = venueLabel(g) ? " at " + venueLabel(g) : "";
   return {
-    number: inv.number || g.no || s.nextInv, date: today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : termsOf(g),
+    number: inv.number || g.no || s.nextInv, date: today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : termsOf(g), extra: extraDays(g),
     to: (() => { const em = invEmailsFor(c), who = c && c.contacts.find(x => em.some(e => emailsOf(x).includes(e))) || k; return { name: c ? c.name : "", contact: who ? who.name : "", emails: em, email: em.join(", ") }; })(),
     items: inv.items && inv.items.length ? inv.items.map(x => ({ ...x })) : [{ desc: `Live music: ${g.title}, ${fdate(g.date)}${where}`, qty: 1, rate: +g.pay }],
     paid: paidTotal(g), notes: inv.notes || "",
@@ -20,7 +22,7 @@ function invFor(g) {
 let IV = null; // the invoice being edited: { gid, v }
 function paperHTML(v) {
   const s = D.settings, tot = invTotal(v);
-  return `<div class="paper"><div class="ph"><div><div style="font-weight:800;font-size:15px">${esc(v.from || s.business || s.name)}</div><div class="hint" style="font-size:11px">${esc([s.email, s.phone].filter(Boolean).join(" · "))}</div></div><div style="text-align:right"><div style="font-weight:800;letter-spacing:.08em">INVOICE</div><div class="hint" style="font-size:11px">#${v.number} · due ${v.terms ? fshort(addD(v.date, v.terms)) : "on receipt"}</div></div></div>
+  return `<div class="paper"><div class="ph"><div><div style="font-weight:800;font-size:15px">${esc(v.from || s.business || s.name)}</div><div class="hint" style="font-size:11px">${esc([s.email, s.phone].filter(Boolean).join(" · "))}</div></div><div style="text-align:right"><div style="font-weight:800;letter-spacing:.08em">INVOICE</div><div class="hint" style="font-size:11px">#${v.number} · due ${invDays(v) ? fshort(addD(v.date, invDays(v))) : "on receipt"}</div></div></div>
    <div style="margin-top:10px"><span class="hint" style="font-size:10px;font-weight:700;letter-spacing:.06em">BILL TO</span><div style="font-weight:700">${esc(v.to.name)}</div>${v.to.contact ? `<div class="hint" style="font-size:11px">${esc(v.to.contact)}${v.to.email ? " · " + esc(v.to.email) : ""}</div>` : ""}</div>
    <div style="margin-top:8px">${v.items.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(x.desc)}${+x.qty !== 1 ? ` × ${x.qty}` : ""}</span><span class="num">${money((+x.qty || 0) * (+x.rate || 0))}</span></div>`).join("")}</div>
    ${v.paid ? `<div style="display:flex;justify-content:space-between" class="hint"><span>Already paid</span><span class="num">−${money(v.paid)}</span></div>` : ""}
@@ -32,7 +34,7 @@ function quickInvoice(id) {
   if (!D.settings.business && !D.settings.email) toast("Tip: add your business name and Venmo in More › Profile");
   const v = IV.v;
   openSheet(shead("Quick invoice") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
-    `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field("Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
+    `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field(v.extra ? `Due (+${v.extra} extra days)` : "Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
     (() => { const all = contacts.flatMap(k => emailsOf(k).map(e => ({ e, k }))); return all.length ? `<label class="f"><span>Send to</span></label><div class="card" id="qi_to">${all.map(({ e, k }) => `<label class="check"><input type="checkbox" value="${esc(e)}" data-k="${k.id}" ${v.to.emails.includes(e) ? "checked" : ""} onchange="qiUpdate()"><div class="grow" style="min-width:0"><div class="t1 ell">${esc(e)}</div><div class="t2">${esc(k.name)}${(k.invEmails || []).includes(e) ? " · gets invoices" : ""}</div></div></label>`).join("")}</div>` : `<p class="hint" style="margin:10px 4px 0">${contacts.length ? "No emails for this client yet. Add one to a contact." : "This client has no contacts yet. Add one to fill in who it's for."}</p>`; })() +
     `<button class="btn sbtn" onclick="sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
      <div class="btns" style="margin-top:10px"><button class="btn2" onclick="sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="sendInvoice('text')">${ICON.msg} Text a reminder</button></div>
@@ -49,7 +51,7 @@ function invoiceBuilder() {
   const v = IV.v;
   openSheet(shead("Invoice #" + v.number, `<button class="back" onclick="quickInvoice('${IV.gid}')">Quick</button>`) +
     field("From", select("ib_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="ibRead()"')) +
-    `<div class="f2">${field("Invoice #", input("ib_num", v.number, 'type="number" inputmode="numeric" oninput="ibRead()"'))}${field("Due", select("ib_terms", TERMS, v.terms, 'onchange="ibRead()"'))}</div>` +
+    `<div class="f2">${field("Invoice #", input("ib_num", v.number, 'type="number" inputmode="numeric" oninput="ibRead()"'))}${field(v.extra ? `Due (+${v.extra} extra days)` : "Due", select("ib_terms", TERMS, v.terms, 'onchange="ibRead()"'))}</div>` +
     `<div class="f2">${field("Bill to", input("ib_to", v.to.name, 'oninput="ibRead()"'))}${field("Attn.", input("ib_contact", v.to.contact, 'oninput="ibRead()"'))}</div>` +
     field("Their email", input("ib_email", v.to.email, 'type="email" multiple oninput="ibRead()"')) +
     `<label class="f"><span>Lines</span></label><div id="ib_items"></div><button class="back" onclick="ibRead();IV.v.items.push({desc:'',qty:1,rate:0});ibItems()">+ Add a line</button>` +
@@ -84,7 +86,7 @@ async function sendInvoice(how) {
   if (how === "text") { closeSheet(); return textReminder(g.id); }
   const s = D.settings, total = invTotal(v) - v.paid;
   const file = new File([makePDF(v)], `Invoice-${v.number}-${(v.to.name || "client").replace(/[^A-Za-z0-9]+/g, "-")}.pdf`, { type: "application/pdf" });
-  const body = `Hi ${(v.to.contact || "").split(" ")[0] || "there"},\n\nHere's invoice #${v.number} for ${g.title} on ${fdate(g.date)}: ${money(total)}, due ${v.terms ? fshort(addD(v.date, v.terms)) : "on receipt"}.${payHow() ? "\n\nYou can pay by " + payHow() + "." : ""}\n\nThanks!\n${s.name}${v.from && v.from !== s.name ? "\n" + v.from : ""}`;
+  const body = `Hi ${(v.to.contact || "").split(" ")[0] || "there"},\n\nHere's invoice #${v.number} for ${g.title} on ${fdate(g.date)}: ${money(total)}, due ${invDays(v) ? fshort(addD(v.date, invDays(v))) : "on receipt"}.${payHow() ? "\n\nYou can pay by " + payHow() + "." : ""}\n\nThanks!\n${s.name}${v.from && v.from !== s.name ? "\n" + v.from : ""}`;
   const subject = `Invoice #${v.number} from ${v.from || s.name}`;
   const to = (v.to.emails && v.to.emails.length ? v.to.emails : [v.to.email]).filter(Boolean);
   if (how === "email" && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -113,7 +115,7 @@ function makePDF(v) {
   let c = "";
   const T = (x, y, sz, t, o = {}) => { t = String(t); if (o.right) x -= width(t, sz, o.bold); c += `${o.gray ? "0.42 0.42 0.46 rg" : "0.09 0.09 0.11 rg"} BT /${o.bold ? "F2" : "F1"} ${sz} Tf ${x.toFixed(1)} ${y} Td (${clean(t)}) Tj ET\n`; };
   const L = (y, g = 0.85, w = 0.8) => c += `${g} G ${w} w 54 ${y} m 558 ${y} l S\n`;
-  const due = v.terms ? fshort(addD(v.date, v.terms)) + ", " + addD(v.date, v.terms).slice(0, 4) : "On receipt";
+  const due = invDays(v) ? fshort(addD(v.date, invDays(v))) + ", " + addD(v.date, invDays(v)).slice(0, 4) : "On receipt";
   T(54, 728, 22, v.from || s.business || s.name, { bold: true });
   T(54, 710, 10, [s.email, s.phone].filter(Boolean).join("  -  "), { gray: true });
   T(558, 728, 24, "INVOICE", { bold: true, right: true });

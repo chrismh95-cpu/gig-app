@@ -43,14 +43,14 @@ function pickVenue() {
 function tplForm(id) {
   REOPEN = () => tplForm(id);
   const t = id ? D.templates.find(x => x.id === id) : newTpl({ act: D.bands[0] ? D.bands[0].id : "solo" });
-  const clients = [["", "No client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__new", "+ New client…"]];
+  const clients = [["", "No client"], ["__new", "+ New client…"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name])];
   openSheet(shead(id ? "Edit template" : "New template") +
     field("Template name", input("t_name", t.name, 'placeholder="Driftwood Fridays (summer)"')) +
     field("Gig name", input("t_title", t.title, 'placeholder="Friday night"')) +
     field("Fills in calendar events called", input("t_match", t.match || t.title, 'placeholder="Same as the gig name"')) +
     field("Client", select("g_client", clients, t.clientId, `onchange="showNew('g_newc',this.value==='__new','g_newname')"`)) +
     `<div id="g_newc" style="display:none">${field("New client's name", input("g_newname", ""))}</div>` +
-    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], t.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
+    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ["__new", "+ New venue…"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], t.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${field("New venue's name", input("g_newvname", ""))}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", actOpts(), t.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>` +
     `<div class="f2">${field("Load-in", input("g_loadIn", t.loadIn, 'type="time"'))}${field("Start", input("g_start", t.start, 'type="time"'))}${field("End", input("g_end", t.end, 'type="time"'))}</div>` + callField(t.call) +

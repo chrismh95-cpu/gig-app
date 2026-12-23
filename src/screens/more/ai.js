@@ -38,7 +38,7 @@ async function aiSortQueue() {
     IMP.evs.forEach(e => { if (!e.ai || !todo(e)) return; if (e.ai.gig === "yes") IMP.sel.add(e.key); else IMP.sel.delete(e.key); });
     if (!sent) toast("Nothing new for the AI: used what it said last time");
     IMP.qs = impQuestions(IMP.evs);
-    IMP.ai = true; IMP.resume = false; IMP.filter = "all";
+    IMP.ai = true; IMP.resume = false; IMP.filter = impFirst();
     impSheet();
   } catch (e) { toast(e.message); loadMe(); }   // a failed try can still count: show what's really left
   finally { AIBUSY = false; busy(false); }

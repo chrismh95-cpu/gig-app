@@ -8,35 +8,38 @@ afterEach(async () => { expect(ph.errors).toEqual([]); await ph.close(); });
 const tapOn = async (sel: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(40); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(330); };
 const next = () => tapOn("#wz_next"), pick = (v: string) => tapOn(`#wiz input[value="${v}"]`), type = (s: string, v: string) => ph.page.fill(s, v);
 const q = () => ph.run(() => document.querySelector("#wz_t")?.textContent), say = () => ph.run(() => document.querySelector("#wz_say .pkb")!.textContent), btn = () => ph.run(() => document.querySelector("#wz_next")!.textContent);
+// The levels that show as picked: the one you tapped and everything above it.
+const filled = () => ph.run(() => [...document.querySelectorAll(".pyr .opt")].filter(o => getComputedStyle(o).color === "rgb(255, 255, 255)").map(o => o.querySelector("input")!.value));
 const fine = async () => { expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 }); expect(await ph.run(() => { const e = document.querySelector("#wz_body"); return e ? e.scrollWidth - e.clientWidth : 0; })).toBe(0); };
 
 test("a brand-new phone: questions, you, band, clients, venues, then an empty Gigs tab with a way in", async () => {
   ph = await Phone.open("iPhone SE", true); expect(await q()).toMatch(/^First, a few questions/); await fine(); await next();
   await next(); expect(await q()).toMatch(/usually play/); expect(await say()).toMatch(/closest/);   // nothing picked: Picky says so, it stays put
-  const y = (await ph.box('input[value="mix"]')).y; await pick("band"); expect(Math.abs((await ph.box('input[value="mix"]')).y - y)).toBeLessThan(1);   // a new line from Picky never moves the choices
+  const y = (await ph.box('input[value="manager"]')).y; await pick("leader"); expect(await filled()).toEqual(["hired", "solo", "leader"]); expect(Math.abs((await ph.box('input[value="manager"]')).y - y)).toBeLessThan(1);   // a new line from Picky never moves the choices
   await next(); await pick("advanced"); await next(); await pick("apple"); await next();
   await next(); expect(await say()).toMatch(/first name/i); await type("#su_name", "chris"); await pick("Guitar"); await fine(); await next();
   expect(await btn()).toBe("Skip for now"); await type("#su_band", "lupine friday"); expect(await btn()).toBe("Next"); await type("#su_person", "ainsley"); await fine(); await next();   // the name left in the box counts too
-  await type("#su_client", "corner tap, harbor lights"); await tapOn(".qadd .btn"); await type("#su_client", "one more"); await next();
-  await ph.run(() => { const c = D.clients[0]; (document.querySelector(`#wiz input[value="${c.id}"]`) as HTMLElement).id = "t_same"; }); await tapOn("#t_same"); await type("#su_venue", "lakeside inn"); await tapOn(".qadd .btn");
-  await ph.run(() => { const s = document.querySelector("#su_venues select") as HTMLSelectElement; s.value = D.clients[1].id; s.dispatchEvent(new Event("change", { bubbles: true })); }); await fine(); await next();
+  expect(await ph.run(() => document.querySelector(".qadd button")!.textContent)).toBe("+ Add client"); await type("#su_client", "corner tap, harbor lights"); await tapOn(".qadd .btn2"); await type("#su_client", "one more"); await next();
+  expect(await q()).toMatch(/book you/); expect(await btn()).toBe("Skip for now"); await fine(); const venues = async (n: number, name: string, how: string) => { await tapOn(`#su_vc .row:nth-child(${n})`); expect(await ph.run(() => document.querySelector("#sv_list")!.textContent)).toBe("No venues yet"); await type("#su_venue", name); await tapOn(how); await ph.wait(200); };
+  await venues(1, "corner tap", "#sheet .qadd .btn2"); expect(await ph.run(() => document.querySelector("#sv_list .t1")!.textContent)).toBe("Corner Tap"); await tapOn("#sheet .shead .back"); await venues(2, "lakeside inn", "#sheet .shead .back");   // Done with the name still in the box: it counts
+  expect(await ph.run(() => [...document.querySelectorAll("#su_vc .t2")].map(e => e.textContent))).toEqual(["Corner Tap", "Lakeside Inn", "No venues yet"]); await next();
   expect(await q()).toMatch(/important stuff/); await fine(); await next();
   const d = await ph.run(() => ({ name: D.settings.name, me: [D.musicians[0].name, D.musicians[0].inst], band: [D.bands[0].name, D.bands[0].lineups[0].members.length], cl: D.clients.map((c: any) => [c.name, (c.venueIds || []).map((i: string) => D.venues.find((v: any) => v.id === i).name)]), plays: D.settings.plays, level: D.settings.level, done: !!D.setup.done, tab: nav.tab, wiz: !!document.querySelector("#wiz"), inert: document.querySelector<HTMLElement>("#app")!.inert }));
-  expect(d).toEqual({ name: "Chris", me: ["Chris", ["Guitar"]], band: ["Lupine Friday", 2], cl: [["Corner Tap", ["Corner Tap"]], ["Harbor Lights", ["Lakeside Inn"]], ["One More", []]], plays: "band", level: "advanced", done: true, tab: "gigs", wiz: false, inert: false });
+  expect(d).toEqual({ name: "Chris", me: ["Chris", ["Guitar"]], band: ["Lupine Friday", 2], cl: [["Corner Tap", ["Corner Tap"]], ["Harbor Lights", ["Lakeside Inn"]], ["One More", []]], plays: "leader", level: "advanced", done: true, tab: "gigs", wiz: false, inert: false });
   expect(await ph.run(() => document.querySelector(".fgig h2")!.textContent)).toBe("Nothing here yet"); await fine();
   await tapOn(".fgig .btn2"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toMatch(/gig/i);
 });
-test("solo in Drummer Mode skips bands and venues; closing half way keeps the place, and Home offers to pick it up", async () => {
-  ph = await Phone.open("iPhone 14", true); await next(); await pick("solo"); await next(); await pick("simple"); await next(); await pick("paper"); await next(); await type("#su_name", "Sam"); await next();
+test("Drummer Mode skips venues, bands can be skipped; closing half way keeps the place, and Home offers to pick it up", async () => {
+  ph = await Phone.open("iPhone 14", true); await next(); await pick("solo"); await next(); await pick("simple"); await next(); await pick("paper"); await next(); await type("#su_name", "Sam"); await next(); expect(await btn()).toBe("Skip for now"); await next();
   expect(await q()).toMatch(/books you/); await type("#su_client", "joes"); await tapOn(".wz-top .back:last-child");
   expect(await ph.run(() => [nav.tab, D.clients.length, !!document.querySelector("#wiz")])).toEqual(["home", 1, false]);
   await ph.page.reload(); await ph.wait(300); expect(await ph.run(() => !!document.querySelector("#wiz"))).toBe(false);   // it doesn't nag on every open
   await tapOn("#app .btn.sm"); expect(await q()).toMatch(/books you/); await next(); expect(await q()).toMatch(/important stuff/); await tapOn(".wz-top .back"); expect(await q()).toMatch(/books you/);
 });
 test("closing the app mid-setup reopens on the same question; running it again on real data removes nothing", async () => {
-  ph = await Phone.open("iPhone 14", true); await next(); await pick("mix"); await next(); await ph.page.reload(); await ph.wait(300); expect(await q()).toMatch(/keep track/); await ph.close();
+  ph = await Phone.open("iPhone 14", true); await next(); await pick("manager"); await next(); await ph.page.reload(); await ph.wait(300); expect(await q()).toMatch(/keep track/); await ph.close();
   ph = await Phone.open(); const n = () => ph.run(() => [D.gigs.length, D.clients.length, D.venues.length, D.bands.length, D.musicians.length]); const was = await n();
-  await ph.run(() => { D.settings.sample = false; setupOpen(true); }); await ph.wait(200); await next(); await pick("mix"); await next(); await pick("advanced"); await next(); await pick("other"); await next(); await next(); await next(); await next(); await next(); await next();
+  await ph.run(() => { D.settings.sample = false; setupOpen(true); }); await ph.wait(200); await next(); await pick("manager"); await next(); await pick("advanced"); await next(); await pick("other"); await next(); await next(); await next(); await next(); await next(); await next();
   expect(await ph.run(() => nav.tab)).toBe("gigs"); expect(await n()).toEqual(was); expect(await ph.run(() => document.querySelectorAll("#glist .tl-i").length)).toBeGreaterThan(0);
 });
 test("the wizard scrolls inside itself, never the page behind it", async () => {
@@ -51,6 +54,37 @@ test("an imported event finds the client, venue and band you set up", async () =
   expect(await ph.run(() => [(document.querySelector("#b_client") as any).value, (document.querySelector("#b_venue") as any).value, (document.querySelector("#b_act") as any).value, D.venues.length])).toEqual(["c1", "v1", "b1", 1]);
   expect(await ph.run(() => document.querySelector("#sheet")!.textContent)).toContain("Matched to yours: Harbor Lights Agency, Lakeside Inn, Lupine Friday");
 });
+test("two bands with their own people; reopening one keeps the other; taking one out takes its people too", async () => {
+  ph = await Phone.open("iPhone SE", true); await ph.run(() => { D.setup.at = "bands"; setupOpen(); }); await ph.wait(300);
+  await tapOn("#su_bandmore"); expect(await say()).toMatch(/Name this one first/); await type("#su_band", "night owls"); await type("#su_person", "sam, derek"); await tapOn("#su_bands .qadd .btn2"); expect(await ph.run(() => [...document.querySelectorAll("#su_people .chip")].map(e => e.textContent))).toEqual(["You", "Sam ✕", "Derek ✕"]);
+  await tapOn("#su_bandmore"); await type("#su_band", "day jobs"); await type("#su_person", "sam, kim"); await fine(); await tapOn("#su_bands .su-bc");   // back to the first; what was typed in the second is kept
+  expect(await ph.run(() => (document.querySelector("#su_band") as any).value)).toBe("Night Owls"); await next();
+  const bands = () => ph.run(() => D.bands.map((b: any) => [b.name, b.lineups[0].name, b.lineups[0].members.map((i: string) => D.musicians.find((m: any) => m.id === i).name)]));
+  expect(await bands()).toEqual([["Night Owls", "Trio", ["Me", "Sam", "Derek"]], ["Day Jobs", "Trio", ["Me", "Sam", "Kim"]]]); expect(await ph.run(() => D.musicians.length)).toBe(4);
+  await tapOn(".wz-top .back"); await type("#su_band", "night owls"); await next(); expect(await say()).toMatch(/already in here/); await tapOn("#su_bands .danger"); await next();
+  expect((await bands()).length).toBe(1); expect(await ph.run(() => D.musicians.map((m: any) => m.name))).toEqual(["Me", "Sam", "Derek"]);
+});
+test("picking a lower level fills in the ones above; Picky's tips follow the level, and each closes for good", async () => {
+  ph = await Phone.open(); const tipText = () => ph.run(() => document.querySelector("#app .gtip")?.textContent ?? ""); await ph.run(() => tab("gigs")); expect(await tipText()).toBe("");   // nobody's asked for a level: no tips
+  await ph.run(() => { D.settings.plays = "hired"; tab("gigs"); }); expect(await tipText()).toMatch(/always on top/);
+  await ph.run(() => { D.settings.plays = "manager"; tab("gigs"); }); expect(await tipText()).toMatch(/Sort & filter/); await tapOn("#app .gtip .x"); expect(await tipText()).toBe(""); await ph.run(() => tab("gigs")); expect(await tipText()).toMatch(/Everyone's share/); await fine();
+  for (const t of ["home", "people", "money", "admin", "marketing"]) { await ph.run((t: string) => tab(t), t); expect(await tipText()).not.toBe(""); await fine(); }
+  await ph.run(() => { D.settings.pickyOff = true; tab("money"); }); expect(await tipText()).toBe("");
+});
+test("the box you're typing in sits in the middle of the space above the keyboard, in the wizard and in a pop-up", async () => {
+  ph = await Phone.open("iPhone 14", true);
+  // A pretend keyboard: the visible part of the screen shrinks, the way an iPhone reports it.
+  const keyboard = (up: boolean) => ph.run((up: boolean) => { const h = up ? innerHeight - 300 : innerHeight; Object.defineProperty(visualViewport, "height", { value: h, configurable: true }); visualViewport!.dispatchEvent(new Event("resize")); }, up);
+  const off = (sel: string, box: string) => ph.run(([s, b]: string[]) => { const e = document.querySelector(s)!.getBoundingClientRect(), r = document.querySelector(b)!.getBoundingClientRect(), h = document.querySelector(b + " > .shtop") as HTMLElement | null, top = r.top + (h ? h.offsetHeight : 0); return Math.round(Math.abs(e.top + e.height / 2 - (top + r.bottom) / 2)); }, [sel, box]);
+  for (const [at, id] of [["bands", "#su_band"], ["bands", "#su_person"], ["clients", "#su_client"]]) { await ph.run((a: string) => { D.setup.at = a; setupOpen(); }, at); await ph.wait(300); await ph.page.focus(id); await keyboard(true); await ph.wait(900); expect({ id, off: await off(id, ".wz-body") }).toEqual({ id, off: expect.toSatisfy((n: number) => n < 12) }); await ph.run(() => (document.activeElement as HTMLElement).blur()); await keyboard(false); await ph.wait(200); }
+  await ph.close(); ph = await Phone.open(); await ph.run(() => { const g = D.gigs.find((g: any) => g.date < "2026-12-01"); g.needsInfo = true; batchFill(); const s = document.querySelector("#b_client") as any; s.value = "__new"; s.dispatchEvent(new Event("change", { bubbles: true })); }); await ph.wait(500);
+  await ph.page.focus("#b_newname"); await keyboard(true); await ph.wait(900); expect(await off("#b_newname", "#sheet .sheet")).toBeLessThan(12); await fine();
+});
+test("no gigs yet: the way in stays when the calendar's events arrive, and says what's next", async () => {
+  ph = await Phone.open("iPhone 14", true); await ph.run(() => { (window as any).eval(`wizClose();D.setup.done=1;tab("home")`); }); const card = () => ph.run(() => document.querySelector(".fgig")?.textContent ?? ""); expect(await card()).toMatch(/Nothing here yet/);
+  await ph.run(() => { (window as any).eval(`CALQ=[1,2].map(i=>({key:"k"+i,title:"Jam "+i,date:"2026-12-2"+i,start:"19:00",end:"",location:"",desc:"",pay:0}));render()`); }); expect(await card()).toMatch(/Nothing here yet.*2 calendar events waiting/); expect(await ph.run(() => document.querySelector("#needs")!.textContent)).toMatch(/Needs you/); await ph.run(() => tab("gigs")); expect(await card()).toMatch(/Sort my calendar/); await fine();
+});
+test("the sample's banner leads back into the startup", async () => { ph = await Phone.open(); await tapOn("#app .banner .btn"); expect(await q()).toMatch(/^First, a few questions/); expect(await ph.run(() => [D.gigs.length, D.settings.sample])).toEqual([0, false]); });
 describe("signing in from the first screen", () => {
   // A pretend server: signs anyone in, with `online` as what the account already holds.
   const server = async (online: any) => { await ph.page.route("https://gig-app-api.chrismh95.workers.dev/**", r => { const u = r.request().url(), put = r.request().method() === "PUT"; r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, contentType: "application/json", body: JSON.stringify(/login/.test(u) ? { token: "t", email: "a@example.com" } : /api\/data/.test(u) ? (put ? { version: 2 } : { data: online, version: 1 }) : /calendars/.test(u) ? { urls: [] } : { feed: "", ai: false, aiLeft: 0 }) }); }); };

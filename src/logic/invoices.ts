@@ -29,7 +29,10 @@ export const inhTerms = (g: Gig) => { const l = linkOf(g); if (l && l.d.terms !=
 export const termsOf = (g: Gig) => lockedTerms(g) ? +g.terms : inhTerms(g).n;
 export const termsTxt = n => n ? "in " + n + " days" : "on receipt";
 // A sent invoice keeps the terms printed on it; auto / outside-the-app ones follow the gig's current terms.
-export const dueDate = (g: Gig) => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, g.invoice.auto || g.invoice.manual ? termsOf(g) : +g.invoice.terms || 0) : g.date;
+// g.extra = more days you gave them on this gig alone (+30 at a time). Not a payment term: no lock, nothing passes it on.
+export const extraDays = (g: Gig) => +g.extra || 0;
+export const payDays = (g: Gig) => (g.invoice && g.invoice.sentAt && !g.invoice.auto && !g.invoice.manual ? +g.invoice.terms || 0 : termsOf(g)) + extraDays(g);
+export const dueDate = (g: Gig) => g.invoice && g.invoice.sentAt ? addD(g.invoice.sentAt, payDays(g)) : g.date;
 export const isLate = (g: Gig) => g.status === "invoiced" && dueDate(g) < today();
 // Locks. A lock only shows where a gig goes against a rule from above it: its linked gigs (any linked detail; never
 // this gig's own notes) or its client (payment terms). Going against your app-wide usual needs no lock, and a value

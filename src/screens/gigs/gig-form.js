@@ -12,7 +12,7 @@ function gigForm(id, clientId) {
     `<div class="f2">${rfield("Date", input("g_date", g.date, 'type="date"'), "Pick a date")}${rfield("Gig pay", moneyIn("g_pay", g.pay, 'placeholder="300" oninput="gigCut()"'), "What does it pay?")}</div>` +
     `<div id="g_cutw" style="display:none">${rfield("Your take-home", moneyIn("g_cut", "", 'placeholder="150" oninput="this.dataset.touched=1;gigCut()"'), "What do you keep?")}<p class="hint" id="g_cutn" style="margin:6px 4px 0"></p></div>` +
     `<div class="f2">${rfield("Start", input("g_start", g.start, 'type="time"'), "Start time?")}${field("End", input("g_end", g.end, 'type="time"'))}${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}</div>` + callField(g.call) +
-    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
+    `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ["__new", "+ New venue…"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div>` +
     `<div id="g_newv" style="display:none">${rfield("New venue's name", input("g_newvname", ""), "Name the new venue")}${field("Address (for directions)", input("g_newvaddr", ""))}</div>` +
     `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||(fillLineups(),gigCut())"'))}<div id="g_lu" onchange="gigCut()"></div></div>` +
     `<div class="f2">${field("Status", select("g_status", STATUS_OPTS, g.status))}${field("Payment due", select("g_terms", [["", "The usual"], ...TERMS], g.terms != null ? g.terms : ""))}</div>` +
@@ -23,7 +23,7 @@ function gigForm(id, clientId) {
   fillLineups(g.lineupId); fillRooms(g.roomId); if (!id) gigCut();
 }
 // Clients in a gig's picker. Blank isn't an answer (red on Save); "No client" on purpose is.
-const clientOpts = () => [["", "Pick a client"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"], ["__new", "+ New client…"]];
+const clientOpts = () => [["", "Pick a client"], ["__new", "+ New client…"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"]];
 const clientPick = g => g.clientId || (g.skip && g.skip.client ? "__none" : "");
 // New gig with a band: your take-home, worked out from the band's split as you type the pay. Type over it when this
 // gig's money is different: the rest becomes one "Everyone else" line (same as It's complicated in the importer).
@@ -109,7 +109,7 @@ function gigEdit(id, part) {
     title: ["Gig name", () => rfield("What", input("g_title", g.title), "Give it a name")],
     when: ["When", () => rfield("Date", input("g_date", g.date, 'type="date"'), "Pick a date") + `<div class="f2">${rfield("Start", input("g_start", g.start, 'type="time"'), "Start time?")}${field("End", input("g_end", g.end, 'type="time"'))}${field("Load-in", input("g_loadIn", g.loadIn, 'type="time"'))}</div>` + callField(g.call)],
     client: ["Client", () => rfield("Client", select("g_client", clientOpts(), clientPick(g), `onchange="showNew('g_newc',this.value==='__new','g_newname')"`), "Pick a client, or “No client”") + `<div id="g_newc" style="display:none">${rfield("New client's name", input("g_newname", ""), "Name the new client")}</div>`],
-    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__new", "+ New venue…"]], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${rfield("New venue's name", input("g_newvname", ""), "Name the new venue")}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
+    venue: ["Venue", () => `<div class="f2">${field("Venue", select("g_venueId", [["", "No venue"], ["__new", "+ New venue…"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name])], g.venueId || "", 'onchange="fillRooms(null,1)"'))}<div id="g_rm"></div></div><div id="g_newv" style="display:none">${rfield("New venue's name", input("g_newvname", ""), "Name the new venue")}${field("Address (for directions)", input("g_newvaddr", ""))}</div>`],
     who: ["Who's playing", () => `<div class="f2">${field("Who's playing", select("g_act", actOpts(), g.act, 'onchange="actPick(this)||fillLineups()"'))}<div id="g_lu"></div></div>`],
     pay: ["Pay", () => { const ih = inhTerms(g); return rfield("Gig pays", moneyIn("g_pay", !+g.pay && g.skip && g.skip.pay ? "0" : g.pay), "What does it pay? 0 if it's free") +
       field("Payment due", select("g_terms", TERMS, termsOf(g))) +

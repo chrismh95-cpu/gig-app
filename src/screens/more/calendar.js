@@ -64,7 +64,7 @@ async function calResume() {
     // Only events you've never sorted start ticked (when they look like gigs). What you skipped before stays unticked until you tick it.
     IMP.sel = new Set(evs.filter(e => !e.have && !D.cal.seen[e.key] && (e.ai ? e.ai.gig === "yes" : looksLikeGig(e))).map(e => e.key));
     // Anything the AI couldn't call and you never answered: the question card comes first, a kind at a time, then step 2 as usual.
-    IMP.qs = impQuestions(evs); if (IMP.qs.length) IMP.filter = "all";
+    IMP.qs = impQuestions(evs); if (IMP.qs.length) IMP.filter = impFirst();
     impSheet();
   } catch (e) { toast(e.message); }
   finally { busy(false); }
@@ -98,7 +98,7 @@ function calReview() {
   REOPEN = calReview;
   if (!CALQ || !CALQ.length) { if (D.gigs.some(g => g.needsInfo)) return batchFill(); closeSheet(); render(); return toast("All caught up"); }
   const e = CALQ[0], likely = looksLikeGig(e);
-  openSheet(shead("Gig or not?", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+  openSheet(shead("Gig or not?", `<button class="back" onclick="sortLeave()">Later</button>`) +
     `<p class="hint" style="margin:0 4px">${CALQ.length} to go. Swipe right for a gig, left for not.</p>
     <div id="calcard" class="card pad" style="touch-action:pan-y;margin-top:12px;user-select:none">
       <div style="display:flex;gap:12px;align-items:center">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1" style="font-size:19px;font-weight:800">${esc(e.title)}</div><div class="t2">${relDays(e.date)} · ${fdate(e.date)}${e.start ? " · " + ftime(e.start) : ""}</div></div>${e.pay ? pill(e.pay, gigTier(e.pay)) : ""}</div>
@@ -126,7 +126,7 @@ function calBulk() {
   // Events the AI has already read keep its answer (no new scan): sure gigs ticked, and its open questions asked first.
   IMP.ai = IMP.evs.some(e => e.ai);
   IMP.sel = new Set(IMP.evs.filter(e => e.ai ? e.ai.gig === "yes" : looksLikeGig(e)).map(e => e.key));
-  IMP.qs = impQuestions(IMP.evs);
+  IMP.qs = impQuestions(IMP.evs); IMP.filter = impFirst();
   impSheet();
 }
 function swipeCard(el) {

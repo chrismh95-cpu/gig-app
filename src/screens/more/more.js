@@ -65,7 +65,7 @@ VIEWS.settings = () => {
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button>`}</div>`;
   h += sec("Your data");
   h += `<div class="card"><label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Import from Apple Calendar</div><div class="t2">Pick a calendar file (.ics). How to get one: on your Mac, open Calendar, click your gigs calendar, then File › Export › Export.</div></div>${ICON.chev}<input type="file" accept=".ics,text/calendar" style="display:none" onchange="importICS(this.files[0]);this.value=''"></label><button class="row" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">A file copy of everything, for safekeeping. Signed in? Your data is also saved online.</div></div>${ICON.chev}</button>
-   <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything on this phone.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
+   <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything in the app. Nothing is mixed or doubled.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
    <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
   return h;
@@ -98,7 +98,7 @@ function importBackup(f) {
   const r = new FileReader();
   r.onload = async () => {
     let d; try { const j = JSON.parse(r.result); d = j.data || j; if (!d.gigs || !d.settings) throw 0; } catch (e) { return ask("That's not a backup", "That file isn't a backup from this app.", { no: "" }); }
-    if (!await ask("Restore this backup?", `It has ${d.gigs.length} gigs and replaces everything on this phone.`, { yes: "Replace", danger: true })) return;
+    if (!await ask("Restore this backup?", `It has ${d.gigs.length} gigs. Everything in the app now is replaced by what's in the backup${signedIn() ? ", in your online copy too" : ""}. Nothing is mixed together, so nothing shows up twice.`, { yes: "Replace", danger: true })) return;
     D = migrate(d); save(); toast("Restored");
   };
   r.readAsText(f);
@@ -106,7 +106,7 @@ function importBackup(f) {
 // Wipes all of it: gigs, people, links, what you'd sorted or set aside from your calendar, half-done imports, closed tips.
 // Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
 async function startFresh() {
-  if (!await ask("Delete everything?", "Gigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar.\nYour sign-in and calendar link stay, so your calendar's events will show up to sort again.\nSave a backup first if you want one.", { yes: "Delete it all", danger: true })) return;
+  if (!await ask("Delete everything?", "Gigs, clients, venues, bands, linked gigs and everything you sorted or set aside from your calendar.\nYour sign-in and calendar link stay, so your calendar's events will show up to sort again.\nSave a backup first if you might want this back. Restoring one replaces everything, so there's no need to start fresh before you do.", { yes: "Delete it all", danger: true })) return;
   wipePhone(); checkCalendars();
 }
 // An empty app with the startup questions up. Asks nothing: whoever calls it already has.

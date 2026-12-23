@@ -47,7 +47,7 @@ function sheetPop(patch = {}) {
     const e = document.getElementById(k); if (!e) return;
     if (e.tagName === "SELECT" && v && ![...e.options].some(o => o.value === v)) {
       const thing = band(v) || client(v) || venue(v) || {}, o = new Option(thing.name || v, v), nw = [...e.options].find(o => o.value === "__new");
-      e.insertBefore(o, nw || null);
+      e.insertBefore(o, nw ? nw.nextSibling : null);
     }
     if (e.value !== String(v)) { e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }
   });

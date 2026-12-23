@@ -9,7 +9,7 @@ function coachTool(k) { ({ say: () => { CSAY = { k: "text", who: "", at: "", lin
 
 let CSAY = { k: "text", who: "", at: "", link: "" };
 function sayText() {
-  const s = D.settings, me = s.name || "[your name]", b = D.bands[0], act = b && s.plays !== "solo" ? b.name : "", inst = ((suMe() || {}).inst || []).map(x => x.toLowerCase()), hi = CSAY.who ? `Hi ${CSAY.who}` : "Hi", at = CSAY.at || "[the venue]", link = CSAY.link || "[link to your video]";
+  const s = D.settings, me = s.name || "[your name]", b = D.bands[0], act = b && ![0, 1].includes(playTier()) ? b.name : "", inst = ((suMe() || {}).inst || []).map(x => x.toLowerCase()), hi = CSAY.who ? `Hi ${CSAY.who}` : "Hi", at = CSAY.at || "[the venue]", link = CSAY.link || "[link to your video]";
   const am = act ? `I'm ${me} from ${act}` : `I'm ${me}, a local musician`, does = act ? "We play live covers" : inst.length ? `I play ${inst.slice(0, 2).join(" and ")}` : "I play live covers", us = act ? "us" : "me";
   if (CSAY.k === "email") return `${hi},\n\n${am}. ${does}, and I think it would be a good fit for ${at}.\n\nHere's a 60-second video: ${link}\n\nAre you booking music for the next couple of months? I bring my own sound and I'm easy to work with.\n\nThanks,\n${me}${s.phone ? "\n" + s.phone : ""}`;
   if (CSAY.k === "door") return `“${hi}, ${am}. I love what you've got going here. Who books your music?”\n\nIf it's them: “Can I text you a quick video? What nights do you usually have music?”\n\nIf it's not: “What's their name, and what's the best way to reach them?”\n\nThen: “Thanks. I'll be back Friday, on this side of the bar.”`;

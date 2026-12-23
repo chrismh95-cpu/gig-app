@@ -5,8 +5,10 @@
 import { D } from "./state";
 
 export const LEVELS = [["simple", "Drummer Mode"], ["advanced", "Manager Mode"]];
-export const PLAYS = [["solo", "Solo"], ["band", "With a band or duo"], ["hired", "Whoever calls me"], ["mix", "More than one of these"]];
+// How you play, smallest job to biggest. Each one includes the ones before it. It never hides anything: it only decides
+// which tips Picky gives you (src/data/guide.ts).
+export const PLAYS = [["hired", "Hired gun, in somebody's band"], ["solo", "Solo act"], ["leader", "Band leader"], ["manager", "Manager or booking agent"]];
+export const playTier = () => PLAYS.findIndex(p => p[0] === D.settings.plays);
 // feature: is it part of Drummer Mode? (Manager Mode has everything.)
 export const FEATURES: Record<string, boolean> = { gigs: true, clients: true, pay: true, calendar: true, coach: true, venues: false, splits: false, invoices: false, tiers: false, marketing: false };
 export const inMode = (k: string) => D.settings.level !== "simple" || !!FEATURES[k];
-export const playsInBand = () => D.settings.plays !== "solo";

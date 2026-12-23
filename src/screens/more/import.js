@@ -34,15 +34,23 @@ function kindsOf(evs) {
 const kindWhen = l => { const d = l.map(e => DOW[pd(e.date).getDay()]), day = mode(d); return l.length > 1 ? `${d.filter(x => x === day).length > l.length * .7 ? "Every " + day + " · " : ""}${l.length} times · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}` : `${fdate(l[0].date)}`; };
 // The questions: one per kind of event the AI couldn't call and you haven't answered (now or in an earlier sort).
 // Not sure first, then "probably not, double-check", then "probably a gig"; biggest first.
-const impOpen = e => !e.have && !D.cal.seen[e.key] && isUnsure(e);
+const impOpen = e => !e.have && (e.redo || !D.cal.seen[e.key]) && isUnsure(e);
+// What the AI couldn't call is what needs you, so the list opens on it while there is any.
+const impFirst = () => IMP.evs.some(impOpen) ? "unsure" : "all";
+// Every kind the AI couldn't call, answered or not: the gig-or-not cards can be gone through again.
+const impRedoable = () => IMP.evs.filter(e => !e.have && e.ai && (e.ai.gig === "maybe" || !e.ai.sure));
+function impRedo() { impRedoable().forEach(e => { delete e.told; delete e.later; e.redo = true; }); IMP.qs = impQuestions(IMP.evs); IMP.qDone = true; IMP.filter = impFirst(); impList(); const s = $("#sheet .ov:last-child .sheet"); if (s) s.scrollTop = 0; }
+const impRedoBtn = () => { const n = kindsOf(impRedoable()).length; return n ? `<button class="btn2" id="imp_redo" style="width:100%;margin-top:8px" onclick="impRedo()">Redo the gig-or-not cards · ${n}</button>` : ""; };
 function impQuestions(evs) {
   const rank = l => { const a = l[0].ai; return a.gig === "maybe" ? 0 : a.gig === "no" ? 1 : 2; };
   return kindsOf(evs.filter(impOpen)).sort((a, b) => rank(a) - rank(b) || b.length - a.length).map(l => ({ evs: l, ask: l[0].ai.gig === "maybe" ? "maybe" : l[0].ai.gig }));
 }
 function impSheet() {
   REOPEN = () => impSheet();
-  if (!IMP.filter) IMP.filter = "all";
-  openSheet(shead(IMP.fromCal ? "Gig or not?" : "Import from calendar", `<button class="back" onclick="closeSheet();render()">Later</button>`) +
+  if (!IMP.filter) IMP.filter = impFirst();
+  IMP.wide = IMP.wide || new Set();
+  if (!IMP.qs.length) IMP.qs = impQuestions(IMP.evs);   // anything still open gets its card
+  openSheet(shead(IMP.fromCal ? "Gig or not?" : "Import from calendar", `<button class="back" onclick="sortLeave()">Later</button>`) +
     `<div id="imp_next"></div>
     <div class="seg" style="margin-top:14px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this));impList()">${l}</button>`).join("")}</div>
     <div class="chips" id="imp_filters"></div>
@@ -50,7 +58,8 @@ function impSheet() {
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
     <button class="btn impgo" id="imp_go" onclick="impDo()"></button>`);
-  $("#imp_list").addEventListener("change", e => { const i = e.target.dataset.i; if (i != null) impTick(e.target, IMP.evs[+i]); });
+  $("#imp_list").addEventListener("change", e => { const { i, g } = e.target.dataset; if (i != null) impTick(e.target, IMP.evs[+i]); else if (g != null) impTickKind(e.target); });
+  $("#imp_list").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const k = kindKey(IMP.kinds[+b.dataset.w][0]), on = !IMP.wide.has(k); on ? IMP.wide.add(k) : IMP.wide.delete(k); b.setAttribute("aria-expanded", on); b.closest(".ig").querySelector(".ig-d").hidden = !on; });
   impList();
 }
 const impState = e => e.have ? "have" : e.later ? "later" : IMP.sel.has(e.key) ? "gig" : "no";
@@ -59,24 +68,34 @@ const isUnsure = e => !!e.ai && (e.ai.gig === "maybe" || !e.ai.sure) && !e.told;
 function impShown() {
   const t = today(), from = IMP.range === "year" ? addD(t, -365) : IMP.range === "up" ? t : "0000", q = IMP.q.toLowerCase(), f = IMP.filter;
   return IMP.evs.filter(e => e.date >= from && (!q || (e.title + " " + e.location).toLowerCase().includes(q)) &&
-    (f === "all" || (f === "unsure" ? isUnsure(e) && !e.have : impState(e) === f)));
+    (f === "all" || (f === "unsure" ? impOpen(e) : impState(e) === f)));
 }
-// The filter chips. "AI not sure" only shows while something is still waiting on you, right after All, in yellow.
+// The filter chips. "AI not sure" only shows while something is still waiting on you: first in line, in yellow.
 function impFilters() {
-  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? isUnsure(e) : impState(e) === k)).length, un = c("unsure");
-  $("#imp_filters").innerHTML = [["all", "All"], ...(un || IMP.filter === "unsure" ? [["unsure", "AI not sure"]] : []), ["gig", "Gigs"], ["no", "Not gigs"], ["later", "Later"]]
+  const all = IMP.evs.filter(e => !e.have), c = k => all.filter(e => (k === "unsure" ? impOpen(e) : impState(e) === k)).length, un = c("unsure");
+  $("#imp_filters").innerHTML = [...(un || IMP.filter === "unsure" ? [["unsure", "AI not sure"]] : []), ["all", "All"], ["gig", "Gigs"], ["no", "Not gigs"], ["later", "Later"]]
     .map(([k, l]) => `<button class="chip ${k === "unsure" ? "ask " : ""}${IMP.filter === k ? "on" : ""}" data-f="${k}" onclick="IMP.filter='${k}';impList()">${k === "unsure" ? "● " : ""}${l}${k === "all" ? "" : " · " + c(k)}</button>`).join("");
 }
 function impTick(cb, e) {
   if (!e) return;
   cb.checked ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true;
+  const box = cb.closest(".ig"); if (box) impHalf(box.querySelector("[data-g]"));
   impCount(); impFilters();   // the list itself is left alone: nothing moves under your finger
 }
+// The box on a whole kind: ticks (or clears) every date in it. Some but not all = a dash.
+function impTickKind(cb) { const on = cb.checked; cb.closest(".ig").querySelectorAll("[data-i]").forEach(x => { x.checked = on; const e = IMP.evs[+x.dataset.i]; on ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true; }); cb.indeterminate = false; impCount(); impFilters(); }
+function impHalf(cb) { const l = [...cb.closest(".ig").querySelectorAll("[data-i]")], n = l.filter(x => x.checked).length; cb.checked = n === l.length; cb.indeterminate = n > 0 && n < l.length; }
 function impList() {
-  if (IMP.filter === "unsure" && !IMP.evs.some(e => !e.have && isUnsure(e))) IMP.filter = "all";   // the last one answered: back to everything
+  if (IMP.filter === "unsure" && !IMP.evs.some(impOpen)) IMP.filter = "all";   // the last one answered: back to everything
   impFilters();
   const shown = impShown(), at = new Map(IMP.evs.map((e, i) => [e, i]));   // rows carry their place in the list, never calendar text
-  $("#imp_list").innerHTML = `<div class="card">${shown.slice(0, 400).map(e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} data-i="${at.get(e)}">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`).join("") || empty("Nothing here.")}</div>${shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  const row = e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} data-i="${at.get(e)}">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:#B07A00">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`;
+  // Not sure = one line per kind of event, the way the cards ask. The arrow opens the dates, each with its own box.
+  IMP.kinds = IMP.filter === "unsure" ? kindsOf(shown) : [];
+  const kind = (l, g) => { if (l.length === 1) return row(l[0]); const e = l[0], on = l.filter(x => IMP.sel.has(x.key)).length, wide = IMP.wide.has(kindKey(e));
+    return `<div class="ig"><div class="check"><input type="checkbox" data-g="${g}" ${on === l.length ? "checked" : ""} aria-label="All ${l.length}: ${esc(e.title)}"><button class="ig-t" data-w="${g}" aria-expanded="${wide}"><span class="grow"><span class="t1 ell">${esc(e.title)}</span><span class="t2 ell">${esc([kindWhen(l), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</span></span><b class="num">${l.length}</b>${ICON.chev}</button></div><div class="ig-d"${wide ? "" : " hidden"}>${l.map(row).join("")}</div></div>`; };
+  $("#imp_list").innerHTML = `<div class="card">${(IMP.kinds.length ? IMP.kinds.map(kind) : shown.slice(0, 400).map(row)).join("") || empty("Nothing here.")}</div>${!IMP.kinds.length && shown.length > 400 ? `<p class="hint">Showing 400 of ${shown.length}. Search or filter to see the rest.</p>` : ""}`;
+  document.querySelectorAll("#imp_list [data-g]").forEach(impHalf);
   impCount(); impNext();
 }
 function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).length; const b = $("#imp_go"); if (b) { b.textContent = n ? `Step 2: import ${n} gig${n === 1 ? "" : "s"}, then the details ›` : "Nothing checked yet"; b.disabled = !n; }
@@ -84,13 +103,14 @@ function impCount() { const n = IMP.evs.filter(e => IMP.sel.has(e.key) && !e.hav
 // The next step card at the top.
 function impNext() {
   const box = $("#imp_next"); if (!box) return;
+  IMP.qs = IMP.qs.filter(q => q.evs.some(e => !e.told));   // ticked in the list = answered
   const nGig = IMP.evs.filter(e => !e.have && IMP.sel.has(e.key)).length, q = IMP.qs[0];
   const go2 = `<button class="btn" id="imp_go2" style="width:100%;margin-top:12px" onclick="impDo()"></button>`;
   if (q) { /* a question waits: it's the card, whatever else is going on */ }
   else if (IMP.resume) {
     const fresh = IMP.evs.filter(e => !e.have && !D.cal.seen[e.key]).length;
     box.innerHTML = `<div class="card pad"><div class="t1" style="font-weight:800">Your calendar, the past year</div>
-      <p class="hint" style="margin:4px 0 0">Everything is here, skipped ones included. Tick anything that should be a gig, then go on to step 2. Nothing is scanned again${fresh ? `: ${fresh} new event${fresh === 1 ? "" : "s"} can go to the AI` : ""}.</p>${fresh ? aiButton() : ""}${go2}</div>`;
+      <p class="hint" style="margin:4px 0 0">Everything is here, skipped ones included. Tick anything that should be a gig, then go on to step 2. Nothing is scanned again${fresh ? `: ${fresh} new event${fresh === 1 ? "" : "s"} can go to the AI` : ""}.</p>${fresh ? aiButton() : ""}${go2}${impRedoBtn()}</div>`;
     return impCount();
   }
   else if (!IMP.ai) {
@@ -101,7 +121,7 @@ function impNext() {
   else {
     const later = IMP.evs.filter(e => e.later).length;
     box.innerHTML = `<div class="card pad"><div class="kicker" style="margin:0">Step 1 of 2 done</div><div class="t1" style="font-weight:800;font-size:18px">${nGig} gigs, ${IMP.evs.filter(e => !e.have && !IMP.sel.has(e.key) && !e.later).length} not gigs${later ? `, ${later} for later` : ""}</div>
-      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p>${go2}</div>`;
+      <p class="hint" style="margin:4px 0 0">Scroll the list if you want to double-check. Next: who played, the client and the pay, a group at a time.</p>${go2}${impRedoBtn()}</div>`;
     return impCount();
   }
   const l = q.evs, e = l[0], n = IMP.qs.length, sureN = IMP.evs.filter(x => !x.have && !isUnsure(x) && IMP.sel.has(x.key)).length;

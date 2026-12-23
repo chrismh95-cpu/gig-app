@@ -23,7 +23,7 @@ function batchGroups() {
 }
 function batchFill() {
   const gr = batchGroups();
-  if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; closeSheet(); render(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
+  if (!gr.length) { const left = D.gigs.some(g => g.needsInfo); BSKIP = new Set(); BRUN = null; sortLeave(); return toast(left ? "Skipped ones wait in Needs you" : "All details filled in ✓"); }
   BG = gr[0]; BG.left = gr.length; BG.off = new Set(); BG.all = false;
   batchDetails();
   const sh = $("#sheet .ov:last-child .sheet"); if (sh) sh.scrollTop = 0;   // each new set starts at the top
@@ -59,10 +59,10 @@ function batchDetails() {
   const act = prev ? prev.act : aiBand ? aiBand.id : f.act;
   const found = prev ? [] : [...new Set([client(clientId), venue(venueId), aiBand].filter(Boolean).map(x => x.name))];
   const nOld = BG.filter(g => g.date < old).length, nRecent = BG.filter(g => g.date >= old && g.date < t).length, nUp = BG.filter(g => g.date >= t).length;
-  const clients = [["", "Don't know yet"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"], ["__new", "+ New client…"]];
+  const clients = [["", "Don't know yet"], ["__new", "+ New client…"], ...D.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, c.name]), ["__none", "No client / not applicable"]];
   const ck = (id, on, a, b) => `<label class="check" style="padding:10px 0 0"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><div class="grow"><div class="t1">${a}</div>${b ? `<div class="t2">${b}</div>` : ""}</div></label>`;
   const acts = actOpts().filter(([v]) => v !== "__new");
-  openSheet(shead("The details", `<button class="back" onclick="closeSheet();render()">Later</button>`) + bProgress() +
+  openSheet(shead("The details", `<button class="back" onclick="sortLeave()">Later</button>`) + bProgress() +
     `<div class="card pad"><div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><div class="t1" id="b_titlet" style="font-size:19px;font-weight:800;min-width:0;overflow-wrap:anywhere">${esc(f.title)}</div><button class="pencil sm" id="b_pen" onclick="bRename()" aria-label="Rename">${PENCIL}</button></div><button class="back ngbtn" onclick="bNotGig()">✕ Not a gig</button></div>
       <div id="b_ren" class="f2" style="display:none;align-items:flex-end">${field(n > 1 ? `New name, all ${n}` : "New name", input("b_title", f.title, 'enterkeyhint="done" onblur="bRenamed()" onkeydown="if(event.key===\'Enter\')this.blur()"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="bRenamed()">Done</button></div>
       <div class="t2">${n} gig${n === 1 ? "" : "s"} · ${n > 1 ? fshort(f.date) + " – " + fshort(BG[n - 1].date) + ", " + BG[n - 1].date.slice(0, 4) : fdate(f.date)}${BG.left > 1 ? ` · ${BG.left - 1} more set${BG.left === 2 ? "" : "s"} after this` : ""}</div>
@@ -71,7 +71,7 @@ function batchDetails() {
     (n > 1 ? `<div class="kicker" style="margin:14px 4px 0">First: who it's for and where · all ${n}</div>` : "") +
     field("Client", select("b_client", clients, clientId, `onchange="showNew('b_newc',this.value==='__new','b_newname')"`)) +
     `<div id="b_newc" style="display:${clientId === "__new" ? "block" : "none"}">${field("New client's name", input("b_newname", nameCase(ai.client || f.title || "")))}</div>` +
-    field("Venue", select("b_venue", [["", "Don't know yet"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__none", "No venue / not applicable"], ["__new", "+ New venue…"]], venueId, `onchange="bVenue(1)"`)) +
+    field("Venue", select("b_venue", [["", "Don't know yet"], ["__new", "+ New venue…"], ...D.venues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(v => [v.id, v.name]), ["__none", "No venue / not applicable"]], venueId, `onchange="bVenue(1)"`)) +
     `<div id="b_newv" style="display:none">${field("New venue's name", input("b_newvname", nameCase(ai.venue || f.title || "")))}</div>` +
     `<div id="b_roomw"><button class="lnk" id="b_roombtn" onclick="bRoom(true)">+ Add a room (lobby bar, patio…)</button><div id="b_roomf" style="display:none">${field("Room", input("b_room", "", 'list="b_rooms" placeholder="Lobby bar"'))}<datalist id="b_rooms"></datalist></div></div>` +
     // Who played + pay: one decision, three ways to answer it.

@@ -74,7 +74,8 @@ VIEWS.gig = id => {
   if (g.status !== "cancelled" && bal > 0) {
     // 2 × 2: invoice (or remind, once invoiced), record a payment, mark it paid, and the other of invoice/remind.
     h += `<div class="btns" style="margin-top:12px">${sent ? `<button class="btn" onclick="textReminder('${g.id}')">${ICON.msg} Payment reminder</button>` : `<button class="btn" onclick="quickInvoice('${g.id}')">Quick invoice</button>`}<button class="btn2" onclick="payForm('${g.id}')">Record payment</button></div>
-     <div class="btns" style="margin-top:10px">${sent ? `<button class="btn2" onclick="quickInvoice('${g.id}')">Resend invoice</button>` : `<button class="btn2" onclick="textReminder('${g.id}')">${ICON.msg} Text a reminder</button>`}<button class="btn2" onclick="markPaid('${g.id}')">${ICON.check} Mark as paid</button></div>`;
+     <div class="btns" style="margin-top:10px">${sent ? `<button class="btn2" onclick="quickInvoice('${g.id}')">Resend invoice</button>` : `<button class="btn2" onclick="textReminder('${g.id}')">${ICON.msg} Text a reminder</button>`}<button class="btn2" onclick="markPaid('${g.id}')">${ICON.check} Mark as paid</button></div>
+     <button class="btn2" id="g_ext" style="width:100%;margin-top:10px" onclick="payExtend('${g.id}',30)">+30 days to pay</button>${extraDays(g) ? `<p class="hint" style="margin:8px 6px 0;text-align:center">${extraDays(g)} extra days given on this gig. <button class="lnk" style="padding:0" onclick="payExtend('${g.id}',0)">Take them back</button></p>` : ""}`;
   }
   h += sec("Pay", `<button class="back" style="padding:0" onclick="payoutForm('${g.id}')">${(g.payouts || []).length ? "Edit split" : "+ Pay others"}</button>`);
   h += `<div class="card"><div class="row"><div class="grow"><div class="t1">Gig pays</div><div class="t2">What the client pays</div></div><b class="num" style="font-size:17px">${money(g.pay)}</b></div>
@@ -116,12 +117,14 @@ function tipsSave(id) {
 }
 // "10 of 45 days left to pay", "3 days late", or the terms that will apply once it's invoiced.
 function dueText(g) {
-  const sent = g.invoice && g.invoice.sentAt, terms = sent ? +g.invoice.terms || 0 : termsOf(g);
+  const sent = g.invoice && g.invoice.sentAt, terms = payDays(g);
   if (!sent) return terms ? `Due ${terms} days after you invoice` : "Due when you invoice";
   const left = diff(dueDate(g), today());
   if (left < 0) return `<span style="color:var(--red);font-weight:600">${-left} day${left === -1 ? "" : "s"} late</span> · ${terms ? terms + "-day terms" : "due on receipt"}`;
   return terms ? `<b style="color:var(--ink)">${left} of ${terms} days</b> left to pay` : "Due on receipt";
 }
+// More time to pay, on this gig only: your usual, the client's terms and any linked gigs stay as they are.
+function payExtend(id, n) { const g = gig(id); if (n) g.extra = extraDays(g) + n; else delete g.extra; save(); toast(g.invoice && g.invoice.sentAt ? `Now due ${fshort(dueDate(g))}` : n ? `Due ${payDays(g)} days after you invoice` : "Extra days taken back"); }
 function markPaid(id) {
   const g = gig(id), bal = Math.max(0, (+g.pay || 0) - paidTotal(g)); if (!bal) return;
   g.payments = g.payments || []; g.payments.push({ amount: bal, method: "Other", date: today(), note: "Marked paid" }); g.status = "paid";

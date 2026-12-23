@@ -31,6 +31,17 @@ function fitViewport() {
   if (kb) { r.style.setProperty("--vvh", vv.height + "px"); r.style.setProperty("--vvt", vv.offsetTop + "px"); }
   else { r.style.removeProperty("--vvh"); r.style.removeProperty("--vvt"); }
 }
+// In a pop-up or a wizard, the box you're typing in sits in the middle of the space left above the keyboard. Runs once the
+// keyboard has settled (and again if it changes size), never while you scroll.
+let ctT = null;
+function centerTyping() {
+  const e = document.activeElement, s = e && e.closest && e.closest(".wz-body,.sheet"); if (!s || !typing() || !document.documentElement.classList.contains("kb")) return;
+  const r = s.getBoundingClientRect(), b = e.getBoundingClientRect(), head = s.querySelector(":scope > .shtop"), top = r.top + (head ? head.offsetHeight : 0);
+  s.scrollBy({ top: b.top + b.height / 2 - (top + r.bottom) / 2, behavior: "smooth" });
+}
+const centerSoon = ms => { clearTimeout(ctT); ctT = setTimeout(centerTyping, ms); };
+if (window.visualViewport) visualViewport.addEventListener("resize", () => centerSoon(120));
+addEventListener("focusin", e => { if (e.target.closest && e.target.closest(".wz-body,.sheet")) centerSoon(document.documentElement.classList.contains("kb") ? 90 : 420); });
 if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewport); visualViewport.addEventListener("scroll", fitViewport); }
 addEventListener("focusin", () => setTimeout(fitViewport, 50));
 // Proper Case shows as you type (whatever the keyboard does), as long as you're typing at the end of the box.

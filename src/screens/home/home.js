@@ -1,3 +1,8 @@
+// Out of the sorter (Later, or nothing left): Home, on Needs you. From Loose Ends or a gig's page you stay where you were.
+function sortLeave() {
+  closeSheet(); if (nav.stack.length) return render(); if (nav.tab === "admin") { render(); return scrollTo(0, 0); }
+  tab("home"); const e = $("#needs"); if (e) e.scrollIntoView({ block: "start" });
+}
 // Home: next gig, money tiles, Needs you (and dismissing), Coming up, the later pile, tip estimates to check.
 // Needs you rows: tap one for more, or swipe it left to dismiss it with a reason (presets you can edit).
 let NEEDS = {};
@@ -73,11 +78,14 @@ VIEWS.home = () => {
   const ym = t.slice(0, 7);
   const earned = D.gigs.flatMap(g => g.payments || []).filter(p => p.date.slice(0, 7) === ym).reduce((a, p) => a + +p.amount, 0);
   const owing = D.gigs.filter(g => owed(g) > 0), owedSum = owing.reduce((a, g) => a + owed(g), 0), late = owing.filter(isLate).length;
-  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0" class="grow">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus big" aria-label="Add a gig" onclick="gigForm()">${ICON.plus}</button></div>`;
-  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. <button class="lnk" style="display:block;padding:6px 0 0" onclick="suFromSample()">Set up my own ›</button></div>`;
+  let h = `<div class="kicker" style="margin-top:6px">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</div><div data-guide style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px"><h1 style="margin:0;min-width:0" class="grow">Hey ${esc(s.name || "there")}</h1><button class="plus alt" style="flex:none" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus big" aria-label="Add a gig" onclick="gigForm()">${ICON.plus}</button></div>`;
+  if (s.sample) h += `<div class="banner"><b>This is sample data.</b> Play around: nothing here is real. <button class="btn" style="width:100%;margin-top:12px" onclick="suFromSample()">Looks great, let's get started</button></div>`;
   h += setupRow();
-  // Brand new: nothing to show but the way in.
-  if (!D.gigs.length && !needsYou().length) return h + firstGig();
+  // No gigs yet: the way in stays put until there is one, with anything waiting on you under it.
+  if (!D.gigs.length) {
+    const W = needsYou(); NEEDS = {}; W.forEach(x => { if (x.key) NEEDS[x.key] = x; });
+    return h + firstGig() + (W.length ? `<div id="needs">${sec("Needs you", W.length)}</div><div class="card">${W.map(needRow).join("")}</div>` : "");
+  }
   if (next) {
     const c = client(next.clientId), ct = tierOf(next.clientId), lu = lineup(next);
     h += sec("Next gig", diff(next.date, t) === 0 ? "Today" : diff(next.date, t) === 1 ? "Tomorrow" : "In " + diff(next.date, t) + " days");
@@ -90,7 +98,7 @@ VIEWS.home = () => {
   }
   let N = needsYou(); const quiet = !N.length; if (quiet) N = marketingNeeds();   // all caught up: only then the check-ins
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
-  h += sec("Needs you", N.length ? N.length : "");
+  h += `<div id="needs">${sec("Needs you", N.length || "")}</div>`;
   if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
   // Fixed previews, nothing scrolls inside: the top 3 of each level, then a row that goes to Loose Ends (the whole list).
@@ -129,7 +137,7 @@ function needSheet(k) {
   const n = sets.reduce((a, l) => a + l.length, 0), list = k === "client" ? D.clients : D.venues, word = k === "client" ? "client" : "venue";
   const box = (l, i) => k === "pay"
     ? `${field("Gig pay", moneyIn("nd_" + i, "", 'placeholder="Don\'t know yet"'))}<label class="check" style="padding:8px 0 0"><input type="checkbox" id="nd_x_${i}"><div class="grow t2">${NEED_NONE.pay}</div></label>`
-    : field(k === "client" ? "Client" : "Venue", select("nd_" + i, [["", "Don't know yet"], ...list.slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]), ["__none", NEED_NONE[k]], ["__new", `+ New ${word}…`]], "", `onchange="showNew('nd_nw_${i}',this.value==='__new','nd_n_${i}')"`)) +
+    : field(k === "client" ? "Client" : "Venue", select("nd_" + i, [["", "Don't know yet"], ["__new", `+ New ${word}…`], ...list.slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]), ["__none", NEED_NONE[k]]], "", `onchange="showNew('nd_nw_${i}',this.value==='__new','nd_n_${i}')"`)) +
       `<div id="nd_nw_${i}" style="display:none">${field(`New ${word}'s name`, input("nd_n_" + i, nameCase(l[0].title)))}</div>`;
   pushSheet(shead(needTitle(n, NEED_WORDS[k])) + `<p class="hint" style="margin:0 4px">Gigs with the same name get one answer. Leave any blank and it'll keep asking; pick “not applicable” and it won't.</p>` +
     sets.map((l, i) => `<div class="card pad" style="margin-top:12px"><div class="t1" style="font-weight:800;overflow-wrap:anywhere">${esc(l[0].title)}</div><div class="t2">${l.length === 1 ? fdate(l[0].date) : `${l.length} gigs · ${fshort(l[0].date)} – ${fshort(l[l.length - 1].date)}, ${l[l.length - 1].date.slice(0, 4)}`}</div>${box(l, i)}</div>`).join("") +

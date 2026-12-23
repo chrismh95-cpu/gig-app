@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { Phone, startAll, stopAll } from "./phone";
 
 declare const gigsWhen: any, seeUnpaid: any, gigForm: any, bDates: any, owed: any, ask: any, delGig: any, needsYou: any, marketingNeeds: any; declare let IMP: any, BSKIP: any, BRUN: any, CALQ: any; declare const impAnswer: any, impDo: any, calSort: any, closeSheet: any, render: any, needRows: any, VG: any, needStop: any; declare const impSheet: any, batchFill: any, BG: any;
-declare const searchSheet: any, searchDraw: any, seeGigsX: any;
+declare const impList: any; declare const searchSheet: any, searchDraw: any, seeGigsX: any;
 declare const makeLink: any, linked: any, saveGigPart: any, gigEdit: any, seeGigs: any;
 declare const D: any, nav: any, ui: any, gig: any, gigSeq: any, openGig: any, tab: any, filterForm: any, pushSheet: any, shead: any, openPeople: any;
 let ph: Phone;
@@ -237,6 +237,16 @@ describe("the gig page: status on top, getting paid right under the card", () =>
   });
 });
 
+describe("more time to pay", () => {
+  test("+30 days moves the due date on this gig only, adds up, and can be taken back", async () => {
+    const at = await ph.run(() => { const l = D.gigs.filter((g: any) => g.status === "invoiced"); makeLink(l, "Linked"); openGig(l[0].id); return { id: l[0].id, other: l[1].id }; }); await ph.wait(300);
+    const due = () => ph.run((a: any) => { const w = window as any; return w.eval(`[dueDate(gig("${a.id}")),dueDate(gig("${a.other}")),!!gig("${a.id}").locks,isLocked(gig("${a.id}")),D.settings.terms]`); }, at), d0 = await due();
+    const show = async (s: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), s); await ph.wait(100); const b = await ph.box(s); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
+    const add = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+    await show("#g_ext"); expect(await due()).toEqual([add(d0[0], 30), ...d0.slice(1)]); await show("#g_ext"); expect(await due()).toEqual([add(d0[0], 60), ...d0.slice(1)]); await fine();
+    await show("#app .hint .lnk"); expect(await due()).toEqual(d0);
+  });
+});
 describe("reels outside the Gigs tab, search, and the Gigs tab's usual view", () => {
   const tapAt = async (x: number, y: number) => { await ph.down([x, y]); await ph.wait(30); await ph.up(); await ph.wait(350); };
   test("a client's gigs are a few fixed cards: a tap goes to the gig in the Gigs tab, filtered to the client, with a ↩ pill; so does Go to Gigs", async () => {
@@ -313,23 +323,42 @@ describe("importer: sorting and the details sheet", () => {
     const ev = (key: string, title: string, date: string, ai: any) => ({ key, uid: key, title, date, start: "19:00", end: "22:00", location: "", desc: "", ai });
     const evs = [ev("a", "Corner Tap", "2026-11-06", { gig: "yes", sure: true }), ev("b", "Corner Tap", "2026-11-13", { gig: "yes", sure: true }),
       ev("c", "Jam Night", "2026-11-10", { gig: "maybe", sure: false }), ev("d", "Jam Night", "2026-11-17", { gig: "maybe", sure: false }), ev("e", "Dana", "2026-11-20", { gig: "maybe", sure: false })];
-    IMP = { evs, q: "", range: "year", filter: "all", ai: true, sel: new Set(["a", "b"]), qs: [{ evs: [evs[2], evs[3]], ask: "maybe" }, { evs: [evs[4]], ask: "maybe" }] };
+    IMP = { evs, q: "", range: "year", ai: true, sel: new Set(["a", "b"]), qs: [{ evs: [evs[2], evs[3]], ask: "maybe" }, { evs: [evs[4]], ask: "maybe" }] };
     impSheet();
   });
   const chips = () => ph.run(() => [...document.querySelectorAll("#imp_filters .chip")].map(c => c.textContent));
   const tapOn = async (sel: string) => { const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(250); };
-  test("AI not sure sits right after All, empties as you answer, then goes away; step 2 has a second button up top", async () => {
+  test("AI not sure comes first and is open to start with, empties as you answer, then goes away; step 2 has a second button up top", async () => {
     await sorted(); await ph.wait(400);
-    expect(await chips()).toEqual(["All", "● AI not sure · 3", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
+    expect(await ph.run(() => IMP.filter)).toBe("unsure"); expect(await chips()).toEqual(["● AI not sure · 3", "All", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
     await tapOn("#imp_next .btn2");                                   // ✕ Not a gig (Jam Night, twice)
-    expect(await chips()).toEqual(["All", "● AI not sure · 1", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
-    await tapOn("#imp_filters .chip.ask"); expect(await ph.run(() => document.querySelectorAll("#imp_list .check").length)).toBe(1);
+    expect(await chips()).toEqual(["● AI not sure · 1", "All", "Gigs · 2", "Not gigs · 3", "Later · 0"]);
+    expect(await ph.run(() => document.querySelectorAll("#imp_list .check").length)).toBe(1);
     await tapOn("#imp_next .btn");                                    // ✓ Gig (Dana): nothing left to ask
     expect(await chips()).toEqual(["All", "Gigs · 3", "Not gigs · 2", "Later · 0"]);
     expect(await ph.run(() => IMP.filter)).toBe("all");
     expect(await ph.run(() => [document.querySelector("#imp_go2")!.textContent, document.querySelector("#imp_go")!.textContent])).toEqual(["Step 2: the details ›", "Step 2: import 3 gigs, then the details ›"]);
     await tapOn("#imp_go2"); await ph.wait(300);
     expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toBe("The details"); await fine();
+  });
+  test("AI not sure lists each kind once: its box ticks every date, the arrow opens them, and the answers can be gone through again", async () => {
+    await sorted(); await ph.wait(400); const show = async (sel: string) => { await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(100); await tapOn(sel); };
+    expect(await ph.run(() => [document.querySelectorAll("#imp_list .ig").length, document.querySelectorAll("#imp_list .card > *").length, document.querySelector(".ig-t .num")!.textContent, (document.querySelector(".ig-d") as HTMLElement).hidden])).toEqual([1, 2, "2", true]);   // Jam Night (twice) and Dana
+    await show(".ig-t"); expect(await ph.run(() => (document.querySelector(".ig-d") as HTMLElement).hidden)).toBe(false);
+    const sel = () => ph.run(() => ["c", "d", "e"].map(k => IMP.sel.has(k))), half = () => ph.run(() => { const b = document.querySelector("[data-g]") as HTMLInputElement; return [b.checked, b.indeterminate]; });
+    await show(".ig-d [data-i]"); expect(await sel()).toEqual([true, false, false]); expect(await half()).toEqual([false, true]); await show("[data-g]"); expect(await sel()).toEqual([true, true, false]); await show("[data-g]"); expect(await sel()).toEqual([false, false, false]); await fine();
+    await ph.run(() => { impList(); }); expect(await ph.run(() => document.querySelector("#imp_next .t1")!.textContent)).toBe("Dana"); await show("#imp_next .btn2");   // Jam Night was answered in the list, so only Dana was left
+    expect(await ph.run(() => document.querySelector("#imp_redo")!.textContent)).toMatch(/Redo.*· 2/); await show("#imp_redo"); expect(await ph.run(() => [document.querySelector("#imp_next .t1")!.textContent, IMP.filter, IMP.qs.length])).toEqual(["Jam Night", "unsure", 2]); await show("#imp_next .btns .btn"); expect(await sel()).toEqual([true, true, false]);
+  });
+  test("skipped in an earlier sort: Resume can still go through those cards again", async () => {
+    await ph.run(() => { const e = { key: "z", uid: "z", title: "Old One", date: "2026-11-10", start: "19:00", end: "", location: "", desc: "", ai: { gig: "maybe", sure: false } }; D.cal.seen.z = "no"; IMP = { evs: [e], q: "", range: "all", fromCal: true, resume: true, filter: "no", ai: true, sel: new Set(), qs: [] }; impSheet(); }); await ph.wait(400);
+    await tapOn("#imp_redo"); expect(await ph.run(() => document.querySelector("#imp_next .t1")!.textContent)).toBe("Old One"); await tapOn("#imp_next .btns .btn"); expect(await ph.run(() => IMP.sel.has("z"))).toBe(true);
+  });
+  test("Later lands on Home at Needs you; from Loose Ends it stays there; + New client is near the top of the picker", async () => {
+    const fill = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-01").slice(0, 3).forEach((g: any) => { g.needsInfo = true; }); BSKIP = new Set(); BRUN = null; batchFill(); });
+    await ph.run(() => { tab("home"); scrollTo(0, 9999); }); await fill(); await ph.wait(400); expect(await ph.run(() => (document.querySelector("#b_client") as HTMLSelectElement).options[1].value)).toBe("__new"); await tapOn("#sheet .shead .back"); await ph.wait(300);
+    const y = await ph.run(() => document.querySelector("#needs")!.getBoundingClientRect().top); expect(y).toBeGreaterThan(-30); expect(y).toBeLessThan(120);
+    await ph.run(() => { tab("admin"); scrollTo(0, 9999); }); await fill(); await ph.wait(400); await tapOn("#sheet .shead .back"); await ph.wait(300); expect(await ph.run(() => [nav.tab, scrollY])).toEqual(["admin", 0]);
   });
   test("what the AI couldn't call stays in the queue after an import, and comes back as the question card (no new scan)", async () => {
     await sorted(); await ph.wait(300);
@@ -468,7 +497,7 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
   });
   test("Home: Needs you, then Money; check-ins live in Marketing and only reach Home when nothing else needs you", async () => {
     await ph.run(() => tab("home")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec")].map(e => e.firstChild!.textContent))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
+    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec, #needs > .sec")].map(e => e.firstChild!.textContent))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
     const has = () => ph.run(() => /Check in with/.test(document.querySelector("#app")!.textContent!));
     expect(await ph.run(() => marketingNeeds().length)).toBeGreaterThan(0); expect(await has()).toBe(false);
     await ph.run(() => tab("marketing")); expect(await has()).toBe(true);

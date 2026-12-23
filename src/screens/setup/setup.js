@@ -1,8 +1,8 @@
 // The startup wizard: a few questions, then you, your bands, your clients, your venues, and off to the Gigs tab.
 // The 80/20 rule runs all of it: names of the regulars now, everything else later (or never). Nothing here uses the AI.
 // D.setup = { at: the step you're on, put: closed early (Home offers to pick it back up), done: date, cal: where your gigs
-// live now, made: {clients, venues, bands: ids added in here, so they can be removed in here} }.
-const SU = () => { const s = D.setup = D.setup || {}; s.made = s.made || {}; ["clients", "venues", "bands"].forEach(k => s.made[k] = s.made[k] || []); return s; };
+// live now, made: {clients, venues, bands, musicians: ids added in here, so they can be removed in here} }.
+const SU = () => { const s = D.setup = D.setup || {}; s.made = s.made || {}; ["clients", "venues", "bands", "musicians"].forEach(k => s.made[k] = s.made[k] || []); return s; };
 const suKeep = () => { store(JSON.stringify(D)); schedulePush(); };
 const suMine = k => D[k].filter(x => SU().made[k].includes(x.id)), suOld = k => D[k].filter(x => !SU().made[k].includes(x.id));
 const suMe = () => D.musicians.find(m => m.me) || D.musicians[0];
@@ -11,7 +11,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const suHad = (k, w) => { const l = suOld(k); return l.length ? `<p class="hint" style="margin:14px 6px 0">Already in the app: ${esc(l.slice(0, 3).map(x => x.name).join(", "))}${l.length > 3 ? ` and ${l.length - 3} more` : ""}.</p>` : ""; };
 
 function setupOpen(fromTop) {
-  const s = SU(); delete s.put; if (fromTop) delete s.at; SB = { name: "", people: [] };
+  const s = SU(); delete s.put; if (fromTop) delete s.at;
   wizOpen({ id: "setup", laterL: "Later", steps: SETUP, at: id => { SU().at = id; suKeep(); },
     later() { SU().put = 1; save(); tab("home"); toast("Saved. Pick it back up from Home"); },
     done() { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; save(); tab("gigs"); } }, s.at);
@@ -19,15 +19,14 @@ function setupOpen(fromTop) {
 // Only a brand-new, unfinished setup opens by itself. Older data has no D.setup at all.
 const setupDue = () => !!D.setup && !D.setup.done && !D.setup.put;
 
-let SB = { name: "", people: [] };   // the band being typed
 const SETUP = [
   { id: "hello", title: "First, a few questions about your music business", go: "Let's go",
     say: ["Hi, I'm Picky. I'm a guitar pick, and I'm the help around here.", "hi"],
     body: () => `<ul class="wz-pts"><li><b>About five minutes.</b> Most of it is tapping.</li><li><b>Regulars first.</b> A few names cover most of your gigs. The rest can wait.</li><li><b>Skip anything.</b> It all has a home in the app, and you can change every answer.</li></ul>
       ${signedIn() ? "" : `<button class="btn2 wz-alt" onclick="pushSheet();accountSheet('in')">I already have an account</button>`}${D.gigs.length || signedIn() ? "" : `<button class="lnk wz-alt" onclick="suSample()">Just looking? Try it with made-up gigs</button>`}` },
-  { id: "plays", title: "How do you usually play?", say: ["Closest one wins. You can change it later.", "hi"],
-    body: () => wzCards("plays", [["solo", "Solo", "Just me", ["All the glory, all the gear to carry.", "smirk"]], ["band", "With a band or duo", "The same people most of the time", ["Good. Someone to split the driving.", "hi"]], ["hired", "Whoever calls me", "Hired gun, subbing, filling in", ["Have bass, will travel.", "smirk"]], ["mix", "More than one of these", "It depends on the week", ["Welcome to being a working musician.", "yay"]]], D.settings.plays),
-    next() { const v = wzVal("plays"); if (!v) return "Tap whichever is closest. None of them is a commitment."; D.settings.plays = v; suKeep(); } },
+  { id: "plays", title: "How do you usually play?", sub: "Pick the lowest one that fits you. Each one includes everything above it.", say: ["This is so I know how much help to give you.", "hi"],
+    body: () => `<div class="pyr">${wzCards("plays", [["hired", "Hired gun", "In somebody's band. I just play.", ["Show up, play, get paid. I'll keep it short.", "smirk"]], ["solo", "Solo act", "I book my own gigs too.", ["So you're the talent and the office.", "hi"]], ["leader", "Band leader", "I book the band and pay everybody.", ["Herding musicians. I'll bring a list.", "smirk"]], ["manager", "Manager or booking agent", "Give me all the bells and whistles.", ["Oh good. I have so much to show you.", "yay"]]], D.settings.plays)}</div><p class="hint wz-note">The app does the same things whichever you pick. This only changes how I guide you through it. You can change it in Settings.</p>`,
+    next() { const v = wzVal("plays"); if (!v) return "Tap whichever is closest. You can change it later."; D.settings.plays = v; suKeep(); } },
   { id: "level", title: "How much do you want to keep track of?", say: ["Both do the job. One of them just asks more questions.", "think"],
     body: () => wzCards("level", [["simple", "Drummer Mode", "For those who need things a little more… simple. The gig, the client, the pay.", ["Gig. Client. Pay. I'll type slowly.", "smirk"]], ["advanced", "Manager Mode", "All the details. Venues, pay splits, invoices, who's late, who's worth calling back.", ["Oh, we're going to get along.", "yay"]]], D.settings.level) + `<p class="hint wz-note">You can switch any time in Settings. While the app is being built, both show everything.</p>`,
     next() { const v = wzVal("level"); if (!v) return "Not sure? Go with Manager Mode. You can skip whatever you don't need."; D.settings.level = v; suKeep(); } },
@@ -43,44 +42,59 @@ const SETUP = [
       const s = D.settings, m = suMe(), was = s.name; s.name = n; ["business", "phone", "venmo", "email"].forEach(k => s[k] = val("su_" + k));
       if (m) { if (["Me", "You", was, ""].includes(m.name)) m.name = n; m.inst = wzVals("inst"); }
       suKeep(); } },
-  { id: "bands", title: "Who do you play with?", when: playsInBand, sub: "A duo counts as a band.",
+  { id: "bands", title: "Who do you play with?", sub: "Each band gets its own card. A duo counts.",
     say: ["Start with the one you gig with most. First names are fine.", "hi"],
-    body: () => `<div id="su_bands"></div>${field("Band name", `<input id="su_band" value="${esc(SB.name)}" class="in" data-name autocapitalize="words" autocomplete="off" enterkeyhint="done">`)}<label class="f" style="margin-bottom:-4px"><span>Who else is in it?</span></label>${qBox("su_person", "Sam, Derek", "suPerson", "Bandmate's name")}<div id="su_people"></div><button class="lnk" id="su_bandmore" onclick="suBandSave(1)">+ Add another band</button>`,
-    after: suBandDraw, has: () => !!(suMine("bands").length || suOld("bands").length || val("su_band") || SB.people.length || val("su_person")),
-    next() { return suBandSave(); } },
+    body: () => `<div id="su_bands"></div><button type="button" class="btn2 wz-big" id="su_bandmore" onclick="suBandMore()">+ Add another band</button>${suHad("bands")}`,
+    after() { suBandLoad(); suBandDraw(); }, has: () => !!(suOld("bands").length || SB.some(b => b.name || b.people.length) || val("su_band") || val("su_person")),
+    next: () => suBandKeep() },
   { id: "clients", title: "Who books you the most?", sub: "A client is whoever pays you: a bar, an agency, a planner, a friend with a backyard.",
     say: ["Think of the last few people who paid you. Three to five is plenty.", "think"],
-    body: () => qBox("su_client", "Corner Tap", "suClient", "Client's name") + `<div id="su_clients"></div>${suHad("clients")}`,
+    body: () => qBox("su_client", "Corner Tap", "suClient", "Client's name", "Add client") + `<div id="su_clients"></div>${suHad("clients")}`,
     after: suClientDraw, has: () => !!(suMine("clients").length || val("su_client")),
     next() { suClient(1); } },
-  { id: "venues", title: "Where do you play?", when: () => inMode("venues"), sub: "Attach each place to the client who books you there. Your calendar gigs then sort themselves better.",
-    say: ["A bar is usually both: the client and the place. An agency isn't.", "think"],
-    body: () => { const cs = suMine("clients").concat(suOld("clients").slice(0, Math.max(0, 6 - suMine("clients").length)));
-      return (cs.length ? `<label class="f"><span>You also play at their place</span></label><div class="card">${cs.map(c => `<label class="check"><input type="checkbox" value="${c.id}" ${suOwnVenue(c) ? "checked" : ""} onchange="suSame(this)"><div class="grow t1">${esc(c.name)}</div></label>`).join("")}</div>` : "") +
-        `<label class="f" style="margin-bottom:-4px"><span>${cs.length ? "Anywhere else" : "Places you play"}</span></label>${qBox("su_venue", "Lakeside Inn", "suVenue", "Venue's name")}<div id="su_venues"></div>`; },
-    after: suVenueDraw, has: () => !!(suMine("venues").length || val("su_venue") || document.querySelector("#wiz .check input:checked")),
-    next() { suVenue(1); } },
+  { id: "venues", title: "Where do they book you?", when: () => inMode("venues") && D.clients.length > 0, sub: "Tap a client and add the places you play for them.",
+    say: ["A bar usually has one place: itself. An agency might send you to ten.", "think"],
+    body: () => `<div id="su_vc"></div>`, after: suVenueDraw, has: () => suMine("venues").length > 0 || D.clients.some(c => (c.venueIds || []).length) },
   { id: "end", title: "That's the important stuff", go: "Go to my gigs", say: ["That's the 20% that does 80% of the work. The rest fills in as you go.", "yay"],
     body: () => { const r = (id, k, v) => `<button class="row" onclick="wizGo('${id}',true)"><div class="grow"><div class="t2">${k}</div><div class="t1" style="overflow-wrap:anywhere">${v}</div></div>${ICON.chev}</button>`, names = (k, none) => { const l = suMine(k).concat(suOld(k)); return l.length ? esc(l.slice(0, 4).map(x => x.name).join(", ")) + (l.length > 4 ? ` and ${l.length - 4} more` : "") : none; };
-      return `<div class="card">${r("you", "You", esc([D.settings.name, suMe().inst.join(", ")].filter(Boolean).join(", ")))}${playsInBand() ? r("bands", "Bands", names("bands", "None yet")) : ""}${r("clients", "Clients", names("clients", "None yet"))}${inMode("venues") ? r("venues", "Venues", names("venues", "None yet")) : ""}</div><p class="hint wz-note">${["apple", "google"].includes(SU().cal) ? "Next: your gigs. You can bring them in from your calendar." : "Next: your first gig."}</p>`; } },
+      return `<div class="card">${r("you", "You", esc([D.settings.name, suMe().inst.join(", ")].filter(Boolean).join(", ")))}${r("bands", "Bands", names("bands", "None yet"))}${r("clients", "Clients", names("clients", "None yet"))}${inMode("venues") ? r("venues", "Venues", names("venues", "None yet")) : ""}</div><p class="hint wz-note">${["apple", "google"].includes(SU().cal) ? "Next: your gigs. You can bring them in from your calendar." : "Next: your first gig."}</p>`; } },
 ];
-// ---- Bands ----
+// ---- Bands: one card each. The one you're on is open; the others fold up to a line you can tap to reopen. ----
+let SB = [], SBO = 0;   // [{ id?, name, people: [names] }], and which one is open
+function suBandLoad() { SB = suMine("bands").map(b => ({ id: b.id, name: b.name, people: ((b.lineups[0] || {}).members || []).map(mus).filter(m => m && !m.me).map(m => m.name) })); if (!SB.length) SB = [{ name: "", people: [] }]; SBO = SB.length - 1; }
 function suBandDraw() {
-  $("#su_bands").innerHTML = suMine("bands").length ? `<div class="card" style="margin-bottom:6px">${suMine("bands").map(b => qRow(b.name, esc((b.lineups[0] || { members: [] }).members.map(id => (mus(id) || {}).me ? "you" : (mus(id) || {}).name).join(", ")), `suDrop('bands','${b.id}')`)).join("")}</div>` : suHad("bands");
-  $("#su_people").innerHTML = SB.people.length ? `<div class="wz-tags">${SB.people.map((p, i) => `<button type="button" class="chip" onclick="SB.people.splice(${i},1);suBandDraw()" aria-label="Remove ${esc(p)}">${esc(p)} ✕</button>`).join("")}</div>` : "";
-  wizFoot();
+  $("#su_bands").innerHTML = SB.map((b, i) => i !== SBO
+    ? `<button type="button" class="card su-bc" onclick="suBandOpen(${i})"><span class="grow"><span class="t1 ell">${esc(b.name || "No name yet")}</span><span class="t2 ell">${esc(["You", ...b.people].join(", "))}</span></span><span class="lnk" style="padding:0">Edit</span></button>`
+    : `<div class="card pad su-b">${field("Band name", `<input id="su_band" value="${esc(b.name)}" class="in" data-name autocapitalize="words" autocomplete="off" enterkeyhint="done" placeholder="The Night Owls">`)}<label class="f"><span>Who else is in it?</span></label><div id="su_people"></div>${qBox("su_person", "First name", "suPerson", "Band member's name", "Add band member")}${SB.length > 1 || b.id ? `<button type="button" class="lnk danger" style="padding:14px 4px 0" onclick="suBandDrop()">Remove this band</button>` : ""}</div>`).join("");
+  suPeople(); wizFoot();
 }
-function suPerson() { qRead("su_person").forEach(n => { if (!SB.people.some(p => plain(p) === plain(n))) SB.people.push(n); }); suBandDraw(); }
-// Keeps the band that's typed in (an even split; the band's page changes it). more = and start another.
-function suBandSave(more) {
-  suPerson(); SB.name = val("su_band");
-  if (!SB.name) { if (SB.people.length) return more ? void wizSay("What's this band called?", "think") : "What's this band called? Your own names work: “Sam and Derek”."; if (more) wizSay("Type the band's name first.", "think"); return; }
-  if (D.bands.some(b => plain(b.name) === plain(SB.name))) { if (more) return void wizSay(`${esc(SB.name)} is already in here.`, "think"); SB = { name: "", people: [] }; return; }
-  const ids = [suMe().id, ...SB.people.map(n => { let m = D.musicians.find(x => plain(x.name) === plain(n)); if (!m) { m = { id: "m_" + uid(), name: n, roles: ["player"], inst: [], note: "", phone: "", email: "" }; D.musicians.push(m); } return m.id; })];
-  const b = { id: "b_" + uid(), name: SB.name, invoiceAs: SB.name, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest: "even" }], lineups: [{ id: "l_" + uid(), name: LU_NAMES[ids.length] || ids.length + "-piece", members: ids }], backups: [] };
-  D.bands.push(b); SU().made.bands.push(b.id); suKeep(); SB = { name: "", people: [] };
-  if (more) { $("#su_band").value = ""; suBandDraw(); wizSay(`${esc(b.name)} is in. Who else?`, "yay"); }
+function suPeople() { const p = SB[SBO].people; $("#su_people").innerHTML = `<div class="wz-tags"><span class="chip on">You</span>${p.map((n, i) => `<button type="button" class="chip" onclick="suBandRead();SB[SBO].people.splice(${i},1);suPeople()" aria-label="Remove ${esc(n)}">${esc(n)} ✕</button>`).join("")}</div>`; }
+function suBandRead() { const b = SB[SBO]; if (!b || !has("su_band")) return; b.name = val("su_band"); qRead("su_person").forEach(n => { if (!b.people.some(p => plain(p) === plain(n))) b.people.push(n); }); }
+// The typing box itself is never redrawn here, so the keyboard stays up for the next name.
+function suPerson() { suBandRead(); suPeople(); wizFoot(); }
+function suBandOpen(i) { suBandRead(); SBO = i; suBandDraw(); }
+function suBandDrop() { const b = SB.splice(SBO, 1)[0]; if (b.id && !suDrop("bands", b.id, 1)) SB.splice(SBO, 0, b); if (!SB.length) SB = [{ name: "", people: [] }]; SBO = SB.length - 1; suBandDraw(); }
+function suBandMore() {
+  const no = suBandKeep(); if (no) return void wizSay(no, "think"); if (!SB[SBO].name) return void wizSay("Name this one first, then add the next.", "think");
+  SB.push({ name: "", people: [] }); SBO = SB.length - 1; suBandDraw(); wizSay(`${esc(SB[SBO - 1].name)} is in. Who's next?`, "yay"); centerOn("su_band");
 }
+// Puts every named band into the app (an even split; the band's page changes it). Returns what's wrong, if anything.
+function suBandKeep() {
+  suBandRead(); const s = SU(), names = new Set();
+  for (const [i, b] of SB.entries()) {
+    if (!b.name) { if (!b.people.length) continue; SBO = i; suBandDraw(); return "What's this band called? Your own names work: “Sam and Derek”."; }
+    if (names.has(plain(b.name)) || D.bands.some(x => x.id !== b.id && !SB.some(y => y.id === x.id) && plain(x.name) === plain(b.name))) { SBO = i; suBandDraw(); return `${esc(b.name)} is already in here.`; } names.add(plain(b.name));
+  }
+  SB.filter(b => b.name).forEach(b => {
+    const ids = [suMe().id, ...b.people.map(n => { let m = D.musicians.find(x => plain(x.name) === plain(n)); if (!m) { m = { id: "m_" + uid(), name: n, roles: ["player"], inst: [], note: "", phone: "", email: "" }; D.musicians.push(m); s.made.musicians.push(m.id); } return m.id; })], lu = LU_NAMES[ids.length] || ids.length + "-piece";
+    let x = b.id && band(b.id);
+    if (!x) { x = { id: "b_" + uid(), rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest: "even" }], lineups: [{ id: "l_" + uid() }], backups: [] }; D.bands.push(x); s.made.bands.push(x.id); b.id = x.id; }
+    x.name = x.invoiceAs = b.name; Object.assign(x.lineups[0], { name: lu, members: ids });
+  });
+  suTidyPeople(); suKeep();
+}
+// Someone added in here who isn't in any band any more goes again.
+function suTidyPeople() { const m = SU().made; const inBand = id => D.bands.some(b => b.lineups.some(l => l.members.includes(id)) || (b.backups || []).some(p => p.ids.includes(id))); D.musicians = D.musicians.filter(x => !m.musicians.includes(x.id) || inBand(x.id)); m.musicians = m.musicians.filter(inBand); }
 // ---- Clients ----
 function suClientDraw() { $("#su_clients").innerHTML = suMine("clients").length ? `<div class="card" style="margin-top:12px">${suMine("clients").map(c => qRow(c.name, "", `suDrop('clients','${c.id}')`)).join("")}</div>` : ""; wizFoot(); }
 function suClient(quiet) {
@@ -90,34 +104,31 @@ function suClient(quiet) {
   suKeep(); suClientDraw();
   if (n >= 5) wizSay("That's plenty. The one-offs will show up on their own.", "yay"); else if (n >= 3) wizSay("Good. That's probably most of your gigs already.", "yay"); else wizSay("Who else calls you back?", "hi");
 }
-// ---- Venues ----
-const suOwnVenue = c => D.venues.find(v => plain(v.name) === plain(c.name) && (c.venueIds || []).includes(v.id));
-function suLink(c, v) { if (c && !(c.venueIds || []).includes(v.id)) c.venueIds = [...(c.venueIds || []), v.id]; }
-function suSame(box) {
-  const c = client(box.value); if (!c) return;
-  if (box.checked) { let v = D.venues.find(x => plain(x.name) === plain(c.name)); if (!v) { v = newVenue({ name: c.name }); D.venues.push(v); SU().made.venues.push(v.id); } suLink(c, v); }
-  else { const v = suOwnVenue(c); if (v) { c.venueIds = c.venueIds.filter(i => i !== v.id); if (SU().made.venues.includes(v.id)) suDrop("venues", v.id, 1); } }
-  suKeep(); suVenueDraw();
-}
-function suVenue(quiet) {
-  let n = 0;
-  qRead("su_venue").forEach(x => { if (D.venues.some(v => plain(v.name) === plain(x))) return quiet || toast(`${x} is already in here`); const v = newVenue({ name: x }); D.venues.push(v); SU().made.venues.push(v.id); n++; });
-  suKeep(); if (quiet) return; suVenueDraw(); if (n && D.clients.length) wizSay("Got it. Now who books you there?", "hi");
-}
-// The picker on a venue's own row: who books you there.
-function suBooker(vid, cid) { D.clients.forEach(c => { if (c.venueIds) c.venueIds = c.venueIds.filter(i => i !== vid); }); suLink(client(cid), venue(vid)); suKeep(); }
+// ---- Venues: a client's places, in a pop-up. A place two clients book is one venue, attached to both. ----
+const suPlaces = c => (c.venueIds || []).map(venue).filter(Boolean);
 function suVenueDraw() {
-  const l = suMine("venues").filter(v => !D.clients.some(c => suOwnVenue(c) === v));
-  const cs = D.clients.slice().sort((a, b) => a.name.localeCompare(b.name));
-  $("#su_venues").innerHTML = l.length ? `<div class="card" style="margin-top:12px">${l.map(v => { const c = cs.find(c => (c.venueIds || []).includes(v.id)); return `<div class="su-v">${qRow(v.name, "", `suDrop('venues','${v.id}')`)}${cs.length ? `<label class="f"><span>Who books you there?</span>${select("su_b_" + v.id, [["", "Not sure yet"], ...cs.map(x => [x.id, x.name])], c ? c.id : "", `onchange="suBooker('${v.id}',this.value)"`)}</label>` : ""}</div>`; }).join("")}</div>` : ""; wizFoot();
+  const cs = suMine("clients").concat(suOld("clients")), l = SV.all ? cs : cs.slice(0, STEP);
+  $("#su_vc").innerHTML = `<div class="card">${l.map(c => { const v = suPlaces(c); return `<button type="button" class="row" onclick="suVenuePop('${c.id}')"><div class="grow"><div class="t1 ell">${esc(c.name)}</div><div class="t2 ell">${v.length ? esc(v.map(x => x.name).join(", ")) : "No venues yet"}</div></div>${v.length ? `<b class="num">${v.length}</b>` : ""}${ICON.chev}</button>`; }).join("")}</div>${l.length < cs.length ? `<button type="button" class="btn2 gomore" onclick="SV.all=true;suVenueDraw()">Show all ${cs.length}</button>` : ""}`; wizFoot();
 }
+let SV = { id: "", all: false, txt: "" };
+function suVenuePop(id) {
+  SV.id = id; SV.txt = ""; const c = client(id);
+  // Closed with a name still in the box: it counts, like everywhere in here.
+  const o = pushSheet(shead(esc(c.name), `<button class="back" onclick="closeTop()">Done</button>`) + `<p class="hint" style="margin:0 4px 12px">The places you play for them. Just the names for now: we'll ask for details like the address later.</p><div id="sv_list"></div>${qBox("su_venue", "Name of the place", "suVenue", "Venue's name", "Add venue")}`);
+  o.addEventListener("input", e => { if (e.target.id === "su_venue") SV.txt = e.target.value; }); o.dismiss = () => { if (SV.txt.trim()) suVenueAdd(SV.txt.split(/[,\n]+/).map(x => nameCase(x.trim())).filter(Boolean)); SV.txt = ""; if ($("#su_vc")) suVenueDraw(); };
+  suVenueList();
+}
+function suVenueList() { const l = suPlaces(client(SV.id)); $("#sv_list").innerHTML = l.length ? `<div class="card" style="margin-bottom:12px">${l.map(v => qRow(v.name, "", `suVenueOff('${v.id}')`)).join("")}</div>` : `<div class="card" style="margin-bottom:12px">${empty("No venues yet")}</div>`; }
+function suVenueAdd(names) { const c = client(SV.id); names.forEach(n => { let v = D.venues.find(x => plain(x.name) === plain(n)); if (!v) { v = newVenue({ name: n }); D.venues.push(v); SU().made.venues.push(v.id); } if (!(c.venueIds || []).includes(v.id)) c.venueIds = [...(c.venueIds || []), v.id]; }); suKeep(); }
+function suVenue() { suVenueAdd(qRead("su_venue")); SV.txt = ""; suVenueList(); }
+// Off this client. The venue itself goes too if it was added in here and nobody else has it.
+function suVenueOff(id) { const c = client(SV.id); c.venueIds = c.venueIds.filter(i => i !== id); if (SU().made.venues.includes(id) && !D.clients.some(x => (x.venueIds || []).includes(id)) && !D.gigs.some(g => g.venueId === id)) suDrop("venues", id, 1); suKeep(); suVenueList(); }
 // Take back something added in here (never anything that was in the app before, or that a gig uses).
 function suDrop(k, id, quiet) {
-  if (D.gigs.some(g => g.clientId === id || g.venueId === id || g.act === id)) return toast("A gig uses this one, so it stays");
-  if (k === "bands") { const b = band(id), mine = new Set(b.lineups.flatMap(l => l.members)); D.bands = D.bands.filter(x => x !== b); D.musicians = D.musicians.filter(m => m.me || !mine.has(m.id) || m.phone || m.email || m.note || m.inst.length || D.bands.some(x => x.lineups.some(l => l.members.includes(m.id)) || (x.backups || []).some(p => p.ids.includes(m.id)))); }
-  else D[k] = D[k].filter(x => x.id !== id);
+  if (D.gigs.some(g => g.clientId === id || g.venueId === id || g.act === id)) return void toast("A gig uses this one, so it stays");
+  D[k] = D[k].filter(x => x.id !== id); if (k === "bands") suTidyPeople();
   if (k === "venues") D.clients.forEach(c => { if (c.venueIds) c.venueIds = c.venueIds.filter(i => i !== id); });
-  const s = SU(); s.made[k] = s.made[k].filter(i => i !== id); suKeep(); if (!quiet) ({ bands: suBandDraw, clients: suClientDraw, venues: suVenueDraw })[k]();
+  const s = SU(); s.made[k] = s.made[k].filter(i => i !== id); suKeep(); if (!quiet) suClientDraw(); return true;
 }
 // ---- Ways around it ----
 function suSample() { wizClose(); D = sample(); save(); tab("home"); }
@@ -127,6 +138,9 @@ function suSignedIn() { if (WZ && WZ.def.id === "setup" && (D.gigs.length || !se
 
 // ---- No gigs yet: what Home and the Gigs tab show ----
 function firstGig() {
+  // Calendar already read: sorting it is the next step, and this card stays until there's a gig.
+  const wait = (CALQ || []).length;
+  if (wait) return `<div class="card fgig"><h2>Nothing here yet</h2><p>${plural(wait, "calendar event")} waiting to be sorted.</p>${pickySays("Your calendar's in. Tell me which ones are gigs and this fills up.", "yay")}<div class="btns tall"><button class="btn" onclick="calSort()">Sort my calendar</button><button class="btn2" onclick="gigForm()">Add a gig by hand</button></div></div>`;
   const cal = (D.setup || {}).cal, imp = cal !== "paper", add = `<button class="btn${imp && cal ? "2" : ""}" onclick="gigForm()">Add your first gig</button>`, bring = `<button class="btn${imp && cal ? "" : "2"}" onclick="calStart()">Bring in my calendar</button>`;
   return `<div class="card fgig"><h2>Nothing here yet</h2><p>${cal === "paper" ? "Start with the next gig you have to show up for." : "Add your first gig, or bring in the ones you have."}</p>${pickySays(cal === "paper" ? "Add them here one at a time. If some are in your phone's calendar, our AI can pull those in for you." : "You can add your gigs here one at a time. Or get a head start: our AI tool reads your calendar and sorts out the gigs.", "hi")}<div class="btns tall">${imp && cal ? bring + add : add + bring}</div></div>`;
 }

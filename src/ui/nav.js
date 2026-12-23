@@ -64,6 +64,7 @@ function render() {
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v;
+  if (!top) guideTip();
   // Gigs open with your next gig in the middle of the screen: later gigs above, the ones you just played below.
   fitGigs(); segAnimate();
   if (SEL.for) selCount();
@@ -73,3 +74,9 @@ function render() {
 // VIEWS
 // ======================================================================
 const VIEWS = {};
+// Picky's pointer for this page, for the way you play: under the title, one at a time.
+function guideTip() {
+  const n = playTier(); if (n < 0 || D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
+  const off = tipsOff(), g = GUIDE.filter(x => x.tab === nav.tab && n >= x.from && (x.to == null || n <= x.to) && !off[x.k]).sort((a, b) => b.from - a.from)[0];
+  const at = g && ($("#app [data-guide]") || $("#app .gtop") || $("#app .top")); if (at) at.insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t)}</div>`);
+}

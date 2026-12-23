@@ -296,6 +296,19 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: 139 rule tests (the real server code on an in-memory database: `tests/server.ts`, with `tests/fake-ai.ts` for the AI library), 83 gesture tests (`imported.test.ts`, `account.test.ts` new).
 - Backup: backup/v0.39-before-v0.40.
 
+## v0.42: phone notes on v0.39 (Dec 23, round 21)
+- **No gigs = the "Nothing here yet" card stays** (Home and Gigs), whatever else is waiting; with calendar events queued it leads to sorting them (`firstGig`), and Needs you sits under it.
+- **How you play = four levels, each including the ones above** (`PLAYS`, `playTier()`: hired, solo, leader, manager). It hides nothing: it picks Picky's tips (`src/data/guide.ts`, drawn by `guideTip()` under the page title, one at a time, ✕ = for good). No level picked = no tips. What the app shows is still Drummer / Manager Mode's job.
+- **Startup:** bands are cards (`SB`, `SBO` = the open one, `suBandKeep` writes them); venues are added per client in a pop-up (`suVenuePop`), skipped when there are no clients. A venue is still its own thing, attached through `c.venueIds`: two clients can share one. Buttons say what they add (`qBox(…, btn)`).
+- **Typing:** in pop-ups and wizards the focused box moves to the middle of the space above the keyboard (`centerTyping`, feel.js), only once the keyboard has settled. **Not checked on a real iPhone.**
+- **+30 days to pay** on a gig (`payExtend`, `g.extra`, `payDays(g)`): on top of whatever the gig follows, sent or not; printed on invoices; never a lock, never passed on.
+- **Importer:** AI not sure is first and open by default (`impFirst`); it lists one line per kind (`IMP.kinds`), the arrow opens the dates; `impOpen` is the one test for "still waiting on you" (chip, list and cards agree). "Redo the gig-or-not cards" (`impRedo`) goes through every kind the AI couldn't call again, answered or not.
+- "+ New client / venue / band…" sits right under the first choice in every picker. Later / finished in the sorter → `sortLeave()`: Home at Needs you (Loose Ends and gig pages stay put).
+- Picky is a matte green .88 pick. The sample's banner button goes to the startup.
+- Restoring a backup replaces everything (never merges); the warnings say so.
+- Tests: 140 rule tests, 92 gesture tests.
+- Backup: backup/v0.39-before-v0.40 (v0.40 to v0.42 ship together).
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

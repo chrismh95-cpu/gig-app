@@ -32,7 +32,7 @@ export function cleanData(d: any) {
   const tidy = (o: any, ks: string[], bad: RegExp) => { if (o) ks.forEach(k => { if (k in o) o[k] = plainOnly(o[k], bad); }); };
   const times = ["date", "start", "end", "loadIn", "call"];
   (d.gigs || []).forEach((g: any) => {
-    tidy(g, times, when); tidy(g, ["no", "terms", "pool", "poolN", "tips", "pay"], count);
+    tidy(g, times, when); tidy(g, ["no", "terms", "extra", "pool", "poolN", "tips", "pay"], count);
     (g.payments || []).forEach((p: any) => { tidy(p, ["date"], when); tidy(p, ["amount"], count); });
     (g.payouts || []).forEach((p: any) => tidy(p, ["amount", "pct"], count));
     if (g.invoice) { tidy(g.invoice, ["sentAt"], when); tidy(g.invoice, ["number", "terms"], count); }
