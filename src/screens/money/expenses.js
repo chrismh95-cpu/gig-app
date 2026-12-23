@@ -146,6 +146,7 @@ let MPGH = [];
 async function mpgFind() {
   const c = carRead(), b = $("#v_find"), out = $("#v_hits"), say = t => out.innerHTML = `<p class="hint" role="status" style="margin:8px 4px 0">${t}</p>`;
   if (!c.year || !c.make || !c.model) return say("Fill in the year, make and model first.");
+  if (PREVIEW) return say("The preview can't look cars up. Type the number below; fueleconomy.gov has it.");
   if (!signedIn()) return say(`Looking it up needs an account (More › Settings). Or find it at fueleconomy.gov and type it below.`);
   b.disabled = true; b.textContent = "Looking…";
   try { const r = await api(`/api/mpg?year=${encodeURIComponent(c.year)}&make=${encodeURIComponent(c.make)}&model=${encodeURIComponent(c.model)}`); MPGH = r.cars || [];
