@@ -92,7 +92,7 @@ describe("a pile of imported gigs", () => {
     for (let i = 0; i < 6 && await ph.run(() => document.querySelector(".rc-top b")?.textContent) !== "Dentist"; i++) await tapText("Don't know yet"); expect(await ph.run(() => document.querySelector(".rc-top b")!.textContent)).toBe("Dentist"); await tapText(/^(No|Not a gig)/); expect(await ph.run(() => [D.gigs.length, CALQ.length])).toEqual([2, 0]);
   });
   test("Later leaves cleanly, Home says where to pick up, and it does", async () => {
-    await pile(); await tapText("Just me"); await tapText("Yes, all"); const s = await q(); await tapOn("#rc_later"); expect(await ph.run(() => [nav.tab, !!document.querySelector("#wiz")])).toEqual(["home", false]);
+    await pile(); await tapText("Just me"); await tapOn("#rc_later"); await tapTab("money"); expect(await ph.run(() => document.querySelector("#m_ask")!.textContent)).toContain("gigs you've played"); await fits("money, not sorted"); await tapOn("#m_ask"); expect(await q()).toBe("Were you paid for them?"); await tapText("Yes, all"); const s = await q(); await tapOn("#rc_later"); expect(await ph.run(() => [nav.tab, !!document.querySelector("#wiz")])).toEqual(["money", false]); await tapTab("home");
     expect(await ph.run(() => document.querySelector("#needs")!.textContent)).toContain(`${await ph.run(() => D.gigs.length)} gigs need a few details`); await fits("home, half done"); await tapOn("#needs"); expect(await q()).toBe(s);
   });
   test("the odd ones out: tick them, they're asked on their own", async () => {

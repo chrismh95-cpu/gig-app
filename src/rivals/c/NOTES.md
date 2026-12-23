@@ -39,7 +39,7 @@ Picked by "In other people's bands" in setup, or in Options. It drops: Expenses,
 
 ## Data added (all optional, old backups load)
 - `D.wait` = `{ "pay:<gig id>": "2026-12-25" }`: asked again on that day.
-- `gig.got` = `{ who, paid, client, pay }`: already asked. `gig.odd`: asked on its own. `gig.nudged`: day of the last reminder. `gig.said`: which "Doesn't matter" came from you (older blanks aren't listed in Options).
+- `gig.got` = `{ who, paid }`: already asked; `gig.odd` = `{ client, who, pay }`: asked on its own. Both go once the gig is sorted. `gig.nudged`: day of the last reminder. `gig.said`: which "Doesn't matter" came from you (older blanks aren't listed in Options).
 - `gig.skip` also takes `paid`, `who`, `when`.
 - `D.settings.off`: `expenses, invoices, flyers, followups, tips, askPaid, askPay, askClient, askWho`.
 - `D.setup.at` is a number here (the question you're on).

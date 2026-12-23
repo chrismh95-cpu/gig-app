@@ -18,7 +18,7 @@ function rc_addCard(o = {}) {
   };
   const go = status => () => { const g = make(status); if (!g) return false; if (o.done) return o.done(g); RCQ.say = ""; save(); rcq_close(); openGig(g.id); toast(status === "booked" ? `Added, ${rc_when(g)}` : `Added as an inquiry, ${rc_when(g)}`); return false; };
   return { k: "add", live: () => true, area: "gigs", name: o.setup ? "Your next gig" : "New gig", line: c0 && !o.setup ? "For " + esc(c0.name) : "", q: o.setup ? "When do you play next?" : "Where and when?", sub: o.setup ? "Leave blank what you don't know." : "",
-    body: `<div class="rc-form">${rc_box("Where", input("rc_aplace", "", 'placeholder="The bar, the lodge, an address" autocomplete="off" enterkeyhint="next"'))}
+    body: `<div class="rc-form">${rc_box("Where", input("rc_aplace", "", 'placeholder="Name or address" autocomplete="off" enterkeyhint="next"'))}
       <div class="f rc-f"><span>Day</span><div class="rc-days">${RC_DAYS().map(([l, d]) => `<button type="button" class="chip" data-d="${d}" onclick="rc_day('${d}')">${l}</button>`).join("")}</div><input class="in" type="date" id="rc_adate" aria-label="Day" onchange="rc_day(this.value)"></div>
       <div class="rc-two">${rc_box("Starts", `<input class="in" type="time" id="rc_astart">`)}${rc_box("Ends", `<input class="in" type="time" id="rc_aend">`)}</div>
       <div class="rc-two">${rc_box("Pays", moneyIn("rc_apay", "", 'placeholder="300"'))}${acts ? rc_box("Who's playing", select("rc_aact", acts, "solo")) : ""}</div>

@@ -108,13 +108,14 @@ const rc_oweRow = o => `<button class="row" onclick="rc_oweOpen('${o.id}')"><spa
 function rc_income() {
   const t = today(), y = t.slice(0, 4), simple = rc_simple(), act = simple ? "all" : ui.moneyAct, gs = VG().filter(g => act === "all" || g.act === act), pays = paysIn(gs);
   const yr = pays.filter(p => p.date.slice(0, 4) === y), earned = yr.reduce((a, p) => a + +p.amount, 0), ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + (g.pay - paidTotal(g)), 0);
+  const ask = gs.filter(g => rc_missing(g).includes("paid")).length;   // imported, and nobody has said yet: not the same as "nobody owes you"
   const owe = rc_owing(gs), sum = owe.reduce((a, o) => a + o.sum, 0), exp = !trackOff("expenses") && !simple;
   let h = night(`<div class="top"><h1>Money</h1></div>`) + (exp ? moneySide() : "");
   if (!simple && D.bands.some(b => D.gigs.some(g => g.act === b.id))) { const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
     h += segBar("w-money", [["all", "Everything"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])], act, k => `ui.moneyAct='${k}';render()`); }
   h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   h += `<div id="m_month" style="margin-top:16px">${rc_monthHTML(act, `go('month','${t.slice(0, 7)}')`)}</div>`;
-  h += `<div id="owes">${sec("Who owes you", sum ? money(sum) : "")}</div><div class="card">${capList("owe", owe.map(rc_oweRow), empty("Nobody owes you anything."), { n: 5 })}</div>`;
+  h += `<div id="owes">${sec("Who owes you", sum ? money(sum) : "")}</div><div class="card">${capList("owe", [...owe.map(rc_oweRow), ...(ask ? [`<button class="row" id="m_ask" onclick="rcq_open('gigs')"><span class="grow"><span class="t1">${ask === 1 ? "One gig you've played" : `${ask} gigs you've played`}</span><span class="t2">Were you paid? Tap to sort it out</span></span>${ICON.chev}</button>`] : [])], empty("Nobody owes you anything."), { n: 5 })}</div>`;
   if (owe.reduce((a, o) => a + o.l.length, 0) > 1) h += `<button class="btn2 gomore" onclick="seeUnpaid('${act}')">Go to unpaid gigs</button>`;
   h += sec(y) + `<div class="tiles"><div class="tile gl-green"><div class="k">Came in</div><div class="v num">${money(earned)}</div><div class="s">${plural(yr.length, "payment")}</div></div><div class="tile gl-navy"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">${plural(gs.filter(g => g.date >= t && g.status === "booked").length, "gig")}</div></div></div>`;
   const months = []; const d0 = pd(t); d0.setDate(1); for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
