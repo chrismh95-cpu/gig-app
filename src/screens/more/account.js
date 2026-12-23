@@ -24,7 +24,7 @@ function resetSheet() {
     `<button class="btn" id="a_go" style="width:100%;margin-top:18px" onclick="accountGo('reset')">Save and sign in</button><button class="back" style="width:100%;justify-content:center;margin-top:10px" onclick="accountSheet('in')">Back to sign in</button>`);
 }
 function passwordSheet() {
-  pushSheet(shead("Change password") + pwBox("ac_cur", "Current password") + pwBox("ac_new", "New password", 1) + `<p class="hint" style="margin:10px 4px 0">Any other phone or computer gets signed out. This one stays signed in.</p><button class="btn sbtn" id="ac_go" onclick="passwordGo()">Change password</button>`);
+  pushSheet(shead("Change password") + pwBox("ac_cur", "Current password") + pwBox("ac_new", "New password", 1) + `<p class="hint" style="margin:10px 4px 0">Any other phone or computer gets signed out. This one stays signed in.</p><button class="btn sbtn" data-nokeep id="ac_go" onclick="passwordGo()">Change password</button>`);
 }
 const passwordGo = () => acctDo(async () => {
   if (raw("ac_new").length < 8) return toast("Use at least 8 characters for the new password");
@@ -36,7 +36,7 @@ async function signOutAll() {
   signOutLocal(); render(); toast("Signed out everywhere. Your data is still on this phone.");
 }
 function deleteSheet() {
-  pushSheet(shead("Delete my account") + `<p class="hint" style="margin:0 4px;color:var(--ink)">This deletes your account and the online copy of your gigs, clients and everything else, and unlinks your calendar. It can't be undone.</p><p class="hint" style="margin:8px 4px 0">What's on this phone stays until you decide, in the next step.</p>` + pwBox("ac_cur", "Your password") + `<button class="btn red sbtn" id="ac_go" onclick="deleteGo()">Delete my account</button>`);
+  pushSheet(shead("Delete my account") + `<p class="hint" style="margin:0 4px;color:var(--ink)">This deletes your account and the online copy of your gigs, clients and everything else, and unlinks your calendar. It can't be undone.</p><p class="hint" style="margin:8px 4px 0">What's on this phone stays until you decide, in the next step.</p>` + pwBox("ac_cur", "Your password") + `<button class="btn red sbtn" data-nokeep id="ac_go" onclick="deleteGo()">Delete my account</button>`);
 }
 const deleteGo = () => acctDo(async () => {
   if (!raw("ac_cur")) return toast("Type your password first");
@@ -49,7 +49,7 @@ const deleteGo = () => acctDo(async () => {
 });
 // Only for the account that runs the app (the server decides who that is).
 function codeSheet() {
-  pushSheet(shead("Reset code for a friend") + `<p class="hint" style="margin:0 4px">Only when you're sure it's really them asking: a call, or in person. Whoever has the code can get into that account.</p>` + field("Their email", input("ac_email", "", 'type="email" autocomplete="off" autocapitalize="off"')) + pwBox("ac_cur", "Your own password") + `<div id="ac_out" role="status"></div><button class="btn sbtn" id="ac_go" onclick="codeGo()">Make a code</button>`);
+  pushSheet(shead("Reset code for a friend") + `<p class="hint" style="margin:0 4px">Only when you're sure it's really them asking: a call, or in person. Whoever has the code can get into that account.</p>` + field("Their email", input("ac_email", "", 'type="email" autocomplete="off" autocapitalize="off"')) + pwBox("ac_cur", "Your own password") + `<div id="ac_out" role="status"></div><button class="btn sbtn" data-nokeep id="ac_go" onclick="codeGo()">Make a code</button>`);
 }
 const codeGo = () => acctDo(async () => {
   const r = await api("/api/reset-code", { method: "POST", body: { email: val("ac_email"), current: raw("ac_cur") } });

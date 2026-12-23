@@ -55,7 +55,7 @@ function linkCut() { const g = gig(LK.gid); delete g.linkId; delete g.locks; LK 
 function linkSheet(id) {
   const l = link(id); if (!l) return; const n = linked(id).length, d = l.d, acts = [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])];
   const by = (a, b) => a.name.localeCompare(b.name);
-  const row = (r, kind) => `<button class="row" onclick="linkRule('${id}','${r.id}','${kind}')"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(monthsTxt(r.months))} · ${esc(kind === "tip" ? money(r.amount) + " in tips" : ruleWhat(r))}</div></div>${ICON.chev}</button>`;
+  const row = (r, kind) => `<button class="row" onclick="linkFirst('${id}',()=>linkRule('${id}','${r.id}','${kind}'))"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(monthsTxt(r.months))} · ${esc(kind === "tip" ? money(r.amount) + " in tips" : ruleWhat(r))}</div></div>${ICON.chev}</button>`;
   pushSheet(shead("Linked gigs") + `<p class="hint" style="margin:0 4px">What you save here changes all ${n} gig${n === 1 ? "" : "s"}, past and upcoming, except anything you changed on one gig by itself (${ICON.lock}). Who wins: your usual → the client → linked → the gig.</p>` +
     field("Name", input("lk_name", l.name)) +
     `<div class="f2">${field("Client", select("lk_clientId", [["", "No client"], ...D.clients.slice().sort(by).map(c => [c.id, c.name])], d.clientId))}${field("Venue", select("lk_venueId", [["", "No venue"], ...D.venues.slice().sort(by).map(v => [v.id, v.name])], d.venueId))}</div>` +
@@ -65,12 +65,14 @@ function linkSheet(id) {
     field(`Notes for all ${n} linked gigs`, `<textarea id="lk_notes" rows="3" placeholder="The alarm code, where to park, who to ask for">${esc(l.notes || "")}</textarea>`) +
     field("Even on a slow night, tips are about", moneyIn("lk_tip", l.tipFloor || "", 'placeholder="0"')) +
     `<p class="hint" style="margin:6px 4px 0">A starting point for gigs where you didn't write tips down. Update them as you go.</p>` +
-    `<button class="btn" style="width:100%;margin-top:14px" onclick="linkSave('${id}')">Save for all ${n}</button>` +
-    sec("Busy season") + `<div class="card">${(l.rules || []).map(r => row(r, "rule")).join("") || empty("Same pay and hours all year.")}</div><button class="lnk" onclick="linkRule('${id}','','rule')">+ Add a busy season rule</button>` +
-    ((l.tipRules || []).length ? `<div class="card" style="margin-top:8px">${l.tipRules.map(r => row(r, "tip")).join("")}</div>` : "") + `<button class="lnk" onclick="linkRule('${id}','','tip')">+ Add a busy season tip rule</button>` +
-    `<button class="btn2" style="width:100%;margin-top:16px" onclick="seeGigs('link','${id}')">See all ${n} gigs ›</button>
+    `<button class="btn" data-keep style="width:100%;margin-top:14px" onclick="linkSave('${id}')">Save for all ${n}</button>` +
+    sec("Busy season") + `<div class="card">${(l.rules || []).map(r => row(r, "rule")).join("") || empty("Same pay and hours all year.")}</div><button class="lnk" onclick="linkFirst('${id}',()=>linkRule('${id}','','rule'))">+ Add a busy season rule</button>` +
+    ((l.tipRules || []).length ? `<div class="card" style="margin-top:8px">${l.tipRules.map(r => row(r, "tip")).join("")}</div>` : "") + `<button class="lnk" onclick="linkFirst('${id}',()=>linkRule('${id}','','tip'))">+ Add a busy season tip rule</button>` +
+    `<button class="btn2" style="width:100%;margin-top:16px" onclick="linkFirst('${id}',()=>seeGigs('link','${id}'))">See all ${n} gigs ›</button>
      <button class="btn2 danger" style="width:100%;margin-top:10px" onclick="linkDel('${id}')">Unlink all ${n} gigs</button>`);
 }
+// Off to a rule or the list of gigs: what you changed here is saved first.
+async function linkFirst(id, then) { if (typedIn(topLayer())) { await linkSave(id); if ($("#lk_name")) return; } then(); }
 async function linkSave(id) {
   const l = link(id), d = l.d, name = val("lk_name"), n = linked(id).length; if (!name) return toast("Add a name");
   const nv = { clientId: val("lk_clientId"), venueId: val("lk_venueId"), act: val("lk_act"), pay: num(val("lk_pay")) || 0, start: val("lk_start"), end: val("lk_end") };

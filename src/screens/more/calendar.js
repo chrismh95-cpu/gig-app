@@ -26,7 +26,7 @@ function calHTML() {
     <p class="hint" style="margin:4px 0 0">New events show up in Needs you, and you swipe: gig or not. Get the link on your iPhone: Calendar › Calendars › ⓘ next to a calendar › turn on Public Calendar › Share Link › Copy.</p>
     ${CAL_NOTE}
     ${urls.map((u, i) => `<div class="row" style="padding:10px 0"><div class="grow"><div class="t1">${/icloud/.test(u) ? "iCloud calendar" : esc(new URL(u).hostname)}</div><div class="t2">…${esc(u.slice(-10))}</div></div><button class="btn2 sm danger" onclick="removeCal(${i})">Unlink</button></div>`).join("")}
-    ${field("Paste a calendar link", input("cal_new", "", 'placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
+    ${field("Paste a calendar link", input("cal_new", "", 'data-add="addCal" placeholder="webcal://…" autocapitalize="off" autocorrect="off"'))}
     <div class="btns" style="margin-top:10px"><button class="btn2" onclick="addCal()">Link it</button>${urls.length ? `<button class="btn" onclick="checkCalendars(true)">Check now</button>` : ""}</div>
     ${urls.length ? `<button class="btn2" style="width:100%;margin-top:10px" onclick="calResume()">Resume sorting</button><p class="hint" style="margin:6px 2px 0">Reopens the list from the past year, skipped events included, so you can add one that was missed. Nothing is scanned again.</p>` : ""}
     <label class="check" style="padding:12px 0 0"><input type="checkbox" ${c.skipAllDay ? "checked" : ""} onchange="D.cal.skipAllDay=this.checked;save()"><div class="grow"><div class="t1">Ignore all-day events</div><div class="t2">Birthdays, holidays, days off</div></div></label>

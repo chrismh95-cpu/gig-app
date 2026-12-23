@@ -423,6 +423,17 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Picky's tips tied to a Save (`does`) only go away when it really saved.
 - Backup: backup/v0.53-before-v0.54.
 
+## v0.55: what you type counts (Dec 23, round 29)
+- **Rule, everywhere:** leaving a box, a pop-up or a page any way but Cancel keeps what's in it. All of it is in `src/ui/keep.js`; its top comment says how to mark a new one:
+  1. **A box with its own Add button:** `data-add="fn"`, and fn in `ADDS`. Leaving the box = tapping Add (`qBox` does it for you).
+  2. **A pop-up with a Save button (`.sbtn`):** automatic. A tap outside, a drag down or the back swipe (`leaveTop`) presses Save if something changed (`keepSnap`, taken at the first touch). What Save refuses keeps it open. Its top button turns into Cancel. `data-nokeep` = never pressed by leaving (sends, deletes, passwords, changing other gigs). `data-keep="…"` + `KEEPS` = something else: an invoice keeps a draft, tips verify only the ones you changed, the importer's set and clients read off a photo ask first.
+  3. **A page with a Save button:** `data-save="page" data-scope="id prefix"`; the save function takes `quiet` and ends in `kept(k, quiet)`. Each box is saved as you leave it, without redrawing (`keepData()` = `save()` minus the redraw).
+- Boxes are kept just after the tap that left them, or right before a button's own job: nothing moves under a finger, and a tick isn't lost to a redraw.
+- `closeTop()` = close without saving; use `leaveTop()` for anything that means "I'm done here". `tab()` and `go()` leave the active box first.
+- Messages (`.toast`) let taps through: they sat right where you tap to close a pop-up.
+- Tests: `tests/touch/keep.test.ts` (its own group in `publish.yml`). A new Save pop-up goes in its list.
+- Backup: backup/v0.54-before-v0.55. Preview for friends: `/preview/v0.55/`.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

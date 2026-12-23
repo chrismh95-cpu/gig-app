@@ -30,14 +30,18 @@ function paperHTML(v) {
    ${v.paid ? `<div style="display:flex;justify-content:space-between" class="hint"><span>Already paid</span><span class="num">−${money(v.paid)}</span></div>` : ""}
    <div class="tot"><span>Total due</span><span class="num">${money(tot - v.paid)}</span></div>${payHow() ? `<div class="hint" style="font-size:11px;margin-top:6px">Pay by ${esc(payHow())}</div>` : ""}</div>`;
 }
-function quickInvoice(id) {
-  const g = gig(id); IV = { gid: id, v: invFor(g) };
+// What a draft remembers. Leaving with any of it changed keeps a draft; nothing is ever sent by leaving.
+const ivKey = v => JSON.stringify([+v.number, v.from || "", +v.terms, v.items.map(x => [x.desc, +x.qty || 0, +x.rate || 0]), v.notes || ""]);
+const ivClose = `<button class="back" onclick="leaveTop()">Close</button>`;
+// back = coming back from the full builder: what you did there stays.
+function quickInvoice(id, back) {
+  const g = gig(id); if (!back || !IV) { const v = invFor(g); IV = { gid: id, v, base: ivKey(v) }; }
   const c = client(g.clientId), contacts = c ? c.contacts : [];
   const v = IV.v;
-  openSheet(shead("Quick invoice") + (!invSet("business") && !invSet("email") ? `<p class="hint" style="margin:0 4px 10px">It has no name or email of yours on it yet. <button class="lnk" style="padding:0" onclick="goSpot('profile','#s_business')">Add them ›</button></p>` : "") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
+  openSheet(shead("Quick invoice", ivClose) + (!invSet("business") && !invSet("email") ? `<p class="hint" style="margin:0 4px 10px">It has no name or email of yours on it yet. <button class="lnk" style="padding:0" onclick="goSpot('profile','#s_business')">Add them ›</button></p>` : "") + `<div id="qi_paper">${paperHTML(v)}</div>` + (fromNames().length > 1 ? field("From", select("qi_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="qiUpdate()"')) : "") +
     `<div class="f2">${field("Amount", moneyIn("qi_amt", v.items.length === 1 ? v.items[0].rate : invTotal(v), `${v.items.length > 1 ? "disabled" : ""} oninput="qiUpdate()"`))}${field(v.extra ? `Due (+${v.extra} extra days)` : "Due", select("qi_terms", TERMS, v.terms, 'onchange="qiUpdate()"'))}</div>` +
     (() => { const all = contacts.flatMap(k => emailsOf(k).map(e => ({ e, k }))); return all.length ? `<label class="f"><span>Send to</span></label><div class="card" id="qi_to">${all.map(({ e, k }) => `<label class="check"><input type="checkbox" value="${esc(e)}" data-k="${k.id}" ${v.to.emails.includes(e) ? "checked" : ""} onchange="qiUpdate()"><div class="grow" style="min-width:0"><div class="t1 ell">${esc(e)}</div><div class="t2">${esc(k.name)}${(k.invEmails || []).includes(e) ? " · gets invoices" : ""}</div></div></label>`).join("")}</div>` : `<p class="hint" style="margin:10px 4px 0">${contacts.length ? "No emails for this client yet. Add one to a contact." : "This client has no contacts yet. Add one to fill in who it's for."}</p>`; })() +
-    `<button class="btn sbtn" onclick="sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
+    `<button class="btn sbtn" data-keep="draft" onclick="sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
      <div class="btns" style="margin-top:10px"><button class="btn2" onclick="sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="sendInvoice('text')">${ICON.msg} Text a reminder</button></div>
      <button class="back" style="width:100%;justify-content:center;margin-top:12px" onclick="invoiceBuilder()">Open full invoice builder ›</button>`);
 }
@@ -50,7 +54,7 @@ function qiUpdate() {
 }
 function invoiceBuilder() {
   const v = IV.v;
-  openSheet(shead("Invoice #" + v.number, `<button class="back" onclick="quickInvoice('${IV.gid}')">Quick</button>`) +
+  openSheet(shead("Invoice #" + v.number, `<button class="back" onclick="ibRead();quickInvoice('${IV.gid}',1)">Quick</button>`) +
     field("From", select("ib_from", [...new Set([v.from, ...fromNames()])].map(n => [n, n]), v.from, 'onchange="ibRead()"')) +
     `<div class="f2">${field("Invoice #", input("ib_num", v.number, 'type="number" inputmode="numeric" oninput="ibRead()"'))}${field(v.extra ? `Due (+${v.extra} extra days)` : "Due", select("ib_terms", TERMS, v.terms, 'onchange="ibRead()"'))}</div>` +
     `<div class="f2">${field("Bill to", input("ib_to", v.to.name, 'oninput="ibRead()"'))}${field("Attn.", input("ib_contact", v.to.contact, 'oninput="ibRead()"'))}</div>` +
@@ -58,7 +62,7 @@ function invoiceBuilder() {
     `<label class="f"><span>Lines</span></label><div id="ib_items"></div><button class="back" onclick="ibRead();IV.v.items.push({desc:'',qty:1,rate:0});ibItems()">+ Add a line</button>` +
     field("Note on the invoice", `<textarea id="ib_notes" rows="2" oninput="ibRead()" placeholder="Thanks for having us!">${esc(v.notes)}</textarea>`) +
     `<label class="f"><span>Preview</span></label><div id="ib_paper"></div>` +
-    `<button class="btn sbtn" onclick="ibRead();sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
+    `<button class="btn sbtn" data-keep="draft" onclick="ibRead();sendInvoice('email')">${ICON.mail} Email it (PDF attached)</button>
      <div class="btns" style="margin-top:10px"><button class="btn2" onclick="ibRead();sendInvoice('pdf')">${ICON.doc} Save / print PDF</button><button class="btn2" onclick="ibRead();saveDraft()">Save draft</button></div>`);
   ibItems();
 }

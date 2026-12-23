@@ -49,7 +49,7 @@ VIEWS.profile = () => {
    ${field("Tips on a slow night (fills in gigs with none written down)", moneyIn("s_tipFloor", s.tipFloor || "", 'placeholder="0"'))}
    <div class="f2">${field("Usual load-in (minutes before)", input("s_loadInMin", s.loadInMin ?? USUAL_LOADIN, 'type="number" inputmode="numeric" min="0"'))}${field("Usual pack-out (minutes after)", input("s_packOutMin", s.packOutMin ?? USUAL_PACKOUT, 'type="number" inputmode="numeric" min="0"'))}</div>
    <p class="hint" style="margin:6px 2px 0">For "per hour" on gigs and clients. A gig with its own load-in or call time uses that instead.</p></div>
-   <button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">Save</button>`;
+   <button class="btn" style="width:100%;margin-top:14px" data-save="profile" data-scope="s_" onclick="saveProfile()">Save</button>`;
 };
 // Options: how the app looks and acts. Nothing in here touches your gigs, your money or your account.
 VIEWS.options = () => {
@@ -63,7 +63,7 @@ VIEWS.options = () => {
   h += `<div class="card pad"><label class="check" style="padding:0"><input type="checkbox" ${s.tiersOff ? "" : "checked"} onchange="D.settings.tiersOff=!this.checked;save()"><div class="grow"><div class="t1">Show tiers</div><div class="t2">Bronze, silver, gold and diamond on gigs, clients and venues</div></div></label>${s.tiersOff ? "" : `
    <p class="hint" style="margin:12px 2px 0">Cutoffs are on <b>your take-home</b> (gig pay minus what you pay out). A client or venue is as good as its best gig in the last 12 months; their names show <span class="c-bronze">Bronze</span>, <span class="c-silver">Silver</span>, <span class="c-gold">Gold</span> or <span class="c-diamond">Diamond</span>.</p><div class="f2">${field("Silver: from", moneyIn("c_silver", c.silver))}${field("Gold: from", moneyIn("c_gold", c.gold))}</div>
    ${field("Diamond: a gig from (or 3 gold gigs, or picked by hand)", moneyIn("c_dg", c.diamondGig))}
-   <button class="btn" style="width:100%;margin-top:14px" onclick="saveTiers()">Save tiers</button>`}</div>`;
+   <button class="btn" style="width:100%;margin-top:14px" data-save="tiers" data-scope="c_" onclick="saveTiers()">Save tiers</button>`}</div>`;
   h += `<div id="o_coach">${sec("Coach")}</div><div class="card pad"><label class="check" style="padding:0"><input type="checkbox" ${s.coachOff ? "" : "checked"} onchange="D.settings.coachOff=!this.checked;save()"><div class="grow"><div class="t1">Show Coach</div><div class="t2">The guide to getting and playing gigs, in More</div></div></label></div>`;
   // The fine print: small rules most people never touch, sorted by the tab they belong to. New ones go here, not on a page of their own.
   h += `<div id="o_fine">${sec("The fine print", savedMark("fine"))}</div><div class="card pad"><div class="kicker" style="margin:0 2px">People, band pay splits</div>${field("A flat rate counts as someone's pay from", moneyIn("o_fee", feeMax(), 'onchange="feeSet(this.value)"'))}<p class="hint" style="margin:8px 2px 0">Below that it's a small fee, and they still get their share of the rest. From there up it's their pay for the night, and the others split what's left.</p></div>`;
@@ -95,17 +95,17 @@ VIEWS.settings = () => {
 // ======================================================================
 // ACTIONS + FORMS
 // ======================================================================
-function saveProfile() {
+function saveProfile(quiet) {
   const s = D.settings; ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home", "travel"].forEach(k => s[k] = val("s_" + k));
   s.nextNo = +val("s_nextNo") || s.nextNo; s.terms = +val("s_terms"); s.tipFloor = num(val("s_tipFloor")) || 0;
   const mn = (id, d) => { const v = val(id); return v === "" || isNaN(+v) ? d : Math.max(0, Math.round(+v)); }; s.loadInMin = mn("s_loadInMin", USUAL_LOADIN); s.packOutMin = mn("s_packOutMin", USUAL_PACKOUT);
-  saveStamp("profile"); save(); toast("Saved");
+  kept("profile", quiet);
 }
-function saveTiers() {
+function saveTiers(quiet) {
   const c = D.settings.cut, n = k => num(val(k));
   if (!(n("c_silver") > 0 && n("c_gold") > n("c_silver"))) return toast("Gold has to be more than Silver");
   c.silver = n("c_silver"); c.gold = n("c_gold"); c.diamondGig = n("c_dg") || c.diamondGig;
-  saveStamp("tiers"); save(); toast("Tiers saved");
+  kept("tiers", quiet, "Tiers saved");
 }
 function exportBackup() {
   const file = new File([JSON.stringify({ app: "gig-app", version: 1, exported: Date.now(), data: D }, null, 1)], `gig-app-backup-${today()}.json`, { type: "application/json" });

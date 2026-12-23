@@ -248,7 +248,7 @@ function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv
 function gwPct(x) { GW.hand.add(x.dataset.m); gwRead(); GW.pct = evenOut(GW.members, GW.pct, GW.hand); document.querySelectorAll(".gw_p").forEach(y => { if (y !== x) y.value = GW.pct[y.dataset.m]; }); }
 function gwRender() {
   GW.hand = GW.hand || new Set(); if (GW.even === false) GW.pct = evenOut(GW.members, GW.pct || {}, GW.hand);
-  openSheet(shead("New band", `<button class="back" onclick="gwCancel()">Back</button>`) +
+  openSheet(shead("New band", `<button class="back" onclick="gwCancel()">Cancel</button>`) +
     `<p class="hint" style="margin:0 4px">Any band or act you play in. Change it any time in People › Bands.</p>` +
     field("Band name", input("gw_name", GW.name, 'placeholder="The Night Owls"')) +
     `<label class="f"><span>Who's in it</span></label><div class="card" id="gw_mem">${D.musicians.map(m => `<label class="check"><input type="checkbox" value="${m.id}" ${GW.members.includes(m.id) ? "checked" : ""}><div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${esc(m.inst.join(", "))}</div></div></label>`).join("")}</div>

@@ -127,7 +127,7 @@ VIEWS.car = () => {
   h += sec("What you drive", savedMark("car")) + `<div class="card pad"><div class="f2"><div style="flex:0 0 30%">${field("Year", input("v_year", c.year || "", 'type="number" inputmode="numeric" placeholder="2016"'))}</div>${field("Make", input("v_make", c.make || "", 'placeholder="Toyota"'))}</div>${field("Model", input("v_model", c.model || "", 'placeholder="Sienna"'))}
     <button class="btn2" id="v_find" style="width:100%;margin-top:12px" onclick="mpgFind()">Look up the miles per gallon</button><div id="v_hits"></div>
     <div class="f2">${field("Miles per gallon", input("v_mpg", c.mpg || "", 'type="number" inputmode="decimal" placeholder="24"'))}${field("Gas, a gallon", moneyIn("v_gas", c.gas || USUAL_GAS))}</div>${signedIn() && !PREVIEW ? `<button class="lnk" id="v_gasnow" onclick="gasNow(this)">Fill in today's US average</button>` : ""}<p class="hint" id="v_gasnote" role="status" style="margin:4px 4px 0">Close is good enough. Gas only guesses what each trip cost.</p>
-    <button class="btn" style="width:100%;margin-top:14px" onclick="carSave()">Save</button></div>`;
+    <button class="btn" style="width:100%;margin-top:14px" data-save="car" data-scope="v_" onclick="carSave()">Save</button></div>`;
   h += sec("Your miles", y) + `<div class="tiles"><div class="tile gl-gray"><div class="k">Driven to gigs</div><div class="v num">${ml.miles.toLocaleString("en-US")}</div><div class="s">${ml.rows.length} gig${ml.rows.length === 1 ? "" : "s"}${gas ? ", " + money(Math.round(gas)) + " in gas" : ""}</div></div><div class="tile gl-green"><div class="k">Worth at tax time</div><div class="v num">${money(Math.round(ml.tax))}</div><div class="s">at the IRS mileage rate</div></div></div>`;
   const no = [];
   if (!s.travel) no.push(`<button class="row" onclick="goSpot('profile','#s_travel')"><div class="grow"><div class="t1">How do you normally get to gigs?</div><div class="t2">Say “I drive” and your gigs count on their own</div></div>${ICON.chev}</button>`);
@@ -140,7 +140,7 @@ VIEWS.car = () => {
   return h + `<p class="hint" style="margin:12px 6px 0">At tax time you count either the miles or the real cost of the car (gas, repairs), not both. Parking and tolls count either way. Your tax person picks; you'll have both.</p>`;
 };
 function carRead() { return { year: val("v_year"), make: val("v_make"), model: val("v_model"), mpg: num(val("v_mpg")) || "", gas: num(val("v_gas")) || USUAL_GAS }; }
-function carSave() { D.settings.car = carRead(); saveStamp("car"); save(); toast("Saved"); }
+function carSave(quiet) { D.settings.car = carRead(); kept("car", quiet); }
 // Looks up year, make and model in the government's fuel economy list, through our server. You can always type the number instead.
 let MPGH = [];
 async function mpgFind() {
@@ -158,7 +158,7 @@ async function mpgFind() {
 // One tap, one number: the whole country's average for regular. Nobody gives prices by ZIP code away for free.
 async function gasNow(b) {
   b.disabled = true; const say = t => { const e = $("#v_gasnote"); if (e) e.textContent = t; };
-  try { const r = await api("/api/gas"), e = $("#v_gas"); if (!e) return; e.value = (+r.regular).toFixed(2); say("That's the whole country, regular. Yours may run higher, so change it if it looks off. Then tap Save."); }
+  try { const r = await api("/api/gas"), e = $("#v_gas"); if (!e) return; e.value = (+r.regular).toFixed(2); carSave(true); say("That's the whole country, regular. Yours may run higher, so change it if it looks off."); }
   catch (e) { say(e.message + ". Type what you paid last."); } finally { b.disabled = false; }
 }
 function mpgPick(i) { $("#v_mpg").value = MPGH[i].mpg; $("#v_hits").innerHTML = ""; carSave(); }

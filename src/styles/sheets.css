@@ -56,7 +56,7 @@ button.row:active,label.check:active{background:rgba(20,20,40,.04)}
 .bars .now i{background:linear-gradient(180deg,#5BCF4F,#259F29)}
 /* With a sheet open, toasts show at the top so they never cover its Save button. */
 body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--fill,var(--ink));color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
+.toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--fill,var(--ink));color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;box-shadow:var(--sh);max-width:calc(100% - 32px)}
 .banner{background:#FFF8E1;border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px;box-shadow:0 0 0 1px #F3E3A6}
 .soon{opacity:.55}
 /* "Not a gig" on a batch card */

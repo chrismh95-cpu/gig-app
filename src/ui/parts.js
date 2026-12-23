@@ -76,7 +76,9 @@ function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove(
 function saveStamp(k) { (D.saved = D.saved || {})[k] = Date.now(); }
 const stampDay = d => iso(d) === today() ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : `${MON[d.getMonth()]} ${d.getDate()}`;
 const savedAt = ms => +ms ? `<button type="button" class="svd" data-at="${+ms}" onclick="savedPop(this)">${ICON.check} Saved ${stampDay(new Date(+ms))}</button>` : "";
-const savedMark = k => savedAt((D.saved || {})[k]);
+const savedMark = k => `<span data-mark="${k}" style="display:contents">${savedAt((D.saved || {})[k])}</span>`;
+// The end of a page's save function. quiet = you only left a box: keep it and update the mark, without redrawing the page.
+function kept(k, quiet, msg = "Saved") { saveStamp(k); if (quiet) { keepData(); document.querySelectorAll(`[data-mark="${k}"]`).forEach(e => e.innerHTML = savedAt(D.saved[k])); } else save(); toast(msg); }
 function savedPop(b) {
   const had = b.querySelector(".svp"); document.querySelectorAll(".svp").forEach(x => x.remove()); if (had) return;
   const d = new Date(+b.dataset.at); b.insertAdjacentHTML("beforeend", `<span class="svp" role="status">Last saved ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`);

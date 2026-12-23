@@ -55,7 +55,7 @@ const PACK = ["Instrument", "Tuner", "Mic and stand", "Speakers and stands", "Mi
 function packSheet() {
   const c = coach(), l = [...PACK.filter(x => !(c.packNo || []).includes(x)), ...(c.packX || [])], p = c.pack || {}, left = l.filter(x => !p[x]).length;
   const html = shead("Packing list") + `<p class="hint" id="pk_n" style="margin:0 4px 8px" role="status">${left ? `${left} still to pack` : "All in the car. Go."}</p><div class="card">${l.map((x, i) => `<div class="ci pk"><label><input type="checkbox" data-i="${i}" ${p[x] ? "checked" : ""} onchange="packTick(this)"><span class="grow t1">${esc(x)}</span></label><button class="lnk" style="padding:12px 0 12px 12px;color:var(--mute)" onclick="packDrop(${i})" aria-label="Take ${esc(x)} off the list">✕</button></div>`).join("")}</div>
-    <div class="qadd" style="margin-top:12px"><input id="pk_new" class="in" data-name autocapitalize="sentences" placeholder="Something else" aria-label="Add to the list" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();packAdd()}"><button class="btn" onclick="packAdd()">Add</button></div>
+    <div class="qadd" style="margin-top:12px"><input id="pk_new" data-add="packAdd" class="in" data-name autocapitalize="sentences" placeholder="Something else" aria-label="Add to the list" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();packAdd()}"><button class="btn" onclick="packAdd()">Add</button></div>
     <button class="btn2" style="width:100%;margin-top:12px" onclick="coach().pack={};coachKeep();packSheet()">Untick everything for the next gig</button>`;
   PKL = l; $("#pk_n") ? openSheet(html) : pushSheet(html);
 }

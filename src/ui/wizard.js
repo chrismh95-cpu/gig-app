@@ -52,7 +52,7 @@ const wzVal = name => (document.querySelector(`#wiz input[name="${name}"]:checke
 const wzVals = name => [...document.querySelectorAll(`#wiz input[name="${name}"]:checked`)].map(i => i.value);
 
 // Quick add: type a name, tap Add (or Return), type the next. "Corner Tap, Harbor Lights" adds both.
-// The button under the box says what it adds.
-const qBox = (id, ph, fn, label, btn) => `<div class="qadd tall"><input id="${id}" class="in" data-name autocapitalize="words" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="${esc(ph)}" aria-label="${esc(label)}" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();${fn}()}"><button type="button" class="btn2" onclick="${fn}()">+ ${btn}</button></div>`;
+// The button under the box says what it adds. Leaving the box adds it too (keep.js; fn has to be in ADDS).
+const qBox = (id, ph, fn, label, btn) => `<div class="qadd tall"><input id="${id}" data-add="${fn}" class="in" data-name autocapitalize="words" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="${esc(ph)}" aria-label="${esc(label)}" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();${fn}()}"><button type="button" class="btn2" onclick="${fn}()">+ ${btn}</button></div>`;
 const qRead = id => { const v = val(id), e = document.getElementById(id); if (e) e.value = ""; return v.split(/[,\n]+/).map(x => nameCase(x.trim())).filter(Boolean); };
 const qRow = (title, sub, rm) => `<div class="row"><div class="grow"><div class="t1 ell">${esc(title)}</div>${sub ? `<div class="t2 ell">${sub}</div>` : ""}</div>${rm ? `<button type="button" class="lnk danger" style="padding:12px 0 12px 12px" onclick="${rm}" aria-label="Remove ${esc(title)}">Remove</button>` : ""}</div>`;

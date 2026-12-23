@@ -19,14 +19,16 @@ function needOpen(key) {
     `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until it's time again" : ""}.</p>` +
     `<button class="btn2" style="width:100%;margin-top:10px" onclick="dismissForm('${esc(key)}')">Dismiss…</button>`);
 }
+let DRK = "";   // what's being dismissed while you edit the reasons
+function reasonAdd() { const v = val("dr_new"); if (!v) return; D.settings.dismissReasons.push(v); save(); dismissForm(DRK, 1); }
 function dismissForm(key, editing) {
   if (key.startsWith("need:")) return needStop(key.slice(5));
-  const x = NEEDS[key], rs = D.settings.dismissReasons;
+  DRK = key; const x = NEEDS[key], rs = D.settings.dismissReasons;
   const body = shead("Dismiss: why?", `<button class="back" onclick="closeTop()">Cancel</button>`) + (x ? `<p class="hint" style="margin:0 4px">${esc(x.title)}</p>` : "") +
     `<div class="card" style="margin-top:12px">${rs.map((r, i) => editing
       ? `<div class="row"><div class="grow t1">${esc(r)}</div><button class="btn2 sm danger" onclick="D.settings.dismissReasons.splice(${i},1);save();dismissForm('${esc(key)}',1)" aria-label="Delete ${esc(r)}">✕</button></div>`
       : `<button class="row" onclick="dismissIt('${esc(key)}',${i})"><div class="grow t1">${esc(r)}</div>${ICON.chev}</button>`).join("") || empty("No reasons yet. Add one below.")}</div>` +
-    (editing ? `<div class="f2" style="align-items:flex-end;margin-top:10px">${field("New reason", input("dr_new", "", 'placeholder="Books through an agent now"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="const v=val('dr_new');if(v){D.settings.dismissReasons.push(v);save();dismissForm('${esc(key)}',1)}">Add</button></div>
+    (editing ? `<div class="f2" style="align-items:flex-end;margin-top:10px">${field("New reason", input("dr_new", "", 'data-add="reasonAdd" placeholder="Books through an agent now"'))}<button class="btn" style="flex:0 0 auto;margin-bottom:3px" onclick="reasonAdd()">Add</button></div>
       <button class="lnk" onclick="dismissForm('${esc(key)}')">Done editing</button>`
       : `<div class="btns" style="margin-top:12px"><button class="btn2" onclick="dismissIt('${esc(key)}',-1)">No reason</button><button class="btn2" onclick="dismissForm('${esc(key)}',1)">Edit reasons</button></div>`);
   if ($("#sheet").innerHTML && $(".ov:last-child h2") && /^Dismiss/.test($(".ov:last-child h2").textContent)) openSheet(body); else pushSheet(body);
@@ -187,6 +189,7 @@ function tipVerify() {
   if (!gs.length) { closeSheet(); return toast("No tip estimates to check"); }
   openSheet(shead("Tip estimates") + `<p class="hint" style="margin:0 4px">${gs.length} played gig${gs.length === 1 ? "" : "s"} with no tips written down, filled in from your usual. Fix any you remember, then verify. Not sure? Leave them: estimates still count, marked “est.”</p>
     <div class="card" style="margin-top:10px">${show.map(g => `<div class="row" style="gap:8px">${cal(g.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(g)}${esc(g.title)}</div><div class="t2 ell">${esc(subName(g) || (client(g.clientId) || {}).name || "")}</div></div><div style="flex:0 0 96px"><span class="mi sm"><b>$</b><input class="in tv" data-id="${g.id}" value="${tipEst(g)}" inputmode="decimal" aria-label="Tips for ${esc(g.title)}, ${fshort(g.date)}"></span></div></div>`).join("")}</div>
-    <button class="btn sbtn" onclick="tipVerifySave()">Verify these ${show.length}</button>`);
+    <button class="btn sbtn" data-keep="tips" onclick="tipVerifySave()">Verify these ${show.length}</button>`);
 }
-function tipVerifySave() { let n = 0; document.querySelectorAll(".tv").forEach(i => { const g = gig(i.dataset.id); if (g) { g.tips = num(i.value); n++; } }); closeSheet(); save(); toast(`Verified tips on ${n} gig${n === 1 ? "" : "s"}`); }
+// typed = you left without tapping Verify: only the ones you changed count as checked.
+function tipVerifySave(typed) { let n = 0; document.querySelectorAll(".tv").forEach(i => { if (typed && i.value === i.defaultValue) return; const g = gig(i.dataset.id); if (g) { g.tips = num(i.value); n++; } }); closeSheet(); save(); toast(`Verified tips on ${n} gig${n === 1 ? "" : "s"}`); }
