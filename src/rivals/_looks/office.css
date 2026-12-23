@@ -1,7 +1,9 @@
 /* Front Office: a good booking agent's desk. Banker's green in a chalk stripe on top, ivory ledger paper under it, brass only as a
    line, a warm serif for names of things and for money. Light = the desk by day; dark = the office late, one brass lamp on.
-   --br is the brass, --brl the thin line of it, --brt brass as words on the green. Brass is never a fill, so it can't be taken for the
-   gold tier or for "waiting". Paper (invoices, the set list) isn't touched. */
+   --br is the brass, --brl the thin line of it, --brt brass as words on the green. Brass is never a fill, and never around or inside a
+   gig, a client or a venue: there, metal means how good the pay is. --hd is every heading's one color. --key is an ivory key with a
+   smooth shine (no step behind the words); in the dark the main buttons are ivory keys too, so green is only ever "booked".
+   Paper (invoices, the set list) isn't touched. */
 @font-face{font-family:"Fraunces";font-weight:600;font-style:normal;font-display:swap;src:url("./fonts/fraunces-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"Fraunces";font-weight:700;font-style:normal;font-display:swap;src:url("./fonts/fraunces-latin-700-normal.woff2") format("woff2")}
 @font-face{font-family:"DM Serif Display";font-weight:400;font-style:normal;font-display:swap;src:url("./fonts/dm-serif-display-latin-400-normal.woff2") format("woff2")}
@@ -12,6 +14,7 @@ html[data-look=office]{--night:#0F2A22;--night2:#1B4034;
  --br:#B08A4E;--brl:rgba(176,138,78,.62);--brt:#DCC08D;--iv:#F6EFDD;
  --stripe:repeating-linear-gradient(90deg,rgba(246,239,221,.045) 0 1px,transparent 1px 8px);
  --felt:linear-gradient(#25503F 0,#1A3F32 49%,#143529 51%,#193D30 100%);
+ --key:linear-gradient(#FFFEFB 0,#FAF4E5 46%,#EDE4CC 100%);--hd:#1B4A3A;
  --gl:linear-gradient(rgba(255,250,235,.24) 0,rgba(255,250,235,.08) 49%,rgba(0,0,0,.07) 51%,rgba(255,250,235,.03) 100%)}
 html[data-look=office]:not(.dark){--bg:#F0E9D8;--bg0:rgba(240,233,216,0);--bar:rgba(240,233,216,.9);--wash:#FBF6E9;
  --ink:#1C231F;--mute:#665F50;--line:#E9E0CB;--field:#F4EDDC;--surf:#FFFDF7;--fill:#153A2D;--track:#E3DAC4;--soft:#F7F1E3;--edge:#D6C9AB;--ink2:#474537;--faint:#A0957D;
@@ -19,15 +22,14 @@ html[data-look=office]:not(.dark){--bg:#F0E9D8;--bg0:rgba(240,233,216,0);--bar:r
  --sh:0 0 0 1px rgba(122,98,54,.13),0 1px 2px rgba(58,44,18,.08),0 7px 18px rgba(58,44,18,.09);
  --t-home:#245873;--t-gigs:#8A4513;--t-people:#6A3C63;--t-money:#1F5F48;--t-more:#475A63;
  --g-ink:linear-gradient(#36705B 0,#1D4C3B 49%,#123B2D 51%,#1B4838 100%);
- --g-white:linear-gradient(#FFFEFB 0,#FBF6E9 49%,#F0E8D4 51%,#F8F2E3 100%)}
-html[data-look=office].dark{--night:#0A1C17;--night2:#12302A;--br:#C09A5C;--brl:rgba(192,154,92,.5);
+ --g-white:linear-gradient(#FFFEFB 0,#FAF5E8 46%,#F1E9D6 100%)}
+html[data-look=office].dark{--night:#0A1C17;--night2:#12302A;--hd:#DCC08D;--br:#C09A5C;--brl:rgba(192,154,92,.5);
  --bg:#0B1310;--bg0:rgba(11,19,16,0);--bar:rgba(11,19,16,.9);--wash:#1A2A22;
  --ink:#F3ECDB;--mute:#ABAE9F;--line:#27362F;--field:#21312A;--surf:#16231E;--fill:#294B3E;--track:#1B2A24;--soft:#22322B;--edge:#374A41;--ink2:#D5D0BF;--faint:#7F8B81;
  --blue:#92BCEE;--bluef:#2C62B0;--red:#FF8374;--redf:#CB3A29;--green:#2FA94B;--yellow:#F0B92A;--gray:#949B93;--warn:#F0BE4A;
  --badbg:#3A2220;--baded:#6B3A34;
  --sh:0 0 0 1px rgba(214,186,132,.1),0 8px 20px rgba(0,0,0,.38);
  --t-home:#2F6A8A;--t-gigs:#9C531F;--t-people:#7C4A75;--t-money:#28735A;--t-more:#546D77;
- --g-ink:linear-gradient(#437A65 0,#2A5B48 49%,#1F493A 51%,#295746 100%);
  --g-white:linear-gradient(#2C3F37 0,#23342D 49%,#1C2B25 51%,#22332C 100%);
  --g-none:linear-gradient(#3B4F46,#3B4F46)}
 html[data-look=office] :is(.paper,.setl,#print){--hf:'Bricolage Grotesque',-apple-system,system-ui,sans-serif;font-feature-settings:normal}
@@ -69,7 +71,7 @@ html[data-look=office] :is(.ra-place,.ra-pay b){font-family:var(--df);font-weigh
 html[data-look=office] .sec{font-family:var(--hf);font-weight:700;font-size:17px;line-height:18.2px;text-transform:none;font-variant-caps:small-caps;letter-spacing:.035em}
 html[data-look=office] .sec :is(span,button,.svd){font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-caps:normal;line-height:1.4}
 html[data-look=office] .sec>span{font-size:13px;letter-spacing:0}
-html[data-look=office].dark .sec{color:color-mix(in srgb,var(--tc) 34%,#F0DDB6)}html[data-look=office].dark .sec span{color:var(--mute)}
+html[data-look=office] .sec{color:var(--hd)}html[data-look=office].dark .sec span{color:var(--mute)}
 
 /* ---- Cards, rows, date tiles ---- */
 html[data-look=office] :is(.card,.csteps,.tile,.mtab,.rb-pre){border-radius:15px}
@@ -83,13 +85,13 @@ html[data-look=office] .cal{border-radius:8px;box-shadow:0 0 0 1px var(--edge),0
 html[data-look=office].dark .cal{box-shadow:0 0 0 1px #40544A}
 html[data-look=office] .cal b{background-image:radial-gradient(circle at 11px 0,rgba(255,250,235,.95) 0 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 11px) 0,rgba(255,250,235,.95) 0 2.2px,transparent 2.8px),var(--gl)}
 html[data-look=office] .cal i{font-family:var(--hf)}
-/* A gig's number, stamped like a docket. */
-html[data-look=office] .gno{font-family:var(--hf);font-weight:600;letter-spacing:.01em;border-radius:4px;background:none;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--brl)}
-html[data-look=office] .tl-i[data-call]{outline-width:1.5px;outline-color:var(--br)}
-html[data-look=office] .tl-i[data-call]::before{border-radius:6px;box-shadow:0 0 0 1.5px var(--br),0 0 0 4px var(--wash)}
+/* A gig's number: a plain ivory docket. The pay pick is the only metal on a gig's row. */
+html[data-look=office] .gno{font-family:var(--hf);font-weight:600;letter-spacing:.01em;border-radius:4px;background:var(--gnb,#EFE8D7);color:var(--ink2);box-shadow:none}html[data-look=office].dark .gno{--gnb:#263830}
+html[data-look=office] .tl-i[data-call]{outline-width:2px;outline-color:var(--cc)}
+html[data-look=office] .tl-i[data-call]::before{top:-17px;border-radius:6px;box-shadow:0 0 0 3px var(--wash)}
 html[data-look=office] .call-next{--cc:#17402F}html[data-look=office] .call-last{--cc:#4C5550}
-html[data-look=office].dark .call-next{--cc:#24604A}
-html[data-look=office] .mline{font-family:var(--hf);font-size:14px;line-height:15.4px;font-weight:700;text-transform:none;font-variant-caps:small-caps;letter-spacing:.05em}
+html[data-look=office].dark .call-next{--cc:#EFE6CE}html[data-look=office].dark .call-next[data-call]::before{color:#153A2D}
+html[data-look=office] .mline{font-family:var(--hf);font-size:14px;line-height:15.4px;font-weight:700;text-transform:none;font-variant-caps:small-caps;letter-spacing:.05em;color:var(--hd)}
 html[data-look=office] .mline::after{height:1px;opacity:1;background:linear-gradient(90deg,var(--brl),transparent)}
 html[data-look=office] .pageend::before{background:linear-gradient(270deg,var(--brl),transparent)}html[data-look=office] .pageend::after{background:linear-gradient(90deg,var(--brl),transparent)}
 
@@ -99,6 +101,8 @@ html[data-look=office] .btn.sbtn{box-shadow:inset 0 0 0 1px var(--br),inset 0 2p
 html[data-look=office] .btn2,html[data-look=office].dark .btn2{border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 1px var(--edge),0 1px 3px rgba(58,44,18,.12)}
 html[data-look=office].dark .btn2{box-shadow:inset 0 1px 0 rgba(255,250,235,.1),0 0 0 1px #42564C,0 1px 3px rgba(0,0,0,.3)}
 html[data-look=office] :is(.btn.sm,.btn2.sm){border-radius:8px}
+html[data-look=office].dark :is(.btn:not(.red),.chip.on,.vbar button.on,.dv-o.on .dv-l){background:var(--key);color:#153A2D;text-shadow:none}
+html[data-look=office].dark .btn:not(.red){box-shadow:inset 0 0 0 1px var(--br),inset 0 2px 0 rgba(255,255,255,.7),0 1px 4px rgba(0,0,0,.4)}html[data-look=office].dark .btn.sbtn{box-shadow:inset 0 0 0 1px var(--br),inset 0 2px 0 rgba(255,255,255,.7),0 8px 22px rgba(0,0,0,.4)}
 html[data-look=office] .btn:active{box-shadow:inset 0 0 0 1.5px var(--brt),inset 0 2px 5px rgba(0,0,0,.3)}
 html[data-look=office] .btn.red{background:linear-gradient(#DD5F4E 0,#C63F2E 49%,#B02D1D 51%,#BC3827 100%);box-shadow:inset 0 0 0 1px rgba(80,12,4,.35),inset 0 2px 0 rgba(255,250,235,.25),0 1px 3px rgba(60,20,10,.35)}
 html[data-look=office]:not(.dark) .chip:not(.on,.ask,.clr){border-radius:9px;box-shadow:inset 0 0 0 1px var(--edge)}html[data-look=office] .chip{border-radius:9px}
@@ -108,7 +112,7 @@ html[data-look=office].dark .chip:not(.ask,.clr){box-shadow:inset 0 0 0 1px #425
 html[data-look=office] :is(.segbar,.seg,.unit){background:linear-gradient(#0F2E24,#1A4133);box-shadow:inset 0 2px 5px rgba(0,0,0,.42),inset 0 0 0 1px rgba(8,24,18,.5),0 1px 0 rgba(255,250,235,.7);border-radius:11px}
 html[data-look=office].dark :is(.segbar,.seg,.unit){background:linear-gradient(#07120E,#10241D);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),inset 0 0 0 1px rgba(192,154,92,.24)}
 html[data-look=office] :is(.segbar,.seg,.unit) button{color:#E2DCC8}
-html[data-look=office] :is(.sg-hl,.seg button.on,.unit button.on),html[data-look=office].dark :is(.sg-hl,.seg button.on,.unit button.on){background:linear-gradient(#FFFEFB 0,#FAF4E5 49%,#EDE3CB 51%,#F6EFDD 100%);border-radius:8px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
+html[data-look=office] :is(.sg-hl,.seg button.on,.unit button.on),html[data-look=office].dark :is(.sg-hl,.seg button.on,.unit button.on){background:var(--key);border-radius:8px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
 html[data-look=office] :is(.segbar,.seg,.unit) button.on,html[data-look=office].dark .segbar button.on{color:#153A2D;font-weight:700}
 html[data-look=office] .wheel{-webkit-mask-image:none;mask-image:none;border-radius:13px;background:linear-gradient(#0F2E24,#1A4133);box-shadow:inset 0 2px 5px rgba(0,0,0,.42)}
 html[data-look=office].dark .wheel{background:linear-gradient(#07120E,#10241D)}
@@ -131,10 +135,10 @@ html[data-look=office] :is(.ra-card,.ra-big,.ra-pay,.fk-nopay){color:var(--iv)}
 html[data-look=office] :is(.ra-date,.ra-sub,.ra-pay span),html[data-look=office] .ra-card .ra-q .ra-no{color:#DAD8C6}
 html[data-look=office] .fk-lab{color:var(--brt)}
 html[data-look=office] .ra-low i{background:var(--brt);opacity:1}
-html[data-look=office] .ra-time{letter-spacing:-.02em}
-html[data-look=office] .ra-card{border-radius:18px;box-shadow:0 10px 26px rgba(24,32,18,.34),inset 0 1px 0 rgba(255,250,235,.16);outline:1px solid var(--brl);outline-offset:-7px}
-html[data-look=office] .ra-st{border-radius:7px;color:var(--iv);background:rgba(246,239,221,.12);box-shadow:inset 0 0 0 1px rgba(220,192,141,.4)}
-html[data-look=office] :is(.ra-foot .btn2,.ra-card .ra-q .btn2){background:linear-gradient(#FFFEFB 0,#FBF6E9 49%,#EFE6D0 51%,#F8F2E3 100%);color:#17332A;box-shadow:inset 0 0 0 1px var(--br),0 2px 8px rgba(0,0,0,.38)}
+html[data-look=office] .ra-time{letter-spacing:-.02em}html[data-look=office] .ra-time:has(small){margin-left:1px}html[data-look=office] .ra-time>.fk-lab{margin-left:0}
+html[data-look=office] .ra-card{border-radius:18px;box-shadow:0 10px 26px rgba(24,32,18,.34),inset 0 1px 0 rgba(255,250,235,.16);outline:1px solid rgba(246,239,221,.17);outline-offset:-7px}
+html[data-look=office] .ra-st{border-radius:7px;color:var(--iv);background:rgba(246,239,221,.12);box-shadow:inset 0 0 0 1px rgba(246,239,221,.26)}
+html[data-look=office] :is(.ra-foot .btn2,.ra-card .ra-q .btn2){background:var(--key);color:#17332A;box-shadow:inset 0 0 0 1px var(--br),0 2px 8px rgba(0,0,0,.38)}
 html[data-look=office] .ra-card .ra-q.done>span{color:var(--iv)}
 
 /* ---- Status, money ---- */
@@ -142,10 +146,12 @@ html[data-look=office] .stbar{border-radius:11px}
 html[data-look=office] .stbar .s-ink{background:#17171C}html[data-look=office].dark .stbar .s-ink{background:#050807;box-shadow:inset 0 0 0 1px #5B6860}
 html[data-look=office] .gl-green{background:linear-gradient(#3B8468 0,#286A52 49%,#1D5842 51%,#24634C 100%)}
 html[data-look=office] .gl-navy{background:linear-gradient(#4B668C 0,#365177 49%,#294266 51%,#31496F 100%)}
-html[data-look=office] .gl-gray{background:linear-gradient(#7E7867 0,#676151 49%,#565142 51%,#5F5A4A 100%)}
+html[data-look=office] .gl-gray{background:linear-gradient(#4E6169 0,#374A53 49%,#273841 51%,#2F424B 100%)}
 html[data-look=office] .gl-red{background:linear-gradient(#B5574B 0,#9F4337 49%,#8F392E 51%,#7D3026 100%)}
 html[data-look=office] .stat,html[data-look=office].dark .stat{border-radius:10px;background:linear-gradient(var(--soft),var(--field));box-shadow:inset 0 0 0 1px var(--edge)}
 html[data-look=office] .bars i{border-radius:3px 3px 0 0}
+/* A client's take-home by month: one green, like Money's year, not a color per month. */
+html[data-look=office] .bars>div>i:not([style*="--track"]){background:#4C9A74!important;opacity:1!important}html[data-look=office].dark .bars>div>i:not([style*="--track"]){background:#4FA57B!important}
 
 /* ---- Pop-ups, questions, messages, setup ---- */
 html[data-look=office] .ov{background:rgba(10,24,18,.5)}html[data-look=office] .ov+.ov{background:rgba(10,24,18,.3)}
@@ -155,7 +161,7 @@ html[data-look=office] .sheet{border-radius:20px 20px 0 0;box-shadow:0 -1.5px 0 
 html[data-look=office]:not(.dark) .sheet{--bg:#F6F0E2;--bar:rgba(246,240,226,.9)}html[data-look=office].dark .sheet{--bg:#101C17;--surf:#1A2923;--bar:rgba(16,28,23,.9)}
 html[data-look=office] .grab{background:var(--br)}
 html[data-look=office] .shead h2{font-family:var(--df);font-weight:400;font-size:26px;line-height:27.6px}
-html[data-look=office] .askbox{border-radius:16px;outline:1px solid var(--brl);outline-offset:-5px}
+html[data-look=office] .askbox{border-radius:16px;outline:1.5px solid var(--br);outline-offset:-1px}
 html[data-look=office] .toast{border-radius:9px;color:#FBF6E9;background:#153A2D;box-shadow:inset 0 0 0 1px var(--brl),0 8px 22px rgba(10,24,18,.36)}
 html[data-look=office].dark .toast{background:#F3ECDB;color:#153A2D;box-shadow:inset 0 0 0 1.5px var(--br),0 8px 22px rgba(0,0,0,.5)}
 html[data-look=office] .wiz{background:var(--night2)}html[data-look=office] .wz-top{background:var(--stripe),linear-gradient(var(--night),var(--night2))}
@@ -170,16 +176,38 @@ html[data-look=office] .fk-lab{font-family:var(--hf);font-weight:600;font-size:1
 html[data-look=office] .rb-door,html[data-look=office] .rb-pre.on{color:var(--iv);background:var(--stripe),radial-gradient(90% 130% at 96% 0,rgba(222,184,112,.26),transparent 70%),linear-gradient(#25503F,#123327);box-shadow:var(--sh),inset 0 0 0 1px var(--brl)}
 html[data-look=office] .rb-door{border-radius:15px}html[data-look=office] :is(.rb-door .t2,.rb-pre.on span){color:#DAD8C6}
 html[data-look=office] .rb-dials i:not(.on){background:#0F2A22}
-html[data-look=office] :is(.rb-undo,.rb-pullb){background:var(--gl),#153A2D}html[data-look=office] .rb-undo{border-radius:14px;box-shadow:inset 0 0 0 1px var(--brl),0 10px 30px rgba(10,24,18,.42)}html[data-look=office] .rb-undo .lnk{color:var(--brt)}
+html[data-look=office] .rb-pullb{background:var(--gl),#153A2D}html[data-look=office] .rb-undo{background:linear-gradient(#24513F,#12332A)}html[data-look=office].dark .rb-undo .btn2{background:var(--key);color:#153A2D;box-shadow:inset 0 0 0 1px var(--br)}html[data-look=office] .rb-undo{border-radius:14px;box-shadow:inset 0 0 0 1px var(--brl),0 10px 30px rgba(10,24,18,.42)}html[data-look=office] .rb-undo .lnk{color:var(--brt)}
 html[data-look=office] .toast.ra-bar{color:#FBF6E9;background:#153A2D}
 html[data-look=office]:not(.dark) .tag.primary,html[data-look=office]:not(.dark) .rec{background:#E4EAF0;color:#27568F}html[data-look=office]:not(.dark) .tag.ap{background:#E2EFDD;color:#1E6B34}
-html[data-look=office] .mgrp::before{background:linear-gradient(135deg,#8A6630 0,#E2C894 24%,#A67F42 48%,#EBD6A8 70%,#8A6630 100%)}
-html[data-look=office] .fgig{outline:1px solid var(--brl);outline-offset:-6px}
+html[data-look=office] .mgrp::before{background:linear-gradient(135deg,#1F5F48 0,#8FC0AA 24%,#2C7259 48%,#B4D6C6 70%,#1F5F48 100%)}
+html[data-look=office] .fgig{outline:1px solid var(--edge);outline-offset:-6px}
 /* Motion: a message lands like a rubber stamp; a pressed button's brass line lights up (above). */
 @keyframes office-stamp{from{scale:1.09;opacity:0}60%{scale:.985;opacity:1}to{scale:1}}
 @media (prefers-reduced-motion:no-preference){html[data-look=office] .toast{animation:office-stamp .2s cubic-bezier(.3,.7,.3,1)}}
-html[data-look=office] .rb-how .btn2:first-child{color:#FBF6E9;background:var(--g-ink);box-shadow:inset 0 0 0 1px var(--br),0 2px 6px rgba(20,30,20,.3)}
+html[data-look=office].dark .rb-how .btn2:first-child{color:#153A2D;background:var(--key)}html[data-look=office]:not(.dark) .rb-how .btn2:first-child{color:#FBF6E9;background:var(--g-ink)}html[data-look=office] .rb-how .btn2:first-child{box-shadow:inset 0 0 0 1px var(--br),0 2px 6px rgba(20,30,20,.3)}
 html[data-look=office] .rb-mi{color:#F6EFDD;box-shadow:inset 0 0 0 1px var(--brl)}
 html[data-look=office] :is(.rf-s h3,.cans b,.dv-h h2,.dv-line){font-weight:600}
 html[data-look=office] .rb-dials i:not(.on)::after{background:#8FA699}
-@media (max-width:350px){html[data-look=office] .stat:not(.ng-s .stat) .v:not([style*=font-size]){font-size:17.5px;line-height:26.4px;letter-spacing:-.01em}html[data-look=office] .f>span:not(.mi){font-size:14px;letter-spacing:0}}
+@media (max-width:350px){html[data-look=office] .stat:not(.ng-s .stat) .v:not([style*=font-size]){font-size:17.5px;line-height:21.6px;letter-spacing:-.01em}html[data-look=office] .segbar:not(.many) button{flex:1 1 0;padding:0 1px;font-size:12px;letter-spacing:-.02em}html[data-look=office] .cbtns:has(>:nth-child(4))>*{letter-spacing:-.025em}html[data-look=office] .f>span:not(.mi){font-size:14px;letter-spacing:0}}
+
+/* ---- After the designer's review ---- */
+/* The New gig tiles, dressed like every other form: small capitals over a value, money in the serif. */
+html[data-look=office] .ra-t small{font-family:var(--hf);font-size:14.5px;line-height:18.85px;font-weight:700;letter-spacing:.02em;font-variant-caps:small-caps}
+html[data-look=office] :is(.ra-t[onclick*="'pay'"].has b,.dl[onclick*="'pay'"] .v b.num){font-family:var(--hf);font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+/* "+ Add" and "+ Flyer" are things to tap, not amounts. */
+html[data-look=office] :is(.row[onclick^=payoutForm]>.num.t2,.row[onclick^=tipsForm]:not(:has(.t2))>.num[style*="--mute"],#g_exp:not(:has(.t2))>.num){font-family:inherit}html[data-look=office] .row>b.add{font-family:inherit;color:var(--blue)}
+/* Example text in a box: lighter than what you type, still easy to read. */
+html[data-look=office] :is(input,textarea)::placeholder{color:#776D58;opacity:1;font-weight:400}html[data-look=office].dark :is(input,textarea)::placeholder{color:#93A095}
+/* Not ready yet: a flat card, not faded words. */
+html[data-look=office] .soon{opacity:1}html[data-look=office] .card.soon{background:none;box-shadow:inset 0 0 0 1px var(--edge)}html[data-look=office] .soon .t1{color:var(--mute)}html[data-look=office] .soon .t2{color:var(--ink2)}
+/* Small labels inside a page wear the small capitals too; a label that is a whole sentence stays in plain small letters. */
+html[data-look=office] .kicker:not(.nh *){font-family:var(--hf);font-size:15px;line-height:18.85px;letter-spacing:.03em;text-transform:none;font-variant-caps:small-caps}
+html[data-look=office] .f:has(#c_dg,#s_tipFloor,#o_fee,#lk_tip,#cal_gwords,#a_code)>span:first-child{font-family:Inter,-apple-system,system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:0;font-variant-caps:normal}
+/* Little tags: seen on a dark card, and "Starting" isn't a green light. */
+html[data-look=office].dark .tag:not(.primary,.ap){background:#2E4238}
+html[data-look=office] .tag[style*="--fill"]{background:var(--soft)!important;color:var(--ink2)!important;box-shadow:inset 0 0 0 1px var(--edge)}
+html[data-look=office] .fk-bar strong small{font-family:Inter,-apple-system,system-ui,sans-serif}
+/* The fold on a client's page: a card like the others. */
+html[data-look=office] .fk-cmore>summary{border-radius:15px}
+/* Small iPhones: the little (i) on a Fun stats box ran out of the box; it sits in the corner, in room that was empty. */
+@media (max-width:350px){html[data-look=office] .stat.lite{position:relative;padding-left:9px;padding-right:6px}html[data-look=office] .stat.lite .k{letter-spacing:-.03em}html[data-look=office] .stat.lite .k>span{position:absolute;right:8px;bottom:9px}}
