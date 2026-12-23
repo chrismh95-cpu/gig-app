@@ -498,7 +498,7 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
   });
   test("Home: Needs you, then Money; check-ins live in Marketing and only reach Home when nothing else needs you", async () => {
     await ph.run(() => tab("home")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec, #needs > .sec, .ngig h2")].map(e => e.firstChild!.textContent!.split(":")[0]))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
+    expect(await ph.run(() => [...document.querySelectorAll("#app > .sec, #needs > .sec, #hsw > .ngig h2")].map(e => e.firstChild!.textContent!.split(":")[0]))).toEqual(["Next gig", "Needs you", "Money", "Coming up"]);
     const has = () => ph.run(() => /Check in with/.test(document.querySelector("#app")!.textContent!));
     expect(await ph.run(() => marketingNeeds().length)).toBeGreaterThan(0); expect(await has()).toBe(false);
     await ph.run(() => tab("marketing")); expect(await has()).toBe(true);
