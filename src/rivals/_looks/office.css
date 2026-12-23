@@ -10,7 +10,7 @@
 html[data-look=office]{--night:#0F2A22;--night2:#1B4034;
  --hf:"Fraunces",Georgia,"Times New Roman",serif;--df:"DM Serif Display","Fraunces",Georgia,serif;
  --br:#B08A4E;--brl:rgba(176,138,78,.62);--brt:#DCC08D;--iv:#F6EFDD;
- --stripe:repeating-linear-gradient(90deg,rgba(246,239,221,.05) 0 1px,transparent 1px 8px);
+ --stripe:repeating-linear-gradient(90deg,rgba(246,239,221,.045) 0 1px,transparent 1px 8px);
  --felt:linear-gradient(#25503F 0,#1A3F32 49%,#143529 51%,#193D30 100%);
  --gl:linear-gradient(rgba(255,250,235,.24) 0,rgba(255,250,235,.08) 49%,rgba(0,0,0,.07) 51%,rgba(255,250,235,.03) 100%)}
 html[data-look=office]:not(.dark){--bg:#F0E9D8;--bg0:rgba(240,233,216,0);--bar:rgba(240,233,216,.9);--wash:#FBF6E9;
@@ -26,7 +26,8 @@ html[data-look=office].dark{--night:#0A1C17;--night2:#12302A;--br:#C09A5C;--brl:
  --blue:#92BCEE;--bluef:#2C62B0;--red:#FF8374;--redf:#CB3A29;--green:#2FA94B;--yellow:#F0B92A;--gray:#949B93;--warn:#F0BE4A;
  --badbg:#3A2220;--baded:#6B3A34;
  --sh:0 0 0 1px rgba(214,186,132,.1),0 8px 20px rgba(0,0,0,.38);
- --g-ink:linear-gradient(#4E8A73 0,#33664F 49%,#275443 51%,#316350 100%);
+ --t-home:#2F6A8A;--t-gigs:#9C531F;--t-people:#7C4A75;--t-money:#28735A;--t-more:#546D77;
+ --g-ink:linear-gradient(#437A65 0,#2A5B48 49%,#1F493A 51%,#295746 100%);
  --g-white:linear-gradient(#2C3F37 0,#23342D 49%,#1C2B25 51%,#22332C 100%);
  --g-none:linear-gradient(#3B4F46,#3B4F46)}
 html[data-look=office] :is(.paper,.setl,#print){--hf:'Bricolage Grotesque',-apple-system,system-ui,sans-serif;font-feature-settings:normal}
@@ -37,7 +38,7 @@ html[data-look=office] .nh::before{background:var(--stripe),linear-gradient(var(
 html[data-look=office] .nh.ra-stage::before,html[data-look=office] .ra-card{background:var(--stripe),radial-gradient(95% 62% at 92% 4%,rgba(222,184,112,.34),rgba(222,184,112,.12) 42%,transparent 72%),linear-gradient(var(--night),var(--night2))}
 html[data-look=office] body::before{background:linear-gradient(90deg,rgba(74,56,20,.15),rgba(74,56,20,.045) 9px,rgba(74,56,20,0) 22px,rgba(74,56,20,0) calc(100% - 22px),rgba(74,56,20,.045) calc(100% - 9px),rgba(74,56,20,.15)),var(--bg)}
 html[data-look=office] .nh::after{border-radius:20px 20px 0 0;background:linear-gradient(90deg,rgba(74,56,20,.15),rgba(74,56,20,.045) 9px,rgba(74,56,20,0) 22px,rgba(74,56,20,0) calc(100% - 22px),rgba(74,56,20,.045) calc(100% - 9px),rgba(74,56,20,.15)),linear-gradient(var(--wash),var(--bg));
- box-shadow:0 -1.5px 0 var(--br),0 -9px 22px rgba(3,12,9,.36)}
+ box-shadow:0 -1.5px 0 var(--br),0 -9px 22px rgba(3,12,9,.36);clip-path:inset(-40px 0 1px 0)}
 html[data-look=office].dark .nh::after{background:radial-gradient(70% 210px at 50% 0,rgba(222,184,112,.13),transparent),linear-gradient(var(--wash),var(--bg))}
 html[data-look=office].dark body::before{background:var(--bg)}
 html[data-look=office] .nh{color:var(--iv)}
@@ -58,13 +59,14 @@ html[data-look=office] nav.tabs .on svg{color:#1B4A3A}
 
 /* ---- Type: serif for headings, names of things and money; small capitals for labels; figures in columns ---- */
 html[data-look=office] body{font-variant-numeric:lining-nums}
-html[data-look=office] :is(h1,h2,.ra-time,.ra-place,.ra-pay b,.pill,.num,.tile .v,.stat .v){font-synthesis:none}
 html[data-look=office] :is(.nh h1,.ra-top h1,.ra-time,.wz-body h1,.chead h1){font-family:var(--df);font-weight:400;letter-spacing:-.005em}
 html[data-look=office] :is(.pill,.stat .v,.tile .v,.fk-bar strong,.fk-owe>b,.ra-pay b,.cans b,.dl .num){font-variant-numeric:lining-nums tabular-nums}
 html[data-look=office] h2{letter-spacing:-.005em}
-html[data-look=office] :is(.pill,.stat .v,.ra-pay b,.tile .v){font-weight:700}
-html[data-look=office] .sec{font-family:var(--hf);font-weight:700;font-size:17px;line-height:18px;text-transform:none;font-variant-caps:small-caps;letter-spacing:.035em}
-html[data-look=office] .sec :is(span,button,.svd){font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-caps:normal}
+html[data-look=office] :is(.pill,.stat .v,.tile .v,.cal i,.fk-mon-t,.rb-vs-t,.rb-door .t1,.rb-pre b,.w-s.c b,h2){font-weight:600}
+html[data-look=office] :is(.row>.num,.row>b,.rb-owe-t>b,.fk-bar strong,.ra-br b,.sec b.num,.mp-h b){font-family:var(--hf);font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+html[data-look=office] :is(.ra-place,.ra-pay b){font-family:var(--df);font-weight:400;letter-spacing:0}
+html[data-look=office] .sec{font-family:var(--hf);font-weight:700;font-size:17px;line-height:18.2px;text-transform:none;font-variant-caps:small-caps;letter-spacing:.035em}
+html[data-look=office] .sec :is(span,button,.svd){font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-caps:normal;line-height:1.4}
 html[data-look=office] .sec>span{font-size:13px;letter-spacing:0}
 html[data-look=office].dark .sec{color:color-mix(in srgb,var(--tc) 34%,#F0DDB6)}html[data-look=office].dark .sec span{color:var(--mute)}
 
@@ -79,7 +81,7 @@ html[data-look=office] .metal-card{border-radius:18px}html[data-look=office] .me
 html[data-look=office] .cal{border-radius:8px;box-shadow:0 0 0 1px var(--edge),0 2px 5px rgba(58,44,18,.14)}
 html[data-look=office].dark .cal{box-shadow:0 0 0 1px #40544A}
 html[data-look=office] .cal b{background-image:radial-gradient(circle at 11px 0,rgba(255,250,235,.95) 0 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 11px) 0,rgba(255,250,235,.95) 0 2.2px,transparent 2.8px),var(--gl)}
-html[data-look=office] .cal i{font-family:var(--hf);font-weight:700}
+html[data-look=office] .cal i{font-family:var(--hf)}
 /* A gig's number, stamped like a docket. */
 html[data-look=office] .gno{font-family:var(--hf);font-weight:600;letter-spacing:.01em;border-radius:4px;background:none;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--brl)}
 html[data-look=office] .tl-i[data-call]{outline-width:1.5px;outline-color:var(--br)}
@@ -98,18 +100,18 @@ html[data-look=office].dark .btn2{box-shadow:inset 0 1px 0 rgba(255,250,235,.1),
 html[data-look=office] :is(.btn.sm,.btn2.sm){border-radius:8px}
 html[data-look=office] .btn:active{box-shadow:inset 0 0 0 1.5px var(--brt),inset 0 2px 5px rgba(0,0,0,.3)}
 html[data-look=office] .btn.red{background:linear-gradient(#DD5F4E 0,#C63F2E 49%,#B02D1D 51%,#BC3827 100%);box-shadow:inset 0 0 0 1px rgba(80,12,4,.35),inset 0 2px 0 rgba(255,250,235,.25),0 1px 3px rgba(60,20,10,.35)}
-html[data-look=office] .chip{border-radius:9px}
+html[data-look=office]:not(.dark) .chip:not(.on,.ask,.clr){border-radius:9px;box-shadow:inset 0 0 0 1px var(--edge)}html[data-look=office] .chip{border-radius:9px}
 html[data-look=office] .chip.on{color:#FBF6E9;box-shadow:inset 0 0 0 1px var(--brl),inset 0 2px 0 rgba(255,250,235,.18)}
-html[data-look=office].dark .chip{box-shadow:0 0 0 1px #42564C}html[data-look=office].dark .chip.on{box-shadow:inset 0 0 0 1px var(--brl)}
+html[data-look=office].dark .chip:not(.ask,.clr){box-shadow:inset 0 0 0 1px #42564C}html[data-look=office].dark .chip.on:not(.ask,.clr){box-shadow:inset 0 0 0 1px var(--brl)}
 /* Switch bars: a groove cut in the green, with an ivory key in it. */
 html[data-look=office] :is(.segbar,.seg,.unit){background:linear-gradient(#0F2E24,#1A4133);box-shadow:inset 0 2px 5px rgba(0,0,0,.42),inset 0 0 0 1px rgba(8,24,18,.5),0 1px 0 rgba(255,250,235,.7);border-radius:11px}
 html[data-look=office].dark :is(.segbar,.seg,.unit){background:linear-gradient(#07120E,#10241D);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),inset 0 0 0 1px rgba(192,154,92,.24)}
 html[data-look=office] :is(.segbar,.seg,.unit) button{color:#E2DCC8}
-html[data-look=office] :is(.sg-hl,.seg button.on,.unit button.on){background:linear-gradient(#FFFEFB 0,#FAF4E5 49%,#EDE3CB 51%,#F6EFDD 100%);border-radius:8px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
+html[data-look=office] :is(.sg-hl,.seg button.on,.unit button.on),html[data-look=office].dark :is(.sg-hl,.seg button.on,.unit button.on){background:linear-gradient(#FFFEFB 0,#FAF4E5 49%,#EDE3CB 51%,#F6EFDD 100%);border-radius:8px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
 html[data-look=office] :is(.segbar,.seg,.unit) button.on,html[data-look=office].dark .segbar button.on{color:#153A2D;font-weight:700}
-html[data-look=office] .wheel{border-radius:13px;background:linear-gradient(#0F2E24,#1A4133);box-shadow:inset 0 2px 5px rgba(0,0,0,.42)}
+html[data-look=office] .wheel{-webkit-mask-image:none;mask-image:none;border-radius:13px;background:linear-gradient(#0F2E24,#1A4133);box-shadow:inset 0 2px 5px rgba(0,0,0,.42)}
 html[data-look=office].dark .wheel{background:linear-gradient(#07120E,#10241D)}
-html[data-look=office] .w-win,html[data-look=office].dark .w-win{background:linear-gradient(#FFFEFB,#F3EBD7);border-radius:9px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
+html[data-look=office] .w-win,html[data-look=office].dark :is(.w-win,.segbar .w-win){background:linear-gradient(#FFFEFB,#F3EBD7);border-radius:9px;box-shadow:inset 0 0 0 1px var(--br),0 1px 3px rgba(0,0,0,.4)}
 html[data-look=office] .w-s:not(.c) :is(b,small){color:#E2DCC8}html[data-look=office] .w-s i{color:var(--brt)}
 html[data-look=office] .w-s.c small{color:#665F50}html[data-look=office].dark .w-s.c b{color:#1C231F!important}
 html[data-look=office] .switch input:checked+i,html[data-look=office].dark .switch input:checked+i{background:linear-gradient(#1C5140,#2C7259);box-shadow:inset 0 0 0 1px var(--brl)}
@@ -149,11 +151,29 @@ html[data-look=office] .ov{background:rgba(10,24,18,.5)}html[data-look=office] .
 html[data-look=office] .askov{background:rgba(10,24,18,.56)}
 html[data-look=office].dark .ov{background:rgba(2,7,5,.66)}html[data-look=office].dark .askov{background:rgba(2,7,5,.7)}
 html[data-look=office] .sheet{border-radius:20px 20px 0 0;box-shadow:0 -1.5px 0 var(--br),0 -10px 30px rgba(6,16,11,.3)}
+html[data-look=office]:not(.dark) .sheet{--bg:#F6F0E2;--bar:rgba(246,240,226,.9)}html[data-look=office].dark .sheet{--bg:#101C17;--surf:#1A2923;--bar:rgba(16,28,23,.9)}
 html[data-look=office] .grab{background:var(--br)}
 html[data-look=office] .shead h2{font-family:var(--df);font-weight:400;font-size:26px;line-height:27.6px}
-html[data-look=office] .askbox{border-radius:16px;outline:1px solid var(--brl);outline-offset:-7px}
+html[data-look=office] .askbox{border-radius:16px;outline:1px solid var(--brl);outline-offset:-5px}
 html[data-look=office] .toast{border-radius:9px;color:#FBF6E9;background:#153A2D;box-shadow:inset 0 0 0 1px var(--brl),0 8px 22px rgba(10,24,18,.36)}
 html[data-look=office].dark .toast{background:#F3ECDB;color:#153A2D;box-shadow:inset 0 0 0 1.5px var(--br),0 8px 22px rgba(0,0,0,.5)}
 html[data-look=office] .wiz{background:var(--night2)}html[data-look=office] .wz-top{background:var(--stripe),linear-gradient(var(--night),var(--night2))}
 html[data-look=office] .wz-body{border-radius:20px 20px 0 0;box-shadow:0 -1.5px 0 var(--br)}
 html[data-look=office] .wz-top progress{background:rgba(246,239,221,.18)}html[data-look=office] .wz-top progress::-webkit-progress-value{background:var(--brt)}
+
+/* Small capitals for the labels on boxes and rows too, each line as tall as it was. */
+html[data-look=office] .f>span:not(.mi),html[data-look=office] .dl .k{font-family:var(--hf);font-weight:700;font-size:14.5px;line-height:16.8px;letter-spacing:.02em;text-transform:none;font-variant-caps:small-caps}
+html[data-look=office] .dl .k{line-height:16.2px}
+html[data-look=office] .fk-lab{font-family:var(--hf);font-weight:600;font-size:17px;line-height:13px;letter-spacing:.06em;text-transform:none;font-variant-caps:small-caps}
+/* The two big dark blocks in More: the same striped green, in a brass line. */
+html[data-look=office] .rb-door,html[data-look=office] .rb-pre.on{color:var(--iv);background:var(--stripe),radial-gradient(90% 130% at 96% 0,rgba(222,184,112,.26),transparent 70%),linear-gradient(#25503F,#123327);box-shadow:var(--sh),inset 0 0 0 1px var(--brl)}
+html[data-look=office] .rb-door{border-radius:15px}html[data-look=office] :is(.rb-door .t2,.rb-pre.on span){color:#DAD8C6}
+html[data-look=office] .rb-dials i:not(.on){background:#0F2A22}
+html[data-look=office] :is(.rb-undo,.rb-pullb){background:var(--gl),#153A2D}html[data-look=office] .rb-undo{border-radius:14px;box-shadow:inset 0 0 0 1px var(--brl),0 10px 30px rgba(10,24,18,.42)}html[data-look=office] .rb-undo .lnk{color:var(--brt)}
+html[data-look=office] .toast.ra-bar{color:#FBF6E9;background:#153A2D}
+html[data-look=office]:not(.dark) .tag.primary,html[data-look=office]:not(.dark) .rec{background:#E4EAF0;color:#27568F}html[data-look=office]:not(.dark) .tag.ap{background:#E2EFDD;color:#1E6B34}
+html[data-look=office] .mgrp::before{background:linear-gradient(135deg,#8A6630 0,#E2C894 24%,#A67F42 48%,#EBD6A8 70%,#8A6630 100%)}
+html[data-look=office] .fgig{outline:1px solid var(--brl);outline-offset:-6px}
+/* Motion: a message lands like a rubber stamp; a pressed button's brass line lights up (above). */
+@keyframes office-stamp{from{scale:1.09;opacity:0}60%{scale:.985;opacity:1}to{scale:1}}
+@media (prefers-reduced-motion:no-preference){html[data-look=office] .toast{animation:office-stamp .2s cubic-bezier(.3,.7,.3,1)}}
