@@ -73,17 +73,20 @@ describe.each(DAYS)("opened on %s", (_, y, m, day) => {
     expect(owing.map((g: any) => [nm(g), owed(g), isLate(g)])).toEqual([["The Grumbling Badger", 450, true], ["Dockside Supper Club", 500, true], ["Ellery Family", 900, false], ["Quiet Pines Lodge", 350, false], ["Rusty Kayak Brewing", 600, false]]);
     expect(owing.filter(isLate).sort((a: any, b: any) => dueDate(a).localeCompare(dueDate(b)))[0]).toBe(owing[0]);   // the oldest by date and by due date
     const due = d.clients.filter((c: any) => campDue(c.id)).map((c: any) => c.id); expect(due.sort()).toEqual(["c_books", "c_cannery", "c_turnip"]); expect(stats("c_cannery")).toMatchObject({ last: addD(t, -152), next: undefined, owe: 0 });
+    for (let n = 1; n < 8; n++) if (new Date(addD(t, n) + "T12:00").getDay() === 6) expect(on(d, n)).toEqual([]);   // free this Saturday
     expect(d.links.length).toBe(3); expect(d.expenses.length).toBeGreaterThan(4); expect(d.gear.length).toBeGreaterThan(4); expect(d.settings.car.mpg).toBe(24); expect(d.gigs.some((g: any) => +g.tips > 0)).toBe(true);
     // Every place has its drive filled in: nothing is ever looked up on a map.
     expect(d.gigs.every((g: any) => tripOf(g).miles)).toBe(true);
   });
   test("D: this month beats last month, however you count", () => {
-    const d = make("D"), t = today(), mon = t.slice(0, 7), was = addD(mon + "-01", -1).slice(0, 7);
+    const d = make("D"); Logic.syncSplits(); const t = today(), mon = t.slice(0, 7), was = addD(mon + "-01", -1).slice(0, 7);
     const pays = (m: string) => sum(d.gigs.flatMap((g: any) => g.payments).filter((p: any) => p.date.slice(0, 7) === m).map((p: any) => +p.amount));
     const by = (m: string, f: (g: any) => number, till = t) => sum(d.gigs.filter((g: any) => g.date.slice(0, 7) === m && g.date <= till && counts(g)).map(f));
     const ways: Record<string, [number, number]> = {
       "came in": [pays(mon), pays(was)], "take-home, played": [by(mon, takeHome), by(was, takeHome)], "gig pay, played": [by(mon, g => +g.pay), by(was, g => +g.pay)],
       "take-home, the whole month": [by(mon, takeHome, "9"), by(was, takeHome)], "left over": [pays(mon) - costSum(costRows(mon + "-01", mon + "-31")), pays(was) - costSum(costRows(was + "-01", was + "-31"))] };
     Object.entries(ways).forEach(([k, [a, b]]) => expect({ k, a, b, ok: a > b * 1.25 && b > 0 }).toEqual({ k, a, b, ok: true }));
+    // The numbers written down in people.ts.
+    if (day === 22) expect([ways["came in"], ways["take-home, played"], ways["gig pay, played"]]).toEqual([[4150, 650], [3032.5, 460], [7650, 650]]);
   });
 });

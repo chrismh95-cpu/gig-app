@@ -87,8 +87,8 @@ function imported() {
 
 // ---- D: a band leader who tracks everything ----
 // This month beats last month whichever way you count, on any day of the month (tests/people.test.ts checks four days).
-// On Dec 22, 2026: came in $4,200 against $650 last month · take-home from gigs played $2,972 against $485 · gig pay $7,950
-// against $650. What makes it so: last month is always just two small gigs, a wedding's $1,900 check landed today, and
+// On Dec 22, 2026: came in $4,150 against $650 last month · take-home from gigs played $3,032.50 against $460 · gig pay
+// $7,650 against $650 (tonight's gig counted). What makes it so: last month is always just two small gigs, a wedding's $1,900 check landed today, and
 // tonight is a $4,800 company party.
 // Owed: The Grumbling Badger $450 (late, the oldest), Dockside Supper Club $500 (late), Ellery family $900 (not invoiced),
 // Rusty Kayak Brewing $600 (last night), Quiet Pines Lodge $350 (invoiced, not due yet) = $2,800.
@@ -115,7 +115,7 @@ function leader() {
   C("c_books", "Dog-Eared Books", "Other", who("Lottie Crane", "Owner", "530-555-0228", "lottie@example.com"), { lead: "Social media" });
   C("c_turnip", "Turnip Truck Market", "Other", who("Abel Moss", "Manager", "530-555-0229", "abel@example.com"), { lead: "Website" });
   C("c_badger", "The Grumbling Badger", "Bar", who("Rufus Kemp", "Owner", "530-555-0230", "rufus@example.com"), { lead: "Walked in" });
-  C("c_dock", "Dockside Supper Club", "Restaurant", who("Celia Boone", "Bookkeeper", "530-555-0231", "celia@example.com"), { terms: 45 });
+  C("c_dock", "Dockside Supper Club", "Restaurant", who("Celia Rowe", "Bookkeeper", "530-555-0231", "celia@example.com"), { terms: 45 });
   C("c_harbor", "Harbor Days Committee", "Festival", who("Milo Trask", "Chair", "530-555-0232", "milo@example.com"));
   C("c_ellery", "Ellery Family", "Private", who("June Ellery", "Host", "530-555-0233", "june@example.com"), { lead: "Referral", leadId: "c_kettle" });
   const drive: Record<string, any> = d.drive = {};
@@ -127,12 +127,12 @@ function leader() {
   Object.entries({ c_kettle: "v_kettle", c_vine: "v_vine", c_brew: "v_brew", c_lodge: "v_lodge", c_cannery: "v_cannery" }).forEach(([c, v]) => d.clients.find((x: any) => x.id === c).venueIds = [v]);
   // The gigs that come back are linked.
   const L = (id: string, name: string, x: any, more: any = {}) => { d.links.push({ id, name, match: name, d: { clientId: "", venueId: "", roomId: "", act: "solo", lineupId: "", start: "", end: "", loadIn: "", call: "", pay: 0, ...x }, rules: [], tipRules: [], tipFloor: 0, notes: "", ...more }); return { title: name, linkId: id, ...x }; };
-  const kettle = L("lk_kettle", "Kettle Saturday", { clientId: "c_kettle", venueId: "v_kettle", act: "b_pl", lineupId: "l_duo", start: "20:00", end: "23:00", loadIn: "18:45", pay: 400 }, { tipFloor: 15, notes: "Side door code is on the whiteboard" });
-  const vine = L("lk_vine", "Wine Wednesday", { clientId: "c_vine", venueId: "v_vine", start: "18:00", end: "20:30", pay: 250 });
+  const kettle = L("lk_kettle", "Kettle Night", { clientId: "c_kettle", venueId: "v_kettle", act: "b_pl", lineupId: "l_duo", start: "20:00", end: "23:00", loadIn: "18:45", pay: 400 }, { tipFloor: 15, notes: "Side door code is on the whiteboard" });
+  const vine = L("lk_vine", "Wine Night", { clientId: "c_vine", venueId: "v_vine", start: "18:00", end: "20:30", pay: 250 });
   const brew = L("lk_brew", "Brewery Night", { clientId: "c_brew", venueId: "v_brew", act: "b_mm", lineupId: "l_trio", start: "19:00", end: "22:00", loadIn: "17:30", pay: 600 });
   const lodge = { title: "Fireside Set", clientId: "c_lodge", venueId: "v_lodge", roomId: "r_fire", start: "17:00", end: "20:00", pay: 350 };
   const cannery = { title: "Cannery Brunch", clientId: "c_cannery", venueId: "v_cannery", start: "11:00", end: "14:00", pay: 300 }, books = { title: "Story Hour", clientId: "c_books", venueId: "v_books", start: "15:00", end: "16:00", pay: 200 }, turnip = { title: "Market Morning", clientId: "c_turnip", venueId: "v_turnip", start: "09:00", end: "12:00", pay: 175 };
-  const wedding = { title: "Wedding", clientId: "c_butter", venueId: "v_barn", act: "b_pl", lineupId: "l_full", start: "16:00", end: "22:00", loadIn: "14:00", pay: 2400 }, badger = { title: "Badger Friday", clientId: "c_badger", venueId: "v_badger", act: "b_pl", lineupId: "l_duo", start: "20:00", end: "23:00", pay: 450 };
+  const wedding = { title: "Wedding", clientId: "c_butter", venueId: "v_barn", act: "b_pl", lineupId: "l_full", start: "16:00", end: "22:00", loadIn: "14:00", pay: 2400 }, badger = { title: "Badger Night", clientId: "c_badger", venueId: "v_badger", act: "b_pl", lineupId: "l_duo", start: "20:00", end: "23:00", pay: 450 };
   const dock = { title: "Supper Club", clientId: "c_dock", venueId: "v_dock", start: "18:00", end: "21:00", pay: 500 }, party = { title: "Big Dipper Company Party", clientId: "c_dipper", venueId: "v_hall", act: "b_pl", lineupId: "l_full", start: "19:00", end: "22:30", loadIn: "16:30", pay: 4800 }, ellery = { title: "Ellery Birthday", clientId: "c_ellery", venueId: "v_ellery", act: "b_pl", lineupId: "l_duo", start: "17:00", end: "20:00", pay: 900 };
   let n = 0; const G = (date: string, x: any, y: any = {}) => { const g = gigBase({ id: "g_d" + ++n, ...x, date, ...y }); d.gigs.push(g); return g; };
   const paid = (date: string, x: any, how = "Check", y: any = {}) => G(date, x, { status: "paid", payments: [{ amount: y.pay || x.pay, method: how, date }], ...y });
@@ -157,7 +157,8 @@ function leader() {
   G(ago(-1), brew);                                              // last night: played, not paid, split three ways
   G(ago(0), party, { status: "booked", call: "18:00", notes: "Theo meets you at the loading dock." });   // tonight
   ([[2, vine], [4, kettle], [8, brew], [11, lodge], [15, badger, { status: "inquiry" }], [18, kettle], [22, vine], [25, party, { title: "Big Dipper Awards Night", pay: 3200 }], [29, brew], [32, kettle], [36, vine], [43, dock, { status: "inquiry" }], [50, wedding, { payments: [{ amount: 500, method: "Venmo", date: ago(-70), note: "Deposit" }] }], [64, wedding]] as [number, any, any?][])
-    .forEach(([o, x, y]) => G(ago(o), x, y || {}));
+    // Nothing on this coming Saturday: that's the day somebody texts about (job 2).
+    .forEach(([o, x, y]) => G(ago(o < 7 && new Date(ago(o) + "T12:00").getDay() === 6 ? o + 1 : o), x, y || {}));
   // What it costs, and what's in the van.
   const E = (off: number, cat: string, sub: string, name: string, amount: number, x: any = {}) => ({ id: "e_" + -off, cat, sub, name, amount, date: ago(off), note: "", ...x });
   d.expenses = [E(-1, "travel", "", "Parking", 8, { gigId: d.gigs.find((g: any) => g.date === ago(-1)).id }), E(-68, "mkt", "print", "Posters", 46), E(-90, "mkt", "web", "Website, One Year", 144), E(-104, "other", "", "Strings and Sticks", 38), E(-133, "mkt", "ads", "Social Media Ad", 30), E(-190, "other", "", "Insurance for Gear", 210), E(-255, "travel", "", "Van Tires", 420)];
