@@ -42,7 +42,7 @@ const rb_quietRow = ({ c, s }) => `<div class="row rb-q"><button class="row-in g
 function rb_oweRow(g) {
   const c = rb_on("clients") && client(g.clientId), n = diff(today(), g.date), late = isLate(g) && rb_on("invoices") ? diff(today(), dueDate(g)) : 0;
   const when = n === 1 ? "Last night" : n < 7 ? fdate(g.date) : `${fshort(g.date)}, ${rb_ago(g.date)}`;
-  return `<div class="rb-owe"><button class="rb-owe-t" onclick="openGig('${g.id}')"><span class="grow"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2 ell">${when}${late ? ` · <b class="rb-late">${plural(late, "day")} late</b>` : ""}</span></span><b class="num">${money(owed(g))}</b></button>
+  return `<div class="rb-owe"><button class="rb-owe-t" onclick="openGig('${g.id}')"><span class="grow"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2">${when}${late ? ` · <b class="rb-late">${plural(late, "day")} late</b>` : ""}</span></span><b class="num">${money(owed(g))}</b></button>
     <div class="btns"><button class="btn2" onclick="rb_nudge('${g.id}')">${g.nudged ? `${ICON.check} Nudged ${g.nudged === today() ? "today" : fshort(g.nudged)}` : `${ICON.msg} Nudge`}</button><button class="btn" onclick="rb_paid('${g.id}')">Got paid</button></div></div>`;
 }
 const rb_owing = (gs = VG()) => gs.filter(g => owed(g) > 0).sort((a, b) => b.date.localeCompare(a.date));

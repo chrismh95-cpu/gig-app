@@ -38,7 +38,7 @@ function rb_people() {
   if (L.length > 1) h += segBar("w-people", L.map(x => x.slice(0, 2)), ui.people, k => `ui.people='${k}';render()`);
   const body = PEOPLE[ui.people]();
   const quiet = q.length ? rb_head("Been a while", "", "", "marketing", "home:quiet") + `<div class="card">${capList("rbquiet", q.map(rb_quietRow), "", { n: 3 })}</div>` + sec(cur[1], "") : "";
-  return h + quiet + (L.length > 1 ? `<div class="sclip" id="pw" data-sw="seg" data-seg="w-people" data-swc=".sin"><div class="sin">${body}</div></div>` : body);
+  return h + (L.length > 1 ? `<div class="sclip" id="pw" data-sw="seg" data-seg="w-people" data-swc=".sin"><div class="sin">${quiet}${body}</div></div>` : quiet + body);
 }
 // A client's second line leaves out what you don't track.
 function rb_clientLine(c, s) { const n = plural(s.countAll, "gig"), e = ui.clientSort === "earned" && rb_on("pay") ? `<b style="color:var(--ink)">${money(Math.round(s.earned))}</b>` : ""; return [e, esc(c.kind || ""), rb_on("contacts") && !reachable(c) ? "no number yet" : "", rb_on("venues") && s.venues > 1 ? plural(s.venues, "venue") : "", ui.clientSort === "gigs" ? `<b style="color:var(--ink)">${n}</b>` : n].filter(Boolean).join(" · "); }
