@@ -175,8 +175,9 @@ test("a pile of imported gigs: say you don't track clients, right there, and get
 }, 90000);
 
 test("a small phone holds it all too", async () => {
-  const ph = await phone(false, "iPhone SE (3rd gen)");
+  const ph = await phone(false, "iPhone SE");
   for (const t of ["home", "gigs", "people", "money", "more", "track", "options", "admin"]) { await ph.run((t: string) => tab(t), t); await ph.wait(60); await sound(ph, "SE " + t); }
+  await ph.run(() => { const g = D.gigs.find((g: any) => g.date > today()); openGig(g.id); }); await ph.wait(100); await sound(ph, "SE gig");
   await ph.close();
 }, 60000);
 
@@ -186,4 +187,14 @@ test("Home puts what you tap first, and only the next time it opens", async () =
   for (let i = 0; i < 3; i++) { await tap(ph, '[data-s="month"] .rb-vs'); await tap(ph, "nav.tabs button", "Home"); }
   const o = (await order()) as string[]; expect(o.filter(k => k !== "just")[0]).toBe("month");
   await sound(ph, "Home, reordered"); await ph.close();
+}, 60000);
+
+test("Drummer Mode hides boxes without blanking them: saving Profile and a gig's pay keeps the rest", async () => {
+  const ph = await phone(); await ph.run(() => { rb_preset("simple"); D.settings.checkTo = "Sunny Sample"; D.settings.terms = 30; save(); tab("profile"); });
+  const keep = () => ph.run(() => ["business", "checkTo", "terms", "loadInMin", "packOutMin", "nextNo", "venmo"].map(k => D.settings[k] ?? ({ loadInMin: 60, packOutMin: 30 } as any)[k] ?? "").join("|")), was = await keep();
+  expect(await text(ph)).not.toMatch(/invoice/i); await type(ph, "s_name", "Casey"); await tap(ph, "#app .btn", "Save"); expect(await ph.run(() => D.settings.name)).toBe("Casey"); expect(await keep()).toBe(was);
+  const id = await ph.run(() => { const g = D.gigs.find((g: any) => g.date > today() && g.status === "booked"); g.terms = 45; save(); openGig(g.id); return g.id; }); await ph.wait(100);
+  await ph.run((id: string) => (window as any).eval(`gigEdit("${id}","pay")`), id); await ph.wait(300); expect(await text(ph, "#sheet")).not.toContain("Payment due"); await type(ph, "g_pay", "410"); await tap(ph, "#sheet .btn", "Save");
+  expect(await ph.run((id: string) => { const g = D.gigs.find((g: any) => g.id === id); return [+g.pay, g.terms]; }, id)).toEqual([410, 45]);
+  await sound(ph, "saved"); await ph.close();
 }, 60000);
