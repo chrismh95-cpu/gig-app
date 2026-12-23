@@ -383,6 +383,21 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Touch tests: `Phone.open` puts Picky on "just the pick" so his cards don't shift other tests; a Picky test sets `D.settings.pickyBtn = false`.
 - Backup: backup/v0.49-before-v0.50.
 
+## v0.51: phone notes on v0.50 (Dec 23, round 28)
+- **More's order:** Coach, then Flyers | Follow-up inside one blue frame marked Marketing (`.mgrp`), Needs you | Profile, then Options and Settings as short rows (`.mtab.slim`). Follow-up is the old Marketing page (tab key still `marketing`).
+- **Flyers** (`more/flyers.js`, `D.flyers`): a picture for one gig or for your next dates, drawn on a canvas from what's in the app (`flyDraw`, 4 looks, 6 color pairs). No AI, nothing uploaded, only words are saved, and it keeps itself as you type. `flyWant()` = gigs in the next 30 days anyone can walk into, with no flyer (`flyPublic` leaves out weddings, parties, private and corporate clients).
+- **Pick lists:** every `<select>` opens the app's own list (`ui/pick.js`, `pickOpen`), at the bottom of the screen, on top of everything. Why: the phone's own menu hangs where the box was, and the keyboard closing or a pop-up resizing moved the box. Keep writing plain `<select class="in">`; Find box above 15 choices.
+- **The snake:** `spot(sel)` runs a line around the card, then the exact box, which stays lit and fades (`snake`, `spotEnd`). It's an overlay, so nothing moves. Any pointer to a box should use it.
+- **Percent boxes:** `pctIn(id, v)` (the % sits behind the number, with room), `symSet` flips a box between $ and %. Never a bare number box with a symbol typed next to it.
+- **Split rules** (`ruleForm`, `RF`): 1 sound guy or other (paid first, can be only a name: `{who:"", name}`), 2 special rate for a bandmate, 3 the rest (evenly or percent). A flat rate from `feeMax()` ($100; Options, The fine print) up is that person's whole pay, so the rest turns to percent with 0 for them; below it's a fee on top of their share. Typing one percent evens out the ones not typed (`evenOut` in `logic/money.ts`).
+- **Saved marks:** after a save that stays on the page, call `saveStamp(k)` and show `savedMark(k)`; a tap gives the exact time (`D.saved`).
+- **Picky:** a tip's `does` = what puts it away for good when done by hand (names of functions, watched by `tipWatch`; they must be `function` declarations, not `const`).
+- **Tips upkeep (rule):** whenever a page, a button or a function named in `src/data/guide.ts` changes, read that page's tips again in the same commit: does the text still say what's there, does `at` still exist, does `go` open the right thing, does `does` still name the right function. The gesture test checks that they work, not that they're true.
+- **The year chart:** first tap on a bar shows that month under the chart (`monthPeek`), a second tap or its button opens the month's page.
+- Light or dark starts on Match phone.
+- **Hidden or shelved things** are listed in Builds `gig-app/hidden-and-shelved.md`; add a line there whenever something is hidden. Jobs for later are in the Builds `encore` skill.
+- Backup: backup/v0.50-before-v0.51.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

@@ -1,7 +1,7 @@
 // Feel: first-tap buttons, the tab bar on touchstart, fitting the screen while the keyboard is up.
 // 1) Taps register the first time. iOS can swallow a tap that lands while a list is still gliding, or while the
 //    keyboard is closing (the button moves under your finger). Buttons act on the finger lifting instead.
-const FAST = ".chip.two button,.w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button";
+const FAST = ".chip.two button,.w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button,.svd,select";
 // The tab bar acts the moment your finger lands, so it works even while a list is still gliding (Chrome waits for the glide to stop otherwise).
 $("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tab(b.dataset.t); }, { passive: false });
 let ft = null;
@@ -9,7 +9,7 @@ addEventListener("touchstart", e => { const b = e.target.closest(FAST); ft = b &
 addEventListener("touchmove", e => { if (ft && Math.hypot(e.touches[0].clientX - ft.x, e.touches[0].clientY - ft.y) > 10) ft = null; }, { passive: true });
 addEventListener("touchend", e => {
   if (!ft) return; const { b, t } = ft, c = e.changedTouches[0]; ft = null;
-  if (Date.now() - t > 700 || b.disabled || !b.isConnected || !b.contains(document.elementFromPoint(c.clientX, c.clientY))) return;
+  if (Date.now() - t > 700 && b.tagName !== "SELECT" || b.disabled || !b.isConnected || !b.contains(document.elementFromPoint(c.clientX, c.clientY))) return;
   e.preventDefault(); // no second, late click, and the keyboard stays put until the button has done its job
   b.click();
 }, { passive: false });

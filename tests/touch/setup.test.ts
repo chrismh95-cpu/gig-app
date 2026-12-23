@@ -134,5 +134,5 @@ describe("Coach", () => {
     await tapOn(".backrow .bkr button"); expect(await title()).toBe("Coach"); expect(await next()).not.toBe(first); expect(await ph.run(() => Object.keys(D.coach.done).length)).toBe(1); await fine();
     await ph.run(() => go("coachmod", Object.keys(D.coach.skip)[0])); await tapOn(".ci:nth-child(2) input"); await tapOn(".backrow .bkr button"); expect(await next()).toBe(first);   // working on it again brings it back
   });
-  test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(5); });
+  test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(6); });
 });

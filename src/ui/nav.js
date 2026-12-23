@@ -10,10 +10,10 @@ const TABS = [
 
 // Every kind of page has one home: gigs live in the Gigs tab; clients, venues, musicians and bands in People.
 // Jumping across tabs leaves a "↩ <where you were>" pill (a gig shows as its number: "Gig #227").
-const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Needs you", marketing: "Marketing", coach: "Coach", profile: "Profile", options: "Options", settings: "Settings" };
+const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Needs you", flyers: "Flyers", marketing: "Follow-up", coach: "Coach", profile: "Profile", options: "Options", settings: "Settings" };
 // More tabs: tabs that don't have a spot on the tab bar (yet). They work like the others (pages jump to them, ↩ pills
 // come back from them); the More button stays lit while you're in one, and tapping it goes back to More.
-const MORETABS = ["admin", "marketing", "coach", "profile", "options", "settings"];
+const MORETABS = ["admin", "flyers", "marketing", "coach", "profile", "options", "settings"];
 // Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Needs you ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
 // Straight to the exact thing: a tab (or a Money page) and the spot on it. It scrolls to the middle and glows for a moment.
@@ -24,12 +24,26 @@ function goSpot(t, sel) {
   spot(sel);
 }
 function goMoneySpot(view, id, sel) { openMoney(view, id); spot(sel); }
-function spot(sel) {
-  const e = $("#app " + sel); if (!e) return; const x = e.matches("input,select,textarea") && e.closest("label") || e, r = x.getBoundingClientRect();
-  if (r.height > innerHeight * .5) scrollBy(0, r.top - 90); else scrollBy(0, r.top + r.height / 2 - innerHeight * .42);
-  x.classList.add("spot"); setTimeout(() => x.classList.remove("spot"), 2600);
+// The snake: a line runs once around the card, then around the exact box in it, which stays lit and fades out slowly.
+let SPT = [];
+function spotEnd() { SPT.forEach(clearTimeout); SPT = []; document.querySelectorAll(".snake").forEach(x => x.remove()); document.querySelectorAll(".spot").forEach(x => x.classList.remove("spot")); }
+function snake(x, last) {
+  const r = x.getBoundingClientRect(), p = 5, w = r.width + p * 2, h = r.height + p * 2, rad = Math.min((parseFloat(getComputedStyle(x).borderTopLeftRadius) || 11) + p, w / 2, h / 2);
+  if (!r.width) return;
+  const o = document.createElement("div"); o.className = "snake" + (last ? " last" : ""); o.setAttribute("aria-hidden", "true");
+  o.style.cssText = `left:${r.left + scrollX - p}px;top:${r.top + scrollY - p}px;width:${w}px;height:${h}px`;
+  const box = c => `<rect class="${c}" x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="${rad}" pathLength="100"/>`;
+  o.innerHTML = `<svg width="${w}" height="${h}">${box("sn-g")}${box("sn-l")}</svg>`; document.body.appendChild(o);
 }
-const moreTop = title => night(`<div class="moretop" style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
+function spot(sel) {
+  const e = $("#app " + sel); if (!e) return; spotEnd();
+  const x = e.matches("input,select,textarea") && e.closest("label") || e, r = x.getBoundingClientRect(), up = x.closest(".card,.tl-i"), card = up && up !== x && up.offsetHeight < innerHeight * 1.6 ? up : null;
+  if (r.height > innerHeight * .5) scrollBy(0, r.top - 90); else scrollBy(0, r.top + r.height / 2 - innerHeight * .42);
+  x.classList.add("spot"); const go = (el, last) => { if (el.isConnected) snake(el, last); };
+  if (card) { go(card); SPT.push(setTimeout(go, 1000, x, true)); } else go(x, true);
+  SPT.push(setTimeout(spotEnd, card ? 6200 : 5200));
+}
+const moreTop = title => night(`<div class="moretop" ><button class="back" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
 const PEOPLE_SEG = { client: "clients", venue: "venues", musician: "musicians", band: "bands" };
 function markOrigin() {
   const top = nav.stack[nav.stack.length - 1];
@@ -79,9 +93,9 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") ui.moneySide = "in"; if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
+function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") { ui.moneySide = "in"; ui.moneyMonth = ""; } if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
 function render() {
-  resetRecU(); SW = null;
+  resetRecU(); SW = null; if (SPT.length) spotEnd();
   const top = nav.stack[nav.stack.length - 1];
   const v = top ? VIEWS[top.view](top.id) : VIEWS[nav.tab]();
   $("#app").innerHTML = v; document.documentElement.dataset.tab = MORETABS.includes(nav.tab) ? "more" : nav.tab;   // whose color the page wears
@@ -115,10 +129,19 @@ function guideTip(moved) {
   const top = nav.stack.length, all = m === "tour" && !top && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft() : [], left = all.filter(x => !TSKIP.has(x.k)), g = left[0];
   if (!g) return pickBtn();
   const e = $("#app " + (g.at || ".nh")), at = e.closest(".nh") || e;
-  at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${g.t}</p></div></div><div class="tr-b">${g.go ? `<button class="btn sm tipgo" onclick="${g.go}">${g.l}</button>` : ""}<button class="lnk" onclick="tipSkip('${g.k}')">Skip for now</button><span class="tr-n">${left.length > 1 ? `${left.length} on this page` : ""}</span><button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button></div></div></div>`);
+  at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${g.t}</p></div></div><div class="tr-b">${g.go ? `<button class="btn sm tipgo" onclick="tipDid('${g.k}');${g.go}">${g.l}</button>` : ""}<button class="lnk" onclick="tipSkip('${g.k}')">Skip for now</button><span class="tr-n">${left.length > 1 ? `${left.length - 1} more` : ""}</span><button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button></div><p class="tr-w">Got it? Dismiss me and I won't bring it up again, unless you start the tips over in Options.${g.go || g.does ? " Doing it counts too." : ""}</p></div></div>`);
   if (moved) { const r = $("#app .gtip").getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 110) scrollBy({ top: r.top + r.height / 2 - innerHeight * .42, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 }
 function tipSkip(k) { TSKIP.add(k); guideTip(1); }
+// You did what the tip is about, from its button or on your own: it won't come up again. (`does` in data/guide.ts: what counts.)
+function tipDid(k) { if (tipsOff()[k]) return; const s = ui.show; tipOff(k); ui.show = s; if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
+function tipWatch() {
+  const by = {}; GUIDE.forEach(x => (x.does || "").split(" ").filter(Boolean).forEach(f => (by[f] = by[f] || []).push(x.k)));
+  Object.entries(by).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () { ks.forEach(tipDid); return was.apply(this, arguments); }; });
+}
+// The Next gig card's tip is done once you've swiped it both ways.
+const SWOPE = new Set();
+function swiped(d) { SWOPE.add(d); if (SWOPE.size > 1) tipDid("g-home-next"); }
 function tipDone(k) { tipOff(k); guideTip(1); }
 // The pick: at the end of the page's top row. Tap it for everything he knows about the screen you're on.
 function pickBtn() {

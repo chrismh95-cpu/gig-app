@@ -1,4 +1,4 @@
-// Marketing: keeping the work coming. Who to check in with, your best clients, campaigns (reminder schedules, nothing is ever
+// Follow-up (More › Marketing; the tab key is still "marketing"): keeping the work coming. Who to check in with, your best clients, campaigns (reminder schedules, nothing is ever
 // sent from here) and where clients come from. The rules are in logic/campaigns.ts.
 // Check-ins are the lowest priority there is: Home only shows them when nothing else needs you; the Needs you page lists them under People.
 const WEB_EMAIL = "";   // where "Need a website?" writes to. Empty = the card isn't shown.
@@ -28,7 +28,7 @@ function reachedOut(cid) { client(cid).reached = today(); closeSheet(); save(); 
 
 VIEWS.marketing = () => {
   const N = marketingNeeds(); NEEDS = {}; N.forEach(x => NEEDS[x.key] = x);
-  let h = moreTop("Marketing") + `<div id="mk_need">${sec("Needs you", N.length || "")}</div>`;
+  let h = moreTop("Follow-up") + `<div id="mk_need">${sec("Needs you", N.length || "")}</div>`;
   h += `<div class="card">${capList("mkneed", N.map(needRow), empty("No one to chase. Clients show up here when their campaign says it's time."))}</div>`;
   // Your best clients: diamond, then gold.
   const best = premium();
@@ -91,11 +91,11 @@ async function campDel(id) { if (!await ask("Delete this campaign?", "Its client
 // The default: the same rule the app always had, with its numbers yours to change.
 function campDefForm() {
   const d = campDefault(); CF = { id: "", off: new Set(d.off) };
-  pushSheet(shead("Steady clients") + `<p class="hint" style="margin:0 4px">Covers every client who isn't in a campaign of their own.</p>` +
-    `<label class="check" style="padding:14px 0 4px;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" id="cd_on" ${d.on ? "checked" : ""}><i></i></span><div class="grow t1">Remind me</div></label>` +
-    `<div class="f2">${field("Quiet for", select("cd_days", numOpts(QUIET, d.days), d.days))}${field("After this many gigs in a year", input("cd_min", d.min, 'type="number" inputmode="numeric" min="1"'))}</div>` +
+  pushSheet(shead("Steady clients") + `<p class="hint" style="margin:0 4px">For everyone who isn't in a campaign of their own and has played you at least this many times in a year.</p>` +
+    `<label class="check" style="padding:8px 0 0;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" id="cd_on" ${d.on ? "checked" : ""}><i></i></span><div class="grow t1">Remind me</div></label>` +
+    `<div class="f2">${field("Quiet for", select("cd_days", numOpts(QUIET, d.days), d.days))}${field("Gigs in a year", input("cd_min", d.min, 'type="number" inputmode="numeric" min="1"'))}</div>` +
     `<label class="f"><span>Months to leave everyone alone</span></label>${offChips()}` +
-    `<button class="btn sbtn" onclick="campDefSave()">Save</button>${D.settings.camp ? `<button class="btn2" style="width:100%;margin-top:10px" onclick="delete D.settings.camp;closeSheet();save();toast('Back to 2 months, 5 gigs')">Back to the original</button>` : ""}`);
+    `<button class="btn sbtn" onclick="campDefSave()">Save</button>${D.settings.camp ? `<button class="lnk" style="display:block;margin:2px auto -8px" onclick="delete D.settings.camp;closeSheet();save();toast('Back to 2 months, 5 gigs')">Back to the original</button>` : ""}`);
 }
 function campDefSave() { if (CF.off.size > 11) return toast("Leave at least one month on"); D.settings.camp = { on: $("#cd_on").checked, days: +val("cd_days"), min: Math.max(1, Math.round(+val("cd_min")) || CAMP_USUAL.min), off: [...CF.off].sort((a, b) => a - b) }; closeSheet(); save(); toast("Saved"); }
 

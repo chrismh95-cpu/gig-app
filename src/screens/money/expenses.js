@@ -124,7 +124,7 @@ VIEWS.car = () => {
   const s = D.settings, c = s.car || {}, y = today().slice(0, 4), ml = mileage(y), rows = costRows(y + "-01-01", y + "-12-31").filter(x => x.cat === "travel" && !x.est), gas = costSum(costRows(y + "-01-01", y + "-12-31").filter(x => x.est));
   if (ml.waiting.length && s.home) milesFill(ml.waiting);
   let h = backBtn("Money") + `<div class="chead"><h1>Vehicle and travel</h1></div>${pickySays("Miles per gallon is how far you go on one gallon. I use it to work out the gas for each gig. The miles are what count at tax time.", "hi")}`;
-  h += sec("What you drive") + `<div class="card pad"><div class="f2"><div style="flex:0 0 30%">${field("Year", input("v_year", c.year || "", 'type="number" inputmode="numeric" placeholder="2016"'))}</div>${field("Make", input("v_make", c.make || "", 'placeholder="Toyota"'))}</div>${field("Model", input("v_model", c.model || "", 'placeholder="Sienna"'))}
+  h += sec("What you drive", savedMark("car")) + `<div class="card pad"><div class="f2"><div style="flex:0 0 30%">${field("Year", input("v_year", c.year || "", 'type="number" inputmode="numeric" placeholder="2016"'))}</div>${field("Make", input("v_make", c.make || "", 'placeholder="Toyota"'))}</div>${field("Model", input("v_model", c.model || "", 'placeholder="Sienna"'))}
     <button class="btn2" id="v_find" style="width:100%;margin-top:12px" onclick="mpgFind()">Look up the miles per gallon</button><div id="v_hits"></div>
     <div class="f2">${field("Miles per gallon", input("v_mpg", c.mpg || "", 'type="number" inputmode="decimal" placeholder="24"'))}${field("Gas, a gallon", moneyIn("v_gas", c.gas || USUAL_GAS))}</div>${signedIn() && !PREVIEW ? `<button class="lnk" id="v_gasnow" onclick="gasNow(this)">Fill in today's US average</button>` : ""}<p class="hint" id="v_gasnote" role="status" style="margin:4px 4px 0">Close is good enough. Gas only guesses what each trip cost.</p>
     <button class="btn" style="width:100%;margin-top:14px" onclick="carSave()">Save</button></div>`;
@@ -140,7 +140,7 @@ VIEWS.car = () => {
   return h + `<p class="hint" style="margin:12px 6px 0">At tax time you count either the miles or the real cost of the car (gas, repairs), not both. Parking and tolls count either way. Your tax person picks; you'll have both.</p>`;
 };
 function carRead() { return { year: val("v_year"), make: val("v_make"), model: val("v_model"), mpg: num(val("v_mpg")) || "", gas: num(val("v_gas")) || USUAL_GAS }; }
-function carSave() { D.settings.car = carRead(); save(); toast("Saved"); }
+function carSave() { D.settings.car = carRead(); saveStamp("car"); save(); toast("Saved"); }
 // Looks up year, make and model in the government's fuel economy list, through our server. You can always type the number instead.
 let MPGH = [];
 async function mpgFind() {

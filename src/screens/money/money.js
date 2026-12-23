@@ -31,7 +31,7 @@ function incomeView() {
   const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
   h += segBar("w-money", [["all", "Everything"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])], act, k => `ui.moneyAct='${k}';render()`);
   h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
-  h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-red" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
+  h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-navy" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:var(--surf,#fff);box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:var(--surf,#fff);box-shadow:var(--sh)"><div class="k">Your take-home, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
   const toSend = moneyNeeds(gs).filter(x => x.key.startsWith("inv:")).length, wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length;
   h += `<div class="card" style="margin-top:12px">${kindRow("Invoices", [toSend ? toSend + " to send" : "", wait ? wait + " waiting to be paid" : ""].filter(Boolean).join(", ") || "All sent, all paid", "", "go('invoices')", "m_inv")}</div>`;
@@ -39,8 +39,8 @@ function incomeView() {
   const months = []; const d0 = pd(t); d0.setDate(1);
   for (let i = 11; i >= 0; i--) { const d = new Date(d0); d.setMonth(d.getMonth() - i); months.push(iso(d).slice(0, 7)); }
   const per = months.map(m => pays.filter(p => p.date.slice(0, 7) === m).reduce((a, p) => a + +p.amount, 0)), mx = Math.max(1, ...per);
-  h += sec("Last 12 months", "money in · tap a month");
-  h += `<div class="card pad"><div class="bars">${months.map((m, i) => `<button class="${m === t.slice(0, 7) ? "now" : ""}" onclick="go('month','${m}')" aria-label="${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}, ${money(per[i])}"><i style="height:${Math.round(per[i] / mx * 86)}%"></i>${MON[+m.slice(5) - 1][0]}</button>`).join("")}</div></div>`;
+  h += `<div id="m_year">${sec("Last 12 months", "what came in")}</div>`; const pick = months.includes(ui.moneyMonth) ? ui.moneyMonth : "";
+  h += `<div class="card pad"><div class="bars${pick ? " has" : ""}">${months.map((m, i) => `<button class="${m === t.slice(0, 7) ? "now" : ""}${m === pick ? " on" : ""}" aria-pressed="${m === pick}" onclick="monthTap('${m}')" aria-label="${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}, ${money(per[i])}"><i style="height:${Math.round(per[i] / mx * 100)}%"></i><span>${MON[+m.slice(5) - 1][0]}</span></button>`).join("")}</div>${pick ? monthPeek(pick, gs, per[months.indexOf(pick)]) : `<p class="hint" style="margin:12px 0 0;text-align:center">Tap a month to see how it went.</p>`}</div>`;
   const MN = moneyNeeds(gs); NEEDS = {}; MN.forEach(x => NEEDS[x.key] = x);
   if (MN.length) {
     h += sec("Needs you", MN.length);
@@ -71,6 +71,12 @@ VIEWS.month = m => {
   h += sec("Expenses", costs.length ? money(costSum(costs)) : "") + `<div class="card">${capList("me:" + m, costs.map(costRow), empty("Nothing spent."))}</div>`;
   return h + `<p class="hint" style="margin:10px 6px 0">Payments count in the month they came in, which isn't always the month you played.</p>`;
 };
+// First tap picks the month and shows how it went under the chart; its button, or the same bar again, goes to its page.
+function monthTap(m) { if (ui.moneyMonth === m) return go("month", m); ui.moneyMonth = m; render(); }
+function monthPeek(m, gs, came) {
+  const l = gs.filter(g => counts(g) && g.date.slice(0, 7) === m), costs = costRows(m + "-01", m + "-31").filter(x => ui.moneyAct === "all" || x.gigId && inAct(gig(x.gigId) || {})), nm = MONTHS[+m.slice(5) - 1], st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div></div>`;
+  return `<div class="mpeek"><div class="mp-h"><b>${nm} ${m.slice(0, 4)}</b><span>${plural(l.length, "gig")}</span></div><div class="ng-s">${st("Came in", money(Math.round(came)))}${st("Take-home", money(Math.round(l.reduce((a, g) => a + takeHome(g), 0))))}${st("Spent", money(Math.round(costSum(costs))))}</div><button class="btn2" style="width:100%" id="m_go" onclick="go('month','${m}')">Go to ${nm} ›</button></div>`;
+}
 function monthStep(m) { nav.stack[nav.stack.length - 1] = { view: "month", id: m }; render(); scrollTo(0, 0); }
 function exportAsk() {
   pushSheet(shead("For your taxes") + `<p class="hint" style="margin:0 4px 12px">Every payment in ${today().slice(0, 4)}, as a spreadsheet. What about tips?</p>
@@ -106,7 +112,7 @@ VIEWS.invoices = () => {
 const IVF = [["business", "Business name", 'placeholder="Night Owl Music LLC"'], ["email", "Email", 'type="email"'], ["phone", "Phone", 'type="tel"'], ["venmo", "Venmo", 'placeholder="@you"'], ["zelle", "Zelle", 'placeholder="email or phone"'], ["checkTo", "Checks payable to", ""]];
 VIEWS.invset = () => {
   const s = D.settings, o = s.inv || {}, own = IVF.filter(([k]) => o[k] !== undefined);
-  return backBtn("Invoices") + `<div class="chead"><h1>How your invoices go out</h1></div>${pickySays("This starts out the same as your profile. Change something here and only your invoices change. Handy if you have an LLC.", "wink")}
+  return backBtn("Invoices") + `<div class="chead"><h1>How your invoices go out</h1>${savedMark("invset")}</div>${pickySays("This starts out the same as your profile. Change something here and only your invoices change. Handy if you have an LLC.", "wink")}
     <div class="card pad" style="margin-top:14px;padding-top:4px">${IVF.map(([k, l, at]) => field(l + (o[k] !== undefined ? " (only on invoices)" : ""), input("iv_" + k, invSet(k), at))).join("")}${field("Note on every invoice", `<textarea id="iv_note" rows="2" placeholder="Thanks for having us!">${esc(invSet("note"))}</textarea>`)}
     <div class="f2">${field("Usually due", select("iv_terms", TERMS, s.terms))}${field("Next gig #", input("iv_no", s.nextNo, 'type="number" inputmode="numeric"'))}</div><p class="hint" style="margin:6px 4px 0">These two are the same numbers as in <button class="lnk" style="padding:0" onclick="goSpot('profile','#p_usual')">your profile</button>. A client, a gig or an invoice can have its own.</p>
     <button class="btn" style="width:100%;margin-top:14px" onclick="invSetSave()">Save</button>${own.length ? `<button class="btn2" id="iv_same" style="width:100%;margin-top:10px" onclick="delete D.settings.inv;save();toast('Same as your profile again')">Go back to my profile's</button>` : ""}</div>
@@ -116,5 +122,5 @@ VIEWS.invset = () => {
 function invSetSave() {
   const s = D.settings, o = {}; IVF.forEach(([k]) => { const v = val("iv_" + k); if (v !== (s[k] || "")) o[k] = v; }); const n = val("iv_note"); if (n) o.note = n;
   if (Object.keys(o).length) s.inv = o; else delete s.inv;
-  s.terms = +val("iv_terms"); s.nextNo = +val("iv_no") || s.nextNo; save(); toast("Saved");
+  s.terms = +val("iv_terms"); s.nextNo = +val("iv_no") || s.nextNo; saveStamp("invset"); save(); toast("Saved");
 }

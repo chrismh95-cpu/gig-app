@@ -63,7 +63,7 @@ function needsYou() {
   // A booked gig in the next 30 days with no start time or venue: you have to show up, so it's Soon, not admin.
   VG().forEach(g => {
     const what = showUpNeeds(g, t); if (!what) return; const c = client(g.clientId);
-    add(2, 40 - diff(g.date, t), 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">${gno(g)}${esc(g.title)} needs ${what}</div><div class="t2">${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "info:" + g.id + ":" + g.date, (g.no ? "#" + g.no + " " : "") + g.title + " needs " + what);
+    add(2, 40 - diff(g.date, t), 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">${gno(g)}${esc(g.title)} needs ${what}</div><div class="t2">${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}');spot('${g.start ? "[data-r=venue]" : "[data-r=when]"}')">Go to</button></div>`, "info:" + g.id + ":" + g.date, (g.no ? "#" + g.no + " " : "") + g.title + " needs " + what);
   });
   const cn = contactNeeds().length;
   if (cn) add(1, 0.5, 2, `<div class="row">${docOf("people")}<div class="grow"><div class="t1">${cn} client${cn === 1 ? " needs" : "s need"} a contact</div><div class="t2">Someone to call, text and invoice</div></div><button class="btn2 sm" onclick="contactSheet()">Add</button></div>`, "", "", "people");
@@ -85,7 +85,7 @@ function nextDeck(next) {
 }
 function homeStep(d, dx = 0) {
   const seq = homeSeq(), cur = $("#hsw .ngig"), i = seq.findIndex(g => g.id === cur.dataset.id), to = seq[i + d]; if (!to) return;
-  const W = $("#hsw").offsetWidth + 9; ui.homeGig = to.id; render(); slideIn($("#hsw"), d * W + dx);
+  swiped(d); const W = $("#hsw").offsetWidth + 9; ui.homeGig = to.id; render(); slideIn($("#hsw"), d * W + dx);
 }
 // The month's color runs across the top with the date, so the card needs no heading and no date box.
 function homeCard(g, next, side) {
@@ -126,7 +126,7 @@ VIEWS.home = () => {
   // Money sits under what needs you: a glance, not a to-do.
   h += sec("Money", MON[d.getMonth()], "money");
   h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
-  <button class="tile ${owedSum ? "gl-red" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
+  <button class="tile ${owedSum ? "gl-navy" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
   // Coming up: a handful of cards fixed in the page. Everything else is in the Gigs tab.
   const allUp = VG().filter(g => g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), up = allUp.filter(g => !next || g.id !== next.id);
   if (up.length) h += sec("Coming up", `${allUp.length} gig${allUp.length === 1 ? "" : "s"}`, "gigs") + gigCards(up, { n: 5, more: ["Go to Gigs ›", "tab('gigs')"] });

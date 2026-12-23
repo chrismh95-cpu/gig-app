@@ -515,14 +515,14 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
   });
 });
 
-describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
+describe("More tabs: Flyers, Follow-up, Needs you, Profile, Settings", () => {
   const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Needs you", "Marketing", "Profile", "Options", "Settings"]);
-    for (const [i, name] of [[1, "Coach"], [2, "Needs you"], [3, "Marketing"], [4, "Profile"], [5, "Options"], [6, "Settings"]] as const) {
-      await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Flyers", "Follow-up", "Needs you", "Profile", "Options", "Settings"]);
+    for (const [i, name] of [[".wide", "Coach"], [".mt-flyers", "Flyers"], [".mt-marketing", "Follow-up"], [".mt-admin", "Needs you"], [".mt-profile", "Profile"], [".mt-options", "Options"], [".mt-settings", "Settings"]] as const) {
+      await ph.run(() => tab("more")); await ph.wait(150); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), ".mtab" + i); await ph.wait(80); await tapOn(".mtab" + i);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }
     await tapOn('#tabs [data-t="more"]'); expect(await title()).toBe("More");
@@ -569,9 +569,9 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
     await ph.run(() => { tab("money"); ui.moneySide = "exp"; delete D.settings.travel; render(); }); const b = await ph.run(() => { const e = [...document.querySelectorAll("#app button")].find(e => /I drive/.test(e.textContent!)) as HTMLElement; e?.click(); return !!e; }); if (b) { await ph.wait(400); expect(await ph.run(() => { const r = document.querySelector("#s_travel")!.getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; })).toBe(true); }
   });
   test("light or dark: the tap changes it at once, it's still there after closing the app, and white never shows behind white words", async () => {
-    await ph.run(() => tab("options")); await ph.wait(150); await tapOn("#o_look .seg button:nth-child(2), #o_look + .card .seg button:nth-child(2)");
+    await ph.run(() => tab("options")); await ph.wait(150); await tapOn("#o_look + .card .seg button:nth-child(3)");
     const dark = () => ph.run(() => document.documentElement.classList.contains("dark")); expect(await dark()).toBe(true); await ph.page.reload(); await ph.wait(300); expect(await dark()).toBe(true); const bad: string[] = [];
-    for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client","c_drift")`, `openPeople("band",D.bands[0].id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `gigForm()`, `payoutForm(D.gigs.find(g=>g.act!=="solo").id)`, `filterForm()`, `campForm()`, `leadSheet()`, `searchSheet()`, `openMoney("gear","")`, `openMoney("car","")`, `calJump()`, `D.setup={at:"plays"};setupOpen()`]) {
+    for (const go of [...["home", "gigs", "people", "money", "more", "admin", "flyers", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client","c_drift")`, `openPeople("band",D.bands[0].id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `gigForm()`, `payoutForm(D.gigs.find(g=>g.act!=="solo").id)`, `filterForm()`, `campForm()`, `leadSheet()`, `searchSheet()`, `openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id);rfAdd("oth");rfAdd("sp")`, `tab("flyers");flyNew("dates")`, `tab("money");monthTap("2026-11")`, `openMoney("gear","")`, `openMoney("car","")`, `calJump()`, `D.setup={at:"plays"};setupOpen()`]) {
       await ph.run((c: string) => (window as any).eval(`closeSheet();${c}`), go); await ph.wait(250);
       bad.push(...(await ph.run(() => {   // words too close in brightness to the flat color right behind them
         const px = (s: string) => (s.match(/[\d.]+/g) || []).map(Number).map((v, i) => s.startsWith("color(") && i < 3 ? v * 255 : v), lum = (c: number[]) => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }, out: string[] = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -658,6 +658,7 @@ describe("Money: Income and Expenses", () => {
   test("Everything comes first, then Solo; a month's bar opens that month, and its numbers match the bar", async () => {
     await js(`tab("money")`); expect(await ph.run(() => [...document.querySelectorAll("#w-money button")].slice(0, 2).map(b => b.textContent))).toEqual(["Everything", "Solo"]);
     const label = await ph.run(() => document.querySelector(".bars button:nth-child(11)")!.getAttribute("aria-label")!); await tapOn(".bars button:nth-child(11)");
+    expect(await h1()).toBe("Money"); expect(await text(".mpeek")).toMatch(/^November 2026/); expect(label).toContain(await text(".mpeek .stat .v")); await fine(); await tapOn(".bars button:nth-child(11)");
     expect(await h1()).toBe("Nov 2026"); expect(label).toContain(await text(".tiles .tile .v")); await fine();
     await tapOn("#app .btns .btn2:nth-child(2)"); expect(await h1()).toBe("Dec 2026"); expect(await ph.run(() => (document.querySelector("#app .btns .btn2:nth-child(2)") as any).disabled)).toBe(true); await fine();
     await tapOn(".back"); expect(await h1()).toBe("Money");
@@ -691,7 +692,7 @@ describe("tab bar and page width", () => {
   test("every page starts with the dark top, edge to edge; Next gig's times stay on one line, call time included", async () => {
     for (const device of ["iPhone SE", "iPhone 14"]) {
       ph = await Phone.open(device); const bad: string[] = [];
-      for (const go of [...["home", "gigs", "people", "money", "more", "admin", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client",D.clients[0].id)`, `openPeople("band",D.bands[0].id)`]) {
+      for (const go of [...["home", "gigs", "people", "money", "more", "admin", "flyers", "marketing", "coach", "profile", "options", "settings"].map(t => `tab("${t}")`), `openGig(D.gigs[0].id)`, `openPeople("client",D.clients[0].id)`, `openPeople("band",D.bands[0].id)`]) {
         await ph.run((c: string) => { (window as any).eval(c); }, go); await ph.wait(60);
         const r = await ph.run(() => { const e = document.querySelectorAll("#app .nh"), b = e[0]?.getBoundingClientRect(); return { n: e.length, top: b && Math.round(b.top + scrollY), left: b && Math.round(b.left), right: b && Math.round(innerWidth - b.right) }; });
         if (JSON.stringify(r) !== JSON.stringify({ n: 1, top: 0, left: 0, right: 0 })) bad.push(go + JSON.stringify(r));
@@ -715,5 +716,61 @@ describe("tab bar and page width", () => {
       await ph.run(() => { const s = gigSeq(); s[3].needsInfo = true; openGig(s[3].id); }); await ph.wait(200); expect({ device, t: "gig", ...(await ph.sideways()) }).toEqual({ device, t: "gig", wider: 0, scrolledX: 0, canPan: 0 });
       for (const [k, list] of [["client", "clients"], ["venue", "venues"], ["band", "bands"]]) { await ph.run(([k, list]: string[]) => openPeople(k, D[list][0].id), [k, list]); await ph.wait(150); expect({ device, t: k, ...(await ph.sideways()) }).toEqual({ device, t: k, wider: 0, scrolledX: 0, canPan: 0 }); }
     }
+  });
+});
+
+describe("v0.51: pick lists, the snake, split rules, flyers, Saved", () => {
+  const js = (c: string) => ph.run((c: string) => (window as any).eval(c), c), text = (s: string) => ph.run((s: string) => document.querySelector(s)?.textContent || "", s);
+  const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(80); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(380); };
+  test("a drop-down opens the app's own list on top, with what's picked ticked; a pick lands in the box, Cancel changes nothing", async () => {
+    await js(`tab("profile")`); await tapOn("#s_terms"); expect(await text("#sheet .ov:last-child h2")).toBe("Usually due"); expect(await js(`document.querySelectorAll('.pk-o[aria-pressed="true"]').length`)).toBe(1); await fine();
+    const was = await js(`val("s_terms")`); await tapOn("#sheet .shead .back"); expect(await js(`val("s_terms")`)).toBe(was); expect(await js(`layers().length`)).toBe(0);
+    await tapOn("#s_terms"); await tapOn(".pk-o:last-of-type"); expect(await js(`val("s_terms")`)).not.toBe(was); expect(await js(`layers().length`)).toBe(0);
+  });
+  test("with the keyboard up in a pop-up, the list still opens at the bottom of the screen, over the pop-up", async () => {
+    await js(`campForm()`); await ph.wait(350); await ph.run(() => (document.querySelector("#cp_name") as any).focus()); await ph.keyboard(true, "home"); await ph.wait(500);
+    await ph.run(() => { const e = document.querySelector("#cp_kind")!; e.scrollIntoView({ block: "center" }); (e as any).click(); }); await ph.keyboard(false, "home"); await ph.wait(500);
+    const r = await ph.run(() => { const b = document.querySelector(".pkov .sheet")!.getBoundingClientRect(); return [Math.round(innerHeight - b.bottom), document.activeElement!.id]; }); expect(r).toEqual([0, ""]);
+    await tapOn(".pk-o:nth-child(4)"); expect(await js(`val("cp_kind")`)).toBe("never"); expect(await js(`$("#cp_quiet").hidden`)).toBe(true);
+  });
+  test("a long list has a Find box and shows 15 at a time", async () => {
+    await js(`for(let i=0;i<30;i++)D.clients.push({id:"cz"+i,name:"Zed "+i,kind:"",contacts:[],notes:""});leadSheet();lsSeg(1)`); await ph.wait(350); await js(`pickOpen($("#ls_who"))`); await ph.wait(350);
+    expect(await js(`document.querySelectorAll(".pk-o").length`)).toBe(15); await ph.page.fill("#pk_q", "zed 27"); expect(await js(`[...document.querySelectorAll(".pk-o")].map(e=>e.textContent).join()`)).toBe("Zed 27"); await tapOn(".pk-o"); expect(await js(`val("ls_who")`)).toBe("cz27");
+  });
+  test("a deep link runs a line around the card, then the box, and cleans up after itself or on the next redraw", async () => {
+    await js(`goSpot("profile","#s_home")`); await ph.wait(200); expect(await js(`document.querySelectorAll(".snake").length`)).toBe(1); await ph.wait(1100); expect(await js(`document.querySelectorAll(".snake").length`)).toBe(2); await fine();
+    const off = await ph.run(() => { const a = document.querySelector(".snake.last")!.getBoundingClientRect(), b = document.querySelector("#s_home")!.closest("label")!.getBoundingClientRect(); return Math.abs(a.top + 5 - b.top) + Math.abs(a.left + 5 - b.left); }); expect(off).toBeLessThan(2);
+    await js(`render()`); expect(await js(`document.querySelectorAll(".snake,.spot").length`)).toBe(0); await js(`goSpot("profile","#s_home")`); await ph.wait(6600); expect(await js(`document.querySelectorAll(".snake,.spot").length`)).toBe(0);
+  });
+  test("a split rule: $100 or more to one of a duo is their pay (100 / 0), under it's a fee; typing one percent evens out the others", async () => {
+    await js(`D.bands[0].lineups=[{id:"l1",name:"Duo",members:D.musicians.slice(0,2).map(m=>m.id)}];D.bands[0].rules=[];openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id)`); await ph.wait(350); await tapOn("#rf_addsp");
+    const type = async (v: string) => { await ph.page.fill("#rf_sp_a0", v); await ph.wait(60); }, pct = () => js(`[...document.querySelectorAll(".rf_p")].map(e=>e.value).join()`);
+    await type("50"); expect(await js(`RF.rest`)).toBe("even"); expect(await text(".rf-n")).toMatch(/plus a share/); await type("500"); expect(await pct()).toBe("0,100"); expect(await text(".rf-n")).toMatch(/that's it/); await fine();
+    await type("99"); expect(await js(`RF.rest`)).toBe("even"); await tapOn("#rf_seg button:nth-child(2)"); expect(await pct()).toBe("50,50"); await ph.page.fill(".rf_p", "70"); expect(await pct()).toBe("70,30");
+    await js(`rfAdd("oth")`); await ph.wait(100); await tapOn("#rf_oth_w0"); await tapOn(".pk-o:last-of-type"); await ph.page.fill("#rf_oth_n0", "House Sound"); await ph.page.fill("#rf_oth_a0", "75"); expect(await text("#rf_sum")).toMatch(/\$75 to House Sound and \$99 to .* first, then the rest: .* 70%, .* 30%/i); await fine();
+    await js(`rfSave()`); expect(await js(`JSON.stringify(Object.values(splitBy(D.bands[0],1174,D.bands[0].lineups[0].members)))`)).toBe("[75,799,300]"); expect(await js(`JSON.stringify(cleanData(JSON.parse(JSON.stringify(D))).bands[0].rules[0].top)`)).toContain("House Sound");
+  });
+  test("sound people first; Show musicians too adds the rest; the number never touches its $ or %", async () => {
+    await js(`openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id);rfAdd("oth")`); await ph.wait(350); const n = await js(`$("#rf_oth_w0").options.length`); await tapOn("#rf_all"); expect(await js(`$("#rf_oth_w0").options.length`)).toBeGreaterThan(n);
+    const gap = () => ph.run(() => { const m = document.querySelector("#rf_oth .mi")!, i = m.querySelector("input")!, b = m.querySelector("b")!.getBoundingClientRect(), r = i.getBoundingClientRect(), c = getComputedStyle(i); return m.classList.contains("pc") ? b.left - (r.right - parseFloat(c.paddingRight)) : r.left + parseFloat(c.paddingLeft) - b.right; });
+    expect(await gap()).toBeGreaterThan(5); await tapOn("#rf_oth .unit button:nth-child(2)"); expect(await gap()).toBeGreaterThan(5);
+  });
+  test("a flyer from a gig: drawn, kept, first on the page; every look and color fits; the gig stops asking for one", async () => {
+    await js(`tab("flyers")`); const n = await js(`flyWant().length`); expect(n).toBeGreaterThan(0); await tapOn("#fl_need + .card .row"); await ph.wait(200); expect(await js(`flyWant().length`)).toBe(n - 1);
+    const seen = () => ph.run(() => { const c = document.querySelector(".fl-big canvas") as HTMLCanvasElement, d = c.getContext("2d")!.getImageData(0, 0, 1080, 1350).data, s = new Set(); for (let i = 0; i < d.length; i += 4004) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return s.size; });
+    for (const l of ["marquee", "stripes", "print", "plain"]) { await js(`flySet(D.flyers[0].id,"look","${l}",1)`); await ph.wait(120); expect(await seen()).toBeGreaterThan(2); } await fine();
+    await ph.page.fill("#fl_act", "the long named seven piece brass band of willow creek"); await ph.wait(700); expect(await js(`JSON.parse(localStorage.getItem(KEY)).flyers[0].act`)).toMatch(/^The Long Named/);
+    await js(`flyNew("dates")`); await ph.wait(200); expect(await js(`D.flyers[1].ids.length`)).toBeGreaterThan(0); await js(`tab("flyers")`); await ph.wait(200); expect(await text(".fl-last .t1")).toMatch(/next dates/); await fine();
+  });
+  test("Save leaves a Saved mark; a tap on it gives the exact time", async () => {
+    await js(`tab("money");go("car")`); expect(await js(`document.querySelectorAll(".svd").length`)).toBe(0); await js(`carSave()`); await tapOn(".svd"); expect(await text(".svp")).toMatch(/^Last saved Tuesday, December 22, 2026 at /); await fine(); await tapOn(".svd"); expect(await js(`document.querySelectorAll(".svp").length`)).toBe(0);
+  });
+  test("doing what Picky's card says puts it away for good: a swipe each way for Next gig, opening Search for Search", async () => {
+    await js(`D.settings.pickyBtn=false;D.settings.plays="leader";localStorage.setItem(TIPS_KEY,'{"g-home-1":1}');tab("home")`); await ph.wait(150); const at = () => js(`(document.querySelector(".gtip .tip")||{dataset:{}}).dataset.tip||""`); expect(await at()).toBe("g-home-next"); expect(await text(".gtip .tr-n")).toBe("1 more");
+    await js(`homeStep(1)`); await ph.wait(400); expect(await at()).toBe("g-home-next"); await js(`homeStep(-1)`); await ph.wait(400); expect(await at()).toBe("g-home-find"); await js(`searchSheet()`); expect(await at()).toBe(""); await js(`closeSheet();tab("home")`); expect(await at()).toBe("");
+  });
+  test("the default campaign fits on the smallest phone with nothing under Save", async () => {
+    await ph.close(); ph = await Phone.open("iPhone SE"); await js(`tab("marketing");campDefForm()`); await ph.wait(450);
+    expect(await ph.run(() => { const s = document.querySelector("#sheet .sheet")!, m = document.querySelector(".offm")!.getBoundingClientRect(), b = document.querySelector("#sheet .sbtn")!.getBoundingClientRect(); return [s.scrollHeight - s.clientHeight < 2, b.top - m.bottom > 8]; })).toEqual([true, true]);
   });
 });

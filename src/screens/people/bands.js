@@ -91,26 +91,34 @@ function saveBackup(bid, i) {
 }
 function delBackup(bid, i) { band(bid).backups.splice(i, 1); closeSheet(); save(); }
 const nm = id => { const m = mus(id); return m ? (m.me ? m.name + " (you)" : m.name) : "?"; };
+const topNm = t => t.who ? nm(t.who) : t.name || "Someone";
+const listed = l => l.length < 3 ? l.join(" and ") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
 function ruleText(b, r) {
   const range = r.min && r.max ? `Gigs ${money(r.min)}–${money(r.max - 1)}` : r.max ? `Gigs below ${money(r.max)}` : r.min ? `Gigs ${money(r.min)} and above` : (b.rules || []).some(hasRange) ? "All other gigs" : "Every gig";
-  const top = (r.top || []).map(t => `${t.pct ? t.pct + "%" : money(t.amount)} to ${nm(t.who)} first`);
-  const rest = !r.rest || r.rest === "even" ? "the rest split evenly" : "the rest: " + Object.entries(r.rest).filter(([, p]) => +p).map(([m, p]) => `${nm(m)} ${p}%`).join(", ");
-  return { range, text: [...top, top.length ? rest : rest[0].toUpperCase() + rest.slice(1)].join(", then ") };
+  const top = (r.top || []).map(t => `${t.pct ? t.pct + "%" : money(t.amount)} to ${topNm(t)}`), left = !r.rest || r.rest === "even" ? [] : Object.entries(r.rest).filter(([m, p]) => +p && mus(m));
+  const rest = !r.rest || r.rest === "even" ? "the rest split evenly" : left.length === 1 && +left[0][1] === 100 ? `the rest to ${nm(left[0][0])}` : "the rest: " + left.map(([m, p]) => `${nm(m)} ${p}%`).join(", ");
+  return { range, text: top.length ? `${listed(top)} first, then ${rest}` : rest[0].toUpperCase() + rest.slice(1) };
 }
-const bandPeople = b => [...new Set([...b.lineups.flatMap(l => l.members), ...b.backups.flatMap(x => x.ids)])].filter(mus);
-let RF = null;
+// ---- A split rule, in the order the money goes out: sound and others · bandmates on a special rate · the rest ----
+// Saved as { top: [{ who, amount | pct } or { who: "", name, amount | pct }], rest: "even" | { id: percent } }. Someone in `top` who's
+// in the band has a special rate; anyone else is "sound guy or other".
+const bandMates = b => [...new Set(b.lineups.flatMap(l => l.members))].filter(mus);
+let RF = null;   // { bid, rid, kind, oth: [], sp: [], rest, hand: ids whose percent was typed, all: show musicians too }
 function ruleForm(bid, rid) {
-  const b = band(bid), r = rid ? b.rules.find(x => x.id === rid) : { min: "", max: "", top: [], rest: "even" };
+  const b = band(bid), r = rid ? b.rules.find(x => x.id === rid) : { min: "", max: "", top: [], rest: "even" }, mates = bandMates(b), top = JSON.parse(JSON.stringify(r.top || []));
   const kind = r.min && r.max ? "between" : r.max ? "under" : r.min ? "over" : "any";
-  RF = { bid, rid, kind, top: JSON.parse(JSON.stringify(r.top || [])), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest } };
+  RF = { bid, rid, kind, oth: top.filter(t => !mates.includes(t.who)), sp: top.filter(t => mates.includes(t.who)), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest }, hand: new Set(), all: false };
+  RF.pay = rfPay().join();
   openSheet(shead(rid ? "Edit split rule" : "New split rule") +
-    `<p class="hint" style="margin:0 4px">Example: below $500, $50 off the top to you for sound, the rest split evenly. Or above $1,000, your singer gets a flat $500 and the rest is yours.</p>` +
-    `<label class="f"><span>For gigs that pay</span></label><div class="seg" id="rf_kseg">${[["any", "Any amount"], ["over", "Above"], ["under", "Below"], ["between", "Between"]].map(([k, l]) => `<button data-k="${k}" class="${kind === k ? "on" : ""}" onclick="RF.kind='${k}';rfKind()">${l}</button>`).join("")}</div>` +
+    `<label class="f" style="margin-top:0"><span>For gigs that pay</span></label><div class="seg" id="rf_kseg">${[["any", "Any amount"], ["over", "Above"], ["under", "Below"], ["between", "Between"]].map(([k, l]) => `<button data-k="${k}" class="${kind === k ? "on" : ""}" onclick="RF.kind='${k}';rfKind()">${l}</button>`).join("")}</div>` +
     `<div class="f2" id="rf_amts">${field("From", moneyIn("rf_min", r.min || "", 'placeholder="1,000"'))}${field("Up to (not including)", moneyIn("rf_max", r.max || "", 'placeholder="500"'))}</div>` +
     `<div id="rf_err"></div>` +
-    `<label class="f"><span>Off the top (fees, flat rates)</span></label><div id="rf_top"></div><button class="lnk" onclick="rfRead();RF.top.push({who:'me',amount:0});rfDraw()">+ Add one</button>` +
-    `<label class="f"><span>Then the rest</span></label><div class="seg" id="rf_seg"><button data-k="even" onclick="rfRest(this)">Split evenly</button><button data-k="pct" onclick="rfRest(this)">By percent</button></div><div id="rf_pct"></div>` +
+    `<section class="rf-s"><h3><b>1</b> Sound guy or other</h3><p class="hint">Not in the band. Paid first, before anyone splits anything.</p><div id="rf_oth"></div><button class="lnk" onclick="rfAdd('oth')">+ Add someone</button></section>` +
+    `<section class="rf-s"><h3><b>2</b> Special rate</h3><p class="hint">A bandmate with a deal of their own.</p><div id="rf_sp"></div><button class="lnk" id="rf_addsp" onclick="rfAdd('sp')">+ Add a bandmate</button></section>` +
+    `<section class="rf-s"><h3><b>3</b> The rest</h3><p class="hint" id="rf_why"></p><div class="seg" id="rf_seg"><button data-k="even" onclick="rfRest(this)">Split evenly</button><button data-k="pct" onclick="rfRest(this)">By percent</button></div><div id="rf_pct"></div></section>` +
+    `<p class="rf-sum" id="rf_sum" role="status"></p>` +
     `<button class="btn sbtn" onclick="rfSave()">Save rule</button>` + (rid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="rfDel()">Delete rule</button>` : ""));
+  const s = $("#rf_oth").closest(".sheet"); s.addEventListener("input", rfLive);
   rfKind(); rfDraw();
 }
 function rfKind() {
@@ -119,19 +127,78 @@ function rfKind() {
   $("#rf_max").closest("label").style.display = k === "under" || k === "between" ? "" : "none";
   $("#rf_amts").style.display = k === "any" ? "none" : ""; $("#rf_err").innerHTML = "";
 }
+const rfPay = () => RF.sp.filter(isPay).map(t => t.who);   // whose special rate is their pay, so they're not in the rest
+// Who shares the rest: the first lineup, anyone on a special rate, and anyone the rule already names.
+const rfIds = () => { const b = band(RF.bid), lu = b.lineups[0]; return [...new Set([...(lu ? lu.members : []), ...RF.sp.map(t => t.who), ...(RF.rest === "even" ? [] : Object.keys(RF.rest))])].filter(mus); };
+const rfOut = () => new Set(rfPay().filter(i => !RF.hand.has(i)));
+// Who can be picked outside the band: people who run sound, everyone else once you ask for them, someone new, or just a name.
+function rfWhoOpts(t) {
+  const mates = bandMates(band(RF.bid)), l = D.musicians.filter(m => !mates.includes(m.id) && (RF.all || (m.roles || []).includes("sound") || m.id === t.who)).sort((a, b) => a.name.localeCompare(b.name));
+  return [["", "Pick someone"], ["__new", "+ New person…"], ...l.map(m => [m.id, m.name]), ["__name", "Other (just a name)"]];
+}
 function rfDraw() {
-  const b = band(RF.bid), ppl = bandPeople(b).map(id => [id, nm(id)]);
-  $("#rf_top").innerHTML = RF.top.map((t, i) => `<div class="card pad" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center">${select("rf_who_" + i, ppl, t.who, 'class="in" aria-label="Who" style="flex:1;min-width:0;background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px"')}<button class="btn2 sm danger" style="flex:none" onclick="rfRead();RF.top.splice(${i},1);rfDraw()" aria-label="Remove">✕</button></div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mi" style="flex:1"><b id="rf_sym_${i}">${t.pct ? "%" : "$"}</b><input id="rf_amt_${i}" class="in num" value="${t.pct || t.amount || ""}" inputmode="decimal" placeholder="0" aria-label="Gets"></span>${unitT("rf_u_" + i, !!t.pct).replace(/onclick="unitSet\(this\)"/g, `onclick="unitSet(this);$('#rf_sym_${i}').textContent=this.textContent"`)}</div></div>`).join("");
+  const b = band(RF.bid), mates = bandMates(b);
+  const amt = (k, t, i) => `<div class="rf-a"><span class="mi${t.pct != null ? " pc" : ""}"><b>${t.pct != null ? "%" : "$"}</b><input id="rf_${k}_a${i}" class="in num" value="${t.pct || t.amount || ""}" inputmode="decimal" placeholder="0" aria-label="Gets"></span>${unitT(`rf_${k}_u${i}`, t.pct != null).replace(/onclick="unitSet\(this\)"/g, 'onclick="unitSet(this);rfLive()"')}</div>`;
+  const row = (k, t, i, who, more = "") => `<div class="card pad rf-r"><div class="rf-a">${who}<button class="btn2 sm danger" style="flex:none" onclick="rfRead();RF.${k}.splice(${i},1);rfAuto();rfDraw()" aria-label="Remove">✕</button></div>${amt(k, t, i)}${more}</div>`;
+  $("#rf_oth").innerHTML = RF.oth.map((t, i) => row("oth", t, i, t.name != null && !t.who ? input("rf_oth_n" + i, t.name, 'class="in" placeholder="Who, or what for" aria-label="Name"') : select("rf_oth_w" + i, rfWhoOpts(t), t.who, `class="in" aria-label="Sound guy or other" onchange="rfWho(${i},this.value)"`))).join("") + (RF.oth.some(t => t.name == null || t.who) && !RF.all && D.musicians.some(m => !mates.includes(m.id) && !(m.roles || []).includes("sound")) ? `<button class="lnk" id="rf_all" style="margin-right:14px" onclick="rfRead();RF.all=true;rfDraw();toast('Everyone in Musicians is on the list now')">Show musicians too</button>` : "");
+  const free = mates.filter(m => !RF.sp.some(t => t.who === m));
+  $("#rf_sp").innerHTML = RF.sp.map((t, i) => row("sp", t, i, select("rf_sp_w" + i, mates.filter(m => m === t.who || free.includes(m)).map(m => [m, nm(m)]), t.who, 'class="in" aria-label="Bandmate" onchange="rfRead();rfAuto();rfDraw()"'), `<p class="hint rf-n" data-i="${i}"></p>`)).join("");
+  $("#rf_addsp").hidden = !free.length;
+  rfDrawRest();
+}
+function rfDrawRest() {
   [...$("#rf_seg").children].forEach(x => x.classList.toggle("on", x.dataset.k === (RF.rest === "even" ? "even" : "pct")));
-  const lu = b.lineups[0], mem = lu ? lu.members : [];
-  $("#rf_pct").innerHTML = RF.rest === "even" ? `<p class="hint" style="margin:6px 4px 0">Evenly among whoever plays the gig (its lineup).</p>` : `<div class="card" style="margin-top:8px">${[...new Set([...mem, ...Object.keys(RF.rest)])].filter(mus).map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div><input class="rf_p num in" data-m="${m}" value="${RF.rest[m] ?? ""}" inputmode="decimal" style="width:84px;min-height:44px" placeholder="0"> %</div>`).join("")}</div>`;
+  $("#rf_pct").innerHTML = RF.rest === "even" ? "" : `<div class="card" style="margin-top:8px">${rfIds().map(m => `<div class="row" style="min-height:58px"><div class="grow"><div class="t1 ell">${esc(nm(m))}</div><div class="t2" data-paid="${m}"></div></div>${pctIn("", RF.rest[m] ?? 0, `class="rf_p num in" data-m="${m}" aria-label="${esc(nm(m))}'s percent"`)}</div>`).join("")}</div><p class="hint" id="rf_left" role="status" style="margin:8px 4px 0"></p>`;
+  rfSay();
+}
+function rfAdd(k) {
+  rfRead(); if (k === "oth") RF.oth.push({ who: "", amount: 0 }); else { const m = bandMates(band(RF.bid)).find(m => !RF.sp.some(t => t.who === m)); if (m) RF.sp.push({ who: m, amount: 0 }); }
+  rfDraw(); const e = $(`#rf_${k} .rf-r:last-of-type`) || [...document.querySelectorAll(`#rf_${k} .rf-r`)].pop(); if (e) centerOn(e);
+}
+function rfWho(i, v) {
+  rfRead(); const t = RF.oth[i];
+  if (v === "__name") { t.who = ""; t.name = ""; } else if (v === "__new") { t.who = ""; rfDraw(); return rfNew(i); } else { t.who = v; delete t.name; }
+  rfDraw();
+}
+// Someone new, from inside the rule: they land in People › Musicians (as sound) and in the rule.
+function rfNew(i) {
+  pushSheet(shead("New person", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px">They'll be in People › Musicians too.</p>` + rfield("Name", input("rn_name", "", 'placeholder="First name is fine"'), "Who is it?") +
+    field("What they do", select("rn_role", [["sound", "Runs sound"], ["player", "Plays"], ["other", "Something else"]], "sound")) + field("Phone", input("rn_phone", "", 'type="tel" autocomplete="off"')) + `<button class="btn sbtn" onclick="rfNewSave(${i})">Add them</button>`);
+}
+function rfNewSave(i) {
+  if (!checkReq()) return; const m = { id: "m_" + uid(), name: val("rn_name"), roles: [val("rn_role")], inst: [], note: "", phone: val("rn_phone"), email: "" };
+  D.musicians.push(m); store(JSON.stringify(D)); schedulePush(); closeTop(); rfRead(); RF.oth[i] = { ...RF.oth[i], who: m.id }; delete RF.oth[i].name; rfDraw(); toast(m.name + " added");
 }
 function rfRead() {
-  RF.top = RF.top.map((t, i) => { const v = num(val("rf_amt_" + i)), w = val("rf_who_" + i) || t.who; return isPct("rf_u_" + i) ? { who: w, pct: v } : { who: w, amount: v }; });
-  if (RF.rest !== "even") document.querySelectorAll(".rf_p").forEach(e => RF.rest[e.dataset.m] = +e.value || 0);
+  const get = (k, t, i) => { const v = num(val(`rf_${k}_a${i}`)), o = isPct(`rf_${k}_u${i}`) ? { pct: v } : { amount: v }, w = $(`#rf_${k}_w${i}`), n = $(`#rf_${k}_n${i}`); return n ? { who: "", name: val(n.id), ...o } : { who: w && !w.value.startsWith("__") ? w.value : t.who, ...o }; };
+  RF.oth = RF.oth.map((t, i) => get("oth", t, i)); RF.sp = RF.sp.map((t, i) => get("sp", t, i));
+  if (RF.rest !== "even") document.querySelectorAll(".rf_p").forEach(e => RF.rest[e.dataset.m] = num(e.value));
 }
-function rfRest(btn) { rfRead(); RF.rest = btn.dataset.k === "even" ? "even" : (() => { const b = band(RF.bid), mem = (b.lineups[0] || { members: [] }).members, o = {}; mem.forEach(m => o[m] = Math.round(100 / mem.length)); return o; })(); rfDraw(); }
+// A flat rate that's really someone's pay: the rest goes By percent on its own, with nothing more for them (in a duo: 100 and 0).
+// Only when who's on that kind of deal changes, so your own choice after that stands.
+function rfAuto() {
+  const p = rfPay().join(); if (p === RF.pay) return false; const had = RF.pay; RF.pay = p; RF.hand = new Set([...RF.hand].filter(i => !p.split(",").includes(i)));
+  if (p) RF.rest = evenOut(rfIds(), RF.rest === "even" ? {} : RF.rest, RF.hand, rfOut()); else if (had && RF.rest !== "even" && !RF.hand.size) RF.rest = "even";
+  return true;
+}
+// While you type: percents even themselves out, and the words under everything keep up. Nothing you're typing in is redrawn.
+function rfLive(e) {
+  if (!RF || !$("#rf_oth")) return; const x = e && e.target; rfRead();
+  if (x && x.classList && x.classList.contains("rf_p")) {
+    RF.hand.add(x.dataset.m); RF.rest = evenOut(rfIds(), RF.rest, RF.hand, rfOut());
+    document.querySelectorAll(".rf_p").forEach(y => { if (y !== x) y.value = RF.rest[y.dataset.m]; });
+  }
+  if (rfAuto()) rfDrawRest(); else rfSay();
+}
+function rfSay() {
+  const f = t => t.pct ? t.pct + "%" : money(+t.amount || 0), pay = rfPay(), even = RF.rest === "even", first = [...RF.oth, ...RF.sp].filter(t => t.amount || t.pct);
+  document.querySelectorAll("#rf_sp .rf-n").forEach(p => { const t = RF.sp[+p.dataset.i], share = even || +RF.rest[t.who] > 0; p.textContent = !(t.amount || t.pct) ? "Dollars or a percent of the whole gig." : share ? `${f(t)}, plus a share of the rest.` : `${f(t)} and that's it. The others split the rest.`; });
+  $("#rf_why").textContent = first.length ? `What's left after ${listed(first.map(t => `${t.who || t.name ? topNm(t) : "someone"}'s ${f(t)}`))}.` : "The whole pay, since nobody's paid first.";
+  document.querySelectorAll("[data-paid]").forEach(e => { const t = RF.sp.find(t => t.who === e.dataset.paid); e.textContent = t && pay.includes(t.who) ? `Already gets ${f(t)}` : ""; });
+  if (!even) { const s = Math.round(rfIds().reduce((a, i) => a + (+RF.rest[i] || 0), 0) * 100) / 100, l = $("#rf_left"); l.textContent = s === 100 ? "Type one and the others even out." : s < 100 ? `${s}% so far. ${Math.round((100 - s) * 100) / 100}% left to give out.` : `That's ${s}%. Take off ${Math.round((s - 100) * 100) / 100}%.`; l.style.color = s === 100 ? "" : "var(--red)"; }
+  $("#rf_sum").textContent = ruleText(band(RF.bid), { top: first, rest: RF.rest }).text + ".";
+}
+function rfRest(btn) { rfRead(); RF.hand = new Set(); RF.rest = btn.dataset.k === "even" ? "even" : evenOut(rfIds(), {}, RF.hand, rfOut()); rfDraw(); }
 // Two rules can't cover the same gig: a $500–$1,250 rule and a "$1,000 and up" rule would both claim a $1,100 gig.
 const span = r => [r.min === "" || r.min == null ? 0 : +r.min, r.max === "" || r.max == null ? Infinity : +r.max];
 const rangeWords = r => r.min && r.max ? `${money(r.min)} up to ${money(r.max)}` : r.max ? `below ${money(r.max)}` : r.min ? `${money(r.min)} and above` : "any amount";
@@ -141,8 +208,9 @@ function rfClash(b, r) {
 function rfSave() {
   rfRead();
   const k = RF.kind, b = band(RF.bid);
-  if (RF.rest !== "even") { const sum = Object.values(RF.rest).reduce((a, p) => a + (+p || 0), 0); if (Math.round(sum) !== 100) return toast(`The percents add up to ${sum}%. Make them 100%.`); }
-  const r = { id: RF.rid || "r_" + uid(), min: k === "over" || k === "between" ? num(val("rf_min")) || "" : "", max: k === "under" || k === "between" ? num(val("rf_max")) || "" : "", top: RF.top.filter(t => t.amount || t.pct), rest: RF.rest };
+  if (RF.rest !== "even") { const sum = Math.round(Object.values(RF.rest).reduce((a, p) => a + (+p || 0), 0) * 100) / 100; if (Math.round(sum) !== 100) return toast(`The percents add up to ${sum}%. Make them 100%.`); }
+  const nobody = RF.oth.find(t => (t.amount || t.pct) && !t.who && !t.name); if (nobody) return toast("Say who gets the " + (nobody.pct ? nobody.pct + "%" : money(nobody.amount)));
+  const r = { id: RF.rid || "r_" + uid(), min: k === "over" || k === "between" ? num(val("rf_min")) || "" : "", max: k === "under" || k === "between" ? num(val("rf_max")) || "" : "", top: [...RF.oth, ...RF.sp].filter(t => t.amount || t.pct), rest: RF.rest };
   if (k !== "any" && !hasRange(r)) return toast("Put in an amount");
   if (r.min && r.max && +r.min >= +r.max) return toast("The first amount has to be lower than the second");
   const clash = rfClash(b, r);
@@ -172,8 +240,11 @@ function groupWizard(selId) {
   GW = { selId, name: "", inv: "", lu: "", members: me ? [me.id] : [] };
   gwRender();
 }
-function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = +e.value || 0); }
+function gwRead() { if (!$("#gw_name")) return; GW.name = val("gw_name"); GW.inv = val("gw_inv"); GW.lu = val("gw_lu"); GW.members = [...document.querySelectorAll("#gw_mem input:checked")].map(i => i.value); GW.pct = GW.pct || {}; document.querySelectorAll(".gw_p").forEach(e => GW.pct[e.dataset.m] = num(e.value)); }
+// Same as on a split rule: the ones you typed stay, the others share what's left.
+function gwPct(x) { GW.hand.add(x.dataset.m); gwRead(); GW.pct = evenOut(GW.members, GW.pct, GW.hand); document.querySelectorAll(".gw_p").forEach(y => { if (y !== x) y.value = GW.pct[y.dataset.m]; }); }
 function gwRender() {
+  GW.hand = GW.hand || new Set(); if (GW.even === false) GW.pct = evenOut(GW.members, GW.pct || {}, GW.hand);
   openSheet(shead("New band", `<button class="back" onclick="gwCancel()">Back</button>`) +
     `<p class="hint" style="margin:0 4px">Any band or act you play in. Change it any time in People › Bands.</p>` +
     field("Band name", input("gw_name", GW.name, 'placeholder="The Night Owls"')) +
@@ -181,7 +252,7 @@ function gwRender() {
     <div id="gw_add"><button class="back" onclick="gwAddPerson()">+ Add a person</button></div>` +
     `<div class="f2">${field("Lineup name", input("gw_lu", GW.lu, 'placeholder="Duo, Trio…"'))}${field("Invoices go out as", input("gw_inv", GW.inv, 'placeholder="Same as the name"'))}</div>` +
     `<label class="f"><span>How's the money split?</span></label><div class="seg" id="gw_seg"><button class="${GW.even !== false ? "on" : ""}" onclick="gwRead();GW.even=true;gwRender()">Evenly</button><button class="${GW.even === false ? "on" : ""}" onclick="gwRead();GW.even=false;gwRender()">By percent</button></div>` +
-    (GW.even === false ? `<div class="card" style="margin-top:8px">${GW.members.map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div><input class="gw_p num" data-m="${m}" value="${(GW.pct || {})[m] ?? Math.round(100 / GW.members.length)}" type="number" inputmode="decimal" style="width:80px"> %</div>`).join("")}</div>` : "") +
+    (GW.even === false ? `<div class="card" style="margin-top:8px">${GW.members.map(m => `<div class="row" style="min-height:52px"><div class="grow t1">${esc(nm(m))}</div>${pctIn("", (GW.pct || {})[m] ?? 0, `class="gw_p num in" data-m="${m}" oninput="gwPct(this)" aria-label="${esc(nm(m))}'s percent"`)}</div>`).join("")}</div><p class="hint" style="margin:6px 4px 0">Type one and the others even out.</p>` : "") +
     `<p class="hint" style="margin:6px 4px 0">Sound fees or flat rates for certain gigs? Add rules later on the band's page in People › Bands.</p>` +
     `<button class="btn sbtn" onclick="gwSave()">Save band</button>`);
 }

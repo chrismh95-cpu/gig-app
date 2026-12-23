@@ -116,3 +116,56 @@ section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .tr-b .lnk{white-space:nowrap}
 #pc_box .t1,#pc_box .t2,.row-in .t1,.row-in .t2{display:block}#pc_box .grow,.row-in .grow{min-width:0}
 #sheet .f2:has(#cd_min){align-items:end}
+
+/* v0.51: the way back on More's pages has a line of its own, clear of the title. */
+.moretop{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:32px}.moretop .back{padding:4px 8px 4px 0}
+.nh>.moretop+.top{margin-top:14px}
+/* The snake: where you were sent. A line runs around the card, then around the box itself, which stays lit and fades slowly. */
+.snake{position:absolute;z-index:7;pointer-events:none}.snake svg{display:block;overflow:visible}
+.snake rect{fill:none;stroke:var(--blue);stroke-linecap:round}.sn-l{stroke-width:4;stroke-dasharray:26 74;opacity:0}.sn-g{stroke-width:3;opacity:0}
+@keyframes snrun{0%{stroke-dashoffset:26;opacity:0}8%{opacity:1}88%{opacity:1}100%{stroke-dashoffset:-88;opacity:0}}
+@keyframes snglow{0%{opacity:0}20%{opacity:.95}55%{opacity:.95}100%{opacity:0}}
+.snake .sn-l{animation:snrun 1.15s cubic-bezier(.45,.1,.4,1) both}.snake.last .sn-l{animation-duration:1.3s}.snake.last .sn-g{animation:snglow 4.1s .95s ease-in-out both}
+@media (prefers-reduced-motion:reduce){.snake .sn-l{animation:none!important}.snake.last .sn-g{animation-delay:0s!important}}
+.spot{outline:none}
+/* "Saved 3:42 PM"; a tap shows the exact time. */
+.svd{position:relative;display:inline-flex;align-items:center;gap:5px;padding:6px 2px;font-family:Inter,-apple-system,system-ui,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--mute);text-transform:none}.svd svg{width:11px;height:11px;color:var(--green)}
+.sec .svd{margin:-6px 0}.chead .svd{padding-top:8px}
+.svp{position:absolute;right:0;top:calc(100% + 2px);z-index:12;width:max-content;max-width:230px;padding:9px 12px;border-radius:12px;background:var(--fill,var(--ink));color:#fff!important;font-size:13px;font-weight:600;line-height:1.35;text-align:left;box-shadow:0 6px 18px rgba(20,30,60,.3)}
+#fl_sv .svp,.fl-last .svp{right:auto;left:50%;transform:translateX(-50%)}
+/* More: Coach, the Marketing pair in its own frame, two cards, then Options and Settings as short rows. */
+.mt-w{display:block;min-width:0}.mt-w>span{display:block}
+.mgrp{position:relative;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 10px 10px;margin-top:10px}
+.mgrp::before{content:"";position:absolute;inset:0;border-radius:27px;padding:2.5px;background:linear-gradient(135deg,#2F6A9E 0,#A9D4F5 24%,#3B7DBA 48%,#CFE8FB 70%,#2F6A9E 100%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+ clip-path:polygon(0 0,calc(50% - 54px) 0,calc(50% - 54px) 14px,calc(50% + 54px) 14px,calc(50% + 54px) 0,100% 0,100% 100%,0 100%);pointer-events:none}
+.mgrp>b{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);font-family:var(--hf);font-size:17px;font-weight:800;color:var(--t-home)}html.dark .mgrp>b{color:#A9D4F5}
+.mt-flyers{--mc:var(--t-people)}.mt-profile{--mc:var(--t-money)}.mt-options{--mc:#4A5672}
+.mtab.slim{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:9px 14px;border-radius:16px}.mtab.slim .mt-i{flex:none;width:34px;height:34px;border-radius:11px;margin:0}.mtab.slim .mt-i svg{width:19px;height:19px}
+.soonbox{margin-top:18px}.soonbox summary{padding:12px 6px;font-weight:600;font-size:15px;color:var(--blue);cursor:pointer;list-style:none;text-align:center}.soonbox summary::-webkit-details-marker{display:none}
+/* Money: pine for what came in, navy for what's owed, slate for what went out. Red is only for a real loss. */
+.gl-green{background:linear-gradient(#3C8F66 0,#2C7A54 49%,#236A47 51%,#1D5A3C 100%)}.gl-navy{background:linear-gradient(#4A689E 0,#385488 49%,#2D4675 51%,#263C66 100%)}.gl-gray{background:linear-gradient(#7C889C 0,#667287 49%,#5A6679 51%,#4E596B 100%)}.gl-red{background:linear-gradient(#B5574B 0,#9F4337 49%,#8F392E 51%,#7D3026 100%)}
+/* The year in bars: tap one to see that month under it. */
+.bars{height:172px;gap:6px;padding:0}.bars>*{font-size:11.5px;gap:0}.bars i{border-radius:6px 6px 2px 2px;background:#4C9A74;transition:opacity .15s}.bars>*>span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin-top:5px;border-radius:50%;flex:none}
+.bars i{flex:none;max-height:calc(100% - 27px)}.bars .now i{background:#4C9A74}.bars .now span{box-shadow:inset 0 0 0 1.5px var(--mute);color:var(--ink)}
+.bars.has i{opacity:.42}.bars.has .on i{opacity:1;background:#2C7A54}.bars .on span{background:var(--fill,var(--ink));color:#fff;box-shadow:none}html.dark .bars i,html.dark .bars .now i{background:#4FA57B}html.dark .bars.has .on i{background:#74CDA0}
+.mpeek{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mp-h{display:flex;justify-content:space-between;align-items:baseline}.mp-h b{font-family:var(--hf);font-size:18px}.mp-h span{color:var(--mute);font-size:14px}
+.mpeek .ng-s .stat .v{font-size:16px}
+/* Percent boxes, and any box where the % sits behind the number. */
+.mi.pc>b{left:auto;right:14px}.mi.pc>input{padding-left:12px!important;padding-right:38px!important;text-align:right}.mi>input.in{width:100%}
+.row .mi.pc{flex:none;width:104px}.mi>b+input{padding-left:32px!important}.mi.pc>b+input{padding-left:12px!important}
+/* A split rule, in three steps. */
+.rf-s{margin-top:20px;padding-top:16px;border-top:1px solid var(--edge,#DFE3EB)}.rf-s h3{margin:0;display:flex;align-items:center;gap:9px;font-family:var(--hf);font-size:18px;font-weight:800}.rf-s h3 b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--t-people);color:#fff;font-size:14px}
+.rf-s>.hint{margin:4px 0 8px}.rf-r{margin-bottom:8px;padding:10px 12px}.rf-a{display:flex;gap:8px;align-items:center}.rf-a+.rf-a{margin-top:8px}.rf-a>.in{flex:1;min-width:0}.rf-a>.mi{flex:1}.rf-n{margin:8px 4px 0}
+.rf-s .rf-r+.lnk{margin-top:0}.rf-sum{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:var(--wash,#DCE6F3);font-size:15px;font-weight:600;line-height:1.4}
+select.in{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px;text-overflow:ellipsis}
+.f select{text-overflow:ellipsis}.pk-o{width:100%;text-align:left;overflow-wrap:anywhere}.pk-o svg{flex:none;width:17px;height:17px}.pk-o[aria-pressed=true] .t1{font-weight:800}
+/* Picky's card: what's left, and how to be rid of it. */
+.tr-w{margin:2px 0 6px;font-size:12px;line-height:1.35;color:var(--mute);text-align:center}
+/* Flyers */
+.fl-last{display:flex;gap:14px;align-items:center}.fl-last .grow{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px}.fl-last .btn{margin-top:6px}.fl-last .btn,.fl-last .btn2{padding-top:9px;padding-bottom:9px}.fl-last .svd{align-self:flex-start}
+.fl-pic{flex:none;width:44%}canvas[data-fly],canvas[data-look]{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:10px;box-shadow:0 1px 3px rgba(20,30,60,.25),0 6px 16px rgba(20,30,60,.16)}
+.fl-big{max-width:300px;margin:4px auto 0}.fl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.fl-grid button{min-width:0;text-align:left}.fl-grid .t2{display:block;margin-top:6px}
+.fl-looks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.fl-looks button{min-width:0;font-size:12.5px;font-weight:600;color:var(--mute)}.fl-looks canvas{margin-bottom:7px;border-radius:7px}.fl-looks [aria-pressed=true]{color:var(--ink)}.fl-looks [aria-pressed=true] canvas{outline:3px solid var(--blue);outline-offset:2px}
+.fl-cols{display:flex;justify-content:space-between;margin-top:16px}.fl-cols button{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px rgba(20,30,60,.25)}.fl-cols [aria-pressed=true]{outline:3px solid var(--blue);outline-offset:3px}
+.nh+div>.sec:first-child{margin-top:0}.f .mi input{color:var(--ink)}
+#sheet .offm{margin-bottom:20px}

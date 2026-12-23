@@ -2,7 +2,7 @@
 // letters, digits, - and _ ; dates, times and counts hold only the characters those can have. Everything the app makes
 // already looks like that, so this changes nothing in real data. Names and notes are never touched.
 const OK_ID = /^[\w-]{1,80}$/;
-const LISTS = ["gigs", "clients", "venues", "musicians", "bands", "links", "templates", "templatesOld", "expenses", "gear", "campaigns"];
+const LISTS = ["gigs", "clients", "venues", "musicians", "bands", "links", "templates", "templatesOld", "expenses", "gear", "campaigns", "flyers"];
 // Fields that point at something by its id.
 const isRef = (k: string) => /^(id|act|who|lastAct)$/.test(k) || /[a-z]Id$/.test(k);
 const isRefs = (k: string) => k === "members" || k === "ids" || /[a-z]Ids$/.test(k);

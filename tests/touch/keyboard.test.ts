@@ -21,7 +21,7 @@ const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")]
 const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clients[0].id`, V = `D.venues[0].id`, M = `D.musicians[0].id`, B = `D.bands[0].id`;
 const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
 const PLACES: [string, string][] = [
-  ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`],
+  ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`], ["Flyer", `tab("flyers");flyNew("dates")`],
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
   ["Tips", `tipsForm(${G})`], ["Payment", `payForm(${G})`], ["Pay split", `payoutForm(${G})`], ["Template", `tplForm()`],
@@ -31,7 +31,7 @@ const PLACES: [string, string][] = [
   ["Stop asking", `dismissForm(Object.keys(NEEDS).find(k=>!k.startsWith("need:")),true)`],
   ["New client", `clientForm()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
   ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
-  ["New musician", `musicianForm()`], ["Musician phone", `musEdit(${M},"phone")`], ["New band", `bandForm()`], ["Band wizard", `groupWizard()`], ["Lineup", `lineupForm(${B})`], ["Split rule", `ruleForm(${B});RF.kind="between";rfKind()`],
+  ["New musician", `musicianForm()`], ["Musician phone", `musEdit(${M},"phone")`], ["New band", `bandForm()`], ["Band wizard", `groupWizard()`], ["Lineup", `lineupForm(${B})`], ["Split rule", `ruleForm(${B});RF.kind="between";rfKind();rfAdd("oth");rfWho(0,"__name");rfAdd("sp");rfRest($("#rf_seg").children[1])`],
   ["Add an expense", `tab("money");expForm()`], ["Gear", `gearForm();document.querySelector("#gr_nb").style.display="block"`], ["Vehicle", `tab("money");go("car")`], ["Gig expenses", `D.settings.travel="drive";openMoney("gigexp",${G})`],
   ["Invoice settings", `tab("money");go("invset")`],
   ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],

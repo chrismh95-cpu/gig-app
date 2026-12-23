@@ -33,7 +33,7 @@ test("a backup full of odd text: every page draws it as text, and no tap action 
     const out: string[] = [], W = window as any; D = migrate(JSON.parse(JSON.stringify(w(d))));
     const look = (where: string) => { if (document.querySelector("img[src=x]")) out.push("element: " + where); for (const e of document.querySelectorAll("*")) for (const a of e.attributes) if (/^on/.test(a.name)) { if (/__ran=|onerror=|<img/.test(a.value)) out.push(`${where}: ${a.value.slice(0, 160)}`); else try { new Function(a.value); } catch (x) { out.push(`${where} broken: ${a.value.slice(0, 160)}`); } } };
     const at = (where: string, f: () => void) => { try { f(); look(where); } catch (e) { out.push(`${where} stopped: ${(e as any).stack.slice(0, 300)}`); } try { closeSheet(); } catch {} };
-    for (const t of ["home", "gigs", "money", "more", "admin", "marketing", "profile", "options", "settings", "coach"]) at(t, () => tab(t));
+    for (const t of ["home", "gigs", "money", "more", "admin", "flyers", "marketing", "profile", "options", "settings", "coach"]) at(t, () => tab(t));
     for (const p of ["clients", "venues", "musicians", "bands"]) at(p, () => { tab("people"); ui.people = p; render(); });
     const each = (v: string, l: any[]) => l.forEach(x => at(v, () => { nav = { tab: "people", stack: [{ view: v, id: x.id }] } as any; render(); }));
     each("client", D.clients); each("venue", D.venues); each("musician", D.musicians); each("band", D.bands); D.gigs.forEach((g: any) => at("gig", () => { (window as any).eval(`nav={tab:"gigs",stack:[{view:"gig",id:${JSON.stringify(g.id)}}]};render()`); }));

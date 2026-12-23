@@ -32,10 +32,27 @@ export const counts = (g: Gig) => ["booked", "invoiced", "paid"].includes(g.stat
 export const inRange = (r, pay) => (r.min === "" || r.min == null || pay >= +r.min) && (r.max === "" || r.max == null || pay < +r.max);
 export const hasRange = r => !(r.min === "" || r.min == null) || !(r.max === "" || r.max == null);
 export const ruleFor = (b, pay) => (b.rules || []).find(r => inRange(r, pay));
+// Someone paid first who isn't in your people list is just a name (who: "", name: "House Sound"): their key starts with "~".
+export const topKey = t => t.who || "~" + (t.name || "Someone");
+export const topName = (k: string) => k[0] === "~" ? k.slice(1) : (mus(k) || {} as any).name || "Someone";
+// A bandmate's flat rate: below this it's a fee on top of their share, from here up it's their pay (Options › The fine print).
+export const FEE_MAX = 100;
+export const feeMax = () => +D.settings.feeMax || FEE_MAX;
+export const isPay = t => !t.pct && +t.amount >= feeMax();
+// Shares of the rest, in percent, that always add up: the ones set by hand stay put, `out` get nothing, everyone else splits what's left evenly.
+export function evenOut(ids: string[], pct: Record<string, number>, hand: Set<string>, out: Set<string> = new Set()) {
+  const o: Record<string, number> = {}, free = ids.filter(i => !hand.has(i) && !out.has(i));
+  ids.forEach(i => o[i] = hand.has(i) ? +pct[i] || 0 : 0);
+  let left = Math.max(0, 100 - ids.reduce((a, i) => a + o[i], 0)); const each = Math.floor(left / (free.length || 1));
+  free.forEach((i, n) => { o[i] = n === free.length - 1 ? Math.round((left - each * (free.length - 1)) * 100) / 100 : each; });
+  // 33, 33, 34 reads better with the odd one first.
+  if (free.length > 1) { const a = free[0], z = free[free.length - 1]; [o[a], o[z]] = [o[z], o[a]]; }
+  return o;
+}
 export function splitBy(b, pay, members) {
   const r = ruleFor(b, pay) || { top: [], rest: "even" }, out: Record<string, number> = {};
   let left = pay;
-  (r.top || []).forEach(t => { const a = t.pct ? pay * t.pct / 100 : +t.amount || 0; out[t.who] = (out[t.who] || 0) + a; left -= a; });
+  (r.top || []).forEach(t => { const a = t.pct ? pay * t.pct / 100 : +t.amount || 0, k = topKey(t); out[k] = (out[k] || 0) + a; left -= a; });
   left = Math.max(0, left);
   if (!r.rest || r.rest === "even") members.forEach(m => out[m] = (out[m] || 0) + left / members.length);
   else Object.entries(r.rest).forEach(([m, p]) => out[m] = (out[m] || 0) + left * (+p || 0) / 100);
@@ -49,7 +66,7 @@ export function syncSplits() { D.gigs.forEach(g => { if (band(g.act) && !g.split
 export function rulePayouts(g: Gig) {
   const b = band(g.act); if (!b || !(+g.pay)) return null;
   const lu = lineup(g) || b.lineups[0], members = lu && lu.members.length ? lu.members : ["me"];
-  return Object.entries(splitBy(b, +g.pay, members)).filter(([m, a]) => !(mus(m) || {}).me && a > 0).map(([m, a]) => ({ name: (mus(m) || {}).name || "Someone", amount: a, rule: true }));
+  return Object.entries(splitBy(b, +g.pay, members)).filter(([m, a]) => !(mus(m) || {}).me && a > 0).map(([m, a]) => ({ name: topName(m), amount: a, rule: true }));
 }
 
 // ---- What a gig pays per hour, door to door ----

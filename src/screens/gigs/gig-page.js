@@ -13,7 +13,7 @@ function stNote(g) { const st = status(g), plain = (STATUSES.find(x => x[0] === 
 function gigHero(g) {
   const c = client(g.clientId), lu = lineup(g), th = takeHome(g);
   const inv0 = g.invoice || {}, v = venue(g.venueId), b0 = band(g.act);
-  const drow = (label, valueHTML, onclick, extra = "") => `<div class="drow"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button>${extra}</div>`;
+  const drow = (label, valueHTML, onclick, extra = "") => `<div class="drow" data-r="${label.split(" ")[0].toLowerCase()}"><button class="dl" onclick="${onclick}"><span class="k">${label}</span><span class="v">${valueHTML}</span></button>${extra}</div>`;
   const lnk = linkOf(g), nl = lnk ? linked(lnk.id).length : 0;
   // Rows that go to another page keep their small ›; a quiet pencil at the end changes them. Every other row: tap it to edit.
   const chg = (fn, what) => `<button class="dchg ped" onclick="${fn}" aria-label="Change the ${what}${lnk ? " (this gig is linked)" : ""}">${PENCIL}</button>`;

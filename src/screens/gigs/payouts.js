@@ -15,13 +15,13 @@ function payoutForm(id) {
 }
 function poLines() {
   $("#po_lines").innerHTML = PO.lines.map((l, i) => { const pct = /%$/.test(l.v); return `<div class="card pad" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><input class="po_n in" list="mlist" value="${esc(l.name)}" oninput="poRead()" placeholder="Who" autocapitalize="words" data-name style="flex:1;min-width:0"><button class="btn2 sm danger" style="flex:none" onclick="poRead();PO.lines.splice(${i},1);poLines()" aria-label="Remove">✕</button></div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mi" style="flex:1"><b id="po_sym_${i}">${pct ? "%" : "$"}</b><input class="po_v in num" value="${esc(String(l.v).replace(/%$/, ""))}" inputmode="decimal" oninput="poRead()" placeholder="0" aria-label="Amount"></span>${unitT("po_u_" + i, pct)}</div></div>`; }).join("") || `<p class="hint" style="margin:6px 4px">Nobody yet: it's all yours.</p>`;
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mi${pct ? " pc" : ""}" style="flex:1"><b id="po_sym_${i}">${pct ? "%" : "$"}</b><input class="po_v in num" value="${esc(String(l.v).replace(/%$/, ""))}" inputmode="decimal" oninput="poRead()" placeholder="0" aria-label="Amount"></span>${unitT("po_u_" + i, pct)}</div></div>`; }).join("") || `<p class="hint" style="margin:6px 4px">Nobody yet: it's all yours.</p>`;
   poRead();
 }
 const poParse = v => { v = String(v).trim(); if (/%$/.test(v)) return { pct: +v.slice(0, -1) || 0 }; return { amount: +v.replace(/[$,]/g, "") || 0 }; };
 function poRead() {
   const n = [...document.querySelectorAll(".po_n")], v = [...document.querySelectorAll(".po_v")];
-  if (n.length) PO.lines = n.map((e, i) => { const p = isPct("po_u_" + i), sym = $("#po_sym_" + i); if (sym) sym.textContent = p ? "%" : "$"; return { name: e.value, v: v[i].value + (p && v[i].value ? "%" : "") }; });
+  if (n.length) PO.lines = n.map((e, i) => { const p = isPct("po_u_" + i), sym = $("#po_sym_" + i); if (sym) symSet(sym.parentNode, p); return { name: e.value, v: v[i].value + (p && v[i].value ? "%" : "") }; });
   const g = gig(PO.gid), th = Math.max(0, g.pay - PO.lines.reduce((a, l) => a + payoutAmt(g, poParse(l.v)), 0));
   const box = $("#po_th"); if (box) box.innerHTML = pill(th, gigTier(th));
 }

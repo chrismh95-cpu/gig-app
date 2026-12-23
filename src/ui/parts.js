@@ -72,6 +72,16 @@ function gigCards(gs, opts = {}) {
     (opts.more ? `<button class="btn2 gomore" onclick="${opts.more[1]}">${opts.more[0]}</button>` : "");
 }
 function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+// "Saved 3:42 PM" on anything with its own Save button. saveStamp(k) when it's saved; tap the mark for the exact time.
+function saveStamp(k) { (D.saved = D.saved || {})[k] = Date.now(); }
+const stampDay = d => iso(d) === today() ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : `${MON[d.getMonth()]} ${d.getDate()}`;
+const savedAt = ms => +ms ? `<button type="button" class="svd" data-at="${+ms}" onclick="savedPop(this)">${ICON.check} Saved ${stampDay(new Date(+ms))}</button>` : "";
+const savedMark = k => savedAt((D.saved || {})[k]);
+function savedPop(b) {
+  const had = b.querySelector(".svp"); document.querySelectorAll(".svp").forEach(x => x.remove()); if (had) return;
+  const d = new Date(+b.dataset.at); b.insertAdjacentHTML("beforeend", `<span class="svp" role="status">Last saved ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>`);
+}
+addEventListener("click", e => { if (!e.target.closest(".svd")) document.querySelectorAll(".svp").forEach(x => x.remove()); });
 const shead = (title, right = "") => `<div class="shead"><h2>${title}</h2>${right || `<button class="back" onclick="closeTop()">Close</button>`}</div>`;
 // Proper Case: every word starts with a capital ("christopher hall" → "Christopher Hall", "jess Moreno" → "Jess Moreno").
 // Never lowercases anything you typed (McDonald, DJ stay as they are). Small joining words stay small mid-name ("Bar of the Lake").
@@ -94,14 +104,18 @@ const field = (label, inner) => `<label class="f"><span>${label}</span>${inner}<
 // Names get Proper Case: the keyboard capitalizes each word, and an all-lowercase name is fixed when you leave the box.
 // Proper Case is the rule for every typing box made with input(): names, places, titles, roles, addresses. A new box gets it
 // without doing anything. The only ones left as typed are in PLAIN (sentences, codes, links, word lists, payment handles).
-const PLAIN = /(^|_)(code|short|gwords|words|new|note|paNote|loadIn|power|stage|venmo|zelle|match|q)$/;
+const PLAIN = /(^|_)(code|short|gwords|words|new|note|paNote|loadIn|power|stage|venmo|zelle|match|q|top)$/;
 const NAMEY = { test: id => !PLAIN.test(id) };
 const input = (id, v, attrs = "") => `<input id="${id}" value="${esc(v)}" ${NAMEY.test(id) && !/type=/.test(attrs) ? 'autocapitalize="words" data-name ' : ""}${attrs}>`;
 // A money box: "$" inside, number keypad, big numbers.
 const moneyIn = (id, v, attrs = "") => `<span class="mi"><b>$</b><input id="${id}" value="${esc(v === 0 ? "" : v ?? "")}" inputmode="decimal" autocomplete="off" ${attrs}></span>`;
 // $ / % switch for amounts (the number keypad has no % key).
 const unitT = (id, pct) => `<div class="unit" id="${id}" role="group" aria-label="Dollars or percent"><button type="button" class="${pct ? "" : "on"}" aria-pressed="${!pct}" onclick="unitSet(this)">$</button><button type="button" class="${pct ? "on" : ""}" aria-pressed="${!!pct}" onclick="unitSet(this)">%</button></div>`;
-function unitSet(b) { [...b.parentNode.children].forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); if (PO && $("#po_lines")) poRead(); }
+// A percent box: the number on the right, up against its own %, with room between them. Rule: text never crowds a fixed symbol in a box.
+const pctIn = (id, v, attrs = "") => `<span class="mi pc"><b>%</b><input ${id ? `id="${id}" ` : ""}value="${esc(v ?? "")}" inputmode="decimal" autocomplete="off" placeholder="0" ${attrs}></span>`;
+// The box next to a $ / % switch: the symbol changes sides with it ($ in front, % behind).
+function symSet(m, pct) { if (!m) return; m.classList.toggle("pc", pct); m.querySelector("b").textContent = pct ? "%" : "$"; }
+function unitSet(b) { symSet(b.parentNode.parentNode.querySelector(".mi"), b.textContent === "%"); [...b.parentNode.children].forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); if (PO && $("#po_lines")) poRead(); }
 const isPct = id => { const e = $("#" + id + " .on"); return !!e && e.textContent === "%"; };
 const num = v => +String(v || "").replace(/[$,\s]/g, "") || 0;
 const select = (id, opts, cur, attrs = "") => `<select id="${id}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;

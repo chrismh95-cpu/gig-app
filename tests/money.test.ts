@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { gigOf, setup } from "./fixture";
-import { jarN, jarShare, owed, paidTotal, payoutTotal, rulePayouts, splitBy, syncSplits, takeHome, tipEst, tipsOf, vis, VG } from "../src/logic";
+import { evenOut, isPay, jarN, jarShare, owed, paidTotal, payoutTotal, rulePayouts, splitBy, syncSplits, takeHome, tipEst, tipsOf, vis, VG } from "../src/logic";
 
 describe("take-home", () => {
   test("gig pay minus what you pay others", () => {
@@ -57,7 +57,24 @@ describe("owed", () => {
   });
 });
 
+describe("percents that even themselves out", () => {
+  test("typed ones stay, paid ones get nothing, the rest share what's left and it adds up to 100", () => {
+    expect(evenOut(["a", "b", "c"], {}, new Set())).toEqual({ a: 34, b: 33, c: 33 });
+    expect(evenOut(["a", "b", "c"], { a: 50 }, new Set(["a"]))).toEqual({ a: 50, b: 25, c: 25 });
+    expect(evenOut(["a", "b", "c"], { a: 50, b: 20, c: 25 }, new Set(["a", "b"]))).toEqual({ a: 50, b: 20, c: 30 });
+    expect(evenOut(["a", "b"], {}, new Set(), new Set(["b"]))).toEqual({ a: 100, b: 0 });
+    expect(evenOut(["a", "b"], { a: 120 }, new Set(["a"]))).toEqual({ a: 120, b: 0 });
+  });
+  test("a flat rate from $100 up is pay, unless the fine print says another number; a percent never is", () => {
+    setup(); expect([99, 100].map(amount => isPay({ who: "a", amount }))).toEqual([false, true]); expect(isPay({ who: "a", pct: 60 })).toBe(false);
+  });
+});
+
 describe("band splits", () => {
+  test("someone with only a name is paid first and shows up by that name", () => {
+    setup(); const b: any = { rules: [{ min: "", max: "", top: [{ who: "", name: "House Sound", amount: 50 }], rest: "even" }] };
+    expect(splitBy(b, 250, ["me", "m2"])).toEqual({ "~House Sound": 50, me: 100, m2: 100 });
+  });
   const band = (rules: any[]) => ({ id: "b1", name: "LF", rules, lineups: [{ id: "duo", members: ["me", "m2"] }, { id: "trio", members: ["me", "m2", "m3"] }] });
   test("no rules: split evenly", () => {
     setup();
