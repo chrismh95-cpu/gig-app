@@ -197,7 +197,7 @@ describe("lists inside a page are fixed previews: no windows", () => {
     await ph.run(() => scrollTo(0, 300)); await ph.wait(100); const y0 = await ph.run(() => scrollY);
     await ph.swipe(195, 500, 195, 250, 8, 12); await ph.wait(400); expect(await ph.run(() => scrollY)).toBeGreaterThan(y0 + 100); await fine();
   });
-  test("no page has a window: Home, a client, a venue, a gig, Money, Loose Ends", async () => {
+  test("no page has a window: Home, a client, a venue, a gig, Money, Needs you", async () => {
     await ph.run(() => tab("home")); expect(await windows()).toBe(0);
     await ph.run(() => openPeople("client", D.clients[0].id)); expect(await windows()).toBe(0);
     await ph.run(() => openPeople("venue", D.venues[0].id)); expect(await windows()).toBe(0);
@@ -354,7 +354,7 @@ describe("importer: sorting and the details sheet", () => {
     await ph.run(() => { const e = { key: "z", uid: "z", title: "Old One", date: "2026-11-10", start: "19:00", end: "", location: "", desc: "", ai: { gig: "maybe", sure: false } }; D.cal.seen.z = "no"; IMP = { evs: [e], q: "", range: "all", fromCal: true, resume: true, filter: "no", ai: true, sel: new Set(), qs: [] }; impSheet(); }); await ph.wait(400);
     await tapOn("#imp_redo"); expect(await ph.run(() => document.querySelector("#imp_next .t1")!.textContent)).toBe("Old One"); await tapOn("#imp_next .btns .btn"); expect(await ph.run(() => IMP.sel.has("z"))).toBe(true);
   });
-  test("Later lands on Home at Needs you; from Loose Ends it stays there; + New client is near the top of the picker", async () => {
+  test("Later lands on Home at Needs you; from the Needs you page it stays there; + New client is near the top of the picker", async () => {
     const fill = () => ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-01").slice(0, 3).forEach((g: any) => { g.needsInfo = true; }); BSKIP = new Set(); BRUN = null; batchFill(); });
     await ph.run(() => { tab("home"); scrollTo(0, 9999); }); await fill(); await ph.wait(400); expect(await ph.run(() => (document.querySelector("#b_client") as HTMLSelectElement).options[1].value)).toBe("__new"); await tapOn("#sheet .shead .back"); await ph.wait(300);
     const y = await ph.run(() => document.querySelector("#needs")!.getBoundingClientRect().top); expect(y).toBeGreaterThan(-30); expect(y).toBeLessThan(120);
@@ -398,14 +398,15 @@ describe("importer: sorting and the details sheet", () => {
 });
 describe("Needs you: one row per need, in order; money lives in Money", () => {
   const rows = () => ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!).filter(x => /gigs? needs? /.test(x) && !/needs a (start|venue)|and a venue/.test(x) || /hasn't paid|^Invoice /.test(x)));
-  test("Home previews the top 3 needs in order, Loose Ends has them all; no invoice or hasn't-paid rows on either; Money has those", async () => {
+  test("Home previews the top 3 needs in order, the Needs you page has them all, money too, in four areas", async () => {
     await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 5).forEach((g: any, i: number) => { g.needsInfo = true; g.clientId = ""; delete g.skip; if (i < 2) g.venueId = ""; }); tab("home"); }); await ph.wait(300);
     const r = await rows(); expect(r.filter(x => /hasn't paid|^Invoice /.test(x))).toEqual([]);
     expect(r.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not"]);
-    expect(await ph.run(() => [...document.querySelectorAll("#app .more")].some(e => /^\d+ more · Go to Loose Ends ›$/.test(e.textContent!)))).toBe(true);
+    expect(await ph.run(() => [...document.querySelectorAll("#app .more")].some(e => /^\d+ more · Go to Needs you ›$/.test(e.textContent!)))).toBe(true);
     await ph.run(() => tab("admin")); await ph.wait(300);
-    const all = await rows(); expect(all.filter(x => /hasn't paid|^Invoice /.test(x))).toEqual([]);
-    expect(all.map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not", "a venue"]);
+    const all = await rows(); expect(all.some(x => /hasn't paid|^Invoice /.test(x))).toBe(true);
+    expect(await ph.run(() => [...document.querySelectorAll("#app section > .sec")].map(e => e.firstChild!.textContent))).toEqual(["Gigs", "People", "Money", "Loose ends"]); await fine();
+    expect(all.filter(x => !/hasn't paid|^Invoice /.test(x)).map(x => x.replace(/^\d+ gigs? needs? /, ""))).toEqual(["a client", "who played", "paid or not", "a venue"]);
     await ph.run(() => tab("money")); await ph.wait(300);
     expect((await rows()).some(x => /hasn't paid|^Invoice /.test(x))).toBe(true); await fine();
   });
@@ -514,25 +515,47 @@ describe("v0.38: the app asks its own questions, needed fields, unpaid in one go
   });
 });
 
-describe("More tabs: Loose Ends, Marketing, Profile, Settings", () => {
+describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
   const tapOn = async (sel: string) => { await ph.done(sel); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(300); };
   const lit = () => ph.run(() => (document.querySelector("#tabs .on") as HTMLElement).dataset.t), title = () => ph.run(() => document.querySelector("#app h1")!.textContent);
   test("More opens on its tabs; each one opens like a tab, keeps More lit, and the More button goes back", async () => {
     await ph.run(() => tab("more")); await ph.wait(200);
-    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Loose Ends", "Marketing", "Profile", "Settings"]);
-    for (const [i, name] of [[1, "Coach"], [2, "Loose Ends"], [3, "Marketing"], [4, "Profile"], [5, "Settings"]] as const) {
+    expect(await ph.run(() => [...document.querySelectorAll(".mtab .t1")].map(e => e.textContent))).toEqual(["Coach", "Needs you", "Marketing", "Profile", "Settings"]);
+    for (const [i, name] of [[1, "Coach"], [2, "Needs you"], [3, "Marketing"], [4, "Profile"], [5, "Settings"]] as const) {
       await ph.run(() => tab("more")); await ph.wait(150); await tapOn(`.mtab:nth-child(${i})`);
       expect(await title()).toBe(name); expect(await lit()).toBe("more"); await fine();
     }
     await tapOn('#tabs [data-t="more"]'); expect(await title()).toBe("More");
   });
-  test("Home's Go to Loose Ends lands there with a ↩ Home pill; Loose Ends lists everything that needs you and nothing about money", async () => {
-    await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 4).forEach((g: any) => { g.needsInfo = true; g.clientId = ""; delete g.skip; }); tab("home"); }); await ph.wait(200);
-    await ph.run(() => (document.querySelector(".kicker .back") as HTMLElement).scrollIntoView({ block: "center" })); await ph.wait(200); await tapOn(".kicker .back");
-    expect(await title()).toBe("Loose Ends"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toBe("↩ Home");
-    const rows = await ph.run(() => [...document.querySelectorAll("#app .card .row .t1")].map(e => e.textContent!));
-    expect(rows.some(x => /need a client/.test(x))).toBe(true); expect(rows.some(x => /Lock in/.test(x))).toBe(true); expect(rows.some(x => /hasn't paid|^Invoice /.test(x))).toBe(false);
-    await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
+  test("Home's See all opens the Needs you page with a ↩ Home pill; its count, More's badge and the area tiles agree", async () => {
+    await ph.run(() => { D.gigs.filter((g: any) => g.date < "2026-12-22" && g.status !== "cancelled").slice(0, 4).forEach((g: any) => { g.needsInfo = true; g.clientId = ""; delete g.skip; }); tab("more"); }); await ph.wait(200);
+    const badge = await ph.run(() => +document.querySelector(".mt-admin .cnt")!.textContent!); await ph.run(() => tab("home")); await ph.wait(100);
+    expect(await ph.run(() => document.querySelector("#needs .seeall")!.textContent)).toBe(`See all ${badge} ›`);
+    await ph.run(() => document.querySelector("#needs")!.scrollIntoView({ block: "center" })); await ph.wait(200); await tapOn("#needs .seeall");
+    expect(await title()).toBe("Needs you"); expect(await ph.run(() => document.querySelector(".opill")!.textContent)).toBe("↩ Home");
+    expect(await ph.run(() => [...document.querySelectorAll(".ntiles b")].reduce((a, e) => a + +e.textContent!, 0))).toBe(badge);
+    const rows = await ph.run(() => [...document.querySelectorAll("#ny_gigs .row .t1")].map(e => e.textContent!)); expect(rows.some(x => /need a client/.test(x))).toBe(true); expect(rows[0]).toMatch(/^Lock in/);
+    await tapOn(".ntiles button:nth-child(4)"); await ph.wait(700); const y = await ph.run(() => { const r = document.querySelector("#ny_loose")!.getBoundingClientRect(); return r.top < innerHeight - 120; }); expect(y).toBe(true); await fine();
+    await ph.run(() => scrollTo(0, 0)); await ph.wait(100); await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
+  });
+  test("Picky's Home tip sits under the Needs you heading and opens that page, where he explains it, even after he's been closed there", async () => {
+    await ph.run(() => { D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-ends-1":1}'); tab("home"); }); await ph.wait(150);
+    expect(await ph.run(() => document.querySelector(".gtip")!.previousElementSibling!.id)).toBe("needs");
+    await ph.run(() => document.querySelector(".gtip")!.scrollIntoView({ block: "center" })); await ph.wait(150); await tapOn(".gtip .tipgo");
+    expect(await title()).toBe("Needs you"); expect(await ph.run(() => document.querySelector(".gtip")!.textContent)).toMatch(/four piles/); await fine();
+    await tapOn(".gtip .x"); expect(await ph.run(() => document.querySelectorAll(".gtip .tip").length)).toBe(0); await ph.run(() => tab("home")); await ph.run(() => tab("admin")); expect(await ph.run(() => document.querySelectorAll(".gtip").length)).toBe(0);
+  });
+  test("every one of Picky's tips finds the thing it explains, and tapping it goes somewhere", async () => {
+    const out = await ph.run(() => {
+      const W = window as any, bad: string[] = []; D.settings.plays = "manager"; const G = W.eval("GUIDE");
+      for (const g of G) {
+        D.settings.plays = ["hired", "solo", "leader", "manager"][g.from]; ui.people = "clients"; ui.clientSort = "az";
+        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(`closeSheet();tab("${g.tab}")`);
+        const e = document.querySelector("#app .gtip"); if (!e) { bad.push(g.k + ": not shown"); continue; }
+        if (g.at && !e.previousElementSibling!.matches(g.at)) bad.push(g.k + ": not under " + g.at);
+        const was = document.body.innerHTML; const b = e.querySelector(".tipgo") as HTMLElement; if (b) { b.click(); if (document.body.innerHTML === was) bad.push(g.k + ": nothing happened"); }
+      } return bad;
+    }); expect(out).toEqual([]);
   });
   test("tiers can be switched off: no tier borders, rings or Tier sorts anywhere, and back on again", async () => {
     const tiered = () => ph.run(() => document.querySelectorAll("#app :is(.tb-bronze,.tb-silver,.tb-gold,.r-bronze,.r-silver,.r-gold,.r-diamond,.c-gold,.c-silver,.c-bronze,.c-diamond)").length);

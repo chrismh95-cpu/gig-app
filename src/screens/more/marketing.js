@@ -1,5 +1,5 @@
 // Marketing: keeping the work coming. Its own Needs you (clients who've gone quiet) and where your clients come from.
-// Check-ins are the lowest priority there is: Home only shows them when nothing else needs you.
+// Check-ins are the lowest priority there is: Home only shows them when nothing else needs you; the Needs you page lists them under People.
 function marketingNeeds() {
   const t = today(), N = [];
   D.clients.forEach(c => {
@@ -19,7 +19,7 @@ VIEWS.marketing = () => {
   const by = {}; let blank = 0;
   D.clients.forEach(c => { if (!c.lead) { blank++; return; } const x = by[c.lead] = by[c.lead] || { n: 0, sum: 0 }; x.n++; x.sum += stats(c.id).total || 0; });
   const rows = Object.entries(by).sort((a, b) => b[1].sum - a[1].sum || b[1].n - a[1].n);
-  h += sec("Where clients come from", rows.length ? "last 12 months" : "");
+  h += `<div id="leads">${sec("Where clients come from", rows.length ? "last 12 months" : "")}</div>`;
   h += `<div class="card">${rows.map(([k, x]) => `<div class="row"><div class="grow"><div class="t1">${esc(k)}</div><div class="t2">${x.n} client${x.n === 1 ? "" : "s"}</div></div><b class="num">${money(Math.round(x.sum))}</b></div>`).join("") || empty("Nothing yet. On a client's page, “Found via” says how you met; it adds up here.")}</div>`;
   if (rows.length && blank) h += `<p class="hint" style="margin:8px 6px 0">Your take-home. ${blank} client${blank === 1 ? " has" : "s have"} no “Found via” yet: it's on their page, near the bottom.</p>`;
   return h;

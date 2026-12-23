@@ -10,11 +10,11 @@ const TABS = [
 
 // Every kind of page has one home: gigs live in the Gigs tab; clients, venues, musicians and bands in People.
 // Jumping across tabs leaves a "↩ <where you were>" pill (a gig shows as its number: "Gig #227").
-const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Loose Ends", marketing: "Marketing", coach: "Coach", profile: "Profile", settings: "Settings" };
+const TABNAME = { home: "Home", gigs: "Gigs", people: "People", money: "Money", more: "More", admin: "Needs you", marketing: "Marketing", coach: "Coach", profile: "Profile", settings: "Settings" };
 // More tabs: tabs that don't have a spot on the tab bar (yet). They work like the others (pages jump to them, ↩ pills
 // come back from them); the More button stays lit while you're in one, and tapping it goes back to More.
 const MORETABS = ["admin", "marketing", "coach", "profile", "settings"];
-// Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Loose Ends ›".
+// Open a tab and keep the ↩ pill (tab() clears it): for jumps like Home's "Go to Needs you ›".
 function tab2(t) { const o = ui.origin; tab(t); ui.origin = o; render(); }
 const moreTop = title => night(`<div style="margin:2px 0 -4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="back" style="padding:0" onclick="tab('more')">‹ More</button>${originPill()}</div><div class="top"><h1>${title}</h1></div>`);
 const PEOPLE_SEG = { client: "clients", venue: "venues", musician: "musicians", band: "bands" };
@@ -58,7 +58,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
+function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
@@ -74,9 +74,20 @@ function render() {
 // VIEWS
 // ======================================================================
 const VIEWS = {};
-// Picky's pointer for this page, for the way you play: under the title, one at a time.
+// Picky's pointer for this page, for the way you play: right under the thing it explains, one at a time. Tapping it opens that thing.
+// ui.show = a page Picky just sent you to: its tip shows there even if you'd closed it, so there's always more to read.
 function guideTip() {
-  const n = playTier(); if (n < 0 || D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
-  const off = tipsOff(), g = GUIDE.filter(x => x.tab === nav.tab && n >= x.from && (x.to == null || n <= x.to) && !off[x.k]).sort((a, b) => b.from - a.from)[0];
-  const at = g && ($("#app [data-guide]") || $("#app .gtop") || $("#app .top")); if (at) (at.closest(".nh") || at).insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t)}</div>`);
+  if (D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
+  const n = playTier(), off = tipsOff(), force = ui.show === nav.tab; if (n < 0 && !force) return;
+  const g = GUIDE.filter(x => x.tab === nav.tab && (force || n >= x.from && (x.to == null || n <= x.to) && !off[x.k]) && (!x.seg || x.seg === ui.people) && (!x.at || $("#app " + x.at))).sort((a, b) => b.from - a.from)[0];
+  const at = g && ($("#app " + (g.at || "[data-guide]")) || $("#app .gtop") || $("#app .top")); if (!at) return;
+  (at.closest(".nh") || at).insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t, 0, { go: g.go, l: g.l, force })}</div>`);
 }
+// The whole Needs you page. picky = he sent you, so he's there to explain it.
+function needsGo(picky) { markOrigin(); ui.show = picky ? "admin" : ""; tab2("admin"); }
+// Something real for a tip to open: the next gig, the gig that's been owed longest, a client.
+function guideGig(k) {
+  const t = today(), l = VG().filter(g => k === "owed" ? owed(g) > 0 : g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
+  l.length ? openGig(l[0].id) : toast(k === "owed" ? "Nobody owes you anything" : "Nothing coming up yet");
+}
+function guideClient(k) { const c = k === "lead" && D.clients.find(c => !c.lead) || D.clients[0]; c ? openPeople("client", c.id) : clientForm(); }

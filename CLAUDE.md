@@ -337,6 +337,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **Next gig** (`.ngig`): the month's color (`MPAL`) across the top with the date and countdown (`.mq`), no heading or date box, tighter tiles.
 - Backup: backup/v0.44-before-v0.45.
 
+## v0.46: one Needs you page, Picky's tips sit by what they explain (Dec 23, round 24)
+- **Needs you page** = the old Loose Ends tab (tab key still `admin`; `needsGo()` opens it with the ↩ pill). Four areas (`AREAS`): Gigs, People, Money, Loose ends (calendar events to sort, link suggestions, complicated gigs). `allNeeds()` = `needsYou()` (minus the 30+ days late summary, `press`) + `moneyNeeds()` + `marketingNeeds()`; every row has an `area`. Its count is the one number on Home ("See all N ›"), on More's badge and in the area tiles (`.ntiles`, tap = scroll to it). Inside an area: Do first, Soon, When you have time.
+- Home still previews only gigs and admin, plus money when it's pressing and check-ins when nothing else is left. The Money and Marketing tabs keep their own lists (same rows, same dismissals).
+- **Tips** (`GUIDE` in `data/guide.ts`, `guideTip()`): `at` = the thing it explains (the tip goes right under it; not on the page = it waits), `go` / `l` = what a tap opens, `seg` = only on that part of People. **Every new tip needs an `at`**, and a `go` whenever there's something to open; a test taps each one. `ui.show` = Picky just sent you here, so that page's tip shows even if you'd closed it.
+- Row icons (`docOf(area)`) wear their area's color.
+- Backup: backup/v0.45-before-v0.46.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

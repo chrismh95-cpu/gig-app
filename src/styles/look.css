@@ -6,7 +6,7 @@
  --gl:linear-gradient(rgba(255,255,255,.26) 0,rgba(255,255,255,.1) 49%,rgba(0,0,0,.06) 51%,rgba(255,255,255,.04) 100%);
  --g-ink:linear-gradient(#4B505E 0,#2B2F3A 49%,#1B1E27 51%,#272B36 100%);
  --g-white:linear-gradient(#fff 0,#F8FAFC 49%,#E9EDF3 51%,#F3F6F9 100%)}
-html{--tc:var(--t-home)}
+html,[data-c=home]{--tc:var(--t-home)}
 html[data-tab=gigs],[data-c=gigs]{--tc:var(--t-gigs)}
 html[data-tab=people],[data-c=people]{--tc:var(--t-people)}
 html[data-tab=money],[data-c=money]{--tc:var(--t-money)}
@@ -40,9 +40,9 @@ html.shine :is(.p-bronze,.p-silver,.p-gold,.p-diamond){background:var(--g-ink);b
 .cal b,.mq{background-image:var(--gl)}
 .stat{background:linear-gradient(#F3F7FB,#E4ECF5);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(60,90,130,.1)}
 .s-call{background:linear-gradient(#E9F6F6,#CFE9EA)}.s-load{background:linear-gradient(#FFF3E8,#FADFC8)}.s-play{background:linear-gradient(#EDF5FD,#CFE3F7)}.s-drive{background:linear-gradient(#F4F0FC,#DFD6F5)}
-.ring.doc{background:none;padding:2px}.ring.doc span{background:var(--gl),var(--t-people);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(40,20,90,.3)}
+.ring.doc{background:none;padding:2px}.ring.doc span{background:var(--gl),var(--tc);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}   /* the color of the area it belongs to */
 .mtab .mt-i{background:var(--gl),var(--mc,var(--ink));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(20,30,60,.3)}
-.mt-admin{--mc:var(--t-people)}.mt-marketing{--mc:var(--t-gigs)}.mt-profile{--mc:var(--t-home)}.mt-settings{--mc:var(--t-more)}
+.mt-admin{--mc:var(--t-home)}.mt-marketing{--mc:var(--t-gigs)}.mt-profile{--mc:var(--t-people)}.mt-settings{--mc:var(--t-more)}
 
 /* The tab bar: dark and solid, the open tab is a light blue key, each icon in its tab's color. The page fades out behind it. */
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 112px);background:linear-gradient(rgba(242,242,245,0),var(--bg) 78%);z-index:8;pointer-events:none}
@@ -72,3 +72,16 @@ nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
 .ng-s{flex-wrap:wrap}.ng-s .stat{flex:1 1 auto;width:auto}.ng-s .stat :is(.k,.v){white-space:nowrap}.ng-s .s-play .s{white-space:nowrap}.ng-s .s-drive .s{width:0;min-width:100%}
 .ng-s:has(>:nth-child(4)){gap:6px}.ng-s:has(>:nth-child(4)) .stat{padding:7px 8px 8px}.ng-s:has(>:nth-child(4)) .stat .v{font-size:14.5px;letter-spacing:-.01em}.ng-s:has(>:nth-child(4)) .stat .s{font-size:11px}
 @media (max-width:350px){.ng-s{gap:6px}.ng-s .stat{padding:7px 8px 8px}.ng-s .stat .v,.ng-s .s-drive .v:not(.num){font-size:15px}.mq{padding-left:14px;padding-right:14px}.mq h2{font-size:16px}}
+
+/* Picky's tips open what they're about: the whole bubble is the button. */
+.tipgo{text-align:left;line-height:1.4;font-size:14px}.tipl{display:block;margin-top:6px;color:var(--blue)}
+.tip:has(.tipgo:active){background:#F4F8FD}
+.gtip{margin:10px 0 14px}.nh+.gtip{margin-top:0}#needs+.gtip,#owes+.gtip,#leads+.gtip{margin-top:0}
+.sec .seeall{padding:8px 0 8px 14px;margin:-8px 0;font-size:15px}
+/* Needs you: how much is in each area; tap one to go down to it. */
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ntiles button{min-width:0;border-radius:14px;padding:8px 4px 9px;color:#fff;background:var(--gl),var(--tc);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(20,30,60,.2)}
+.ntiles b{display:block;font-family:var(--hf);font-size:22px;line-height:1.1}.ntiles span{font-size:12px;font-weight:600;white-space:nowrap}
+.ntiles button:disabled{background:#E4E4EA;color:var(--mute);box-shadow:none}
+section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
+.nh>div+.top{margin-top:8px}   /* room under "‹ More" and the ↩ pill */

@@ -1,4 +1,4 @@
-// Out of the sorter (Later, or nothing left): Home, on Needs you. From Loose Ends or a gig's page you stay where you were.
+// Out of the sorter (Later, or nothing left): Home, on Needs you. From the Needs you page or a gig's page you stay where you were.
 function sortLeave() {
   closeSheet(); if (nav.stack.length) return render(); if (nav.tab === "admin") { render(); return scrollTo(0, 0); }
   tab("home"); const e = $("#needs"); if (e) e.scrollIntoView({ block: "start" });
@@ -36,39 +36,42 @@ function dismissIt(key, i) {
   closeSheet(); save(); toast("Dismissed" + (i >= 0 ? ": " + D.settings.dismissReasons[i] : ""));
 }
 // Everything that needs you, sorted: 3 = Do first, 2 = Soon, 1 = When you have time (the admin: filling in and tidying up).
-// Client check-ins aren't in here: they live in Marketing, and reach Home only when all of this is done.
-// Home shows the top 3 of each level; the Loose Ends tab (More › Loose Ends) has all of it.
+// Client check-ins aren't in here: they reach Home only when all of this is done. Money only shows when it's pressing.
+// Home shows the top 3 of each level; the Needs you page (More › Needs you, tab key "admin") has all of it, by area.
+const AREAS = [["gigs", "Gigs"], ["people", "People"], ["money", "Money"], ["loose", "Loose ends"]];
+// All of it: Home's list plus everything about money and the check-ins. One number, wherever it's shown.
+const allNeeds = () => [...needsYou().filter(x => !x.press), ...moneyNeeds(VG()).map(x => ({ ...x, area: "money" })), ...marketingNeeds().map(x => ({ ...x, area: "people" }))];
 function needsYou() {
   const t = today();
   // Needs you, by priority: getting booked first, then getting paid, then admin.
   // Within a level: most urgent first, then quickest. Volume alone never makes something important.
-  const N = [], add = (pri, urg, ease, html, key, title) => { if (!key || !D.dismissed[key]) N.push({ pri, urg, ease, html, key, title }); }, doc = `<span class="ring r-none doc"><span>${ICON.doc}</span></span>`;
+  const N = [], add = (pri, urg, ease, html, key, title, area = "gigs", o) => { if (!key || !D.dismissed[key]) N.push({ pri, urg, ease, html, key, title, area, ...o }); }, docOf = c => `<span class="ring r-none doc" data-c="${c}"><span>${ICON.doc}</span></span>`, doc = docOf("more");
   D.gigs.filter(g => g.status === "inquiry" && g.date >= t).forEach(g => {
     const c = client(g.clientId), dd = diff(g.date, t);
     add(3, -dd, 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">Lock in ${gno(g)}${esc(g.title)}</div><div class="t2">Inquiry · ${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "lock:" + g.id + ":" + g.date, "Lock in " + (g.no ? "#" + g.no + " " : "") + g.title);
   });
   // Money stays in the Money tab. Home only says so when something is pressing: payments 30 or more days late.
   const press = moneyNeeds(VG()).filter(x => x.key.startsWith("late:") && x.pri === 2);
-  if (press.length) { const sum = press.reduce((a, x) => a + owed(gig(x.key.slice(5))), 0); add(2, 0, 1, `<div class="row">${doc}<div class="grow"><div class="t1">${press.length} payment${press.length === 1 ? " is" : "s are"} 30+ days late</div><div class="t2">${money(sum)} · see everyone who owes you, mark them paid in one go</div></div><button class="btn sm" onclick="seeUnpaid()">Go to unpaid</button></div>`); }
+  if (press.length) { const sum = press.reduce((a, x) => a + owed(gig(x.key.slice(5))), 0); add(2, 0, 1, `<div class="row">${docOf("money")}<div class="grow"><div class="t1">${press.length} payment${press.length === 1 ? " is" : "s are"} 30+ days late</div><div class="t2">${money(sum)} · see everyone who owes you, mark them paid in one go</div></div><button class="btn sm" onclick="seeUnpaid()">Go to unpaid</button></div>`, "", "", "money", { press: 1 }); }
   // Calendar events still waiting for "gig or not": the ones the AI couldn't call are named first.
   if (CALQ && CALQ.length) { const un = CALQ.filter(isUnsure).length, n = CALQ.length;
-    add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `Resume sorting <span class="cnt">${un}</span>` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about. Gig or not?${n > un ? ` · ${n - un} more to sort` : ""}` : "Gig or not?"}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`); }
+    add(1, 1, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${un ? `Resume sorting <span class="cnt">${un}</span>` : `${n} calendar event${n === 1 ? "" : "s"} to sort`}</div><div class="t2">${un ? `${un} calendar event${un === 1 ? "" : "s"} the AI wasn't sure about. Gig or not?${n > un ? ` · ${n - un} more to sort` : ""}` : "Gig or not?"}</div></div><button class="btn2 sm" onclick="calSort()">Sort</button></div>`, "", "", "loose"); }
   // What gigs still need, one row per need, most important first: a client, who played, the pay, paid or not, a venue.
   // Swipe left (or open the row) to stop being asked: for gigs that really have no client, were free, or had no venue.
   needRows(VG(), t).forEach((r, i) => { const can = NEED_SKIPS.includes(r.k), title = needTitle(r.n, r.what);
-    add(1, 0.9 - i / 100, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${title}</div><div class="t2">${NEED_WHY[r.k]}</div></div><button class="btn2 sm" onclick="needGo('${r.k}')">Fill in</button></div>`, can ? "need:" + r.k : "", title); });
+    add(1, 0.9 - i / 100, 2, `<div class="row">${docOf("gigs")}<div class="grow"><div class="t1">${title}</div><div class="t2">${NEED_WHY[r.k]}</div></div><button class="btn2 sm" onclick="needGo('${r.k}')">Fill in</button></div>`, can ? "need:" + r.k : "", title); });
   // A booked gig in the next 30 days with no start time or venue: you have to show up, so it's Soon, not admin.
   VG().forEach(g => {
     const what = showUpNeeds(g, t); if (!what) return; const c = client(g.clientId);
     add(2, 40 - diff(g.date, t), 1, `<div class="row">${ring(c ? c.name : g.title, tierOf(g.clientId))}<div class="grow"><div class="t1">${gno(g)}${esc(g.title)} needs ${what}</div><div class="t2">${fshort(g.date)} · ${relDays(g.date)}</div></div><button class="btn sm" onclick="openGig('${g.id}')">Go to</button></div>`, "info:" + g.id + ":" + g.date, (g.no ? "#" + g.no + " " : "") + g.title + " needs " + what);
   });
   const nl = D.gigs.filter(g => g.later && g.status !== "cancelled").length;
-  if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`);
+  if (nl) add(1, -1, 3, `<div class="row">${doc}<div class="grow"><div class="t1">${nl} complicated gig${nl === 1 ? "" : "s"}</div><div class="t2">Set aside: subs, odd splits, things to dig up</div></div><button class="btn2 sm" onclick="laterSheet()">See</button></div>`, "", "", "loose");
   // Same name, same client, three or more times: probably one gig over and over. Offer to link them.
   const grp = {}; D.gigs.forEach(g => { if (g.linkId || g.status === "cancelled" || g.needsInfo) return; const k = normTitle(g.title) + "|" + (g.clientId || ""); (grp[k] = grp[k] || []).push(g); });
-  Object.entries(grp).filter(([k, gs]) => gs.length >= 3 && k[0] !== "|").forEach(([k, gs]) => add(1, -0.5, 1, `<div class="row">${doc}<div class="grow"><div class="t1">Link ${gs.length} “${esc(gs[0].title)}” gigs?</div><div class="t2">Edit them in one place; changes apply everywhere</div></div><button class="btn2 sm" onclick="linkGroup('${esc(k)}')">Link</button></div>`, "link:" + k, `Link ${gs.length} “${gs[0].title}” gigs?`));
+  Object.entries(grp).filter(([k, gs]) => gs.length >= 3 && k[0] !== "|").forEach(([k, gs]) => add(1, -0.5, 1, `<div class="row">${doc}<div class="grow"><div class="t1">Link ${gs.length} “${esc(gs[0].title)}” gigs?</div><div class="t2">Edit them in one place; changes apply everywhere</div></div><button class="btn2 sm" onclick="linkGroup('${esc(k)}')">Link</button></div>`, "link:" + k, `Link ${gs.length} “${gs[0].title}” gigs?`, "loose"));
   const te = VG().filter(g => g.tips == null && tipEst(g) > 0).length;
-  if (te) add(1, -2, 2, `<div class="row">${doc}<div class="grow"><div class="t1">${te} tip estimate${te === 1 ? "" : "s"} to check</div><div class="t2">Filled in from your usual. Verify, fix, or leave them</div></div><button class="btn2 sm" onclick="tipVerify()">Check</button></div>`);
+  if (te) add(1, -2, 2, `<div class="row">${docOf("money")}<div class="grow"><div class="t1">${te} tip estimate${te === 1 ? "" : "s"} to check</div><div class="t2">Filled in from your usual. Verify, fix, or leave them</div></div><button class="btn2 sm" onclick="tipVerify()">Check</button></div>`, "", "", "money");
   N.sort((a, b) => b.pri - a.pri || b.urg - a.urg || a.ease - b.ease);
   return N;
 }
@@ -98,14 +101,14 @@ VIEWS.home = () => {
   }
   let N = needsYou(); const quiet = !N.length; if (quiet) N = marketingNeeds();   // all caught up: only then the check-ins
   NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
-  h += `<div id="needs">${sec("Needs you", N.length || "", "people")}</div>`;
-  if (!N.length) h += `<div class="card">${empty("Nothing needs you right now.")}</div>`;
+  const nAll = allNeeds().length;
+  h += `<div id="needs">${sec("Needs you", nAll ? `<button class="back seeall" onclick="needsGo()">See all ${nAll} ›</button>` : "", "home")}</div>`;
+  if (!N.length) h += `<div class="card">${empty(nAll ? "Nothing pressing right now." : "Nothing needs you right now.")}</div>`;
   const LV = { 3: "Do first", 2: "Soon", 1: "When you have time" };
-  // Fixed previews, nothing scrolls inside: the top 3 of each level, then a row that goes to Loose Ends (the whole list).
-  const toLE = `markOrigin();tab2('${quiet ? "marketing" : "admin"}')`, LE = quiet ? "Marketing" : "Loose Ends";
+  // Fixed previews, nothing scrolls inside: the top 3 of each level, then a row that goes to the Needs you page (the whole list).
   [3, 2, 1].forEach(pri => {
     const items = N.filter(x => x.pri === pri); if (!items.length) return;
-    h += `<div class="kicker" style="margin:12px 6px 6px;display:flex;justify-content:space-between;align-items:baseline">${LV[pri]}${pri === 1 ? `<button class="back" style="padding:0;text-transform:none;letter-spacing:0;font-size:15px" onclick="${toLE}">Go to ${LE} ›</button>` : ""}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to " + LE, toLE) })}</div>`;
+    h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to Needs you", "needsGo()") })}</div>`;
   });
   // Money sits under what needs you: a glance, not a to-do.
   h += sec("Money", MON[d.getMonth()], "money");

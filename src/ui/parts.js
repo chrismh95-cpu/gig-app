@@ -39,7 +39,7 @@ function capList(key, rows, emptyHtml = "", opts = {}) {
   if (!on) return rows.slice(0, n).join("") + `<button class="row more" onclick="ui.open['${k}']=${STEP};render()">${rows.length > STEP ? "Show more" : "Show all"} ${rows.length > STEP ? "· " + (rows.length - n) : rows.length}</button>`;
   return rows.slice(0, on).join("") + (left > 0 ? `<button class="row more" onclick="ui.open['${k}']=${on + STEP};render()">Show more · ${left}</button>` : "") + `<button class="row more" onclick="delete ui.open['${k}'];render()">Show less</button>`;
 }
-// No endless scrolls: a page's own long list (clients, musicians, Loose Ends…) shows 15, then "Show more" adds 15.
+// No endless scrolls: a page's own long list (clients, musicians…) shows 15, then "Show more" adds 15.
 // const cap = capper("clients"); cap.take(rows) for each group, in order, then cap.more() at the end. Reset by tab().
 const STEP = 15;
 function capper(key) {
@@ -130,8 +130,9 @@ const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, 
 // a timer: if a screen that should take ~2 minutes has been open much longer, the helper offers the shortcut.
 const TIPS_KEY = ownKey("gig-app-tips");
 const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
-function tipOff(k, el) { const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
-const tip = (k, html, pop) => D.settings.pickyOff || tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
+function tipOff(k, el) { ui.show = ""; const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
+// o.go = tapping the words does this (o.l says what), o.force = show it even if it was closed before.
+const tip = (k, html, pop, o = {}) => D.settings.pickyOff || tipsOff()[k] && !o.force ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span>${o.go ? `<button class="grow tipgo" onclick="${o.go}">${html}<b class="tipl">${o.l} ›</b></button>` : `<div class="grow">${html}</div>`}<button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
 let TIMER = null;
 function slowTip(ms, k, html, where) {
   clearTimeout(TIMER);

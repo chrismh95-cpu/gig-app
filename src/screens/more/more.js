@@ -1,4 +1,4 @@
-// More: the tabs that aren't on the tab bar (Coach, Loose Ends, Marketing, Profile, Settings), and what's coming next.
+// More: the tabs that aren't on the tab bar (Coach, Needs you, Marketing, Profile, Settings), and what's coming next.
 const MT_ICON = {
   marketing: '<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5M8 15l1 5h2.5l-1-4"/>',
   admin: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M3.5 5l1 1 2-2M3.5 12l1 1 2-2M3.5 19l1 1 2-2"/>',
@@ -6,27 +6,31 @@ const MT_ICON = {
   settings: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
 };
 VIEWS.more = () => {
-  const nAll = needsYou().length, nMk = marketingNeeds().length, s = D.settings;
+  const nAll = allNeeds().length, nMk = marketingNeeds().length, s = D.settings;
   const mt = (k, l, sub, n) => `<button class="mtab mt-${k}" onclick="tab('${k}')"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg>${n ? `<b class="cnt">${n}</b>` : ""}</span><span class="t1">${l}</span><span class="t2">${sub}</span></button>`;
   let h = night(`<div class="top"><h1>More</h1></div>`);
   h += sec("More tabs");
   const c1 = D.coach && D.coach.quiz && nextUp(1)[0];
-  h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Loose Ends", nAll ? `${nAll} to tie up` : "All tied up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
+  h += `<div class="mtabs">${s.coachOff ? "" : `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, play them well, get asked back"}</span></span></button>`}${mt("admin", "Needs you", nAll ? "Gigs, people, money, loose ends" : "All caught up", nAll)}${mt("marketing", "Marketing", nMk ? `${nMk} to check in with` : "Check-ins, where clients come from", 0)}${mt("profile", "Profile", esc(s.name || "You and your invoices"))}${mt("settings", "Settings", "Account, calendar, tiers, data")}</div>`;
   h += sec("Coming next");
   h += `<div class="card">${[["Venue perks, access notes, venue people", "Perks, getting in and set up, the staff you meet"], ["✨ AI update button", "Tidy a page for you: e.g. match a venue's gigs to its rooms"], ["✨ Bulk add with AI", "Talk or type your bandmates, clients and venues; it sets them up"], ["Correspondence log + check-ins", "The important conversations, and when to reach out"], ["Schedule + calendar board", "Day, week and month, with sticky notes"], ["Promo", "Flyers and the website calendar"], ["Play mode", "For hired players"]].map(([a, b]) => `<div class="row soon"><div class="grow"><div class="t1">${a}</div><div class="t2">${b}</div></div></div>`).join("")}</div>`;
   h += `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
   return h;
 };
-// Loose Ends (tab key "admin"): the whole Needs you list, nothing cut short. Home only previews the top 3 of each level.
-// Mostly filling in details, sorting the calendar and tidying up; anything pressing sits on top.
+// Needs you (tab key "admin"; it was called Loose Ends): everything waiting on you, in four areas, each in its tab's color.
+// Inside an area the usual order holds: Do first, Soon, When you have time. Home previews the most pressing of it.
 VIEWS.admin = () => {
-  const N = needsYou(); NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
-  let h = moreTop("Loose Ends");
-  h += `<p class="hint" style="margin:-6px 4px 12px">Everything that needs you, in order. Swipe a row left to dismiss it or to stop being asked.</p>`;
-  if (!N.length) h += `<div class="card">${empty("All tied up. Nothing to fill in or sort.")}</div>`;
-  const cap = capper("ends");
-  [[3, "Do first"], [2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = cap.take(N.filter(x => x.pri === pri)); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${it.map(needRow).join("")}</div>`; });
-  h += cap.more();
+  const N = allNeeds(); NEEDS = {}; N.forEach(x => { if (x.key) NEEDS[x.key] = x; });
+  const of = k => N.filter(x => x.area === k), LV = [[3, "Do first"], [2, "Soon"], [1, "When you have time"]], col = k => k === "loose" ? "more" : k;
+  let h = moreTop("Needs you");
+  if (!N.length) h += `<div class="card">${empty("All caught up. Nothing to fill in, chase or sort.")}</div>`;
+  else {
+    h += `<div class="ntiles">${AREAS.map(([k, l]) => { const n = of(k).length; return `<button data-c="${col(k)}" ${n ? "" : "disabled"} onclick="$('#ny_${k}').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})"><b class="num">${n}</b><span>${l}</span></button>`; }).join("")}</div>`;
+    AREAS.forEach(([k, l]) => {
+      const A = of(k), lv = LV.map(([p, w]) => [p, w, A.filter(x => x.pri === p)]).filter(x => x[2].length); if (!A.length) return;
+      h += `<section id="ny_${k}">${sec(l, A.length, col(k))}${lv.map(([p, w, it]) => (p > 1 || lv.length > 1 ? `<div class="kicker" style="margin:12px 6px 6px">${w}</div>` : "") + `<div class="card">${capList("ny" + k + p, it.map(needRow), "", { n: 5 })}</div>`).join("")}</section>`;
+    });
+  }
   if (signedIn() && (SYNC.calUrls || []).length) h += `<button class="btn2" style="width:100%;margin-top:14px" onclick="calResume()">Reopen the whole calendar sort</button><p class="hint" style="margin:6px 6px 0">Every event from the past year, skipped ones included, to add one that was missed. Nothing is scanned again.</p>`;
   return h;
 };
