@@ -104,10 +104,13 @@ function ruleText(b, r) {
 // in the band has a special rate; anyone else is "sound guy or other".
 const bandMates = b => [...new Set(b.lineups.flatMap(l => l.members))].filter(mus);
 let RF = null;   // { bid, rid, kind, oth: [], sp: [], rest, hand: ids whose percent was typed, all: show musicians too }
+// Which percents of a saved rule somebody chose. The ones that are (about) the same as another were evened out, or are 0:
+// those move when you type a new number, the rest stay. With two people the other one always follows.
+function typed(rest) { const l = rest && rest !== "even" ? Object.entries(rest).map(([m, p]) => [m, +p || 0]) : []; return new Set(l.length < 3 ? [] : l.filter(([m, p]) => p && !l.some(([n, q]) => n !== m && Math.abs(p - q) <= 1.01)).map(x => x[0])); }
 function ruleForm(bid, rid) {
   const b = band(bid), r = rid ? b.rules.find(x => x.id === rid) : { min: "", max: "", top: [], rest: "even" }, mates = bandMates(b), top = JSON.parse(JSON.stringify(r.top || []));
   const kind = r.min && r.max ? "between" : r.max ? "under" : r.min ? "over" : "any";
-  RF = { bid, rid, kind, oth: top.filter(t => !mates.includes(t.who)), sp: top.filter(t => mates.includes(t.who)), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest }, hand: new Set(), all: false };
+  RF = { bid, rid, kind, oth: top.filter(t => !mates.includes(t.who)), sp: top.filter(t => mates.includes(t.who)), rest: r.rest === "even" || !r.rest ? "even" : { ...r.rest }, hand: typed(r.rest), all: false };
   RF.pay = rfPay().join();
   openSheet(shead(rid ? "Edit split rule" : "New split rule") +
     `<label class="f" style="margin-top:0"><span>For gigs that pay</span></label><div class="seg" id="rf_kseg">${[["any", "Any amount"], ["over", "Above"], ["under", "Below"], ["between", "Between"]].map(([k, l]) => `<button data-k="${k}" class="${kind === k ? "on" : ""}" onclick="RF.kind='${k}';rfKind()">${l}</button>`).join("")}</div>` +

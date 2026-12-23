@@ -411,8 +411,17 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **One box per client** (`src/screens/people/quick-add.js`, `QB`): in the startup and People › + › Add a few at once. Commas between facts; the keyboard's Next goes to the next box. `readClient` / `fileClient` (`src/logic/read.ts`) are free rules: phone, email, street address, business words. The line under a box says how it was read; Change = `qbFix`. Running it again on a changed box swaps out only what that box added (`contact.raw`, `venue.raw`, `c.rawV`, `c.rawN`).
 - **What was typed stays**: `client.raw` (text), `client.read` (pieces settled by you or the AI). `placeFix` uses it when gigs are imported: a typed "contact" with 3+ ticked gigs of that name becomes a venue, and the toast says so. Never a first-and-last name (unless events happen there), never a contact added by hand.
 - **AI reads** (`POST /api/ai/read`, `server/src/read.js`): clients or gigs out of unclear lines, photos (shrunk on the phone), PDFs and text files. Small model only. It never saves anything: clients come back as boxes to check, gigs go through the importer (`readGigs`, `src: "read"`, no `calKey`, so a calendar linked later adopts them). Contact cards (.vcf) are read without AI. **Not tried against the real API.**
-- **The switchboard** (`server/src/features.js`): every paid feature is listed there. Cloudflare variables: `AI_PLAN` = free / basic / full (not set = full), `AI_OFF` = single ones ("read_files,sort"), `AI_CAP_READ_TEXT` / `AI_CAP_READ_FILES` = uses a month. `/api/me` says what's on (`SYNC.ai`, `SYNC.reads`) and the app leaves the rest out (`readsOn`). **A new AI feature needs: a line in `AI_TASKS`, a name in `PLANS`, a cap, `runAI` around the call, and a row in Builds `gig-app/AI-COSTS.md`.**
+- **The switchboard** (`server/src/features.js`): every paid feature is listed there. Cloudflare variables: `AI_PLAN` = free / basic / full (not set = full), `AI_OFF` = single ones ("read_files,sort"), `AI_CAP_READ_TEXT` / `AI_CAP_READ_FILES` = uses a month (0 = none). `/api/me` says what's on (`SYNC.ai`, `SYNC.reads`) and the app leaves the rest out (`readsOn`). **A new AI feature needs: a line in `AI_TASKS`, a name in `PLANS`, a cap, `runAI` around the call, and a row in Builds `gig-app/AI-COSTS.md`.**
 - Backup: backup/v0.52-before-v0.53.
+
+## v0.54: small fixes to v0.50 to v0.53 (Dec 23)
+- **Clients you already had:** `qbSave` keeps a copy of them from before a box added anything (`r.was`), so changing or emptying the box starts from there again. Their name is never touched (`fileClient(…, keep)`). A contact saved by hand loses `raw`: nothing automatic moves it after that.
+- `closeSheet()` also forgets an open pick list (`PK`). Anything else that remembers "a layer is open" must be cleared there too: going back skips `dismiss`.
+- Editing a saved percent rule: `typed(rest)` = the percents that were chosen, which stay put; the evened-out ones move.
+- A dates flyer draws `flyDates(f)`: only what's still coming up.
+- The startup's client step has the photo button too (`#qb_rd`, filled in again by `qbSigned()` after signing in). `qbHold()` keeps the boxes while someone makes an account.
+- Picky's tips tied to a Save (`does`) only go away when it really saved.
+- Backup: backup/v0.53-before-v0.54.
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.

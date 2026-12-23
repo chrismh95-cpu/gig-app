@@ -750,6 +750,18 @@ describe("v0.51: pick lists, the snake, split rules, flyers, Saved", () => {
     await js(`rfAdd("oth")`); await ph.wait(100); await tapOn("#rf_oth_w0"); await tapOn(".pk-o:last-of-type"); await ph.page.fill("#rf_oth_n0", "House Sound"); await ph.page.fill("#rf_oth_a0", "75"); expect(await text("#rf_sum")).toMatch(/\$75 to House Sound and \$99 to .* first, then the rest: .* 70%, .* 30%/i); await fine();
     await js(`rfSave()`); expect(await js(`JSON.stringify(Object.values(splitBy(D.bands[0],1174,D.bands[0].lineups[0].members)))`)).toBe("[75,799,300]"); expect(await js(`JSON.stringify(cleanData(JSON.parse(JSON.stringify(D))).bands[0].rules[0].top)`)).toContain("House Sound");
   });
+  test("going back with a pick list open: the next one still opens", async () => {
+    await js(`openGig(D.gigs[0].id)`); await ph.wait(300); await js(`campForm()`); await ph.wait(300); await js(`pickOpen($("#cp_kind"))`); await ph.wait(200); expect(await js(`layers().length`)).toBe(2); await js(`history.back()`); await ph.wait(400); expect(await js(`layers().length`)).toBe(0);
+    await js(`tab("profile")`); await ph.wait(200); await tapOn("#s_terms"); expect(await js(`layers().length`)).toBe(1);
+  });
+  test("a saved percent rule: the ones you chose stay put, the evened-out ones move; a duo always balances", async () => {
+    const edit = async (rest: number[], v: string) => { await js(`closeSheet();{const m=D.musicians.slice(0,${rest.length}).map(x=>x.id);D.bands[0].lineups=[{id:"l1",name:"All",members:m}];D.bands[0].rules=[{id:"r1",min:"",max:"",top:[],rest:Object.fromEntries(m.map((x,i)=>[x,${JSON.stringify(rest)}[i]]))}]}ruleForm(D.bands[0].id,"r1")`); await ph.wait(250); await ph.page.fill(".rf_p", v); return js(`[...document.querySelectorAll(".rf_p")].map(e=>e.value).join()`); };
+    expect(await edit([50, 30, 20], "40")).toBe("40,30,20"); expect(await edit([34, 33, 33], "50")).toBe("50,25,25"); expect(await edit([70, 30], "60")).toBe("60,40");
+  });
+  test("a cancelled gig drops off a dates flyer; a Save that's turned down leaves Picky's tip alone", async () => {
+    await js(`{const g=flyComing()[0];["2026-12-29","2026-12-30"].forEach((date,i)=>D.gigs.push({...g,id:"fx"+i,no:900+i,seriesId:"",calKey:"",date}))};flyNew("dates")`); await ph.wait(200); const f = `D.flyers.at(-1)`, n = await js(`flyDates(${f}).length`); expect(n).toBeGreaterThan(1); await js(`gig(flyDates(${f})[0].id).status="cancelled";render()`); expect(await js(`flyDates(${f}).length`)).toBe(n - 1); await fine();
+    await js(`localStorage.setItem(TIPS_KEY,"{}");campForm()`); await ph.wait(200); await js(`campSave()`); expect(await js(`!!tipsOff()["g-mk-camp"]`)).toBe(false);
+  });
   test("sound people first; Show musicians too adds the rest; the number never touches its $ or %", async () => {
     await js(`openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id);rfAdd("oth")`); await ph.wait(350); const n = await js(`$("#rf_oth_w0").options.length`); await tapOn("#rf_all"); expect(await js(`$("#rf_oth_w0").options.length`)).toBeGreaterThan(n);
     const gap = () => ph.run(() => { const m = document.querySelector("#rf_oth .mi")!, i = m.querySelector("input")!, b = m.querySelector("b")!.getBoundingClientRect(), r = i.getBoundingClientRect(), c = getComputedStyle(i); return m.classList.contains("pc") ? b.left - (r.right - parseFloat(c.paddingRight)) : r.left + parseFloat(c.paddingLeft) - b.right; });

@@ -27,7 +27,7 @@ function closeTop() {
   if (ls.length <= 1) closeSheet(); else { top.remove(); ls[ls.length - 2].classList.remove("under"); layersInert(); }
   if (d) d();
 }
-function closeSheet() { if (!layers().length) return; $("#sheet").innerHTML = ""; layersInert(); }
+function closeSheet() { if (!layers().length) return; PK = null; $("#sheet").innerHTML = ""; layersInert(); }
 // Pull a sheet down by its top bar (grab handle + title) to close it, like iOS. Close and tapping outside still work.
 let sd = null;
 addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".shtop"); if (!t || e.touches.length > 1) return sd = null; const s = t.closest(".sheet"); sd = { s, y: e.touches[0].clientY, dy: 0, t: Date.now() }; }, { passive: true });

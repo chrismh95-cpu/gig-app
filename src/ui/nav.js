@@ -139,7 +139,13 @@ function tipSkip(k) { TSKIP.add(k); guideTip(1); }
 function tipDid(k) { if (tipsOff()[k]) return; const s = ui.show; tipOff(k); ui.show = s; if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
 function tipWatch() {
   const by = {}; GUIDE.forEach(x => (x.does || "").split(" ").filter(Boolean).forEach(f => (by[f] = by[f] || []).push(x.k)));
-  Object.entries(by).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () { ks.forEach(tipDid); return was.apply(this, arguments); }; });
+  Object.entries(by).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
+    const off = tipsOff(), nu = ks.filter(k => !off[k]), sv = /save/i.test(f) && nu.length, n = sv && layers().length, d = sv && store();
+    ks.forEach(tipDid); const r = was.apply(this, arguments);
+    // A Save that was turned down (a name missing) isn't done: the tip comes back.
+    if (sv && layers().length === n && store() === d) { const o = tipsOff(); nu.forEach(k => delete o[k]); localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
+    return r;
+  }; });
 }
 // The Next gig card's tip is done once you've swiped it both ways.
 const SWOPE = new Set();

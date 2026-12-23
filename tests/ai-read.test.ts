@@ -33,5 +33,6 @@ describe("the switchboard", () => {
   test("a plan name nobody knows counts as free", async () => expect((await all({ AI_PLAN: "gold" })).asked).toBe(0));
   test("basic leaves out photos and files", async () => expect((await all({ AI_PLAN: "basic" })).on).toEqual([true, true, false]));
   test("one feature switched off on its own", async () => expect((await all({ AI_OFF: "sort, read_files" })).on).toEqual([false, true, false]));
+  test("a cap of 0 means none", async () => { const x = await run(text(one), { AI_CAP_READ_FILES: "0" }); expect((await x.read({ files: [pic] })).status).toBe(429); expect(x.asked).toHaveLength(0); });
   test("no key: nothing is on", async () => expect((await all({ ANTHROPIC_API_KEY: "" })).on).toEqual([false, false, false]));
 });

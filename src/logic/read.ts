@@ -43,9 +43,10 @@ export function readClient(text: string, keep: Piece[] = []): { p: Piece[]; unsu
 }
 // Puts the pieces into a client: name, contacts (phones and emails go to the person named before them), venues, notes.
 // Run again after a change, it swaps out only what it added itself. mkVenue(name) finds or makes the venue.
-export function fileClient(c: any, p: Piece[], tidy: (s: string) => string, mkVenue: (n: string) => any) {
+// keep = a client you already had: their name is never touched.
+export function fileClient(c: any, p: Piece[], tidy: (s: string) => string, mkVenue: (n: string) => any, keep = false) {
   const main = p.find(x => x.k === "client" || x.k === "both") || p.find(x => ["person", "venue"].includes(x.k)); if (!main) return null;
-  if (!c.name || c.raw) c.name = tidy(main.t);
+  if (!c.name || c.raw && !keep) c.name = tidy(main.t);
   const mine = (c.contacts || []).filter((k: any) => !k.raw), made: any[] = [], venues: string[] = [], notes: string[] = [];
   const find = (n: string) => [...mine, ...made].find(k => plain(k.name) === plain(n)), person = (n: string, role = "") => { let k = find(n); if (!k) { k = { id: uid(), name: n, role, note: "", phones: [], emails: [], invEmails: [], phone: "", email: "", tags: [], raw: 1 }; made.push(k); } return k; };
   const people = p.filter(x => x.k === "person" && x !== main).map(x => { person(tidy(x.t), x.role); return x; }); let at: any = null, spot: any = null;

@@ -40,3 +40,6 @@ describe("the calendar as a second opinion", () => {
     c.contacts = [{ id: "k", name: "Jimmy", phones: [] }]; expect(placeFix(ev("Jimmy", 6), mk)).toEqual([]);
   });
 });
+test("a client you already had keeps their name, however it was typed", () => {
+  const c: any = { name: "McDonald's Pub & Grill", contacts: [], notes: "", raw: "x" }; fileClient(c, readClient("mcdonalds pub and grill, 555 1234").p, cap, mk, true); expect(c.name).toBe("McDonald's Pub & Grill"); expect(c.contacts[0].phone).toBe("555 1234");
+});

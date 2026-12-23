@@ -118,10 +118,12 @@ export function leaveSample(d: any) {
     if (g.act && g.act !== "solo" && !has("bands", g.act)) { g.act = "solo"; g.lineupId = ""; if (g.payouts) g.payouts = []; } };
   n.expenses.forEach((x: any) => { if (x.gigId && !has("gigs", x.gigId)) x.gigId = ""; });
   n.gigs.forEach(tidy); n.links.forEach((l: any) => tidy(l.d)); n.links = n.links.filter((l: any) => n.gigs.some((g: any) => g.linkId === l.id)); n.gigs.forEach((g: any) => { if (g.linkId && !has("links", g.linkId)) delete g.linkId; });
+  // Flyers for your own gigs come along; a dates flyer keeps the dates that are yours.
+  n.flyers = (d.flyers || []).map((f: any) => f.ids ? { ...f, ids: f.ids.filter((i: string) => has("gigs", i)) } : f).filter((f: any) => f.ids ? f.ids.length : has("gigs", f.gigId));
   n.campaigns.forEach((x: any) => x.clientIds = x.clientIds.filter((i: string) => has("clients", i)));
   n.clients.forEach((c: any) => { if (c.leadId && !has("clients", c.leadId)) delete c.leadId; if (c.venueIds) c.venueIds = c.venueIds.filter((i: string) => has("venues", i)); });
   const ms = (l: string[]) => l.filter(i => has("musicians", i));
-  n.bands.forEach((b: any) => { b.lineups.forEach((l: any) => l.members = ms(l.members)); (b.backups || []).forEach((x: any) => x.ids = ms(x.ids)); (b.rules || []).forEach((r: any) => { r.top = (r.top || []).filter((t: any) => has("musicians", t.who)); if (r.rest && typeof r.rest === "object" && Object.keys(r.rest).some(i => !has("musicians", i))) r.rest = "even"; }); });
+  n.bands.forEach((b: any) => { b.lineups.forEach((l: any) => l.members = ms(l.members)); (b.backups || []).forEach((x: any) => x.ids = ms(x.ids)); (b.rules || []).forEach((r: any) => { r.top = (r.top || []).filter((t: any) => t.who ? has("musicians", t.who) : t.name); if (r.rest && typeof r.rest === "object" && Object.keys(r.rest).some(i => !has("musicians", i))) r.rest = "even"; }); });
   if (d.cal) n.cal = { ...d.cal, lastAct: has("bands", d.cal.lastAct) ? d.cal.lastAct : "solo" }; if (d.coach) n.coach = d.coach;
   return migrate(n);
 }

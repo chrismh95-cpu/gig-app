@@ -173,6 +173,7 @@ function saveContact(cid, kid, type = "c") {
   const phones = [...new Set(KF.phones.filter(Boolean))], emails = KF.emails.filter(e => e.v);
   const k = kid ? c.contacts.find(x => x.id === kid) : { id: uid() };
   Object.assign(k, { name, role: val("k_role"), note: val("k_note"), phones, emails: [...new Set(emails.map(e => e.v))], invEmails: [...new Set(emails.filter(e => e.inv).map(e => e.v))], phone: phones[0] || "", email: (emails[0] || {}).v || "", tags });
+  delete k.raw;   // looked after by hand now: no box or calendar check moves it
   if (k.otherEmails) k.otherEmails = k.otherEmails.filter(e => k.emails.includes(e));
   if (!kid) c.contacts.push(k);
   const more = CNEXT; closeSheet(); save(); if (more && contactNeeds().length) contactSheet();

@@ -13,4 +13,4 @@ const CAPS = { read_text: 40, read_files: 20 };
 // `user` isn't used yet: when people pay for different plans, this is the one line that changes.
 export const planOf = (env, user) => PLANS[String(env.AI_PLAN || "full").toLowerCase()] || PLANS.free;
 export const isOn = (env, user, f) => !!env.ANTHROPIC_API_KEY && planOf(env, user).includes(f) && !String(env.AI_OFF || "").split(/[\s,]+/).includes(f);
-export const capOf = (env, f) => +env["AI_CAP_" + f.toUpperCase()] || CAPS[f];
+export const capOf = (env, f) => { const v = String(env["AI_CAP_" + f.toUpperCase()] ?? "").trim(); return v && +v >= 0 ? +v : CAPS[f]; };   // 0 = none

@@ -43,7 +43,7 @@ VIEWS.flyer = id => {
   h += `<div style="text-align:center" id="fl_sv">${savedAt(f.at)}</div>`;
   h += sec("Look") + `<div class="card pad"><div class="fl-looks" role="group" aria-label="Look">${FLY_LOOKS.map(([k, l]) => `<button aria-pressed="${f.look === k}" onclick="flySet('${id}','look','${k}',1)"><canvas width="180" height="225" data-look="${k}"></canvas>${l}</button>`).join("")}</div><div class="fl-cols" role="group" aria-label="Color">${FLY_COLS.map(([k, l, a, b]) => `<button aria-pressed="${f.col === k}" aria-label="${l}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)" onclick="flySet('${id}','col','${k}',1)"></button>`).join("")}</div></div>`;
   h += sec("Words") + `<div class="card pad" style="padding-top:4px">${box("top", "Top line", 'placeholder="Live music"')}${box("act", "Who's playing")}${g || !f.ids ? box("place", "Where") + area("when", "When") : ""}${box("note", "Something extra", 'placeholder="No cover. Bring the kids"')}</div>`;
-  if (f.ids) h += sec("Dates on it", `${f.ids.length} of 8`) + `<div class="card">${flyComing().slice(0, STEP).map(x => `<label class="check"><input type="checkbox" value="${x.id}" ${f.ids.includes(x.id) ? "checked" : ""} onchange="flyTick('${id}',this)"><span class="grow"><span class="t1 ell" style="display:block">${esc(flyPlace(x))}</span><span class="t2 ell" style="display:block">${fshort(x.date)}, ${esc(flyAct(x))}</span></span></label>`).join("") || empty("Nothing coming up.")}</div>`;
+  if (f.ids) h += sec("Dates on it", `${flyComing().filter(x => f.ids.includes(x.id)).length} of 8`) + `<div class="card">${flyComing().filter((x, i) => i < STEP || f.ids.includes(x.id)).map(x => `<label class="check"><input type="checkbox" value="${x.id}" ${f.ids.includes(x.id) ? "checked" : ""} onchange="flyTick('${id}',this)"><span class="grow"><span class="t1 ell" style="display:block">${esc(flyPlace(x))}</span><span class="t2 ell" style="display:block">${fshort(x.date)}, ${esc(flyAct(x))}</span></span></label>`).join("") || empty("Nothing coming up.")}</div>`;
   if (g) h += `<button class="btn2 gomore" onclick="openGig('${g.id}')">Go to the gig ›</button>`;
   h += `<button class="btn2 danger" style="width:100%;margin-top:14px" onclick="flyDel('${id}')">Delete flyer</button>`;
   setTimeout(() => { flyPaintAll(); flyLooks(f); }); return h;
@@ -56,9 +56,9 @@ function flySet(id, k, v, redraw) {
   flyPaintAll(); flT = setTimeout(() => { flyKeep(); const s = $("#fl_sv"); if (s) s.innerHTML = savedAt(f.at); }, 500);   // the picture keeps up as you type
 }
 function flyTick(id, b) {
-  const f = D.flyers.find(x => x.id === id); if (b.checked && f.ids.length >= 8) { b.checked = false; return toast("Eight is as many as anyone will read"); }
-  if (!b.checked && f.ids.length === 1) { b.checked = true; return toast("Keep at least one date"); }
-  f.ids = b.checked ? [...f.ids, b.value] : f.ids.filter(x => x !== b.value); f.at = Date.now(); flyKeep(); render();
+  const f = D.flyers.find(x => x.id === id), on = flyComing().filter(x => f.ids.includes(x.id)).map(x => x.id); if (b.checked && on.length >= 8) { b.checked = false; return toast("Eight is as many as anyone will read"); }
+  if (!b.checked && on.length === 1) { b.checked = true; return toast("Keep at least one date"); }
+  f.ids = b.checked ? [...on, b.value] : on.filter(x => x !== b.value); f.at = Date.now(); flyKeep(); render();
 }
 async function flyDel(id) { if (!await ask("Delete this flyer?", "", { yes: "Delete", danger: true })) return; D.flyers = D.flyers.filter(x => x.id !== id); back(); save(); }
 async function flyShare(id, keep) {
@@ -79,8 +79,11 @@ function flyText(x, txt, cx, top, w, max, lines, o = {}) {
   const lh = size * (o.lh || 1.02); x.textAlign = o.al || "center"; x.textBaseline = "alphabetic"; l.forEach((s, i) => x.fillText(s, cx, top + size * .8 + i * lh)); return size * .98 + (l.length - 1) * lh;
 }
 // Date rows for a flyer with several gigs on it.
+// The dates a flyer shows: only what's still coming up. Cancelled and played ones drop off by themselves. Once they've all been
+// played, the flyer stays the way it was.
+function flyDates(f) { const l = flyComing().filter(g => f.ids.includes(g.id)); return l.length ? l : f.ids.map(gig).filter(g => g && g.date < today() && g.status !== "cancelled").sort((a, b) => a.date.localeCompare(b.date)); }
 function flyRows(x, f, left, w, top, bottom, c1, c2) {
-  const gs = f.ids.map(gig).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)); if (!gs.length) return;
+  const gs = flyDates(f); if (!gs.length) return;
   const rh = Math.min(150, (bottom - top) / gs.length), s = Math.min(50, rh * .5), y0 = top + (bottom - top - rh * gs.length) / 2;
   gs.forEach((g, i) => {
     const y = y0 + i * rh + rh / 2, d = pd(g.date); x.textBaseline = "middle"; x.textAlign = "left"; x.font = `800 ${s}px ${FLY_F}`; x.fillStyle = c1; const dt = `${MON[d.getMonth()]} ${d.getDate()}`; x.fillText(dt, left, y);

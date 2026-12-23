@@ -28,9 +28,10 @@ addEventListener("click", e => { const b = e.target.closest && e.target.closest(
 
 // ---- The tours ----
 const onTab = t => nav.tab === t && !nav.stack.length, topIs = v => (nav.stack[nav.stack.length - 1] || {}).view === v, tabBtn = t => `#tabs [data-t="${t}"]`;
-const tourGig = () => VG().filter(g => g.date >= today() && g.status !== "cancelled" && client(g.clientId)).sort((a, b) => a.date.localeCompare(b.date))[0];
+const tourGig = () => VG().filter(g => g.date >= today() && g.status !== "cancelled").sort((a, b) => a.date.localeCompare(b.date))[0];
 function tourFull() {
   const G = tourGig(), at = t => ({ here: () => onTab(t), start: () => tab(t) }), toTab = (t, from, say) => ({ ...at(from), at: tabBtn(t), say, done: () => onTab(t) });
+  const who = G && client(G.clientId);   // the first gig may have no client: then People gets its own tap
   const onGig = { here: () => topIs("gig"), start: () => { tab("gigs"); openGig(G.id); } };
   return [
     { ...at("home"), at: "#tabs", say: "This is Home. The dark strip down there is the [[taskbar]]. It stays put wherever you go. See how that word is underlined? <b>Press and hold it</b> for a picture. I'll do that with every word worth knowing.", mood: "hi" },
@@ -38,12 +39,13 @@ function tourFull() {
     ...(G ? [
       { ...at("gigs"), at: ".glist .tl-i", say: "Every gig lives here, the next one on top. Tap that first one.", done: () => topIs("gig"), yes: "yay" },
       { ...onGig, at: ".ghero", say: "Now you're on that gig's [[page]]. Date, place, pay, who's playing. If you can read it, you can tap it to change it." },
-      { ...onGig, at: "[data-r=client]", say: "Clients have a page too. Tap the client.", done: () => topIs("client") },
-      { here: () => topIs("client"), start: () => { onGig.start(); openPeople("client", G.clientId); }, at: ".opill", say: "Look down: you're in <b>People</b> now, because that's where clients live. This [[back button]] always knows where you came from. Tap it.", done: () => topIs("gig"), yes: "yay" },
+      ...(who ? [{ ...onGig, at: "[data-r=client]", say: "Clients have a page too. Tap the client.", done: () => topIs("client") },
+      { here: () => topIs("client"), start: () => { onGig.start(); openPeople("client", G.clientId); }, at: ".opill", say: "Look down: you're in <b>People</b> now, because that's where clients live. This [[back button]] always knows where you came from. Tap it.", done: () => topIs("gig"), yes: "yay" }] : [{ ...onGig, at: tabBtn("people"), say: "Now tap <b>People</b>.", done: () => onTab("people") },
+        { ...at("people"), at: "#w-people", say: "Clients, venues, musicians and bands. This bar switches between them." }]),
     ] : [{ ...at("gigs"), at: ".fgig", say: "Every gig lives here, the next one on top. Yours is empty, so this is where you'll start when we're done." },
       toTab("people", "gigs", "Now tap <b>People</b>."),
       { ...at("people"), at: "#w-people", say: "Clients, venues, musicians and bands. This bar switches between them." }]),
-    { ...(G ? onGig : at("people")), at: tabBtn("money"), say: "Next up, <b>Money</b>. Tap it.", done: () => onTab("money") },
+    { ...(who ? onGig : at("people")), at: tabBtn("money"), say: "Next up, <b>Money</b>. Tap it.", done: () => onTab("money") },
     { ...at("money"), at: "#w-side", say: "What came in, and what it cost you to earn it. Gas and miles mostly fill themselves in." },
     toTab("more", "money", "Everything that didn't fit down there is under <b>More</b>. Tap it."),
     { ...at("more"), at: ".mt-admin", say: "Each [[card]] here works just like a button on the [[taskbar]]: it opens a whole [[tab]]. Try <b>Needs you</b>.", done: () => onTab("admin") },

@@ -43,22 +43,34 @@ function qbKind(i, j, k) {
 // ---- Into the app ----
 const qbVenue = made => n => { let v = D.venues.find(x => plain(x.name) === plain(n)); if (!v) { v = newVenue({ name: n, raw: 1 }); D.venues.push(v); if (made) made.venues.push(v.id); } return v; };
 // made = the startup's list of what was added there. Safe to run again: a box that didn't change is left alone.
+// r.was = the client you already had, as they were before this box added to them. A change to the box starts from there
+// again, and a box that turns out to mean someone else lets go of them untouched.
+const QBF = ["contacts", "venueIds", "notes", "raw", "read", "rawV", "rawN"];
+const qbMain = r => { const { p } = qbRead(r); return p.find(x => x.k === "client" || x.k === "both") || p.find(x => ["person", "venue"].includes(x.k)); };
+function qbBack(r, c) { const was = JSON.parse(r.was); QBF.forEach(k => { if (k in was) c[k] = was[k]; else delete c[k]; }); }
+function qbDrop(r, made) {
+  const c = r.id && client(r.id), old = c && c.rawV || []; if (!c) { r.id = null; r.done = ""; return; }
+  if (r.was) qbBack(r, c); else if (made && !D.gigs.some(g => g.clientId === c.id)) { D.clients = D.clients.filter(x => x !== c); made.clients = made.clients.filter(x => x !== c.id); } else return;
+  r.id = null; r.done = ""; delete r.was; qbTidy(old, made);
+}
 function qbSave(made) {
   let n = 0;
   QB.rows.forEach(r => {
-    const was = r.id && client(r.id), txt = r.txt.trim(); if (r.id && !was) { r.id = null; r.done = ""; }
-    if (!txt) { if (was && made && !r.was && !D.gigs.some(g => g.clientId === r.id)) { D.clients = D.clients.filter(c => c !== was); made.clients = made.clients.filter(x => x !== r.id); qbTidy(was.rawV || [], made); r.id = null; r.done = ""; } return; }
-    if (r.done === qbKey(r)) return;
-    const { p } = qbRead(r), main = p.find(x => x.k === "client" || x.k === "both") || p.find(x => ["person", "venue"].includes(x.k)); if (!main) return;
-    let c = r.id && client(r.id);
+    const txt = r.txt.trim(); if (r.id && !client(r.id)) { r.id = null; r.done = ""; delete r.was; }
+    if (!txt) return qbDrop(r, made); if (r.done === qbKey(r)) return;
+    const { p } = qbRead(r), main = qbMain(r); if (!main) return;
+    let c = r.id && client(r.id); const other = D.clients.find(x => x !== c && plain(x.name) === plain(main.t));
+    if (c && (r.was ? plain(c.name) !== plain(main.t) : other)) { qbDrop(r, made); c = r.id && client(r.id); }
     if (!c) {
-      c = D.clients.find(x => plain(x.name) === plain(main.t));
-      if (c) { r.was = true; (c.contacts || []).forEach(k => delete k.raw); c.rawV = []; c.rawN = ""; c.raw = [c.raw, txt].filter(Boolean).join("\n"); }   // already yours: the new facts are added to it
+      c = other;
+      if (c) r.was = JSON.stringify(Object.fromEntries(QBF.filter(k => k in c).map(k => [k, c[k]])));   // already yours: the new facts are added to it
       else { c = { id: "c_" + uid(), name: "", kind: "", city: "", contacts: [], notes: "", autoInvoice: false }; D.clients.push(c); if (made) made.clients.push(c.id); n++; }
       r.id = c.id;
     }
-    const old = c.rawV || []; if (!r.was) c.raw = c.raw || c.name || txt;
-    fileClient(c, p, nameCase, qbVenue(made)); if (!r.was) { c.raw = txt; c.read = r.read; }
+    const old = c.rawV || [];
+    if (r.was) { qbBack(r, c); (c.contacts || []).forEach(k => delete k.raw); c.rawV = []; c.rawN = ""; c.raw = [c.raw, txt].filter(Boolean).join("\n"); }
+    else c.raw = c.raw || c.name || txt;
+    fileClient(c, p, nameCase, qbVenue(made), !!r.was); if (!r.was) { c.raw = txt; c.read = r.read; }
     qbTidy(old.filter(v => !c.venueIds.includes(v)), made); r.done = qbKey(r);
   });
   return n;
@@ -67,18 +79,23 @@ function qbSave(made) {
 function qbTidy(ids, made) { ids.forEach(id => { const v = venue(id); if (!v || !v.raw || D.gigs.some(g => g.venueId === id) || D.clients.some(c => (c.venueIds || []).includes(id))) return; D.venues = D.venues.filter(x => x !== v); if (made) made.venues = made.venues.filter(x => x !== id); }); }
 
 // ---- The pop-up on People ----
+let QBD = null;   // what was typed here before going off to make an account: it's put back after
+function qbHold() { if ($("#qb_rows") && !WZ) QBD = QB.rows.filter(r => r.txt.trim()).map(r => ({ txt: r.txt, read: r.read })); pushSheet(); const o = layers().at(-1); accountSheet("up"); o.dismiss = () => QBD = null; }
+// Signing in lands here once it's known what's switched on: the photo button turns up without starting over.
+function qbSigned() { const e = $("#qb_rd"); if (e) { e.innerHTML = readBtn("clients"); qbFoot(); } else if (QBD && !$("#sheet").innerHTML) quickClients(); }
 function quickClients() {
   openSheet(shead("Add a few clients") + pickySays("One client per box. Put in whatever you know, with commas between. I'll sort out what's what.", "hi") +
-    `<div id="qb_rows" style="margin-top:12px"></div><button type="button" class="lnk" onclick="qbMore()">+ Another client</button><div id="qb_ai"></div>${readBtn("clients")}<button class="btn sbtn" id="qb_go" onclick="quickSave()"></button>`);
-  qbOpen([]); $("#sheet .ov:last-child").addEventListener("input", qbFoot);
+    `<div id="qb_rows" style="margin-top:12px"></div><button type="button" class="lnk" onclick="qbMore()">+ Another client</button><div id="qb_ai"></div><div id="qb_rd">${readBtn("clients")}</div><button class="btn sbtn" id="qb_go" onclick="quickSave()"></button>`);
+  qbOpen(QBD || []); QBD = null; $("#sheet .ov:last-child").addEventListener("input", qbFoot);
 }
-function quickSave() { document.querySelectorAll("#qb_rows textarea").forEach((e, i) => QB.rows[i].txt = e.value); const all = QB.rows.filter(r => r.txt.trim()).length, n = qbSave(); closeSheet(); save(); toast(`${plural(n, "client")} added${all > n ? `, ${all - n} updated` : ""}`); }
+function quickSave() { document.querySelectorAll("#qb_rows textarea").forEach((e, i) => QB.rows[i].txt = e.value); const no = QB.rows.findIndex(r => r.txt.trim() && !qbMain(r)); if (no >= 0) { $("#qb_" + no).scrollIntoView({ block: "center" }); return toast("Who is that? Add a name to that box"); }
+  const all = QB.rows.filter(r => r.txt.trim()).length, n = qbSave(); closeSheet(); save(); toast(`${plural(n, "client")} added${all > n ? `, ${all - n} updated` : ""}`); }
 
 // ---- The AI: unclear lines, photos and files ----
 const readsOn = k => signedIn() && !PREVIEW && !!(SYNC.reads && SYNC.reads[k]);
 const READ_NOTE = "This goes to Claude, made by a company called Anthropic, to be read. You check it before anything is saved.";
 const readBtn = kind => readsOn("files") ? `<label class="btn2" style="width:100%;margin-top:12px;cursor:pointer">Read them from a photo or file<input type="file" multiple accept="image/*,application/pdf,.txt,.csv,.vcf${kind === "gigs" ? ",.ics" : ""}" class="vh" onchange="readFiles('${kind}',[...this.files]);this.value=''"></label><p class="hint" style="margin:8px 4px 0">A page of your notebook, a contact list, a PDF. ${READ_NOTE}</p>`
-  : signedIn() || PREVIEW ? "" : `<p class="hint" style="margin:12px 4px 0">Got them on paper? With an account, AI can read a photo of your list. <button type="button" class="lnk" style="padding:6px 0" onclick="pushSheet();accountSheet('up')">Create account</button></p>`;
+  : signedIn() || PREVIEW ? "" : `<p class="hint" style="margin:12px 4px 0">Got them on paper? With an account, AI can read a photo of your list. <button type="button" class="lnk" style="padding:6px 0" onclick="qbHold()">Create account</button></p>`;
 // What the AI said about one client, as pieces. Commas inside a piece would split it again, so they go.
 function aiPieces(c) {
   const own = (t, k, x) => ({ t: String(t).replace(/[,;\n]+/g, " ").replace(/\s+/g, " ").trim(), k, own: true, ...x }), same = (a, b) => plain(a) === plain(b), here = c.venues.find(v => same(v.name, c.name)), p = [own(c.name, here ? "both" : "client")];
@@ -90,7 +107,7 @@ function aiPieces(c) {
 async function readAI(kind, body, words) {
   if (AIBUSY) return null; AIBUSY = true; busy(true, words);
   try { return await api("/api/ai/read", { method: "POST", body: { kind, today: today(), ...body } }); }
-  catch (e) { ask("That didn't work", esc(e.message), { no: "" }); return null; }
+  catch (e) { ask("That didn't work", e.message, { no: "" }); return null; }
   finally { AIBUSY = false; busy(false); }
 }
 async function qbAI() {
