@@ -1,7 +1,7 @@
 // Jukebox (a look): cherry and chrome, cream paper, glowing tubes as pops, round friendly type. Light and dark. Talks like your funniest bandmate.
 look("jukebox", {
   label: "Jukebox", note: "Cherry vinyl and chrome, cream pages, glowing tubes, round type. Talks like your funniest bandmate.",
-  top: ["#3A0D16", "#240810"], sw: ["#64182A", "#FF4FA3", "#19C2B8", "#FAEFD9"],
+  top: ["#4A0716", "#2C040D"], sw: ["#A81A3E", "#FF4FA3", "#19C2B8", "#FAEFD9"],
   // The same shapes with a fatter, rounder line, to go with the letters.
   icons: {
     chev: `<svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.3 1.6l5.3 5.4-5.3 5.4"/></svg>`,
@@ -26,9 +26,9 @@ look("jukebox", {
     "No emails for this client yet. Add one to a contact.": "No emails for this client yet. Sneak one onto a contact.",
     "Gigs anyone can walk into show up here. Private ones don't.": "Gigs anyone can walk into show up here. Private ones stay private.",
     // Starting out
-    "Hi, I'm Picky. Three quick questions and you're in.": "Hi, I'm Picky. Three quick questions, then you're on the list.",
+    "Hi, I'm Picky. Three quick questions and you're in.": "Hi, I'm Picky. Three quick ones and you're in.",
     "What do you do?": "So, what do you do?",
-    "This sets how much the app shows you. You can change it later.": "This sets how much the app shows you. Change your tune any time.",
+    "This sets how much the app shows you. You can change it later.": "This sets how much the app shows you. Switch it whenever you like.",
     "Just the gigs, the pay, and where to be": "The gigs, the pay, and where to show up",
     "All of that, plus paying the band": "All of that, plus keeping the band paid",
     "Everything on. Turn off what you don't need.": "All of it, on. Unplug what you don't need.",
@@ -36,16 +36,14 @@ look("jukebox", {
     "Your answers so far are saved": "Your answers are safe with me",
     "Turn off what you don't need": "Unplug what you don't need",
     // Adding, finding, tidying
-    "Say it like you'd text it": "Say it like you'd text your drummer",
+    "Say it like you'd text it": "Say it like you'd text a bandmate",
     "Finds gigs, clients, venues, musicians and bands, by name, note or number (#227). Part of a word is enough.": "Finds gigs, clients, venues, musicians and bands, by name, note or number (#227). Half a word is plenty.",
-    "It can't be brought back.": "No encore. It can't be brought back.",
     "One line per kind of gig. Put in what each one paid, if you remember. Blank is fine.": "One line per kind of gig. Put in what each one paid, if you remember. Blank is fine, we've all been there.",
     "Don't ask me again about what I leave blank": "Quit asking me about what I leave blank",
     "+ Green room, food, Wi-Fi…": "+ Green room, snacks, Wi-Fi…",
-    "Perks, getting in and set up, the staff you meet": "Perks, getting in and set up, who to be nice to",
+    "Perks, getting in and set up, the staff you meet": "Perks, getting in and set up, the staff to be nice to",
     "Tap when you've reached out": "Tap once you've said hi",
-    "Been a while": "It's been a minute",
-    "What's coming next": "Coming up on side B",
+    "What's coming next": "New stuff on the way",
     "Reminders for you. The app never texts or emails anyone.": "Reminders for you. The app never texts or emails a soul.",
     "Everything you had is still here.": "Everything you had is still here. Phew.",
     // What I track
@@ -58,15 +56,14 @@ look("jukebox", {
     "Change a repeating gig once, everywhere": "Fix a repeat gig once, done everywhere",
     // Coach
     "Get gigs, and get asked back": "Get the gig, then get asked back",
-    "Tell me where you're at and I'll tell you what to work on. Two minutes, mostly tapping.": "Tell me where you're at and I'll tell you what to work on. Two minutes, light tapping.",
-    "Draft advice, here to test the layout. The real stuff is on its way.": "Draft advice, just soundchecking the layout. The real stuff is on its way.",
+    "Tell me where you're at and I'll tell you what to work on. Two minutes, mostly tapping.": "Tell me where you're at and I'll tell you what to work on. Two minutes, a few taps.",
     "Finding gigs and asking for them": "Finding gigs, asking, not begging",
     "Getting asked back": "Getting that second call",
     "Crowd work, pacing, nerves": "Crowd work, pacing, sweaty palms",
     "Songs you know, set lists": "Songs you know (or fake), set lists",
     "People, parts and pay": "People, parts, pay, herding cats",
     "For any length of gig": "From cocktail hour to last call",
-    "Counting the drive and the load-in": "Counting the drive, load-in, stairs",
+    "Counting the drive and the load-in": "Counting the drive and hauling it all in",
     "Tick it off on the way out": "Tick it off before the van leaves",
   },
 });
