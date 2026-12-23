@@ -22,12 +22,15 @@ const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, C = `D.clien
 const fresh = `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,2).forEach(g=>{g.needsInfo=true;g.title="Same"})`;
 const PLACES: [string, string][] = [
   ["Profile", `tab("profile")`], ["Options", `tab("options")`], ["Campaign", `campForm()`], ["Default campaign", `campDefForm()`], ["Lead source", `leadSheet()`], ["Flyer", `tab("flyers");flyNew("dates")`],
+  // "Tonight" (rival A)
+  ...["day", "time", "place", "pay", "client", "who"].map(k => ["Say a gig, " + k, `gigForm();ra_addOpen("${k}")`] as [string, string]), ["Say a gig, all the details", `gigForm();ra_addAll()`],
+  ["Nudge", `ra_nudge(${G})`], ["Say hi", `ra_hello(${C})`],
   ["Search", `searchSheet()`], ["New gig", `gigForm()`], ["Filter", `tab("gigs");filterForm()`],
   ...["title", "pay", "notes"].map(p => ["Gig " + p, `gigEdit(${G},"${p}")`] as [string, string]),
   ["Tips", `tipsForm(${G})`], ["Payment", `payForm(${G})`], ["Pay split", `payoutForm(${G})`], ["Template", `tplForm()`],
   ["Gigs that need pay", `D.gigs.filter(g=>g.date<"2026-12-01").slice(0,3).forEach(g=>{g.pay=0;g.status="booked";delete g.skip});needSheet("pay")`],
-  ["Import details", `${fresh};batchFill()`], ["Import details, rename", `${fresh};batchFill();document.querySelector("#b_ren").style.display="flex"`],
-  ["Import details, some different and new names", `${fresh};batchFill();document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
+  ["Tidy up", `${fresh};batchFill()`], ["Import details", `${fresh};batchFill();ra_pileOdd(0)`], ["Import details, rename", `${fresh};batchFill();ra_pileOdd(0);document.querySelector("#b_ren").style.display="flex"`],
+  ["Import details, some different and new names", `${fresh};batchFill();ra_pileOdd(0);document.querySelectorAll("#b_diff,#b_newc,#b_newv,#b_roomf").forEach(e=>e.style.display="block");document.querySelectorAll("[id^=b_dx_]").forEach(e=>e.style.visibility="visible")`],
   ["Stop asking", `dismissForm(Object.keys(NEEDS).find(k=>!k.startsWith("need:")),true)`],
   ["New client", `clientForm()`], ["Several clients", `quickClients()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
   ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
@@ -36,7 +39,7 @@ const PLACES: [string, string][] = [
   ["Invoice settings", `tab("money");go("invset")`],
   ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],
   ["Ask for a gig", `saySheet()`], ["Songs", `songSheet()`], ["Rate", `rateSheet()`], ["Packing", `packSheet()`],
-  ...["you", "bands", "clients"].map(p => ["Startup " + p, `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()`] as [string, string]),
+  ...["name"].map(p => ["Startup " + p, `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()`] as [string, string]),
 ];
 describe.each(["tab", "home"] as const)("every text box, keyboard reported the %s way", how => {
   test.each([0, 1, 2, 3])("part %i of 4", async part => {
@@ -58,7 +61,7 @@ describe.each(["tab", "home"] as const)("every text box, keyboard reported the %
 });
 test.each(["tab", "home"] as const)("scrolled to the end with the keyboard up, the Save button sits right on the keyboard (%s)", async how => {
   ph = await Phone.open(); const gap = (sel: string) => ph.run((s: string) => Math.round(visualViewport!.offsetTop + visualViewport!.height - [...document.querySelectorAll(s)].pop()!.getBoundingClientRect().bottom), sel);
-  for (const [open, box, end] of [["gigForm()", "#g_title", "#sheet .sbtn,#sheet .sbar"], [`clientForm()`, "#sheet input", "#sheet .sbtn,#sheet .sbar,#sheet .btn"]]) {
+  for (const [open, box, end] of [["ra_gigForm0()", "#g_title", "#sheet .sbtn,#sheet .sbar"], [`clientForm()`, "#sheet input", "#sheet .sbtn,#sheet .sbar,#sheet .btn"]]) {
     await js(`closeSheet();${open}`); await ph.wait(400); await ph.page.focus(box); await ph.keyboard(true, how); await ph.wait(700);
     await ph.run(() => { const s = document.querySelector("#sheet .sheet")!; s.scrollTop = 1e5; }); await ph.wait(80);
     const g = await gap(end); expect({ open, g, ok: g >= 6 && g <= 30 }).toEqual({ open, g, ok: true }); await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.keyboard(false, how); await ph.wait(90);
@@ -66,7 +69,7 @@ test.each(["tab", "home"] as const)("scrolled to the end with the keyboard up, t
 });
 test("the bars come back: after Done, after a pop-up closes with the keyboard up, and when only the keyboard is put away", async () => {
   ph = await Phone.open(); const cls = () => ph.run(() => /typing|kb/.test(document.documentElement.className)), up = async (s: string) => { await ph.page.focus(s); await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true); };
-  await js(`${fresh};batchFill();document.querySelector("#b_newc").style.display="block"`); await ph.wait(400); expect(await pinned()).toContain("btns sbar");
+  await js(`${fresh};batchFill();ra_pileOdd(0);document.querySelector("#b_newc").style.display="block"`); await ph.wait(400); expect(await pinned()).toContain("btns sbar");
   await up("#b_newname"); expect(await pinned()).toEqual([]);
   await ph.keyboard(false, "home"); await ph.wait(100); expect(await cls()).toBe(false); expect(await pinned()).toContain("btns sbar");   // Android's back button: the box is still active
   await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true);
@@ -74,7 +77,7 @@ test("the bars come back: after Done, after a pop-up closes with the keyboard up
   await js(`tab("profile")`); await ph.page.focus("#s_nextNo"); expect(await pinned()).toEqual([]); await js(`tab("home")`); await ph.wait(150); expect(await pinned()).toContain("tabs");   // the box was redrawn away
 });
 test("your finger wins: scrolling right after tapping a box isn't pulled back to the middle", async () => {
-  ph = await Phone.open(); await js("gigForm()"); await ph.wait(400); await ph.page.focus("#g_title"); await ph.keyboard(true, "home"); await ph.wait(60);
+  ph = await Phone.open(); await js("ra_gigForm0()"); await ph.wait(400); await ph.page.focus("#g_title"); await ph.keyboard(true, "home"); await ph.wait(60);
   await ph.swipe(200, 300, 200, 120, 6, 10); await ph.wait(150); const y = await ph.run(() => document.querySelector(".sheet")!.scrollTop); await ph.wait(700);
   expect(y).toBeGreaterThan(60); expect(await ph.run(() => document.querySelector(".sheet")!.scrollTop)).toBeGreaterThanOrEqual(y);
 });
