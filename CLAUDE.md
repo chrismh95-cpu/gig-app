@@ -322,6 +322,13 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - New text boxes on a new page or pop-up: add the place to `PLACES` in `keyboard.test.ts`. `Phone.keyboard(up, "tab" | "home")` pretends both ways; test both.
 - Fixed: dismissing a Needs you row right after Start fresh or loading the sample (`dismissReasons` was only added on reopening).
 
+## v0.44: end of pop-ups, Coach at your own pace, Picky's outfit, the false "two copies" question (Dec 23, round 22)
+- **The end of a pop-up sits right on the keyboard**: with the keyboard up, `.sheet` and `#app` have no extra room at the bottom any more, so Save scrolls up as the last thing and stops there. A box near the end sits lower than the middle. Wizards (`.wz-body`) keep the extra room: they have no button while you type.
+- **Picky** (`ui/picky.js`): standard Tortex shape (rounder tip), no ".88". `picky(mood, size, coach)` / `pickySays(html, mood, id, coach)`: `coach = true` adds the cap, whistle and clipboard (`#pkcap`, `#pkgear`), used everywhere in Coach, on its tile in More, and by a wizard with `coach: true`. New moods: wink, proud, wow, stern.
+- **Coach pace:** checklists have Later (top right, back to Coach) and Skip for now (bottom, `coachSkip`: `D.coach.skip[moduleId]`, suggested after everything else until something in it is ticked). A finished one offers Next or "That's enough for today". "You're here" is a black pill (`.sl .here`).
+- **"Two different copies" only asks when it has to** (`sync/sync.js`): `schedulePush(true)` = the app did it (calendar matching, drive times), and `SYNC.mine` says whether you changed anything yourself; app-only changes give way to the online copy. `SYNC.sent` = fingerprints of saves that never got an answer (app closed mid-save), so your own save coming back isn't taken for another phone's. An edit made while a save is on its way now stays unsaved until it's really sent. **New background changes must call `schedulePush(true)`; anything a person did, `schedulePush()`.**
+- Backup: backup/v0.43-before-v0.44.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

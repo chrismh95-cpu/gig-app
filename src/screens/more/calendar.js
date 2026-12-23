@@ -72,7 +72,7 @@ async function calResume() {
 }
 // Events to offer. all = for reopening the sort: also the ones already sorted or already gigs (marked `have`).
 function calCandidates(evs, all) {
-  if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(); }
+  if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(true); }
   const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365);
   const seenKeys = new Set();
   return evs.filter(e => { const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt); return e.date >= from && (all || (!have.has(e.key) && !c.seen[e.key])) && !(c.skipAllDay && !e.start); })
@@ -85,12 +85,12 @@ async function checkCalendars(manual) {
     const loaded = r.calendars.map((x, i) => { if (!x.ok) return null; const src = srcOf((SYNC.calUrls || [])[i]); let evs = []; try { evs = parseICS(x.text); } catch (e) {} evs.forEach(e => e.src = src); return { src, evs }; }).filter(Boolean);
     const all = loaded.flatMap(c => c.evs);
     let changed = reconcile(all), pruned = await calPrune(loaded);
-    if (changed || pruned) { store(JSON.stringify(D)); schedulePush(); }
+    if (changed || pruned) { store(JSON.stringify(D)); schedulePush(pruned <= 5); }   // more than 5 gone = you were asked, so that one is yours
     if (pruned) toast(`${pruned} gig${pruned === 1 ? "" : "s"} deleted from your calendar, so marked Cancelled here`);
     CALQ = calCandidates(all);
     // Events that match a template are clearly gigs: add them without asking.
     const auto = CALQ.filter(e => { const v = e.location && matchIn(splitLocation(e.location).name, D.venues); return findTemplate({ title: e.title, venueId: v ? v.id : "", start: e.start }); });
-    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added to your linked gigs"); }
+    if (auto.length) { auto.forEach(e => { addCalGig(e, D.cal.lastAct || "solo"); D.cal.seen[e.key] = "gig"; }); CALQ = CALQ.filter(e => !auto.includes(e)); store(JSON.stringify(D)); schedulePush(true); toast(auto.length + " new gig" + (auto.length === 1 ? "" : "s") + " added to your linked gigs"); }
     if (manual) { if (CALQ.length) calSort(); else toast(bad.length ? bad[0].error : "No new events. All caught up."); }
     if (!$("#sheet").innerHTML) render();
   } catch (e) { if (manual) toast(e.message); }

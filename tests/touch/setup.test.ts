@@ -123,5 +123,12 @@ describe("Coach", () => {
     for (const k of ["say", "songs", "rate", "pack"]) { await ph.run((k: string) => { (window as any).closeSheet(); coachTool(k); }, k); await ph.wait(380); await fine(); expect(await ph.run(() => { const s = document.querySelector("#sheet .sheet")!; return s.scrollWidth - s.clientWidth; })).toBe(0); }
     await tapOn(".ci.pk:nth-child(1) input"); expect(await ph.run(() => document.querySelector("#pk_n")!.textContent)).toBe("11 still to pack");
   });
+  test("go at your own pace: Skip for now moves on and stops suggesting it, Later goes back to Coach, ticks stay", async () => {
+    ph = await Phone.open("iPhone SE"); await ph.run(() => { D.coach = { quiz: { gigs: "none", how: [], kinds: [], sound: "yes", have: [], goal: "first" }, done: {}, lvl: "new" }; tab("coach"); }); await ph.wait(100); await fine();
+    expect(await ph.run(() => document.querySelector(".sl.now .here")!.textContent)).toMatch(/You're here/); const title = () => ph.run(() => document.querySelector("#app h1, .cnext h2")!.textContent), next = () => ph.run(() => document.querySelector(".cnext h2")!.textContent), first = await next();
+    await tapOn(".cnext .btn"); expect(await title()).toBe(first); await tapOn(".ci:nth-child(1) input"); await tapOn("#cm_end .cskip"); expect(await title()).not.toBe(first); await fine();
+    await tapOn(".backrow .bkr button"); expect(await title()).toBe("Coach"); expect(await next()).not.toBe(first); expect(await ph.run(() => Object.keys(D.coach.done).length)).toBe(1); await fine();
+    await ph.run(() => go("coachmod", Object.keys(D.coach.skip)[0])); await tapOn(".ci:nth-child(2) input"); await tapOn(".backrow .bkr button"); expect(await next()).toBe(first);   // working on it again brings it back
+  });
   test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(4); });
 });

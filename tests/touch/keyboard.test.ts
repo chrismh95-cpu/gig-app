@@ -9,11 +9,12 @@ const js = (code: string) => ph.run((c: string) => { (window as any).eval(c); },
 
 // Everything still pinned to the screen that you can see. Pop-ups, wizards and messages are the layers themselves, not bars.
 const pinned = () => ph.run(() => [...document.querySelectorAll("body *")].filter(e => /fixed|sticky/.test(getComputedStyle(e).position) && e.getClientRects().length && !e.matches(".ov,.wiz,.toast,.askov")).map(e => e.id || e.className || e.tagName));
-// Where the active box ended up: fully visible, and centered unless the page is already at its very top.
+// Where the active box ended up: fully visible, and centered unless the page is already at its very top or its very end.
 const where = () => ph.run(() => {
   const e = document.activeElement!, s = e.closest(".wz-body,.sheet"), b = e.getBoundingClientRect(), vv = visualViewport!, r = s ? s.getBoundingClientRect() : { top: vv.offsetTop, bottom: vv.offsetTop + vv.height };
   const mid = Math.abs(b.top + b.height / 2 - (r.top + r.bottom) / 2) < 14, atTop = (s ? s.scrollTop : scrollY) < 2 && b.top + b.height / 2 < (r.top + r.bottom) / 2;
-  return { seen: b.top >= r.top - 1 && b.bottom <= vv.offsetTop + vv.height + 1, ok: mid || atTop, tall: b.height > r.bottom - r.top - 24 };
+  const c = s || document.scrollingElement!, atEnd = c.scrollTop + c.clientHeight >= c.scrollHeight - 2 && b.top + b.height / 2 > (r.top + r.bottom) / 2;
+  return { seen: b.top >= r.top - 1 && b.bottom <= vv.offsetTop + vv.height + 1, ok: mid || atTop || atEnd, tall: b.height > r.bottom - r.top - 24 };
 });
 const BOXES = `[...document.querySelectorAll("#app,#wiz,#sheet .ov:last-child")].filter(r=>!r.inert).flatMap(r=>[...r.querySelectorAll("textarea,input")]).filter(e=>!/^(checkbox|radio|button|submit|file|range|color|date|time)$/.test(e.type)&&!e.disabled&&e.getClientRects().length)`;
 
@@ -52,6 +53,14 @@ describe.each(["tab", "home"] as const)("every text box, keyboard reported the %
     }
     expect(bad).toEqual([]); expect(boxes).toBeGreaterThan(8); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
   }, 120000);
+});
+test.each(["tab", "home"] as const)("scrolled to the end with the keyboard up, the Save button sits right on the keyboard (%s)", async how => {
+  ph = await Phone.open(); const gap = (sel: string) => ph.run((s: string) => Math.round(visualViewport!.offsetTop + visualViewport!.height - [...document.querySelectorAll(s)].pop()!.getBoundingClientRect().bottom), sel);
+  for (const [open, box, end] of [["gigForm()", "#g_title", "#sheet .sbtn,#sheet .sbar"], [`clientForm()`, "#sheet input", "#sheet .sbtn,#sheet .sbar,#sheet .btn"]]) {
+    await js(`closeSheet();${open}`); await ph.wait(400); await ph.page.focus(box); await ph.keyboard(true, how); await ph.wait(700);
+    await ph.run(() => { const s = document.querySelector("#sheet .sheet")!; s.scrollTop = 1e5; }); await ph.wait(80);
+    const g = await gap(end); expect({ open, g, ok: g >= 6 && g <= 30 }).toEqual({ open, g, ok: true }); await ph.run(() => (document.activeElement as HTMLElement).blur()); await ph.keyboard(false, how); await ph.wait(90);
+  }
 });
 test("the bars come back: after Done, after a pop-up closes with the keyboard up, and when only the keyboard is put away", async () => {
   ph = await Phone.open(); const cls = () => ph.run(() => /typing|kb/.test(document.documentElement.className)), up = async (s: string) => { await ph.page.focus(s); await ph.keyboard(true, "home"); await ph.wait(100); expect(await cls()).toBe(true); };

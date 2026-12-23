@@ -21,7 +21,7 @@ function driveFor(to, quiet) {
         const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=false`);
         const j = await r.json(); D.drive[k] = { min: Math.round(j.routes[0].duration / 60) };
       } catch (e) { D.drive[k] = { err: 1, at: Date.now() }; }
-      delete driveBusy[k]; if (quiet) { store(JSON.stringify(D)); schedulePush(); } else save();
+      delete driveBusy[k]; store(JSON.stringify(D)); schedulePush(true); if (!quiet) render();
     })();
   }
   return { busy: 1 };

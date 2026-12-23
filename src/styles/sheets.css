@@ -95,6 +95,8 @@ html.typing :is(nav.tabs,.selfix,.wz-top,.wz-foot){display:none}
 /* The space the top row leaves goes into the scrolling part, so nothing shifts under your finger when it goes or comes back. */
 html.typing .wz-body{padding-top:calc(env(safe-area-inset-top) + 68px)}
 html.typing body .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) + 12px);bottom:auto}
-/* Room to bring any box to the middle while the keyboard is up. */
-html.kb .wz-body,html.kb .sheet:not(:has(#sq)){padding-bottom:calc(var(--vvh,600px)*.5)}
-html.kb #app{padding-bottom:calc(var(--kbh,0px) + var(--vvh,600px)*.5)}
+/* The end of a pop-up or a page sits right on the keyboard: its last button, a small gap, no empty space. So a box near the end
+   stops short of the middle. A wizard has no button of its own while you type, so it keeps the room to bring any box to the middle. */
+html.kb .wz-body{padding-bottom:calc(var(--vvh,600px)*.5)}
+html.kb .sheet{padding-bottom:14px}
+html.kb #app{padding-bottom:calc(var(--kbh,0px) + 24px)}

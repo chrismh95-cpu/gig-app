@@ -19,7 +19,7 @@ const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` s
 const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
 const sec = (l, r = "") => `<div class="sec">${l}<span>${r}</span></div>`;
 const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
-const backBtn = label => `<div class="backrow"><button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>${originPill()}</div>`;
+const backBtn = (label, right = "") => `<div class="backrow"><button class="back" onclick="back()">${ICON.back} ${esc(label)}</button>${originPill()}${right ? `<span class="bkr">${right}</span>` : ""}</div>`;
 const empty = t => `<div class="empty">${t}</div>`;
 const medal = t => ""; // v0.12: badges dropped; client names are tinted bronze / silver / gold / icy blue instead
 const cname = (c, bold = true) => c ? `<span class="c-${tierOf(c.id) || "none"}" style="${bold ? "font-weight:600;" : ""}white-space:nowrap">${esc(c.name)}</span>` : "";

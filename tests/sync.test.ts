@@ -58,6 +58,25 @@ describe("the online copy changed too", () => {
   });
 });
 
+describe("the question is only for changes you made", () => {
+  const take = async () => { await pull(); return { asked: asked.length, gig: getData().gigs[0].id }; };
+  test("only the app tidied up: takes the online copy, no question", async () => { schedulePush(true); reply(200, { version: 9, data: online(900) }); expect(await take()).toEqual({ asked: 0, gig: "theirs" }); expect(getSync()).toMatchObject({ version: 9, dirty: false }); });
+  test("you changed something, before or after the app tidied: it asks", async () => {
+    for (const order of [[false, true], [true, false]]) { setup({ gigs: [gigOf({ id: "mine" })] }); asked = []; setSync({ version: 5, dirty: false }); order.forEach(auto => schedulePush(auto)); reply(200, { version: 9, data: online(900) }); expect((await take()).asked).toBe(1); }
+  });
+  test("our own save landed but the answer got lost: nothing to choose, and what came after is still sent", async () => {
+    const server: any[] = []; vi.stubGlobal("fetch", async (_: string, o: any) => { server.push(JSON.parse(o.body).data); throw new Error("app closed"); });
+    schedulePush(); await push(); getData().gigs[0].pay = 555;   // edited after the lost save
+    const puts: any[] = []; vi.stubGlobal("fetch", async (_: string, o: any) => { if (o.method === "PUT") { puts.push(JSON.parse(o.body)); return { status: 200, ok: true, json: async () => ({ version: 7 }) }; } return { status: 200, ok: true, json: async () => ({ version: 6, data: server[0] }) }; });
+    await pull(); for (let i = 0; i < 30; i++) await Promise.resolve(); expect(asked).toEqual([]); expect(puts[0].base).toBe(6); expect(puts[0].data.gigs[0].pay).toBe(555); expect(getSync()).toMatchObject({ version: 7, dirty: false });
+  });
+  test("both copies are the same: no question", async () => { schedulePush(); reply(200, { version: 9, data: JSON.parse(JSON.stringify(getData())) }); expect((await take()).asked).toBe(0); expect(getSync()).toMatchObject({ version: 9, dirty: false }); });
+  test("a change made while a save is on its way still counts as unsaved", async () => {
+    schedulePush(); let done: any; vi.stubGlobal("fetch", () => new Promise(r => done = r)); const p = push(); schedulePush(); done({ status: 200, ok: true, json: async () => ({ version: 6 }) }); await p;
+    expect(getSync()).toMatchObject({ version: 6, dirty: true, mine: true });
+  });
+});
+
 describe("signing out", () => {
   test("a rejected session signs this phone out; the data stays", async () => {
     let told = 0; syncHooks({ signedOut() { told++; } }); reply(401, {}); await pull();

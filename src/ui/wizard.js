@@ -1,7 +1,7 @@
 // The question-by-question engine: the startup wizard (screens/setup) and Coach's questions (screens/coach) both run on it.
 // Full screen, one question at a time, one big button. Each answer is kept the moment you tap Next, so closing the app
 // half way loses nothing. No AI anywhere in here.
-// A wizard: { id, steps, at(id) (remember the place), later() (closed early), done() }.
+// A wizard: { id, steps, at(id) (remember the place), later() (closed early), done(), coach? (Picky wears his coach outfit) }.
 // A step: { id, title, sub?, say ([words, mood]), body() → html, when() → false = skipped, has() → anything filled in?,
 //   next() → keeps the answers; return a sentence to stay on the step (Picky says it), go? (the button's words), after?() }.
 let WZ = null;
@@ -23,7 +23,7 @@ function wizGo(id, back) {
   const l = wizSteps(), i = l.findIndex(s => s.id === id), s = l[i]; WZ.id = id; WZ.def.at(id);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $("#wiz").innerHTML = `<div class="wz-top"><button class="back" onclick="wizBack()" style="${i ? "" : "visibility:hidden"}">${ICON.back} Back</button><progress max="${l.length - 1}" value="${i}" aria-label="Question ${i + 1} of ${l.length}"></progress><button class="back" onclick="wizLater()">${WZ.def.laterL || "Later"}</button></div>
-    <div class="wz-body${WZ.seen ? (back ? " bk" : " fw") : ""}" id="wz_body">${pickySays(s.say[0], s.say[1], "wz_say")}<h1 id="wz_t" tabindex="-1">${s.title}</h1>${s.sub ? `<p class="wz-sub">${s.sub}</p>` : ""}${s.body()}</div>
+    <div class="wz-body${WZ.seen ? (back ? " bk" : " fw") : ""}" id="wz_body">${pickySays(s.say[0], s.say[1], "wz_say", WZ.def.coach)}<h1 id="wz_t" tabindex="-1">${s.title}</h1>${s.sub ? `<p class="wz-sub">${s.sub}</p>` : ""}${s.body()}</div>
     <div class="wz-foot"><button class="btn" id="wz_next" onclick="wizNext()"></button></div>`;
   WZ.seen = true; $("#wz_say").setAttribute("aria-live", "polite"); wizFoot(); if (s.after) s.after(); $("#wz_t").focus({ preventScroll: true });
 }
@@ -37,7 +37,7 @@ function wizNext() {
 function wizBack() { const s = wizStep(); if (s.next) s.next(); const l = wizSteps(), i = l.findIndex(x => x.id === s.id); if (i > 0) wizGo(l[i - 1].id, true); }
 function wizLater() { const s = wizStep(), d = WZ.def; if (s.next) s.next(); wizClose(); d.later(); }
 // Picky changes the line in place. The bubble keeps room for three lines, so nothing under your finger moves.
-function wizSay(html, mood = "hi") { const e = $("#wz_say"); if (!e) return; e.innerHTML = picky(mood, 62) + `<div class="pkb">${html}</div>`; e.classList.remove("hop"); void e.offsetWidth; e.classList.add("hop"); $("#wz_body").scrollTo({ top: 0, behavior: "smooth" }); }
+function wizSay(html, mood = "hi") { const e = $("#wz_say"); if (!e) return; e.innerHTML = picky(mood, 62, WZ.def.coach) + `<div class="pkb">${html}</div>`; e.classList.remove("hop"); void e.offsetWidth; e.classList.add("hop"); $("#wz_body").scrollTo({ top: 0, behavior: "smooth" }); }
 
 // Answers as big cards. one = pick one, many = tick all that apply. opts: [value, title, line under it, what Picky says to it].
 let WZR = {};

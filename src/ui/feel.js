@@ -42,7 +42,8 @@ function fitViewport() {
 }
 const fitSoon = () => setTimeout(fitViewport, 50);   // after a redraw or a closed pop-up: a box that's gone doesn't always say so
 // The box you're typing in sits in the middle of the space left above the keyboard, in pop-ups, wizards and plain pages. Runs once
-// the keyboard has settled (and again if it changes size), never while you scroll. A box taller than the space lines up with its top.
+// the keyboard has settled (and again if it changes size), never while you scroll. A box taller than the space lines up with its top; one near the
+// end goes as far up as the pop-up scrolls (its Save button ends right on the keyboard).
 let ctT = null;
 function centerTyping() {
   fitViewport(); const e = document.activeElement; if (!typing() || !document.documentElement.classList.contains("kb")) return;

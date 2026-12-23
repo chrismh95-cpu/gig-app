@@ -1,5 +1,5 @@
 // Coach's rules: what's ticked, where you are on the path, what to work on next. The words are in src/data/coach.ts.
-// D.coach = { quiz: {gigs, how, kinds, sound, have, goal}, lvl, done: {itemId: date}, at, pack, packX, songs }.
+// D.coach = { quiz: {gigs, how, kinds, sound, have, goal}, lvl, done: {itemId: date}, skip: {moduleId: date}, at, pack, packX, songs }.
 import { D } from "./state";
 import { today } from "./dates";
 import { CMODS, CSTEPS, CTRACKS, CTOPICS } from "../data/coach";
@@ -16,6 +16,8 @@ export const AUTO: Record<string, () => boolean> = {
 export const itemDone = (it: any) => !!((D.coach && D.coach.done || {})[it.id] || (it.auto && AUTO[it.auto]()));
 export const modLeft = (m: any) => m.items.filter(i => !itemDone(i)).length;
 export const modDone = (m: any) => modLeft(m) === 0;
+// "Skip for now": still there, just suggested after everything else.
+export const skipped = (m: any) => !!(D.coach && D.coach.skip || {})[m.id] && !modDone(m);
 export const quizOf = () => (D.coach && D.coach.quiz) || {};
 // Gigs you've really played, for the quiz's first question and for the path.
 export const playedN = () => real().filter(g => g.date < today()).length;
@@ -44,6 +46,7 @@ export function nextUp(n = 3) {
     if (m.sys && have.includes(m.sys)) score -= 40;
     if (step >= 0 && old) score -= 10;
     if (m.cat === "lead" && !(q.how || []).includes("With my own band")) score -= 20;
+    if (skipped(m)) score -= 1000;
     why.sort((a, b) => b[0] - a[0]);
     return { m, score, why: why.length ? why[0][1] : "A good fit for your level" };
   }).sort((a, b) => b.score - a.score || order.indexOf(a.m.id) - order.indexOf(b.m.id))

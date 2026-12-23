@@ -20,7 +20,10 @@ export const SYNC_KEY = ownKey("gig-app-sync");
 export const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
 export let SYNC = (() => { try { return JSON.parse(ls(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
 export const signedIn = () => !PREVIEW && !!ls(TOKEN_KEY);
-// SYNC: { email, version, dirty, at, err, feed, calUrls, ai, aiLeft }. The main script reads and replaces it through these.
+// SYNC: { email, version, dirty, mine, sent, at, err, feed, calUrls, ai, aiLeft }.
+// dirty = something here isn't online yet. mine = you made at least one of those changes yourself (false = only the app tidying
+// up: calendar matching, drive times). sent = fingerprints of saves we never got an answer to.
+// The main script reads and replaces it through these.
 export const getSync = () => SYNC;
 export const setSync = v => { SYNC = v; };
 export const syncSave = () => ls(SYNC_KEY, JSON.stringify(SYNC));
@@ -37,15 +40,26 @@ export async function api(path, opts = {}) {
 let pushTimer = null;
 let pushing = false;
 let asking = false;   // the conflict question is on screen: don't ask it twice
-export function schedulePush() { if (!signedIn()) return; SYNC.dirty = true; syncSave(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200); }
+let edits = 0;        // counts changes, so one made while a save is on its way still gets sent
+// auto = the app did it, not you. Those are never worth a question: they get redone on top of whichever copy wins.
+export function schedulePush(auto) {
+  if (!signedIn()) return;
+  if (!auto) SYNC.mine = true; else if (!SYNC.dirty) SYNC.mine = false;
+  edits++; SYNC.dirty = true; syncSave(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200);
+}
+// A short fingerprint of a copy, to recognize our own save when it comes back.
+const print = data => { const s = JSON.stringify(data); let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return s.length + "." + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 export async function push(force) {
   if (!signedIn() || pushing || (!SYNC.dirty && !force)) return;
-  pushing = true;
+  pushing = true; const at = edits;
+  // Noted before it leaves: if the phone closes the app before the answer comes, the save may still have landed.
+  SYNC.sent = [...(SYNC.sent || []), print(D)].slice(-6); syncSave();
   try {
     const r = await api("/api/data", { method: "PUT", body: { data: D, base: SYNC.version || 0, force: !!force } });
     pushing = false;
     if (r.status === 409) return pull();
-    Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave();
+    const more = edits !== at; Object.assign(SYNC, { version: r.version, dirty: more, mine: more && SYNC.mine, sent: [], at: Date.now(), err: "" }); syncSave();
+    if (more) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200); }
   } catch (e) { pushing = false; SYNC.err = e.message; syncSave(); }
   hooks.afterPush();
 }
@@ -55,11 +69,15 @@ export async function pull() {
     const r = await api("/api/data"); if (asking) return;
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
     if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
-    if (SYNC.dirty) {
-      asking = true; let online; try { online = await hooks.conflict(); } finally { asking = false; }
-      if (!online) { SYNC.version = r.version; syncSave(); return push(true); }
+    // The online copy is one we sent ourselves (or the same as what's here): there's no second copy to choose from.
+    const online = print(r.data), same = online === print(D);
+    if (same || (SYNC.sent || []).includes(online)) { Object.assign(SYNC, { version: r.version, sent: [] }); if (same) Object.assign(SYNC, { dirty: false, mine: false, at: Date.now(), err: "" }); syncSave(); if (SYNC.dirty) push(); return; }
+    // Only changes you made are worth asking about. (mine is missing on a copy from before v0.44: ask, to be safe.)
+    if (SYNC.dirty && SYNC.mine !== false) {
+      asking = true; let keep; try { keep = await hooks.conflict(); } finally { asking = false; }
+      if (!keep) { SYNC.version = r.version; syncSave(); return push(true); }
     }
-    setData(migrate(r.data)); linkInit(); syncSplits(); tidyLocks(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, at: Date.now(), err: "" }); syncSave(); hooks.render();
+    setData(migrate(r.data)); linkInit(); syncSplits(); tidyLocks(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, mine: false, sent: [], at: Date.now(), err: "" }); syncSave(); hooks.render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }
 export function signOutLocal() { ls(TOKEN_KEY, null); SYNC = {}; syncSave(); hooks.signedOut(); }
