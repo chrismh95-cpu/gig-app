@@ -78,8 +78,12 @@ export function sample() {
     rooms: [{ id: "r_" + uid(), name: "Lobby bar", notes: "Acoustic only, keep it low" }, { id: "r_" + uid(), name: "Sunset Grill", notes: "Patio in summer, bring the small PA" }] });
   d.gigs.filter(g => g.venueId === inn.id).forEach((g, i) => g.roomId = inn.rooms[i % 2].id);
   Object.assign(V("Grand Pine ballroom"), { pa: "yes", paNote: "Full house system + tech", stage: "Real stage, 24x16", power: "Stage power, 3 circuits" });
+  // A year of costs: gear by bag, a website, cards, parking, and a car.
+  const E = (off, cat, sub, name, amount, x: any = {}) => ({ id: uid(), cat, sub, name, amount, date: A(off), note: "", ...x }), lastG = d.gigs.filter(g => g.date < A(0) && g.clientId === "c_ml")[0];
+  d.expenses = [E(-15, "mkt", "web", "Website, one year", 144), E(-70, "mkt", "print", "Business cards", 38), E(-48, "mkt", "ads", "Instagram ad", 25), E(-2, "travel", "", "Parking", 12, { gigId: lastG ? lastG.id : "" }), E(-33, "other", "", "Strings and picks", 27)];
+  d.gear = [["Acoustic guitar", "inst", 1100, "", "Guitar case"], ["Tuner pedal", "inst", 99, A(-120), "Pedal bag"], ["Small PA, pair", "sound", 780, A(-210), ""], ["Vocal mic", "sound", 99, "", "Cable bucket"], ["XLR cables, 6", "sound", 72, A(-64), "Cable bucket"], ["Folding cart", "misc", 65, A(-90), ""], ["Gaffer tape", "misc", 18, A(-20), "Cable bucket"]].map(([name, kind, price, date, bag]) => ({ id: uid(), name, kind, price, date, bag, note: "" }));
   // Marked as made up, so leaving the sample can tell it from anything you added yourself.
-  [d.gigs, d.clients, d.venues, d.bands, d.musicians].forEach(l => l.forEach((x: any) => { if (!x.me) x.demo = true; }));
+  [d.gigs, d.clients, d.venues, d.bands, d.musicians, d.expenses, d.gear].forEach(l => l.forEach((x: any) => { if (!x.me) x.demo = true; }));
   return {
     v: 1, ...d,
     settings: { dismissReasons: ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"], name: "Sunny", business: "Sunny Sample Music", email: "booking@example.com", phone: "530-555-0100", venmo: "@sunnysample-example", zelle: "", checkTo: "", nextInv: inv, terms: 14, mode: "lead",
@@ -89,7 +93,7 @@ export function sample() {
 // An empty app. `setup` is where the startup wizard keeps its place (no `done` in it = it still needs to run).
 export function blank() {
   const d: any = sample();
-  d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [{ ...d.musicians[0], name: "Me", roles: ["player"], inst: [], note: "" }];
+  d.expenses = []; d.gear = []; d.gigs = []; d.clients = []; d.bands = []; d.venues = []; d.musicians = [{ ...d.musicians[0], name: "Me", roles: ["player"], inst: [], note: "" }];
   Object.assign(d.settings, { name: "", business: "", email: "", phone: "", venmo: "", nextInv: 1001, sample: false });
   d.setup = {};
   return d;
@@ -97,9 +101,9 @@ export function blank() {
 // Out of the sample: an empty app plus whatever you added or typed in yourself (your name, a gig, a client). A sample from
 // before things were marked can't be told apart: `null`, and it's up to you.
 export function leaveSample(d: any) {
-  const L = ["gigs", "clients", "venues", "bands", "musicians", "links"];
+  const L = ["gigs", "clients", "venues", "bands", "musicians", "links", "expenses", "gear"];
   if (!d.settings.sample) return d;
-  if (!L.some(k => (d[k] || []).some((x: any) => x.demo))) return null;
+  if (!["gigs", "clients", "venues", "bands", "musicians"].some(k => (d[k] || []).some((x: any) => x.demo))) return null;
   const n: any = blank(), was: any = migrate(sample()).settings, S = d.settings, own = (k: string) => (d[k] || []).filter((x: any) => !x.demo && !x.me);
   for (const k of Object.keys(S)) if (/^(split|lock|skip)V$/.test(k) || (!["sample", "nextNo", "nextInv"].includes(k) && JSON.stringify(S[k]) !== JSON.stringify(was[k]))) n.settings[k] = S[k];
   n.musicians[0].name = n.settings.name || "Me";
@@ -109,6 +113,7 @@ export function leaveSample(d: any) {
     if (g.clientId && !has("clients", g.clientId)) g.clientId = "";
     if (g.venueId && !has("venues", g.venueId)) { g.venueId = ""; g.roomId = ""; }
     if (g.act && g.act !== "solo" && !has("bands", g.act)) { g.act = "solo"; g.lineupId = ""; if (g.payouts) g.payouts = []; } };
+  n.expenses.forEach((x: any) => { if (x.gigId && !has("gigs", x.gigId)) x.gigId = ""; });
   n.gigs.forEach(tidy); n.links.forEach((l: any) => tidy(l.d)); n.links = n.links.filter((l: any) => n.gigs.some((g: any) => g.linkId === l.id)); n.gigs.forEach((g: any) => { if (g.linkId && !has("links", g.linkId)) delete g.linkId; });
   n.clients.forEach((c: any) => { if (c.venueIds) c.venueIds = c.venueIds.filter((i: string) => has("venues", i)); });
   const ms = (l: string[]) => l.filter(i => has("musicians", i));

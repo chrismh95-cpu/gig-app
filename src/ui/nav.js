@@ -22,6 +22,7 @@ function markOrigin() {
   const top = nav.stack[nav.stack.length - 1];
   if (!top) { ui.origin = { key: "tab:" + nav.tab, label: TABNAME[nav.tab] || "Back", fn: `tab('${nav.tab}')` }; return; }
   if (top.view === "gig" && gig(top.id)) { ui.origin = { key: "gig:" + top.id, label: gigLabel(gig(top.id)), fn: `openGig('${top.id}',0,0,1)` }; return; }
+  if (MONEYP[top.view]) { ui.origin = { key: top.view + ":" + top.id, label: MONEYP[top.view](top.id), fn: `openMoney('${top.view}','${top.id || ""}',1)` }; return; }
   const o = { client, venue, musician: mus, band }[top.view]; const x = o && o(top.id);
   if (x) ui.origin = { key: top.view + ":" + top.id, label: x.name, fn: `openPeople('${top.view}','${top.id}',1)` };
   else ui.origin = { key: "tab:" + nav.tab, label: TABNAME[nav.tab] || "Back", fn: `tab('${nav.tab}')` };
@@ -31,6 +32,13 @@ function openPeople(view, id, ret) {
   if (nav.tab !== "people" && !ret) markOrigin();
   closeSheet();
   if (nav.tab !== "people" || ret) { ui.people = PEOPLE_SEG[view] || "clients"; nav = { tab: "people", stack: [] }; }
+  go(view, id);
+}
+// Everything about money lives in Money, a gig's expenses included. The name each page goes by on a ↩ pill.
+const MONEYP = { month: m => MON[+m.slice(5) - 1] + " " + m.slice(0, 4), gigexp: id => gig(id) ? "Expenses, " + gigLabel(gig(id)) : "Expenses", expcat: k => (ECATS.find(x => x[0] === k) || ["", "Expenses"])[1], gear: () => "Gear", car: () => "Vehicle", invoices: () => "Invoices" };
+function openMoney(view, id, ret) {
+  if (nav.tab !== "money" && !ret) markOrigin();
+  closeSheet(); if (nav.tab !== "money" || ret) nav = { tab: "money", stack: [] };
   go(view, id);
 }
 // The "back to where you came from" pill: shows after a jump across tabs, hides on the page it points to.
@@ -52,13 +60,13 @@ function openGig(gid, k, id, keep) {
   ui.focus = gid; ui.tlY = null; go("gig", gid);
 }
 let nav = { tab: "home", stack: [] };
-const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigWhen: "up", gigN: 15, lim: {}, gigSort: "date", gigRev: false, sortChip: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", bandLineup: {} };
+const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigWhen: "up", gigN: 15, lim: {}, gigSort: "date", gigRev: false, sortChip: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", moneySide: "in", gearBy: "kind", bandLineup: {} };
 function go(view, id) { closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => { if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } scrollTo(0, 0); render(); }
+function tab(t) { if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") ui.moneySide = "in"; scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null;
   const top = nav.stack[nav.stack.length - 1];
@@ -79,7 +87,7 @@ const VIEWS = {};
 function guideTip() {
   if (D.settings.pickyOff || !D.gigs.length && nav.tab !== "people") return;
   const n = playTier(), off = tipsOff(), force = ui.show === nav.tab; if (n < 0 && !force) return;
-  const g = GUIDE.filter(x => x.tab === nav.tab && (force || n >= x.from && (x.to == null || n <= x.to) && !off[x.k]) && (!x.seg || x.seg === ui.people) && (!x.at || $("#app " + x.at))).sort((a, b) => b.from - a.from)[0];
+  const g = GUIDE.filter(x => x.tab === nav.tab && (force || n >= x.from && (x.to == null || n <= x.to) && !off[x.k]) && (!x.seg || x.seg === ui.people || x.seg === ui.moneySide) && (x.k !== "g-exp-0" || !(D.settings.car || {}).mpg) && (!x.at || $("#app " + x.at))).sort((a, b) => b.from - a.from)[0];
   const at = g && ($("#app " + (g.at || "[data-guide]")) || $("#app .gtop") || $("#app .top")); if (!at) return;
   (at.closest(".nh") || at).insertAdjacentHTML("afterend", `<div class="gtip">${tip(g.k, g.t, 0, { go: g.go, l: g.l, force })}</div>`);
 }

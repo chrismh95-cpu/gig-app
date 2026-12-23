@@ -12,19 +12,27 @@ function driveFor(to, quiet) {
   const from = D.settings.home; D.drive = D.drive || {};
   const k = from + "|" + to; let hit = D.drive[k];
   if (hit && hit.err && Date.now() - hit.at > 36e5) { delete D.drive[k]; hit = null; }
-  if (hit) return hit;
+  if (hit && (hit.err || hit.mi != null || hit.old)) return hit;
+  if (hit) hit.old = 1;   // looked up before v0.47, minutes only: ask once more, for the miles
   if (!driveBusy[k]) {
     driveBusy[k] = 1;
     (async () => {
       try {
         const a = await geocode(from), b = await geocode(to);
         const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=false`);
-        const j = await r.json(); D.drive[k] = { min: Math.round(j.routes[0].duration / 60) };
-      } catch (e) { D.drive[k] = { err: 1, at: Date.now() }; }
+        const j = await r.json(); D.drive[k] = { min: Math.round(j.routes[0].duration / 60), mi: Math.round(j.routes[0].distance / 160.9344) / 10 };
+      } catch (e) { if (!hit) D.drive[k] = { err: 1, at: Date.now() }; }
       delete driveBusy[k]; store(JSON.stringify(D)); schedulePush(true); if (!quiet) render();
     })();
   }
-  return { busy: 1 };
+  return hit || { busy: 1 };
+}
+// Miles for a list of gigs, one address at a time with a pause between (the map service is free and asks for that).
+let milesBusy = false;
+async function milesFill(gs) {
+  if (milesBusy || !D.settings.home) return; milesBusy = true;
+  try { for (const to of [...new Set(gs.map(addressOf).filter(Boolean))].slice(0, 60)) { driveFor(to, true); const k = D.settings.home + "|" + to; for (let i = 0; i < 40 && driveBusy[k]; i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1100)); } }
+  finally { milesBusy = false; const top = nav.stack[nav.stack.length - 1]; if (top && top.view === "car" && !$("#sheet").innerHTML && !typing()) render(); }
 }
 // Drive minutes one way if we already know them (never starts a lookup: fine for adding up many gigs).
 const driveKnown = g => { const to = addressOf(g), h = D.settings.home, d = to && h && (D.drive || {})[h + "|" + to]; return d && d.min != null ? d.min : null; };

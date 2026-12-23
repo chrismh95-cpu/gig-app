@@ -2,7 +2,7 @@
 // letters, digits, - and _ ; dates, times and counts hold only the characters those can have. Everything the app makes
 // already looks like that, so this changes nothing in real data. Names and notes are never touched.
 const OK_ID = /^[\w-]{1,80}$/;
-const LISTS = ["gigs", "clients", "venues", "musicians", "bands", "links", "templates", "templatesOld"];
+const LISTS = ["gigs", "clients", "venues", "musicians", "bands", "links", "templates", "templatesOld", "expenses", "gear"];
 // Fields that point at something by its id.
 const isRef = (k: string) => /^(id|act|who|lastAct)$/.test(k) || /[a-z]Id$/.test(k);
 const isRefs = (k: string) => k === "members" || k === "ids" || /[a-z]Ids$/.test(k);
@@ -35,8 +35,10 @@ export function cleanData(d: any) {
     tidy(g, times, when); tidy(g, ["no", "terms", "extra", "pool", "poolN", "tips", "pay"], count);
     (g.payments || []).forEach((p: any) => { tidy(p, ["date"], when); tidy(p, ["amount"], count); });
     (g.payouts || []).forEach((p: any) => tidy(p, ["amount", "pct"], count));
+    if (g.trip) tidy(g.trip, ["miles", "fare"], count);
     if (g.invoice) { tidy(g.invoice, ["sentAt"], when); tidy(g.invoice, ["number", "terms"], count); }
   });
+  (d.expenses || []).forEach((x: any) => { tidy(x, ["date"], when); tidy(x, ["amount"], count); }); (d.gear || []).forEach((x: any) => { tidy(x, ["date"], when); tidy(x, ["price"], count); });
   (d.links || []).forEach((l: any) => { tidy(l.d, times.slice(1), when); tidy(l.d, ["pay", "terms"], count); });
   return d;
 }

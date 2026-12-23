@@ -85,3 +85,4 @@ nav.tabs svg{stroke-width:2.1;color:var(--ic)}nav.tabs .on svg{color:var(--tc)}
 .ntiles button:disabled{background:#E4E4EA;color:var(--mute);box-shadow:none}
 section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .nh>div+.top{margin-top:8px}   /* room under "‹ More" and the ↩ pill */
+#w-side{margin-bottom:10px}.btn2:disabled{opacity:.4}

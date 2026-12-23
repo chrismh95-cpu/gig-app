@@ -51,7 +51,7 @@ button.row:active,label.check:active{background:rgba(20,20,40,.04)}
 .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .paper .tot{display:flex;justify-content:space-between;border-top:1px solid #E5E5EA;margin-top:8px;padding-top:6px;font-weight:800;font-size:14px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding:0 4px}
-.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
+.bars>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
 .bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:#D4D4DC;min-height:2px}
 .bars .now i{background:linear-gradient(180deg,#5BCF4F,#259F29)}
 /* With a sheet open, toasts show at the top so they never cover its Save button. */

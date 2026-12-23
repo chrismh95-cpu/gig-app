@@ -32,6 +32,7 @@ const PLACES: [string, string][] = [
   ["New client", `clientForm()`], ["Client name", `clientEdit(${C},"name")`], ["Client notes", `clientEdit(${C},"notes")`], ["Contact", `contactForm(${C})`],
   ["New venue", `venueForm()`], ["Venue notes", `venueEdit(${V},"notes")`], ["Room", `roomForm(${V})`],
   ["New musician", `musicianForm()`], ["Musician phone", `musEdit(${M},"phone")`], ["New band", `bandForm()`], ["Band wizard", `groupWizard()`], ["Lineup", `lineupForm(${B})`], ["Split rule", `ruleForm(${B});RF.kind="between";rfKind()`],
+  ["Add an expense", `tab("money");expForm()`], ["Gear", `gearForm();document.querySelector("#gr_nb").style.display="block"`], ["Vehicle", `tab("money");go("car")`], ["Gig expenses", `D.settings.travel="drive";openMoney("gigexp",${G})`],
   ["Sign up", `accountSheet("signup")`], ["Reset", `resetSheet()`], ["Password", `passwordSheet()`],
   ["Ask for a gig", `saySheet()`], ["Songs", `songSheet()`], ["Rate", `rateSheet()`], ["Packing", `packSheet()`],
   ...["you", "bands", "clients"].map(p => ["Startup " + p, `D.setup={at:"${p}"};D.settings.plays="leader";setupOpen()`] as [string, string]),

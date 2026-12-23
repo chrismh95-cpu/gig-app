@@ -550,7 +550,7 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
       const W = window as any, bad: string[] = []; D.settings.plays = "manager"; const G = W.eval("GUIDE");
       for (const g of G) {
         D.settings.plays = ["hired", "solo", "leader", "manager"][g.from]; ui.people = "clients"; ui.clientSort = "az";
-        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(`closeSheet();tab("${g.tab}")`);
+        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(`closeSheet();tab("${g.tab}")`); if (g.seg === "exp") { ui.moneySide = "exp"; W.eval("render()"); }
         const e = document.querySelector("#app .gtip"); if (!e) { bad.push(g.k + ": not shown"); continue; }
         if (g.at && !e.previousElementSibling!.matches(g.at)) bad.push(g.k + ": not under " + g.at);
         const was = document.body.innerHTML; const b = e.querySelector(".tipgo") as HTMLElement; if (b) { b.click(); if (document.body.innerHTML === was) bad.push(g.k + ": nothing happened"); }
@@ -567,6 +567,42 @@ describe("More tabs: Needs you, Marketing, Profile, Settings", () => {
   });
 });
 
+describe("Money: Income and Expenses", () => {
+  const tapOn = async (sel: string) => { await ph.done(sel); await ph.run((s: string) => document.querySelector(s)!.scrollIntoView({ block: "center" }), sel); await ph.wait(80); const b = await ph.box(sel); await ph.down([b.cx, b.cy]); await ph.wait(30); await ph.up(); await ph.wait(320); };
+  const h1 = () => ph.run(() => document.querySelector("#app h1")!.textContent), js = (c: string) => ph.run((c: string) => (window as any).eval(c), c), text = (s: string) => ph.run((s: string) => document.querySelector(s)!.textContent, s);
+  const drives = `D.settings.home="1 Home";D.settings.travel="drive";D.settings.car={mpg:20,gas:4};D.drive={};D.venues.forEach(v=>{v.address=v.address||"9 "+v.name;D.drive["1 Home|"+v.address]={min:20,mi:10}});`;
+  test("Everything comes first, then Solo; a month's bar opens that month, and its numbers match the bar", async () => {
+    await js(`tab("money")`); expect(await ph.run(() => [...document.querySelectorAll("#w-money button")].slice(0, 2).map(b => b.textContent))).toEqual(["Everything", "Solo"]);
+    const label = await ph.run(() => document.querySelector(".bars button:nth-child(11)")!.getAttribute("aria-label")!); await tapOn(".bars button:nth-child(11)");
+    expect(await h1()).toBe("Nov 2026"); expect(label).toContain(await text(".tiles .tile .v")); await fine();
+    await tapOn("#app .btns .btn2:nth-child(2)"); expect(await h1()).toBe("Dec 2026"); expect(await ph.run(() => (document.querySelector("#app .btns .btn2:nth-child(2)") as any).disabled)).toBe(true); await fine();
+    await tapOn(".back"); expect(await h1()).toBe("Money");
+  });
+  test("a driver's gig fills itself in; the switch, your own miles and a quick cost all count, and the ↩ pill goes back to the gig", async () => {
+    await js(drives + `openGig(D.gigs.find(g=>g.date<"2026-12-22"&&g.act==="solo").id)`); await ph.wait(200); await tapOn("#g_exp"); expect(await h1()).toBe("Expenses"); expect(await ph.run(() => nav.tab)).toBe("money");
+    const v = (s: string) => ph.run((s: string) => (document.querySelector(s) as any).value, s), left = () => ph.run(() => [...document.querySelectorAll("#app .card:last-of-type .row b")].slice(-1)[0].textContent), g = `gig(nav.stack[0].id)`;
+    expect(await ph.run(() => (document.querySelector("#x_drove") as any).checked)).toBe(true); expect(await v("#x_miles")).toBe("20"); expect(await js(`gigCost(${g})`)).toBe(4); expect(await js(`${g}.trip`)).toBe(undefined); await fine();
+    await tapOn("#x_drove"); expect(await js(`JSON.stringify(${g}.trip)`)).toBe('{"drove":false}'); await tapOn("#x_drove"); expect(await js(`${g}.trip`)).toBe(undefined);
+    await tapOn(".ichips .chip:nth-child(1)"); expect(await v("#x_name")).toBe("Parking"); await ph.page.fill("#x_amt", "12.50"); await tapOn("#sheet .sbtn"); expect(await js(`gigCost(${g})`)).toBe(16.5); expect(await left()).toBe(await js(`money(takeHome(${g})-16.5)`)); await fine();
+    await tapOn(".opill"); expect(await ph.run(() => nav.tab)).toBe("gigs"); expect(await text("#g_exp")).toContain("−$16.50");
+  });
+  test("nobody said how they travel: it asks once, right there, and then every gig knows", async () => {
+    await js(`delete D.settings.travel;openMoney("gigexp",D.gigs.find(g=>g.date<"2026-12-22").id)`); await ph.wait(150); await ph.page.selectOption("#x_travel", "drive"); await ph.wait(150);
+    expect(await ph.run(() => [(document.querySelector("#x_drove") as any).checked, !!document.querySelector("#x_travel"), D.settings.travel])).toEqual([true, false, "drive"]);
+  });
+  test("gear: add it with a new bag, see it by type and by bag; an expense marked Gear lands on the gear list", async () => {
+    await js(`tab("money")`); await tapOn("#w-side button:nth-child(3)"); expect(await text("#x_where")).toMatch(/Where it goes/); await fine();
+    await js(`expForm()`); await ph.wait(350); await ph.page.fill("#x_name", "Bass Amp"); await ph.page.fill("#x_amt", "400"); await ph.page.selectOption("#x_cat", "gear"); await ph.wait(400);
+    expect(await ph.run(() => [(document.querySelector("#gr_name") as any).value, (document.querySelector("#gr_price") as any).value])).toEqual(["Bass Amp", "400"]); await ph.page.selectOption("#gr_kind", "sound"); await ph.page.selectOption("#gr_bag", "__new"); await ph.page.fill("#gr_bagname", "Big suitcase"); await tapOn("#sheet .sbtn");
+    expect(await ph.run(() => D.gear.slice(-1)[0])).toMatchObject({ name: "Bass Amp", kind: "sound", price: 400, bag: "Big Suitcase" });
+    await js(`go("gear")`); await ph.wait(100); await fine(); await tapOn("#w-gear button:nth-child(3)"); expect(await ph.run(() => [...document.querySelectorAll("#app .sec")].map(e => e.firstChild!.textContent))).toEqual(["Big Suitcase", "Cable bucket", "Guitar case", "Pedal bag", "Not in a bag"]); await fine();
+  });
+  test("every Money page fits the smallest phone, full or empty, and none has a window", async () => {
+    await ph.close(); ph = await Phone.open("iPhone SE");
+    for (const empty of [false, true]) { await js(empty ? `D.gear=[];D.expenses=[];D.settings.travel="";D.settings.home="";D.settings.car=null` : drives);
+      for (const p of [`tab("money");ui.moneySide="exp";render()`, `tab("money");go("month","2026-12")`, `tab("money");go("month","2025-01")`, `tab("money");go("gear")`, `tab("money");go("car")`, `tab("money");go("expcat","mkt")`, `tab("money");go("expcat","other")`, `openMoney("gigexp",D.gigs.find(g=>g.act!=="solo").id)`]) { await js(p); await ph.wait(70); await fine(); } }
+  });
+});
 describe("tab bar and page width", () => {
   test("every page starts with the dark top, edge to edge; Next gig's times stay on one line, call time included", async () => {
     for (const device of ["iPhone SE", "iPhone 14"]) {

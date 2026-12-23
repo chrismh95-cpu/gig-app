@@ -29,6 +29,8 @@ export function migrate(d) {
   (d.bands || []).forEach(b => { if (!b.invoiceAs) b.invoiceAs = b.name; if (!b.rules) b.rules = []; });
   if (!d.dismissed) d.dismissed = {};
   if (!d.links) d.links = [];
+  if (!d.expenses) d.expenses = [];
+  if (!d.gear) d.gear = [];
   if (d.settings && !d.settings.dismissReasons) d.settings.dismissReasons = ["Seasonal client", "Handled it outside the app", "Not worth chasing", "Not now"];
   (d.clients || []).forEach(c => { if (c.autoInvoice === undefined) c.autoInvoice = false; });
   // v0.11: new tier cutoffs on your take-home (bronze to $200, silver to $350, gold above, diamond = one gig over $1,000).

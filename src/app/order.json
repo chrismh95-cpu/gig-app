@@ -26,6 +26,7 @@
   "screens/people/musicians.js",
   "screens/people/bands.js",
   "screens/money/money.js",
+  "screens/money/expenses.js",
   "screens/more/more.js",
   "screens/more/marketing.js",
   "screens/coach/coach.js",

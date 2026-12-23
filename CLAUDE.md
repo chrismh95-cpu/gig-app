@@ -344,6 +344,17 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Row icons (`docOf(area)`) wear their area's color.
 - Backup: backup/v0.45-before-v0.46.
 
+## v0.47: Money has two sides, Income and Expenses (Dec 23, round 25)
+- `ui.moneySide` ("in" | "exp", switch `#w-side` at the very top; `tab("money")` opens on Income). Income: Everything · Solo · bands; the 12-month bars are buttons → `VIEWS.month` ("2026-12"; follows the band switch).
+- **Rules in `src/logic/expenses.ts`, screens in `src/screens/money/expenses.js`.** `D.expenses`, `D.gear`, `D.settings.travel` (drive / carpool / ride / mix, asked in Profile and on a gig's expenses), `D.settings.car` {year, make, model, mpg, gas}, `g.trip` {drove?, miles?, fare?} = only what differs on that gig.
+- `tripOf(g)` works out miles (map distance both ways, or typed), gas (needs mpg) and the IRS value; `costRows(from, to)` = every cost (typed, gear bought in that time, gas and fares of played gigs). Take-home and tiers don't change with expenses.
+- **IRS rate:** `MILE_RATES`, by date (72.5¢ from Jan 1 2026, 76¢ from Jul 1 2026). Add a line when it changes, usually late December.
+- Map lookups now keep miles too (`D.drive[k].mi`); older ones are asked once more. `milesFill()` does a year's worth slowly (the free map service allows one a second).
+- Pages, all in Money: `month`, `gigexp` (from the gig page's Expenses row), `expcat`, `gear` (by type or by bag), `car`. Open them from other tabs with `openMoney(view, id)`; a new one needs a name in `MONEYP`.
+- **Miles per gallon lookup:** `GET /api/mpg` (`server/src/mpg.js`, signed in only) reads fueleconomy.gov. **Never run against the real site from here** (blocked in this environment); tested with a pretend one.
+- Names: script parts and logic exports share one namespace; a clash only shows when the page runs (the build passes). Check a new top-level name isn't taken.
+- Backup: backup/v0.46-before-v0.47.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

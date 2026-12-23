@@ -10,3 +10,4 @@ export * from "./needs";
 export * from "./modes";
 export * from "./match";
 export * from "./coach";
+export * from "./expenses";

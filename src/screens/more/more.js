@@ -40,7 +40,8 @@ VIEWS.profile = () => {
   return moreTop("Profile") + sec("You and your invoices") +
     `<div class="card pad">${field("Your first name", input("s_name", s.name))}${field("Invoice solo gigs as", input("s_business", s.business, 'placeholder="Your full name or stage name"'))}<div class="f2">${field("Email", input("s_email", s.email, 'type="email" autocomplete="email"'))}${field("Phone", input("s_phone", s.phone, 'type="tel"'))}</div>
    <div class="f2">${field("Venmo", input("s_venmo", s.venmo, 'placeholder="@you"'))}${field("Zelle", input("s_zelle", s.zelle, 'placeholder="email or phone"'))}</div>${field("Checks payable to", input("s_checkTo", s.checkTo))}${field("Home address (for drive times)", input("s_home", s.home, 'placeholder="Street, town" autocomplete="street-address"'))}
-   <p class="hint" style="margin:6px 4px 0">To work out drive times, your home address and your venues' addresses are sent to two outside map services (OpenStreetMap and OSRM). Leave it blank and nothing is sent.</p>
+   ${field("How do you normally get to gigs?", select("s_travel", [...(s.travel ? [] : [["", "Pick one"]]), ...TRAVEL], s.travel || ""))}
+   <p class="hint" style="margin:6px 4px 0">To work out drive times and miles, your home address and your venues' addresses are sent to two outside map services (OpenStreetMap and OSRM). Leave it blank and nothing is sent.</p>
    <button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">Save</button></div>` +
     `<p class="hint" style="margin:10px 6px 0">Each band's invoice name is on the band's page (People › Bands).</p>`;
 };
@@ -78,7 +79,7 @@ VIEWS.settings = () => {
 // ACTIONS + FORMS
 // ======================================================================
 function saveProfile() {
-  const s = D.settings; ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home"].forEach(k => s[k] = val("s_" + k));
+  const s = D.settings; ["name", "business", "email", "phone", "venmo", "zelle", "checkTo", "home", "travel"].forEach(k => s[k] = val("s_" + k));
   save(); toast("Saved");
 }
 function saveUsuals() {
