@@ -20,6 +20,8 @@
 .seg button{flex:1;padding:8px 4px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2,#4A4A52);white-space:nowrap}
 .seg button.on{background:var(--surf,#fff);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg button:disabled{opacity:.45}
+/* Long choices (Options: "Show me around · Just the button · Off") go onto two lines before they go past the edge of the screen. */
+.seg.wrapok button{white-space:normal;min-width:0;line-height:1.2}
 .chips{display:flex;gap:8px;align-items:center;margin:12px 2px 0;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips .lbl{font-size:13px;color:var(--mute);margin-right:2px}
