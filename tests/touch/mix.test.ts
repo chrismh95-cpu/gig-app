@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
 import { LOCKED } from "./locked";
 declare const D: any, VAREAS: any, VPIECES: any, VWHOLE: any, vLineup: any, vPick: any, tab: any, openGig: any, openPeople: any, gigForm: any, closeSheet: any, today: any, ownKey: any, dv_fill: any, wizClose: any;
-beforeAll(async () => { LOCKED.make(); await startAll(); }); afterAll(async () => { await stopAll(); });
+beforeAll(async () => { LOCKED.make(); await startAll(); }); afterAll(async () => { await stopAll(); LOCKED.drop(); });
 const WHO: Record<string, string[]> = { all: ["A", "B", "C", "D"], import: ["C"], needs: ["C", "D"], money: ["C", "D"], home: ["B", "C", "D"], gigs: ["B", "D"], gig: ["B", "D"], setup: ["A"], more: ["B", "D"] };
 const MARK: Record<string, string> = { "gig-app-data": "real data", "gig-app-token": "real token", "gig-app-picks": "real picks", "gig-app-theme": "dark", "gig-app-tips": "real tips", "gig-app-rb-uses": "real uses" };
 

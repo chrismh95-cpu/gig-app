@@ -70,11 +70,11 @@ test("it never mixes with gigs of your own, and the real app doesn't have it", a
 
 test("the locked copy keeps every promise the published previews make", async () => {
   // The same checks as tests/touch/preview.test.ts, on a copy that isn't published.
-  const v = LOCKED.v;
-  expect(await ph.run(() => [PREVIEW, "v" + VERSION, !!document.querySelector("#wiz")])).toEqual([v, v, true]); expect(await text("#wiz")).not.toContain("already have an account");
+  const v = LOCKED.v, app = v.split(".8")[0];   // its folder has this run's number on the end, the app inside is this build
+  expect(await ph.run(() => [PREVIEW, "v" + VERSION, !!document.querySelector("#wiz")])).toEqual([v, app, true]); expect(await text("#wiz")).not.toContain("already have an account");
   await ph.run(() => { localStorage.setItem("gig-app-token", "tok"); localStorage.setItem("gig-app-data", "real"); wizClose(); D.settings.name = "Pat"; D.setup.done = 1; save(); }); await ph.wait(1500);
   expect(await ph.run(() => [signedIn(), localStorage.getItem("gig-app-data"), KEY])).toEqual([false, "real", `preview-${v}-gig-app-data`]); expect(await ph.run(() => api("/api/me").then(() => "", (e: any) => e.message))).toMatch(/preview/);
-  await ph.page.reload(); await ph.wait(300); expect(await ph.run(() => [D.settings.name, VERSION])).toEqual(["Pat", v.slice(1)]); await ph.run(() => tab("settings")); expect(await text("#app")).toContain(`This is a preview (${v})`);
+  await ph.page.reload(); await ph.wait(300); expect(await ph.run(() => [D.settings.name, VERSION])).toEqual(["Pat", app.slice(1)]); await ph.run(() => tab("settings")); expect(await text("#app")).toContain(`This is a preview (${v})`);
   await ph.run(() => { tab("gigs"); calStart(); }); await ph.wait(400); expect(await text()).toMatch(/Pick a calendar file/); expect(await ph.sideways()).toEqual({ wider: 0, scrolledX: 0, canPan: 0 });
-  expect(readFileSync(`dist/preview/${v}/sw.js`, "utf8")).toContain(`"${v}"`);
+  expect(readFileSync(`dist/preview/${v}/sw.js`, "utf8")).toContain(`"${app}"`);
 });
