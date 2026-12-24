@@ -1,6 +1,7 @@
 // A locked copy of the build, made at test time inside dist/ (never in public/), the way `npm run freeze` makes one.
 // demo = also give Home, Gigs list and Adding a gig a few made-up versions, whatever this build really has, so the A · B bars and
-// the Dev page's groups can be tested. Its folder gets a number of its own (it ends in .9), so a real locked copy is never written over.
+// the Dev page's groups can be tested. Its folder gets a number of its own (.9 and this run's number), so a real locked copy is never written over, and tests
+// running side by side never delete each other's (they did until v0.61: a page came back empty and looked like the app hanging).
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 const V = /VERSION = "([\d.]+)"/.exec(readFileSync("src/app/base.js", "utf8"))![1];
 const DEMO = `
@@ -14,9 +15,9 @@ Object.assign(VLINEUP, { home: ["x", "y", "0"], gigs: ["0", "x"], add: ["x", "y"
 `;
 const made = new Set<string>();
 // Call it when the tests are done: what was made here must never be published with the rest of dist/.
-export function dropCopies() { made.forEach(f => { if (f.endsWith(".9")) rmSync(f, { recursive: true, force: true }); }); made.clear(); }
+export function dropCopies() { made.forEach(f => { if (f.endsWith(".9" + process.pid)) rmSync(f, { recursive: true, force: true }); }); made.clear(); }
 export function lockedCopy(demo = false) {
-  const v = "v" + V + (demo ? ".9" : ""), to = "dist/preview/" + v;
+  const v = "v" + V + (demo ? ".9" + process.pid : ""), to = "dist/preview/" + v;
   if (!demo && existsSync(to)) return v;   // the real locked one is there: test that
   made.add(to); mkdirSync(to, { recursive: true }); cpSync("dist/sw.js", to + "/sw.js");
   let h = readFileSync("dist/index.html", "utf8");
