@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Gig App</title>
 <script>/* Dark or light, before anything is drawn (Options › Light or dark; the same key as THEME_KEY in screens/more/more.js). */
-(function(){try{var v=(location.pathname.match(/\/preview\/(v[\d.]+)\//)||[])[1],k=localStorage.getItem((v?"preview-"+v+"-":"")+"gig-app-theme");if(k==="dark"||(!k||k==="auto")&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");
+(function(){try{var v=(location.pathname.match(/\/preview\/(v[\d.]+)\//)||[])[1],k=localStorage.getItem((v?"preview-"+v+"-":"")+"gig-app-theme");if(k==="dark"||k==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");
 /* A look picked on the Dev page (previews only; src/app/variants.js checks it and does the rest). */
 var p=v?"preview-"+v+"-":"",l=localStorage.getItem(p+"gig-app-look");if(l&&localStorage.getItem(p+"gig-app-judge")!=="1"){document.documentElement.setAttribute("data-look",l);if(localStorage.getItem(p+"gig-app-look-dark"))document.documentElement.classList.add("dark")}}catch(e){}})()</script>
 <link rel="stylesheet" href="./src/styles/index.css">

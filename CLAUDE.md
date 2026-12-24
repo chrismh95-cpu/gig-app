@@ -497,6 +497,15 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Never name a class that can meet `in` without setting its width: `.tour-p.in` picked up the text box's `width:100%`.
 - Backup: backup/v0.59-before-v0.60.
 
+## v0.61: first taps while the page glides, light by default (Dec 24, round 32)
+- **The taskbar** (`tabHit`, `ui/feel.js`) listens to `pointerdown` and `touchstart`, whichever the phone sends first; one touch never counts twice and the late click doesn't draw the page again. `nav.tabs` is `touch-action:none`: a touch there never starts or holds a scroll. The old listener was still in place in v0.60 (not lost in the merge). **The glide itself can't be reproduced here: he checks it on his iPhone.**
+- **`FAST`** now has the pick (`.pkbtn`), the switch bars and New gig's tiles. **Rule: a new small button that should take the first tap mid-glide goes in `FAST`.** Whole rows, cards and the gig page's status row stay out on purpose: a tap that only meant to stop the page shouldn't open something or change a gig.
+- **Room around small text buttons** (end of `parts.css`): `.back`, `.lnk`, `.svd`, small pencils and ✕ buttons, and the status row listen a few pixels past their edge through `::after`. Nothing visible moves.
+- **Light is what a phone starts with** (`themePick()` and the script in `index.html`, keep the two the same); Match phone and Dark are picks.
+- Picky says "Tap it" about underlined words. Holding still keeps the picture up.
+- `.claude/settings.json`: the same plugins as Builds, plus Impeccable (`pbakaus/impeccable`). It looks at each style or HTML edit and once at the end of a turn; its notes are suggestions, his picks win. `/impeccable hooks off` stops that.
+- Backup: backup/v0.60-before-v0.61.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

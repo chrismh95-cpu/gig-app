@@ -75,7 +75,7 @@ function feeSet(v) { D.settings.feeMax = num(v) > 0 ? num(v) : FEE_MAX; saveStam
 function levelSet(k) { D.settings.level = k; save(); }
 // Light, dark, or whatever the phone is on. Kept on this phone only (index.html reads it before the first paint).
 const THEME_KEY = ownKey("gig-app-theme"), darkPhone = matchMedia("(prefers-color-scheme:dark)");
-const themePick = () => { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; } };
+const themePick = () => { try { return localStorage.getItem(THEME_KEY) || "light"; } catch { return "light"; } };
 function themeOn() { const k = themePick(), l = lookNow(); document.documentElement.classList.toggle("dark", !!l && l.dark === "always" || k === "dark" || k === "auto" && darkPhone.matches); lookTop(); }   // a look that is always dark wins (src/app/variants.js)
 function themeSet(k) { try { localStorage.setItem(THEME_KEY, k); } catch (e) {} themeOn(); render(); }
 darkPhone.addEventListener("change", themeOn); themeOn();

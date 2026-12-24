@@ -11,7 +11,7 @@
 // The line: once around and it stays (a wave). If nothing happens for a while, you tap Next too early or you come back from
 // somewhere else, the snake keeps running (standing on a chair, waving both arms).
 let TOUR = null, TWQ = false;
-// ---- Words with a picture behind them: [[taskbar]] or [[tab|tabs]] in Picky's text. Press and hold = the real thing, small. ----
+// ---- Words with a picture behind them: [[taskbar]] or [[tab|tabs]] in Picky's text. A tap = the real thing, small, for a moment; holding keeps it up. ----
 // The picture is about what he's saying right now: "tap {Gigs} on the [[taskbar]]" shows the taskbar with Gigs lit, "[[page]]" shows
 // that gig's or client's page. dwAbout() = what that is: the tabs he names, in order, and the gig or person he's on about.
 const mini = h => `<span class="dw-m">${h}</span>`;

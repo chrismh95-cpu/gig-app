@@ -100,3 +100,8 @@ nav.tabs svg{width:23px;height:23px}
 .offm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.offm .chip{padding:0;min-height:40px;justify-content:center;text-align:center;min-width:0}
 .mk-web{display:flex;align-items:center;gap:12px;margin-top:22px}
 [hidden]{display:none!important}
+/* Small text buttons take a finger's worth of room around them. Nothing you see moves or grows: only the part that listens. */
+:is(.back,.lnk,.svd,.pencil.sm,.btn2.sm.danger,.stbar button){position:relative}
+:is(.back,.lnk,.svd,.pencil.sm,.btn2.sm.danger,.stbar button)::after{content:"";position:absolute;inset:-6px -4px}
+.sec :is(.back,.lnk)::after{inset:-12px -8px}.stbar button::after{inset:-6px 0}.btn2.sm.danger::after{inset:-8px -4px}
+nav.tabs{touch-action:none}   /* a touch on the taskbar is always for the taskbar, never the start of a scroll */

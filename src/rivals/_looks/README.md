@@ -23,8 +23,7 @@ one is on.
 ## What a look may not do (each of these is a test or a house rule)
 
 1. **Move or resize nothing people touch.** No change to where a button, row, tab or card is, or to how big its tap area is
-   (a pixel or two from a border is fine; a different font must not push a row onto two lines or off the screen: check the iPhone
-   SE and the wide-font run). No new elements that take space. Decoration goes in backgrounds, borders, shadows and
+   (a pixel or two from a border is fine; a different font must not push a row onto two lines or off the screen). No new elements that take space. Decoration goes in backgrounds, borders, shadows and
    pseudo-elements that take no room and let taps through (`pointer-events:none`).
 2. **Leave gestures alone.** Don't touch `touch-action`, `overflow`, `position` of anything fixed or sticky, `transform` or
    `transition` on anything the swipe engine or a pop-up moves (`.hclip`, `.hsw-*`, `#hsw`, `.sclip`, `.sin`, `.sheet`, `.ov`,
@@ -34,7 +33,7 @@ one is on.
    strip behind the clock from it), in light and in dark. The dark top (`.nh`) and the rounded sheet lying on it stay: restyle
    them, don't remove them. Set `--night` and `--night2` and most of it follows. **Home's big card paints its own dark**
    (`.nh.ra-stage` in `src/rivals/a/a.css` and `src/rivals/f/f.css`, tinted by the gig's month color `--mc`): restyle it too, so its
-   top edge is the look's `top` color. Check the very top of every page against the phone's bar in the pictures.
+   top edge is the look's `top` color.
 4. **Colors that mean something keep their meaning** in every look: gray = an inquiry, green = booked, blue = invoiced, yellow =
    waiting on something, red = a problem, black with a check = paid, the metals (bronze, silver, gold, diamond) = tiers. Shades can
    shift to suit the look; the hue family can't. A tab's color (`--t-home` and so on) is never a status. A look's own accent color
@@ -53,18 +52,3 @@ one is on.
    read as wrong information, nothing a client would see (messages and invoices are not the app talking). Find lines by reading
    the pages (`innerText`), not by guessing: a key that isn't on a page does nothing. 30 to 60 good lines beat 200.
 10. **Icons** (optional): `icons: { name: "<svg …>" }` swaps entries of `ICON` (`src/ui/icons.js`). Same size, same meaning.
-
-## How to check a look
-
-```bash
-npm run build
-node tools/looks/shots.mjs --look <code> --out /tmp/<somewhere>            # pictures of ~30 pages as the bandleader; look at them
-node tools/looks/shots.mjs --look <code> --out /tmp/<somewhere>-dark --dark
-node tools/looks/shots.mjs --look <code> --who B --out /tmp/<somewhere>-b  # the drummer's short version; C = 40 imported gigs; A = brand new
-LOOK=<code> npx vitest run --config vitest.touch.config.ts tests/touch/looks.test.ts
-LOOK=<code> WIDE=1 npx vitest run --config vitest.touch.config.ts tests/touch/looks.test.ts
-npm run names && npm run check && npm test
-```
-
-Looking at the pictures is the real check. The test only catches what a machine can: sideways overflow, words too close to their
-background, the colors that mean something, paper, the top's color, and anything fetched from outside.

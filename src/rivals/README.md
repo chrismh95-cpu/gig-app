@@ -18,7 +18,6 @@ in a locked preview. See "v0.58" in the repo's `CLAUDE.md`.
 1. **Today's version stays where it is.** Don't edit a function or page that exists. Copy what you need into your own folder under a new name and change the copy.
 2. **Your folder:** `src/rivals/<code>/` (`a`, `b`, `c`, `f`). Every `.js` in it loads on its own, in name order, after all of today's files and before the app starts. Styles go in the one file `src/rivals/<code>/<code>.css`.
 3. **Prefix everything you add at the top level:** `ra_`, `rb_`, `rc_` or `fk_` for functions and consts, `ra-` … for CSS classes. All files share one set of names: a second function with the same name silently replaces the first, and a second `const` stops the app from opening.
-4. **Run `npm run names` after every change**, then build and check the app opens. The build can pass while the app is dead.
 5. **Register each area separately**, so one area can be lifted out later:
    ```js
    piece("a", "home", {
@@ -33,7 +32,7 @@ in a locked preview. See "v0.58" in the repo's `CLAUDE.md`.
    ```
    A piece should work on top of today's app with the other areas on `"0"` wherever you can manage it. Where it can't, say so in `needs`.
 6. **Replace a shared function only when your piece *is* that function** (your own `gigForm` for the `add` area). Inside your own pages call your own prefixed helpers. Two running pieces replacing the same name is an error in the console.
-7. **CSS:** every rule starts with `html.v-<area>-<code>` (set on `<html>` for the areas that are running) or uses your own prefixed class names. Colors on cards use the roles in `dark.css` (`var(--surf,#fff)`, `--fill`, `--track`, `--soft`, `--edge`, `--ink2`, `--faint`). Check dark mode.
+7. **CSS:** every rule starts with `html.v-<area>-<code>` (set on `<html>` for the areas that are running) or uses your own prefixed class names. Colors on cards use the roles in `dark.css` (`var(--surf,#fff)`, `--fill`, `--track`, `--soft`, `--edge`, `--ink2`, `--faint`).
 8. **Shared switches, so pieces from different versions agree:**
    - `trackOff(k)` / `trackSet(k, off)`: "I don't want to track this" (`D.settings.off`). Nothing is deleted; switching back shows everything again.
    - `shows(k)`: false when the person switched it off or Drummer Mode leaves it out (`inMode`, `FEATURES` in `src/logic/modes.ts`; `D.settings.level` is `"simple"` for Drummer Mode).

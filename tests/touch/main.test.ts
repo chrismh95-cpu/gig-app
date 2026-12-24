@@ -345,3 +345,30 @@ test("Profile saves as you leave a box, and that puts Picky's card about it away
   await tap("#s_name"); await js(`$("#s_name").value="Sam Rivers"`); const y = await js(`$("#s_email").getBoundingClientRect().top`); await js(`$("#s_name").blur()`); await ph.wait(300); expect(await js("D.settings.name")).toBe("Sam Rivers"); expect(Math.abs(await js(`$("#s_email").getBoundingClientRect().top`) - y)).toBeLessThan(.6);   // nothing moves under you
   await js(`tab("more");tab("profile")`); expect(await card()).toBe(false);
 });
+
+// ---- v0.61 ----
+test("the taskbar takes the first tap while the page is still gliding, however the phone reports it, and draws the page once", async () => {
+  await as("D"); await js(`window.__n=0;{const r=render;render=function(){__n++;return r()}}1`); const at = (t: string) => js(`(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('#tabs [data-t="${t}"]').getBoundingClientRect())`);
+  for (const [from, to] of [["gigs", "money"], ["money", "people"], ["people", "home"], ["home", "gigs"], ["gigs", "more"], ["more", "money"]]) {
+    await js(`tab("${from}")`); await ph.wait(100); const c = await at(to); await ph.down([195, 500]); for (let y = 460; y > 200; y -= 60) { await ph.move([195, y]); await ph.wait(8); } await ph.up(); await js("__n=0");
+    await ph.down(c); await ph.wait(20); expect([from, to, await js("nav.tab")]).toEqual([from, to, to]); await ph.up(); await ph.wait(450); expect([from, to, await js("nav.tab"), await js("scrollY"), await js("__n")]).toEqual([from, to, to, 0, 1]);
+  }
+  // Only one of the two reports arrives: either is enough.
+  for (const type of ["pointerdown", "touchstart"]) { await js(`tab("home")`); await ph.wait(200); await js(`(b=>b.dispatchEvent(${type === "pointerdown" ? `new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",isPrimary:true})` : `new TouchEvent("touchstart",{bubbles:true,cancelable:true,touches:[new Touch({identifier:1,target:b})]})`}))(document.querySelector('#tabs [data-t="gigs"]'))`); expect([type, await js("nav.tab")]).toEqual([type, "gigs"]); }
+  // Fast hops between tabs all count, and a drag that starts on the taskbar never scrolls the page.
+  for (const t of ["home", "money", "home", "people", "gigs"]) { await ph.down(await at(t)); await ph.wait(10); await ph.up(); await ph.wait(30); expect(await js("nav.tab")).toBe(t); }
+  const c = await at("gigs"); await ph.swipe(c[0], c[1], c[0], c[1] - 300, 8, 10); await ph.wait(200); expect(await js("scrollY")).toBe(0);
+});
+test("small text buttons listen to a finger's worth of room, and nothing on the page moved for it", async () => {
+  ph = await Phone.open("iPhone SE"); const tall = (sel: string) => js(`(e=>{e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,own=y=>{const h=document.elementFromPoint(x,y);return h&&(h===e||e.contains(h))};let u=0,d=0;while(u<40&&own(y-u-1))u++;while(d<40&&own(y+d+1))d++;return u+d+1})(document.querySelector(${JSON.stringify(sel)}))`);
+  await js(`openPeople("client",D.clients[0].id);document.querySelectorAll("#app details").forEach(d=>d.open=true)`); expect(await tall("#c_ctadd")).toBeGreaterThanOrEqual(30);
+  await js(`openGig(D.gigs.find(g=>g.date>=today()).id)`); expect(await tall("#hsw .stbar button")).toBeGreaterThanOrEqual(43); await js(`tab("marketing")`); expect(await tall("#app .sec .back")).toBeGreaterThanOrEqual(30); await sound("tap room");
+});
+test("light until you pick something else, on a phone that is dark too; Match phone still follows it", async () => {
+  ph = await Phone.open(); const dark = () => js(`document.documentElement.classList.contains("dark")`), again = async () => { await ph.page.reload(); await ph.page.waitForFunction(() => !!document.querySelector("#app")?.innerHTML); await ph.wait(150); };
+  await js(`localStorage.removeItem("gig-app-theme")`); await ph.page.emulateMedia({ colorScheme: "dark" }); await again(); expect(await dark()).toBe(false); await js(`tab("options")`); expect(await text("#o_look+.card .seg .on")).toBe("Light");
+  await tap("#o_look+.card .seg button", "Match phone"); expect(await dark()).toBe(true); await again(); expect(await dark()).toBe(true); await ph.page.emulateMedia({ colorScheme: "light" }); await ph.wait(100); expect(await dark()).toBe(false);
+});
+test("a quick tap on one of Picky's words shows its picture for a moment", async () => {
+  ph = await Phone.open(); await js(`tab("home");tourStart("full")`); await ph.wait(300); expect(await text("#tour")).toContain("Tap it for a picture"); const b = await ph.box("#tour .dw"); await ph.down([b.cx, b.cy]); await ph.wait(40); await ph.up(); await ph.wait(250); expect(await js(`!!document.querySelector("#dwb")`)).toBe(true); await ph.wait(1800); expect(await js(`!!document.querySelector("#dwb")`)).toBe(false);
+});

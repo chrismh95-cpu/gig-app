@@ -1,9 +1,15 @@
 // Feel: first-tap buttons, the tab bar on touchstart, fitting the screen while the keyboard is up.
 // 1) Taps register the first time. iOS can swallow a tap that lands while a list is still gliding, or while the
 //    keyboard is closing (the button moves under your finger). Buttons act on the finger lifting instead.
-const FAST = ".chip.two button,.w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button,.svd,select";
+const FAST = ".chip.two button,.w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.chip,.plus,.back,.lnk,.pencil,.invt,.more,.seg button,.unit button,.tip button,.svd,.pkbtn,.segbar button,.ra-t,select";
 // The tab bar acts the moment your finger lands, so it works even while a list is still gliding (Chrome waits for the glide to stop otherwise).
-$("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tab(b.dataset.t); }, { passive: false });
+// Two ways in, whichever the phone sends first (an iPhone can hold one of them back while it stops a glide); the same touch never counts twice,
+// and the late click a glide leaves behind doesn't draw the page a second time.
+let TABHIT = { t: "", at: 0 };
+function tabHit(b) { const n = Date.now(), t = b.dataset.t, again = TABHIT.t === t && n - TABHIT.at < 150; if (again) return; TABHIT = { t, at: n }; tab(t); }
+$("#tabs").addEventListener("pointerdown", e => { const b = e.target.closest("button[data-t]"); if (b && e.pointerType === "touch" && e.isPrimary) tabHit(b); });
+$("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tabHit(b); }, { passive: false });
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && e.isTrusted && TABHIT.t === b.dataset.t && Date.now() - TABHIT.at < 700) { e.preventDefault(); e.stopPropagation(); } }, true);
 let ft = null, FASTAP = false;   // FASTAP = the click under way is a finger's
 addEventListener("touchstart", e => { const hot = tourHot(e.target), b = hot || e.target.closest(FAST); ft = b && e.touches.length === 1 ? { b, hot, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
 addEventListener("touchmove", e => { if (ft && Math.hypot(e.touches[0].clientX - ft.x, e.touches[0].clientY - ft.y) > 10) ft = null; }, { passive: true });

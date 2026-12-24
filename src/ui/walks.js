@@ -98,7 +98,7 @@ const tourMoney = () => rb_on("pay") && rb_on("expenses") ? ["#w-side", "What ca
 function tourFull() {
   const G = nextGig(), H = { tab: "home", set: { homeGig: "" } }, T = t => ({ tab: t, ...(t === "gigs" ? { set: { gigWhen: "up" } } : t === "money" ? { set: { moneySide: "in", moneyAct: "all" } } : {}) }), tabBtn = t => `#tabs [data-t="${t}"]`, to = (p, t, say, x) => ({ p, at: tabBtn(t), say, done: () => navHere({ tab: t }), ...x }), who = G && rb_on("clients") && client(G.clientId), g = G && gigAt(G.id);
   const cl = who && { tab: "people", stack: [{ view: "client", id: who.id }], open() { nav = { tab: "gigs", stack: [{ view: "gig", id: G.id }] }; openPeople("client", who.id); } };
-  const S = [{ p: H, at: "#tabs", say: "This is {Home}. The dark strip at the bottom is the [[taskbar]]. It's there wherever you go. See how that word is underlined? <b>Press and hold it</b> for a picture. I do that with every word worth knowing." },
+  const S = [{ p: H, at: "#tabs", say: "This is {Home}. The dark strip at the bottom is the [[taskbar]]. It's there wherever you go. See how that word is underlined? <b>Tap it</b> for a picture. I do that with every word worth knowing." },
     to(H, "gigs", "Your turn. Tap {Gigs} on the [[taskbar]].")];
   let here = T("gigs");
   const people = () => { if (!tourHas("people")) return; const [at, say] = tourLists(); S.push(to(here, "people", "Now tap {People} on the [[taskbar]]."), { p: T("people"), at, say }); here = T("people"); };
