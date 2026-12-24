@@ -16,6 +16,7 @@ const look = () => js(`(()=>{const T=TOUR; if(!T) return null; const s=T.steps[T
   const o={i:T.i,n:T.steps.length,ok:!!s.ok,lost:T.lost,task:!!(s.done||s.tap),swipe:!!s.swipe,hidden:p.hidden,at:String(tval(s.at)),say:p.innerText,rings:n,off:!!document.querySelector("#tour .btn.off"),bad:[]};
   if(p.hidden) return o; if(T.lost) o.bad.push("lost");
   const names=Object.values(TABNAME), plain=[...p.querySelector("p").childNodes].filter(n=>n.nodeType===3||n.nodeName==="B"&&!n.classList.contains("tn")).map(n=>n.nodeName==="B"?" ":n.textContent).join(""), bare=names.filter(n=>new RegExp("(^|[^\\w‹])"+n+"(?!\\w)").test(plain)); if(bare.length) o.bad.push("a tab's name doesn't stand out: "+bare.join(", ")); if(/—/.test(plain)) o.bad.push("a dash in his words");
+  const offw=[["invoices",/invoic/i],["expenses",/expens/i],["flyers",/flyer/i],["tiers",/\\btiers?\\b/i],["splits",/\\bsplit/i]].filter(([k,re])=>!rb_on(k)&&re.test(plain)).map(x=>x[0]); if(offw.length) o.bad.push("he talks about something that's switched off: "+offw.join(", "));
   if(!e){o.bad.push("nothing there: "+o.at);return o}
   const r=(b=>e.dataset.call?new DOMRect(b.x,b.y-10,b.width,b.height+10):b)(e.getBoundingClientRect()), g=q&&q.getBoundingClientRect(), pad=e.closest("#tabs")?0:e.getBoundingClientRect().height<34?7:4; if(n!==1) o.bad.push(n+" lines"); else if(Math.abs(g.left-(r.left-pad))>1.5||Math.abs(g.top-(r.top-pad))>1.5||Math.abs(g.width-r.width-pad*2)>1.5||Math.abs(g.height-r.height-pad*2)>1.5) o.bad.push("line is off by "+[g.left-r.left,g.top-r.top,g.width-r.width,g.height-r.height].map(Math.round));
   const vis=Math.min(r.height,56), top=Math.max(r.top,0); if(r.top<-1||top+vis>innerHeight+1) o.bad.push("off the screen at "+Math.round(r.top));
@@ -41,12 +42,19 @@ async function run(name: string, onStep?: (o: any) => Promise<void>) {
 }
 // Everything that's yours: gigs, people, money, settings. Not what the app keeps for itself (drive times it looked up, when things were last saved).
 const MINE = `JSON.stringify(Object.fromEntries(Object.entries(D).filter(([k])=>!["drive","saved"].includes(k))))`;
-const past = `D.gigs.find(g=>g.act!=="solo"&&owed(g)>0&&g.date<today()).id`, up = `D.gigs.find(g=>g.act!=="solo"&&g.date>today()&&g.status==="booked").id`;
+const past = `D.gigs.find(g=>g.act!=="solo"&&owed(g)>0&&g.date<today()).id`, up = `D.gigs.find(g=>g.act!=="solo"&&g.date>today()&&g.status==="booked").id`, solo = `D.gigs.find(g=>g.status==="paid"&&g.act==="solo").id`, pastG = past.slice(0, -3), upG = up.slice(0, -3);
+// Every page he walks through, as the app ships, and the same pages with things switched off in What I track (Drummer Mode, or one switch): he only
+// ever points at what's there. Each line runs after a reset to the sample data in Manager Mode.
 const PAGES: Record<string, string[]> = {
-  one: [`tab("home")`, `tab("gigs")`, `openGig(${past})`, `openGig(${up})`, `openGig(D.gigs.find(g=>g.status==="paid"&&g.act==="solo").id)`],
-  two: [`tab("people")`, ...["venues", "musicians", "bands"].map(s => `tab("people");ui.people="${s}";render()`), `openPeople("client",D.clients[0].id)`, `openPeople("client",D.clients.at(-1).id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `openPeople("band",D.bands[0].id)`],
-  three: [`tab("money")`, `tab("money");ui.moneySide="exp";render()`, `openMoney("month",today().slice(0,7))`, `D.settings.travel="drive";openMoney("gigexp",${past})`, `openMoney("expcat","mkt")`, `openMoney("expcat","other")`, `openMoney("gear","")`, `D.gear=[{id:"k1",name:"Mic",price:100,kind:"sound",bag:"Bucket",date:"",note:""}];openMoney("gear","")`, `openMoney("car","")`, `openMoney("invoices","")`, `openMoney("invset","")`],
-  four: [...["admin", "more", "flyers", "marketing", "coach", "profile", "settings", "options"].map(t => `tab("${t}")`), `tab("coach");go("coachstep",CSTEPS[0].id)`, `tab("coach");go("coachtopic",CTOPICS[0].id)`, `tab("coach");go("coachmod",CMODS[0].id)`, `tab("flyers");flyNew("dates")`],
+  one: [`tab("home")`, `rb_preset("simple");rb_tabs();tab("home")`, `rb_put("pay",false);rb_tabs();tab("home")`, `tab("gigs")`, `rb_preset("simple");rb_tabs();tab("gigs")`],
+  two: [`openGig(${past})`, `openGig(${up})`, `openGig(${solo})`, `openGig(D.gigs.find(g=>g.status==="inquiry").id)`, `(g=>{g.pool=120;g.poolN=4;openGig(g.id)})(${pastG})`, `(g=>{g.payouts=[];g.splitLock=true;openGig(g.id)})(${upG})`],
+  three: [`rb_preset("simple");openGig(${past})`, `rb_preset("simple");openGig(${up})`, `rb_preset("simple");openGig(${solo})`, `rb_put("pay",false);openGig(${past})`],
+  four: [`tab("people")`, `tab("people");ui.people="venues";render()`, `tab("people");ui.people="musicians";render()`, `tab("people");ui.people="bands";render()`, `rb_preset("simple");rb_tabs();tab("people")`, `rb_put("invoices",false);tab("people")`, `rb_put("contacts",false);tab("people")`, `rb_put("pay",false);rb_tabs();tab("people")`, `rb_put("splits",false);tab("people");ui.people="bands";render()`, `rb_put("venues",false);rb_put("bands",false);rb_tabs();tab("people")`, `rb_put("clients",false);rb_tabs();tab("people")`, `D.clients=D.clients.slice(0,3);D.gigs=D.gigs.filter(g=>!g.clientId||client(g.clientId));D.links=[];tab("people")`],
+  five: [`openPeople("client",D.clients[0].id)`, `openPeople("client",D.clients.at(-1).id)`, `rb_preset("simple");rb_tabs();openPeople("client",D.clients[0].id)`, `rb_preset("simple");rb_tabs();openPeople("client",D.clients.at(-1).id)`, `rb_put("invoices",false);openPeople("client",D.clients[0].id)`, `rb_put("contacts",false);openPeople("client",D.clients[0].id)`, `rb_put("pay",false);rb_tabs();openPeople("client",D.clients[0].id)`, `D.clients[0].contacts.forEach(k=>{k.phone="";k.phones=[]});openPeople("client",D.clients[0].id)`, `D.clients.push({id:"c_new",name:"Blue Heron",contacts:[]});openPeople("client","c_new")`],
+  six: [`openPeople("venue",D.venues[0].id)`, `openPeople("musician",D.musicians[1].id)`, `openPeople("band",D.bands[0].id)`, `openPeople("musician",D.musicians.find(m=>m.me).id)`, `rb_put("contacts",false);rb_put("expenses",false);openPeople("venue",D.venues[0].id)`, `rb_put("clients",false);openPeople("venue",D.venues[0].id)`, `D.venues.push(newVenue({name:"Side Room"}));openPeople("venue",D.venues.at(-1).id)`, `rb_put("splits",false);rb_put("invoices",false);openPeople("band",D.bands[0].id)`, `rb_preset("simple");rb_put("venues",true);openPeople("venue",D.venues[0].id)`, `rb_preset("simple");rb_put("bands",true);openPeople("band",D.bands[0].id)`, `rb_preset("simple");rb_put("bands",true);openPeople("musician",D.musicians[1].id)`, `rb_preset("simple");openPeople("venue",D.venues[0].id)`, `rb_preset("simple");openPeople("band",D.bands[0].id)`, `rb_preset("simple");openPeople("musician",D.musicians[1].id)`],
+  seven: [`tab("money")`, `rb_preset("simple");rb_tabs();tab("money")`, `tab("money");ui.moneySide="exp";render()`, `openMoney("month",today().slice(0,7))`, `rb_put("expenses",false);openMoney("month",today().slice(0,7))`, `rb_put("pay",false);rb_tabs();tab("money")`, `rb_put("invoices",false);tab("money")`, `D.settings.travel="drive";openMoney("gigexp",${past})`, `openMoney("expcat","mkt")`, `openMoney("expcat","other")`, `openMoney("gear","")`, `D.gear=[{id:"k1",name:"Mic",price:100,kind:"sound",bag:"Bucket",date:"",note:""}];openMoney("gear","")`, `openMoney("car","")`, `openMoney("invoices","")`, `openMoney("invset","")`, `rb_preset("simple");rb_put("expenses",true);rb_tabs();tab("money");ui.moneySide="exp";render()`],
+  eight: [`tab("flyers")`, `tab("marketing")`, `tab("coach")`, `tab("coach");go("coachstep",CSTEPS[0].id)`, `tab("coach");go("coachtopic",CTOPICS[0].id)`, `tab("coach");go("coachmod",CMODS[0].id)`, `tab("flyers");flyNew("dates")`, `rb_preset("simple");rb_put("coach",true);rb_tabs();tab("coach")`, `rb_preset("simple");rb_put("flyers",true);rb_tabs();tab("flyers")`, `rb_preset("simple");rb_put("marketing",true);rb_tabs();tab("marketing")`],
+  nine: [`tab("admin")`, `tab("more")`, `tab("profile")`, `tab("settings")`, `tab("options")`, `tab("track")`, `rb_preset("simple");rb_tabs();tab("admin")`, `rb_preset("simple");rb_tabs();tab("more")`, `rb_preset("simple");rb_tabs();tab("profile")`, `rb_preset("simple");rb_tabs();tab("options")`, `rb_preset("simple");rb_tabs();tab("track")`, `rb_preset("simple");rb_tabs();tab("settings")`, `D.gigs.filter(g=>g.date<today()&&g.status!=="cancelled").slice(0,3).forEach(g=>{g.needsInfo=true});tab("admin")`, `rb_put("flyers",false);tab("more")`, `rb_put("flyers",false);tab("track")`, `rb_put("coach",false);tab("more")`, `rb_put("invoices",false);tab("profile")`, `rb_put("pay",false);rb_tabs();tab("profile")`, `rb_put("pay",false);rb_tabs();tab("options")`, `D.settings.notNow={"home:up":addD(today(),7)};tab("track")`, `D.dismissed["lock:x:2027-01-01"]={at:today(),reason:""};tab("track")`],
 };
 // TRY='["tab(\"home\")"]' on the command line: just those pages, as a group of their own (for working on one walkthrough).
 if (process.env.TRY) { for (const k of Object.keys(PAGES)) delete PAGES[k]; PAGES.try = JSON.parse(process.env.TRY); }
@@ -54,7 +62,7 @@ describe.each(Object.keys(PAGES))("pages, group %s", g => {
   test.each(["iPhone 14", "iPhone SE"])("every step points at the right thing, and doing it moves on (%s)", async dev => {
     ph = await Phone.open(dev as any); const bad: string[] = [], all: string[] = [], keep = await js(`JSON.stringify(D)`);
     for (const open of PAGES[g]) {
-      await js(`tourEnd(1);closeSheet();D=JSON.parse(${JSON.stringify(keep)});rb_tabs();${open}`); await ph.wait(200); await js(`scrollTo(0,0)`); const was = await at(), data = await js(MINE);   // the Gigs list can open on the gig you were just on: the pick is at the top
+      await js(`tourEnd(1);closeSheet();D=JSON.parse(${JSON.stringify(keep)});rb_tabs();${open};rb_tabs();render()`); await ph.wait(200); await js(`scrollTo(0,0)`); const was = await at(), data = await js(MINE);   // the Gigs list can open on the gig you were just on: the pick is at the top
       await tapOn(".pkbtn"); await ph.wait(150); if (!(await js(`!!document.querySelector("#pk_page")`))) { bad.push(open + ": nothing to show" + await js(`(()=>{const b=document.querySelector(".pkbtn");if(!b)return " (no pick on the page)";const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return " (pick at "+Math.round(r.left)+","+Math.round(r.top)+", under the finger: "+(e?e.tagName+"."+e.className+"#"+e.id:"nothing")+", pop-ups "+layers().length+", tour "+!!TOUR+", scrollY "+scrollY+")"})()`)); continue; }
       await tapOn("#pk_page"); const r = await run(open); bad.push(...r.bad); all.push(open, ...r.said);
       if (await at() !== was) bad.push(`${open}: ended on ${await at()}`); if (await sheets()) bad.push(open + ": left a pop-up open"); if (await js(MINE) !== data) { const nu = await js(MINE); let i = 0; while (nu[i] === data[i]) i++; bad.push(`${open}: changed your data: ${data.slice(i - 60, i + 80)} → ${nu.slice(i - 20, i + 80)}`); }
@@ -64,21 +72,35 @@ describe.each(Object.keys(PAGES))("pages, group %s", g => {
   }, 240000);
 });
 test("every tab and page in the app has a walkthrough, and tab names always stand out", async () => {
-  ph = await Phone.open(); expect(await js(`Object.keys(VIEWS).filter(v=>!WALKS[v]&&!["people","money","templates"].includes(v))`)).toEqual([]);
-  const src = (await import("node:fs")).readFileSync("src/ui/walks.js", "utf8"), said = [...src.matchAll(/(?:say|then|card): (?:\(\) => )?"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]); expect(said.length).toBeGreaterThan(80);
+  ph = await Phone.open(); expect(await js(`Object.keys(VIEWS).filter(v=>!WALKS[v]&&!["people","money","templates"].includes(v))`)).toEqual([]); expect(await js(`!!WALKS.track&&MORETABS.includes("track")`)).toBe(true);
+  const src = (await import("node:fs")).readFileSync("src/ui/walks.js", "utf8"), said = [...src.matchAll(/(?:say|then|card): (?:\(\) => )?(["`])((?:(?!\1)[^\\]|\\.)*)\1/g)].map(m => m[2]); expect(said.length).toBeGreaterThan(150);
   const names = await js(`Object.values(TABNAME)`); expect(said.filter(t => names.some((n: string) => new RegExp(`(^|[^{\\w‹ ]|[^‹] )${n}(?![}\\w])`).test(t.replace(/<b>[^<]*<\/b>/g, "").replace(/\{[^}]*\}/g, ""))))).toEqual([]);
   expect(said.filter(t => /—/.test(t))).toEqual([]);
 });
 
 const T = { said: [] as string[] };
 describe("the whole-app tour", () => {
-  test.each(["iPhone 14", "iPhone SE"])("tour the whole app on an %s, by hand, every step", async dev => {
-    ph = await Phone.open(dev as any); const was = await js(`JSON.stringify(D.gigs)`); await js(`tourStart("full")`); const r = await run("tour"); expect(r.bad).toEqual([]); T.said = r.said; expect(await at()).toBe("home"); expect(await js(`JSON.stringify(D.gigs)`)).toBe(was);
-    const all = r.said.join("\n"); for (const w of [/Tap Gigs on the taskbar/, /Look at the taskbar: People is lit/, /More stays lit on the taskbar/, /every page/, /Show me around this page/, /Now tap back|back button/]) expect(all).toMatch(w); expect(all).not.toMatch(/look down|down there/i);
-  });
+  // The tour only goes where this phone's app goes: the tabs on its taskbar, the lists it keeps, the money it tracks.
+  const WORLDS: [string, string, string, RegExp[], RegExp][] = [
+    ["iPhone 14", "Manager Mode", "", [/Look at the taskbar: People is lit/, /Got paid/, /You're on Income. Tap Expenses/, /Clients have a page too/], /look down|down there/i],
+    ["iPhone SE", "Manager Mode", "", [/Look at the taskbar: People is lit/, /You're on Income. Tap Expenses/], /look down|down there/i],
+    ["iPhone SE", "Drummer Mode", `rb_preset("simple")`, [/Whoever booked you has a page too/, /Got paid/], /Expenses|invoic|Clients have/i],
+    ["iPhone 14", "no money at all", `rb_put("pay",false);rb_put("expenses",false)`, [/Look at the taskbar: People is lit/], /Money|Got paid|Tap Pay/],
+    ["iPhone SE", "nothing coming up", `D.gigs=D.gigs.filter(g=>g.date<today())`, [/Nothing's coming up yet/, /This bar switches between them/], /Tap Pay|Clients have/],
+    ["iPhone 14", "only what gigs cost, one list in People, no clients", `rb_put("pay",false);rb_put("clients",false);rb_put("bands",false)`, [/what gigging costs you/, /You keep one list here: Venues/], /Got paid|Tap Pay|Income/],
+  ];
+  test.each(WORLDS)("tour the whole app on an %s, by hand, every step (%s)", async (dev, name, set, yes, no) => {
+    ph = await Phone.open(dev as any); await js(`${set};rb_tabs();tab("home")`); const was = await js(MINE); await js(`tourStart("full")`); const r = await run("tour"); expect(r.bad).toEqual([]); expect(await at()).toBe("home"); expect(await js(MINE)).toBe(was);
+    const all = r.said.join("\n"); if (process.env.SAID) (await import("node:fs")).writeFileSync(`${process.env.SAID}/tour-${name.replace(/\W+/g, "-")}-${dev.replace(/ /g, "")}.txt`, all);
+    for (const w of [/Tap Gigs on the taskbar/, /More stays lit on the taskbar/, /on (every|any) page/, /Show me around this page/, /What I track/, ...yes]) expect(all).toMatch(w); expect(all).not.toMatch(no);
+  }, 120000);
+  test.each(WORLDS.slice(1))("the quick look on an %s: he does the tapping, and only goes where this phone goes (%s)", async (dev, name, set) => {
+    ph = await Phone.open(dev as any); await js(`${set};rb_tabs();tab("home")`); const was = await js(MINE), tabs = await js(`TABS.map(t=>t[0])`); await js(`tourStart("quick")`); const r = await run("quick"); expect(r.bad).toEqual([]); expect(await js(MINE)).toBe(was);
+    expect(r.said.length).toBe(tabs.length + 1); if (process.env.SAID) (await import("node:fs")).writeFileSync(`${process.env.SAID}/quick-${name.replace(/\W+/g, "-")}-${dev.replace(/ /g, "")}.txt`, r.said.join("\n"));
+  }, 60000);
   test("the + and the magnifying glass, in either order: Next stays gray until you've tried both", async () => {
     ph = await Phone.open(); for (const [a, b, re] of [[".plus.alt", ".plus.big", /Great job. Now try adding/], [".plus.big", ".plus.alt", /Great. Now try the magnifying/]] as any) {
-      await js(`tourStart("full");tourTo(TOUR.steps.length-2)`); await ph.wait(300); expect((await look()).off).toBe(true); await tapOn(`[data-guide] ${a}`); expect(await sheets()).toBe(1); expect(await say()).toBe(""); await js(`closeSheet()`); await ph.wait(200); expect(await say()).toMatch(re);
+      await js(`tab("home");tourStart("full");tourTo(TOUR.steps.length-2)`); await ph.wait(300); expect((await look()).off).toBe(true); await tapOn(`[data-guide] ${a}`); expect(await sheets()).toBe(1); expect(await say()).toBe(""); await js(`closeSheet()`); await ph.wait(200); expect(await say()).toMatch(re);
       const o = await look(); expect([o.off, o.at]).toEqual([true, `[data-guide] ${b}`]); await tapOn(`[data-guide] ${b}`); await js(`closeSheet()`); await ph.wait(200); expect(await say()).toMatch(/That's both/); expect((await look()).off).toBe(false); await js(`tourEnd(1)`);
     }
   });
@@ -120,8 +142,8 @@ describe("how he behaves", () => {
   });
 });
 test("no gigs yet: the tour still works by hand and ends where you add the first one; every tab has something to say", async () => {
-  ph = await Phone.open("iPhone 14", true); await js(`wizClose();D.setup.done=1;tab("home");tourStart("full")`); await ph.wait(300); expect((await run("empty tour")).bad).toEqual([]); expect(await at()).toBe("gigs"); expect(await js(`!!document.querySelector(".fgig")`)).toBe(true);
-  const bad: string[] = []; for (const t of ["home", "gigs", "people", "money", "more", "admin", "flyers", "marketing", "coach", "profile", "settings", "options"]) { await js(`tourEnd(1);closeSheet();tab("${t}");tourStart("page")`); await ph.wait(200); const r = await run("empty " + t); bad.push(...r.bad); if (!r.said.length) bad.push(t + ": nothing"); } expect(bad).toEqual([]);
+  ph = await Phone.open("iPhone 14", true); await js(`wizClose();D.setup.done=1;tab("home");tourStart("full")`); await ph.wait(300); expect((await run("empty tour")).bad).toEqual([]); expect(await at()).toBe("gigs"); expect(await js(`!!document.querySelector("#app .rb-first1")`)).toBe(true);
+  const bad: string[] = []; for (const t of ["home", "gigs", "people", "money", "more", "admin", "flyers", "marketing", "coach", "profile", "settings", "options", "track"]) { await js(`tourEnd(1);closeSheet();tab("${t}");tourStart("page")`); await ph.wait(200); const r = await run("empty " + t); bad.push(...r.bad); if (!r.said.length) bad.push(t + ": nothing"); } expect(bad).toEqual([]);
 }, 120000);
 test("a tap while he's still moving the page never lands on something else", async () => {
   ph = await Phone.open("iPhone SE"); await js(`openPeople("client",D.clients[0].id)`); const was = await js(`JSON.stringify(D.clients)+nav.stack.length`);

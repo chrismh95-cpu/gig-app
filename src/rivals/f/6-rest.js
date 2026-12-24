@@ -58,7 +58,7 @@ function fk_client(id) {
     if (part.length < 3) return;   /* nothing much to tuck away: leave the page as it is */
     const names = part.map(e => { const s = e.matches(".sec") ? e : e.matches("details") ? null : e.querySelector(":scope > .sec, :scope > div > .sec"); return s ? (s.childNodes[0] || s).textContent.trim() : ""; }).filter(Boolean).map(x => /^marketing/i.test(x) ? "follow-up" : /^your take-home/i.test(x) ? "" : x.toLowerCase()).filter(Boolean);
     const d = document.createElement("details"); d.className = "fk-cmore"; d.id = "c_more"; if (lsGet("gig-app-cmore") === "1" || TOUR || ui.show) d.setAttribute("open", "");
-    d.setAttribute("ontoggle", "lsSet('gig-app-cmore',this.open?'1':null)");
+    d.setAttribute("ontoggle", "if(!TOUR)lsSet('gig-app-cmore',this.open?'1':null)");
     d.innerHTML = `<summary><span class="grow"><span class="t1">More about them</span><span class="t2 ell">${esc(names.join(", ").replace(/^./, c => c.toUpperCase()))}</span></span>${ICON.chev}</summary>`;
     kids[i0].before(d); part.forEach(e => d.append(e));
   });
