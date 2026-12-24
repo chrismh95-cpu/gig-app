@@ -95,7 +95,7 @@ addEventListener("popstate", () => {
   if (!ASK && typedIn(topLayer())) { history.pushState({ d: nav.stack.length }, ""); return leaveTop(); }   // a back swipe on a filled-in pop-up leaves the pop-up, not the page
   leaveBox(); if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { leaveBox(); owFlush(true); PAIDNOW.clear(); SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") { ui.moneySide = "in"; ui.moneyMonth = ""; } if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
+function tab(t) { leaveBox(); owFlush(true); PAIDNOW.clear(); SEL.for = ""; TIPHELD = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") { ui.moneySide = "in"; ui.moneyMonth = ""; } if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null; if (SPT.length) spotEnd();
   const top = nav.stack[nav.stack.length - 1];
@@ -128,7 +128,8 @@ function guideTip(moved) {
   document.querySelectorAll("#app .gtip,#app .pkbtn").forEach(x => x.remove());
   if (TOUR) return pickBtn();   // on a walkthrough he has a card of his own
   const m = pickyMode(); if (m === "off") return;
-  const left = m === "tour" && !nav.stack.length && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft().filter(x => !TSKIP.has(x.k)) : [], g = left[0]; if (!g) return pickBtn();
+  if (TIPHELD && TIPHELD !== tipPage()) TIPHELD = "";
+  const left = m === "tour" && !TIPHELD && !nav.stack.length && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft().filter(x => !TSKIP.has(x.k)) : [], g = left[0]; if (!g) return pickBtn();
   const e = $("#app " + (g.under || tval(g.steps[0].at))), at = e.closest(".nh") || e.closest(".card") || e;
   // The basics (`must`) only go away by doing them. The rest can be dismissed.
   at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${dict(g.card)}</p></div></div><div class="tr-b"><button class="btn sm tipgo" onclick="tourStart('page','${g.k}')">Show me</button><button class="lnk" onclick="tipSkip('${g.k}')">Not now</button><span class="tr-n">${left.length > 1 ? `${left.length - 1} more` : ""}</span>${g.must ? "<span></span>" : `<button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button>`}</div><p class="tr-w">${g.must ? "One of the basics. Do it once and I'm out of your way." : "Do it once, or dismiss me, and I won't bring it up again."}</p></div></div>`);
@@ -137,12 +138,16 @@ function guideTip(moved) {
 function tipSkip(k) { TSKIP.add(k); guideTip(1); }
 function tipDone(k) { tipOff(k); guideTip(1); }
 // You did what the card is about on your own: it won't come up again. (DOES in walks.js says what counts.)
-function tipDid(k) { if (tipsOff()[k]) return; tipOff(k); if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
+// The next card doesn't take its place on the spot: it could land above what your finger is on (the Next gig card, mid-swipe, or
+// a row of Who owes you) and push it away. The pick shows instead, and the next card is there when you come back to the page.
+let TIPHELD = "";
+const tipPage = () => nav.tab + "|" + nav.stack.map(x => x.view + ":" + x.id).join("/");
+function tipDid(k) { if (tipsOff()[k]) return; tipOff(k); if ($(`#app .gtip [data-tip="${k}"]`)) { TIPHELD = tipPage(); guideTip(); } }
 function tipWatch() {
   Object.entries(DOES).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
     const nu = [].concat(ks).filter(k => !tipsOff()[k]), sv = /save/i.test(f) && nu.length, n = sv && layers().length, d = sv && store(); nu.forEach(tipDid); const r = was.apply(this, arguments);
     // A Save that was turned down (a name missing) isn't done: the card comes back.
-    if (sv && layers().length === n && store() === d) { const o = tipsOff(); nu.forEach(k => delete o[k]); localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
+    if (sv && layers().length === n && store() === d) { const o = tipsOff(); nu.forEach(k => delete o[k]); localStorage.setItem(TIPS_KEY, JSON.stringify(o)); TIPHELD = ""; if (!n) guideTip(); }
     return r;
   }; });
 }

@@ -32,10 +32,10 @@ jobs:
   # Real touch events against the built app at iPhone size, in groups side by side (one after another took 8 minutes).
   # A broken gesture in any of them stops the publish. "rest" groups are "everything the other one doesn't match", so a new
   # test always lands somewhere.
-  # Since v0.58 the app is the Frankenstein's pages with Your call's Home. The groups from "main" down go through those
-  # (kb: main = the keyboard tests on the app exactly as it ships). The groups above them still run on the pages from
-  # before v0.58, which are still in the file: they guard the swipe, pop-up, keyboard and keep-what-you-typed engines that
-  # every page shares, and Picky's walkthroughs until they're rewritten for the new pages.
+  # Since v0.58 the app is the Frankenstein's pages with Your call's Home. The groups from "main" down, and scroll, walks
+  # and picky (Picky only talks in the app as it ships, since v0.59), go through those (kb: main = the keyboard tests on
+  # the app exactly as it ships). The rest still run on the pages from before v0.58, which are still in the file: they
+  # guard the swipe, pop-up, keyboard and keep-what-you-typed engines that every page shares.
   touch:
     runs-on: ubuntu-latest
     strategy:
@@ -47,16 +47,17 @@ jobs:
           - { name: gestures-rest, args: 'tests/touch/gestures.test.ts -t "^(?!gig card|switch bars|sheets|reel cards|lists inside|the gig page|more time|reels outside|linked gigs)"' }
           - { name: keyboard-tab, args: 'tests/touch/keyboard.test.ts -t "the tab way"' }
           - { name: keyboard-rest, args: 'tests/touch/keyboard.test.ts -t "^(?!.*the tab way)"' }
-          - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts" --exclude "**/setup.test.ts" --exclude "**/keep.test.ts" --exclude "**/walks.test.ts" --exclude "**/scroll.test.ts" --exclude "**/main.test.ts" --exclude "**/rival-*.test.ts" --exclude "**/mix.test.ts" --exclude "**/storage.test.ts" --exclude "**/dev.test.ts" --exclude "**/madecal.test.ts" --exclude "**/jobs.test.ts" --exclude "**/looks.test.ts"' }
+          - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts" --exclude "**/setup.test.ts" --exclude "**/keep.test.ts" --exclude "**/walks.test.ts" --exclude "**/picky.test.ts" --exclude "**/old-money.test.ts" --exclude "**/scroll.test.ts" --exclude "**/main.test.ts" --exclude "**/rival-*.test.ts" --exclude "**/mix.test.ts" --exclude "**/storage.test.ts" --exclude "**/dev.test.ts" --exclude "**/madecal.test.ts" --exclude "**/jobs.test.ts" --exclude "**/looks.test.ts"' }
           - { name: keep, args: 'tests/touch/keep.test.ts' }
           - { name: scroll-one, args: 'tests/touch/scroll.test.ts -t "cards|walkthrough"' }
           - { name: scroll-two, args: 'tests/touch/scroll.test.ts -t "^(?!.*(cards|walkthrough))"' }
-          - { name: walks-one, args: 'tests/touch/walks.test.ts -t "group one"' }
-          - { name: walks-two, args: 'tests/touch/walks.test.ts -t "group two"' }
-          - { name: walks-more, args: 'tests/touch/walks.test.ts -t "group (three|four)"' }
+          - { name: walks-one, args: 'tests/touch/walks.test.ts -t "group (one|three|eight)"' }
+          - { name: walks-two, args: 'tests/touch/walks.test.ts -t "group (two|nine)"' }
+          - { name: walks-three, args: 'tests/touch/walks.test.ts -t "group (four|five)"' }
+          - { name: walks-four, args: 'tests/touch/walks.test.ts -t "group (six|seven)"' }
           - { name: walks-rest, args: 'tests/touch/walks.test.ts -t "^(?!.*group)"' }
-          - { name: tours, args: 'tests/touch/setup.test.ts -t "tour|tapping Picky|quick look|press and hold"' }
-          - { name: setup, args: 'tests/touch/setup.test.ts -t "^(?!.*(tour|tapping Picky|quick look|press and hold))"' }
+          - { name: picky, args: 'tests/touch/picky.test.ts tests/touch/old-money.test.ts' }
+          - { name: setup, args: 'tests/touch/setup.test.ts' }
           - { name: main, args: 'tests/touch/main.test.ts' }
           - { name: frankenstein, args: 'tests/touch/rival-f.test.ts' }
           - { name: your-call, args: 'tests/touch/rival-b.test.ts' }

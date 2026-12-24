@@ -107,7 +107,9 @@ section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .tr-b .lnk{padding:12px 6px;text-align:left}.tr-b .lnk:last-child{text-align:right;color:var(--mute)}
 .pkbtn{flex:none;margin:-9px -6px -9px auto;padding:8px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
 .pkbtn:active{transform:scale(.92)}.haspk{display:flex;align-items:center}.nh h1.haspk{gap:4px}.nh h1 .pkbtn{margin-left:2px;margin-right:0}
-.nh .kicker.haspk{min-height:28px}
+/* Home's small line above the title always has the pick's height, pick or no pick: he comes and goes with his cards, and
+   the Next gig card right under it must not move by a hair when he does. */
+.nh .kicker{min-height:28px;display:flex;align-items:center}.nh .kicker .pkbtn{position:relative;top:-5px}   /* clear of the big plus right under it */
 /* "Go straight to it": what you were sent to glows for a moment. */
 .spot{border-radius:16px;outline:3px solid var(--blue);outline-offset:5px}
 .mt-options{--mc:var(--t-money)}

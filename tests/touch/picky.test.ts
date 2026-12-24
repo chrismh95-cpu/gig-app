@@ -38,10 +38,14 @@ test("Show me on a card starts that card's own walkthrough, on every tab that ha
   expect(seen).toEqual({ home: ["h-next", "h-find", "h-just", "h-needs"], gigs: ["g-open", "g-cal", "g-filter", "g-select"], people: ["c-open", "c-quiet", "c-sort"], money: ["m-owes", "m-side", "m-year"], more: ["mo-track"], admin: ["a-tiles"], marketing: ["k-camps", "k-leads"], profile: ["p-you"], settings: ["s-cal"], flyers: ["f-pick"] });
 }, 120000);
 
-test("doing what a card says puts it away for good: a swipe each way for Next gig, opening Search, writing down a payment", async () => {
+test("doing what a card says puts it away for good, and the next card waits until you're back on the page: a swipe each way for Next gig, opening Search, writing down a payment", async () => {
   ph = await Phone.open(); await js(`${cards}D.settings.plays="leader";localStorage.setItem(TIPS_KEY,'{"h-needs":1}');tab("home")`); await ph.wait(150); expect(await tip()).toBe("h-next"); expect(await js(`document.querySelector(".gtip .tr-n").textContent`)).toBe("2 more");
-  await js(`homeStep(1)`); await ph.wait(400); expect(await tip()).toBe("h-next"); await js(`homeStep(-1)`); await ph.wait(400); expect(await tip()).toBe("h-find"); await js(`searchSheet()`); expect(await tip()).toBe("h-just");
-  await js(`closeSheet();rb_paidBy(document.querySelector("#app .rb-just [onclick*=rb_paid]").getAttribute("onclick").match(/'([^']+)'/)[1],"Cash")`); await ph.wait(200); expect(await tip()).toBe(""); await js(`tab("money")`); expect(await tip()).toBe("m-side");   // who owes you is done too
+  await js(`homeStep(1)`); await ph.wait(400); expect(await tip()).toBe("h-next"); await js(`homeStep(-1)`); await ph.wait(400); expect([await tip(), await pk()]).toEqual(["", 1]);
+  await js(`render()`); expect([await tip(), await pk()]).toEqual(["", 1]);   // a redraw for any other reason doesn't bring the next one in either
+  await js(`tab("home")`); expect(await tip()).toBe("h-find"); await js(`searchSheet()`); expect([await tip(), await pk()]).toEqual(["", 1]); await js(`closeSheet();tab("home")`); expect(await tip()).toBe("h-just");
+  await js(`rb_paidBy(document.querySelector("#app .rb-just [onclick*=rb_paid]").getAttribute("onclick").match(/'([^']+)'/)[1],"Cash")`); await ph.wait(200); expect([await tip(), await pk()]).toEqual(["", 1]); await js(`tab("money")`); expect(await tip()).toBe("m-side");   // who owes you is done too
+  // Not now and Dismiss are taps on the card itself: the next one comes straight away.
+  await tapOn("#app .gtip .tr-b .lnk"); expect(await tip()).toBe("m-year");
 });
 
 test("press and hold a word: the real taskbar, small, right above it; gone after you let go", async () => {

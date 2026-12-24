@@ -79,10 +79,13 @@ test("Picky is back: a card or the pick on every page, his menu, his card in Opt
   // Home: one of the basics, right under the Next gig card. No Dismiss on it. Doing it by hand (a swipe on the card) puts it away.
   expect([await card(), await picks()]).toEqual(["h-next", 0]); expect(await js(`[...document.querySelectorAll("#app .gtip button")].map(b => b.textContent)`)).toEqual(["Show me", "Not now"]);
   expect(await js(`document.querySelector("#app .gtip").previousElementSibling.matches(".nclip")`)).toBe(true); await sound("Home with his card");
-  const y = (await ph.box("#hsw")).y + 60; await ph.swipe(330, y, 60, y); await ph.wait(500); await ph.swipe(60, y, 330, y); await ph.wait(500); expect(await card()).not.toBe("h-next"); expect(await js(`!!JSON.parse(localStorage.getItem(TIPS_KEY))["h-next"]`)).toBe(true);
+  // The next card doesn't pop in on the spot (it would land above the card under your finger): the pick shows, and the card you're swiping stays where it was.
+  const top = () => js(`Math.round(document.querySelector("#hsw").getBoundingClientRect().top + scrollY)`), was = await top();
+  const y = (await ph.box("#hsw")).y + 60; await ph.swipe(330, y, 60, y); await ph.wait(500); await ph.swipe(60, y, 330, y); await ph.wait(500); expect([await card(), await picks(), await top()]).toEqual(["", 1, was]); expect(await js(`!!JSON.parse(localStorage.getItem(TIPS_KEY))["h-next"]`)).toBe(true);
+  await js(`tab("gigs");tab("home")`); await ph.wait(200); expect(await card()).toBe("h-find");   // back on Home: the next one
   // Money: who owes you. Got paid, then how they paid, by hand: that card is done, and so is Home's "Just played" one. (His card sits between the heading and the list.)
   await js(`tab("money")`); await ph.wait(200); expect(await card()).toBe("m-owes"); await tap("#owes~.card .ow-go"); expect(await js(`!!document.querySelector("#sheet .rb-how")`)).toBe(true); await tap("#sheet .rb-how button", "Cash"); await ph.wait(300);
-  expect(await card()).not.toBe("m-owes"); expect(await js(`(o => [!!o["m-owes"], !!o["h-just"]])(JSON.parse(localStorage.getItem(TIPS_KEY)))`)).toEqual([true, true]);
+  expect([await card(), await picks()]).toEqual(["", 1]); expect(await js(`(o => [!!o["m-owes"], !!o["h-just"]])(JSON.parse(localStorage.getItem(TIPS_KEY)))`)).toEqual([true, true]);
   // Just the pick: on every page, and his menu behind it.
   await js(`D.settings.pickyBtn = true; save(); tab("gigs")`); await ph.wait(200); expect([await card(), await picks()]).toEqual(["", 1]); await tap("#app .pkbtn");
   expect(await text("#sheet")).toMatch(/Show me around this page[\s\S]*Or just one thing[\s\S]*Tour the whole app[\s\S]*Picky's options/i); await tap("#sheet .lnk", "Picky's options"); await ph.wait(700);
