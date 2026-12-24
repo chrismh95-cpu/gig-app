@@ -66,7 +66,7 @@ async function placeGo(p) {
 const tval = x => typeof x === "function" ? x() : x, tstep = () => TOUR && TOUR.steps[TOUR.i];
 // kind: "full" (the whole app, you tap), "quick" (the whole app, he taps), "page" (this page; k = just one part of it), "bye" (where to find him).
 function tourStart(kind, k) {
-  closeSheet(); document.querySelectorAll(".toast").forEach(x => x.remove()); tourEnd(1);
+  closeSheet(); document.querySelectorAll(".toast,#app .gtip").forEach(x => x.remove()); tourEnd(1);   // his card goes first: it sits between a heading and its list, and the parts below look for "heading, then list"
   if (kind === "page" && nav.tab === "gigs" && !nav.stack.length) { gigsReset(); SEL.for = ""; }
   const base = pageBase(), parts = kind === "page" ? pageWalk(base).filter(l => !k || l.k === k) : [], steps = kind === "full" ? tourFull() : kind === "quick" ? tourQuick() : kind === "bye" ? tourBye() : parts.flatMap(l => l.steps.map((s, i) => ({ ...s, end: i === l.steps.length - 1 ? l.k : "" })));
   if (!steps.length) return;

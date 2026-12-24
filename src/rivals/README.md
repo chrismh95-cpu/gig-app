@@ -41,7 +41,7 @@ in a locked preview. See "v0.58" in the repo's `CLAUDE.md`.
 9. **Data only gains optional fields.** An old backup must load and a save must keep fields you don't know. List every field you add in your notes.
 10. Anything new kept on the phone outside the data goes through `ownKey()` / `lsGet()` / `lsSet()`. Never `localStorage.clear()`.
 11. The app's own rules still hold (gig-app `CLAUDE.md`): every page starts with one dark top (`night()`, `moreTop()` or `backBtn()`); no box inside a page scrolls on its own; nothing redraws under a finger (`renderSoon()`); never the browser's own pop-ups (`ask()`); a new frozen bar goes in the keyboard block of `sheets.css`; a small button inside a chip goes in `FAST`; text from the person never goes inside an inline handler.
-12. Picky: off wherever any area isn't today's (`vBoot`: `guideTip`, `tourStart`, `pickBtn`, `pickyHelp` and `tipDid` do nothing), because his words (`src/ui/walks.js`) point at the pages from before v0.58. He comes back in v0.59, rewritten for the pages that ship.
+12. Picky: only in the app exactly as it ships (`vShipped()`). Anywhere else (a preview's A · B · C picks, the pages from before v0.58, the testers) `vBoot` turns `guideTip`, `tourStart`, `pickBtn`, `pickyHelp`, `tipDid` and `slowTip` into nothing: his words (`src/ui/walks.js`) are written for the pages that ship. A piece that changes a page he walks through changes his words in the same commit.
 
 ## Which build runs what
 - `src/rivals/main.js` sets `VMAIN.code`: the version every area runs by default in this build.

@@ -28,7 +28,6 @@ test("a brand-new phone: questions, you, band, clients, venues, then an empty Gi
   const d = await ph.run(() => ({ name: D.settings.name, me: [D.musicians[0].name, D.musicians[0].inst], band: [D.bands[0].name, D.bands[0].lineups[0].members.length], cl: D.clients.map((c: any) => [c.name, (c.venueIds || []).map((i: string) => D.venues.find((v: any) => v.id === i).name)]), plays: D.settings.plays, level: D.settings.level, done: !!D.setup.done, tab: nav.tab, wiz: !!document.querySelector("#wiz"), inert: document.querySelector<HTMLElement>("#app")!.inert }));
   expect(d).toEqual({ name: "Chris", me: ["Chris", ["Guitar"]], band: ["Lupine Friday", 2], cl: [["Corner Tap", ["Corner Tap"]], ["Harbor Lights Agency", ["Lakeside Inn"]], ["One More", []]], plays: "leader", level: "advanced", done: true, tab: "gigs", wiz: false, inert: false });
   expect(await ph.run(() => document.querySelector(".fgig h2")!.textContent)).toBe("Nothing here yet"); await fine();
-  expect(await ph.run(() => document.querySelector("#tour p")!.textContent)).toMatch(/top of every page/); await tapOn("#tour .tour-b .btn"); expect(await ph.run(() => !!document.querySelector("#tour"))).toBe(false);   // skipped the tour: he says where to find him
   await tapOn(".fgig .btn2"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toMatch(/gig/i);
 });
 test("Drummer Mode skips venues, bands can be skipped; closing half way keeps the place, and Home offers to pick it up", async () => {
@@ -65,16 +64,6 @@ test("two bands with their own people; reopening one keeps the other; taking one
   expect(await bands()).toEqual([["Night Owls", "Trio", ["Me", "Sam", "Derek"]], ["Day Jobs", "Trio", ["Me", "Sam", "Kim"]]]); expect(await ph.run(() => D.musicians.length)).toBe(4);
   await tapOn(".wz-top .back"); await type("#su_band", "night owls"); await next(); expect(await say()).toMatch(/already in here/); await tapOn("#su_bands .danger"); await next();
   expect((await bands()).length).toBe(1); expect(await ph.run(() => D.musicians.map((m: any) => m.name))).toEqual(["Me", "Sam", "Derek"]);
-});
-test("Picky: one card at a time, Not now for later, Dismiss for good, then just the pick; the switch turns him off", async () => {
-  ph = await Phone.open(); const tip = () => ph.run(() => (document.querySelector("#app .gtip .tip") as any)?.dataset.tip ?? ""), pk = () => ph.run(() => document.querySelectorAll("#app .pkbtn").length);
-  await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "hired"; tab("gigs"); }); expect(await tip()).toBe("g-open"); expect(await pk()).toBe(0); await fine();
-  await tapOn("#app .gtip .tr-b .lnk"); expect(await tip()).toBe("g-cal"); await tapOn("#app .gtip .lnk:last-child"); expect(await tip()).toBe("g-filter"); await tapOn("#app .gtip .lnk:last-child"); expect(await tip()).toBe(""); expect(await pk()).toBe(1);   // the batch card is only for people who run things
-  await ph.run(() => { D.settings.plays = "manager"; tab("gigs"); }); expect(await tip()).toBe("g-select"); await tapOn("#app .gtip .lnk:last-child"); expect(await pk()).toBe(1); await fine();
-  await tapOn("#app .pkbtn"); expect(await ph.run(() => document.querySelector("#sheet")!.textContent)).toMatch(/Show me around this page.*Open a gig and change it.*Tour the whole app/); await ph.run(() => (window as any).closeSheet());
-  for (const t of ["home", "people", "money", "marketing", "profile"]) { await ph.run((t: string) => tab(t), t); expect(await tip()).not.toBe(""); await fine(); }
-  await ph.run(() => { D.settings.pickyOff = true; tab("money"); }); expect([await tip(), await pk()]).toEqual(["", 0]);
-  await ph.run(() => { D.settings.pickyOff = false; (window as any).save(); }); await ph.page.reload(); await ph.wait(400); await ph.run(() => tab("gigs")); expect(await tip()).toBe("g-open");   // put off, so it's back
 });
 test("the box you're typing in sits in the middle of the space above the keyboard, in the wizard and in a pop-up", async () => {
   ph = await Phone.open("iPhone 14", true);
@@ -136,16 +125,4 @@ describe("Coach", () => {
     await ph.run(() => go("coachmod", Object.keys(D.coach.skip)[0])); await tapOn(".ci:nth-child(2) input"); await tapOn(".backrow .bkr button"); expect(await next()).toBe(first);   // working on it again brings it back
   });
   test("Coach can be switched off", async () => { ph = await Phone.open(); await ph.run(() => { D.settings.coachOff = true; tab("more"); }); expect(await ph.run(() => document.querySelectorAll(".mtab").length)).toBe(6); });
-});
-// ---- Picky's tours ----
-const tour = () => ph.run(() => { const p = document.querySelector("#tour") as any; return p && !p.hidden ? p.querySelector("p").textContent as string : ""; });
-const ring = () => ph.run(() => document.querySelectorAll(".tring").length), at = () => ph.run(() => [nav.tab, (nav.stack.at(-1) || {}).view || ""].join(" ").trim());
-const clear = () => ph.run(() => { const p = document.querySelector("#tour")!.getBoundingClientRect(), r = document.querySelector(".tring")?.getBoundingClientRect(); return !r || Math.min(r.bottom, r.top + 60) <= p.top + 1 || r.top >= p.bottom - 1; });
-test("press and hold a word: the real taskbar, small, right above it; gone after you let go", async () => {
-  ph = await Phone.open("iPhone SE"); await ph.run(() => tourStart("full")); await ph.wait(200); const b = await ph.box("#tour .dw"); await ph.down([b.cx, b.cy]); await ph.wait(1700);
-  const r = await ph.run(() => { const o = document.querySelector("#dwb")!, q = o.getBoundingClientRect(); return { n: o.querySelectorAll("nav button").length, bottom: q.bottom, l: q.left, r: innerWidth - q.right, tabs: document.querySelectorAll("#tabs").length }; });
-  expect(r.n).toBe(5); expect(r.tabs).toBe(1); expect(r.bottom).toBeLessThanOrEqual(b.y + 1); expect(Math.min(r.l, r.r)).toBeGreaterThanOrEqual(11); await ph.up(); await ph.wait(100); expect(await ph.run(() => !!document.querySelector("#dwb"))).toBe(false); expect(await at()).toBe("home");
-});
-test("a quick look: he does the tapping", async () => {
-  ph = await Phone.open("iPhone SE"); await ph.run(() => tourStart("quick")); await ph.wait(150); const seen: string[] = []; while (await tour()) { seen.push(await at()); expect(await clear()).toBe(true); await fine(); await tapOn("#tour .btn"); } expect(seen).toEqual(["home", "gigs", "people", "money", "more", "home"]);
 });

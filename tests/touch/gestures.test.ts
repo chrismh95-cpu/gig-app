@@ -753,10 +753,6 @@ describe("v0.51: pick lists, the snake, split rules, flyers, Saved", () => {
   test("Save leaves a Saved mark; a tap on it gives the exact time", async () => {
     await js(`tab("money");go("car")`); expect(await js(`document.querySelectorAll(".svd").length`)).toBe(0); await js(`carSave()`); await tapOn(".svd"); expect(await text(".svp")).toMatch(/^Last saved Tuesday, December 22, 2026 at /); await fine(); await tapOn(".svd"); expect(await js(`document.querySelectorAll(".svp").length`)).toBe(0);
   });
-  test("doing what Picky's card says puts it away for good: a swipe each way for Next gig, opening Search for finding things", async () => {
-    await js(`D.settings.pickyBtn=false;D.settings.plays="leader";localStorage.setItem(TIPS_KEY,'{"h-needs":1}');tab("home")`); await ph.wait(150); const at = () => js(`(document.querySelector(".gtip .tip")||{dataset:{}}).dataset.tip||""`); expect(await at()).toBe("h-next"); expect(await text(".gtip .tr-n")).toBe("1 more");
-    await js(`homeStep(1)`); await ph.wait(400); expect(await at()).toBe("h-next"); await js(`homeStep(-1)`); await ph.wait(400); expect(await at()).toBe("h-find"); await js(`searchSheet()`); expect(await at()).toBe(""); await js(`closeSheet();tab("home")`); expect(await at()).toBe("");
-  });
   test("the default campaign fits on the smallest phone with nothing under Save", async () => {
     await ph.close(); ph = await Phone.open("iPhone SE"); await js(`tab("marketing");campDefForm()`); await ph.wait(450);
     expect(await ph.run(() => { const s = document.querySelector("#sheet .sheet")!, m = document.querySelector(".offm")!.getBoundingClientRect(), b = document.querySelector("#sheet .sbtn")!.getBoundingClientRect(); return [s.scrollHeight - s.clientHeight < 2, b.top - m.bottom > 8]; })).toEqual([true, true]);

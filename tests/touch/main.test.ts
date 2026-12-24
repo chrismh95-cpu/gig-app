@@ -35,11 +35,11 @@ async function as(who: string, device = "iPhone 14") {
 const PAGES = [...["home", "gigs", "people", "money", "more", "admin", "track", "options", "settings", "profile", "coach", "marketing", "flyers"].map(t => `tab("${t}")`),
   `openGig((D.gigs.find(g => g.date >= today()) || D.gigs[0]).id)`, `openGig([...D.gigs].reverse().find(g => g.date < today()).id)`, `openPeople("client", D.clients[0].id)`,
   `openPeople("venue", D.venues[0].id)`, `tab("gigs"); gigForm()`, `closeSheet(); tab("money"); go("month", today().slice(0, 7))`];
-// Anything that belongs to a preview, or to Picky while he sits this version out.
+// Anything that belongs to a preview; and Picky: his card or his pick on the page (`his`), a walkthrough that's running (`tour`).
 const strays = () => ph.run(() => ({
   preview: [...document.querySelectorAll(".vbar,#dv_door,.dv-as,.dv-o")].length,
-  picky: [...document.querySelectorAll("#app .gtip,#app .pkbtn,#tour,.tring")].filter(e => e.getClientRects().length).length,
-  doors: [...document.querySelectorAll("#app [onclick],#sheet [onclick]")].filter(e => /tourStart\(|pickyHelp\(|pickySet\(|tipsAgain\(/.test(e.getAttribute("onclick")!) && e.getClientRects().length).map(e => e.textContent!.trim().slice(0, 30)),
+  his: [...document.querySelectorAll("#app .gtip,#app .pkbtn")].filter(e => e.getClientRects().length).length,
+  tour: [...document.querySelectorAll("#tour,.tring")].filter(e => e.getClientRects().length).length,
 }));
 
 // Words too close in brightness to the flat color right behind them (3 to 1; 2.5 for bold words). Behind a picture or a gradient it can't be told.
@@ -65,7 +65,7 @@ test("what ships: the Frankenstein everywhere but Home, which is Your call's, on
       .toEqual(["", "", false, false, false, false, "", "gig-app-data", null, "", "f", "setup:f nav:f home:b gigs:f gig:f add:f import:f needs:f people:f money:f more:f"]);
     for (const p of PAGES) {
       if (await js(`(() => { try { ${p}; return 0 } catch (e) { return String(e) } })()`)) continue;   // this person has no such gig or place
-      await ph.wait(160); expect([who, p, await strays()]).toEqual([who, p, { preview: 0, picky: 0, doors: [] }]);
+      await ph.wait(160); expect([who, p, await strays()]).toEqual([who, p, { preview: 0, his: 1, tour: 0 }]);   // Picky's there on every page: one card, or the pick at the top
       expect([who, p, (await text("#app")).trim().length > 20]).toEqual([who, p, true]); await sound(`${who}: ${p}`);
     }
     await js(`closeSheet(); tab("more")`); await ph.wait(150); expect(await text("#app")).toMatch(new RegExp(`Gig App · draft ${await js("VERSION")}$`));
@@ -73,18 +73,26 @@ test("what ships: the Frankenstein everywhere but Home, which is Your call's, on
   }
 }, 240000);
 
-test("Picky sits this version out: no card, no pick, no walkthrough, nothing ticked off behind his back, and no switch for him that would do nothing", async () => {
-  ph = await Phone.open(); await js(`D.settings.pickyBtn = false; D.settings.pickyOff = false; save(); render()`); await ph.wait(150);
-  expect(await strays()).toEqual({ preview: 0, picky: 0, doors: [] });
-  await js(`tourStart("full")`); await ph.wait(200); expect(await js(`[!!TOUR, !!document.querySelector("#tour")?.getClientRects().length]`)).toEqual([false, false]);
-  await js(`pickyHelp()`); await ph.wait(200); expect(await js(`layers().length`)).toBe(0);
-  // Things his cards watch for (DOES): done by hand they write nothing while he's away, so in v0.59 every card is still there to be seen.
-  await js(`openGig(D.gigs.find(g => g.date >= today()).id)`); await ph.wait(200); await js(`tab("people"); openPeople("client", D.clients[0].id)`); await ph.wait(200); await js(`tab("money"); tab("admin"); tab("home")`); await ph.wait(200);
-  const y = (await ph.box("#hsw")).y + 60; await ph.swipe(330, y, 60, y); await ph.wait(500); await ph.swipe(60, y, 330, y); await ph.wait(500);
-  expect(await js(`localStorage.getItem(TIPS_KEY)`)).toBe(null);
-  await js(`tab("options")`); await ph.wait(150); expect(await js(`[...document.querySelectorAll("#app .sec")].filter(e => e.getClientRects().length).map(e => e.textContent.trim()).filter(t => /picky/i.test(t))`)).toEqual([]);
-  await js(`tab("track")`); await ph.wait(150); expect(await text("#app")).not.toMatch(/Picky/);
-  await js(`tab("more")`); await ph.wait(150); expect(await text("#app")).not.toMatch(/Picky/); await sound("no Picky");
+test("Picky is back: a card or the pick on every page, his menu, his card in Options, his switch in What I track; off means nothing of his is left", async () => {
+  ph = await Phone.open(); await js(`D.settings.pickyBtn = false; D.settings.pickyOff = false; D.settings.plays = "leader"; save(); render()`); await ph.wait(150);
+  const card = () => js(`(document.querySelector("#app .gtip .tip") || { dataset: {} }).dataset.tip || ""`), picks = () => js(`[...document.querySelectorAll("#app .pkbtn")].filter(e => e.getClientRects().length).length`);
+  // Home: one of the basics, right under the Next gig card. No Dismiss on it. Doing it by hand (a swipe on the card) puts it away.
+  expect([await card(), await picks()]).toEqual(["h-next", 0]); expect(await js(`[...document.querySelectorAll("#app .gtip button")].map(b => b.textContent)`)).toEqual(["Show me", "Not now"]);
+  expect(await js(`document.querySelector("#app .gtip").previousElementSibling.matches(".nclip")`)).toBe(true); await sound("Home with his card");
+  const y = (await ph.box("#hsw")).y + 60; await ph.swipe(330, y, 60, y); await ph.wait(500); await ph.swipe(60, y, 330, y); await ph.wait(500); expect(await card()).not.toBe("h-next"); expect(await js(`!!JSON.parse(localStorage.getItem(TIPS_KEY))["h-next"]`)).toBe(true);
+  // Money: who owes you. Got paid, then how they paid, by hand: that card is done, and so is Home's "Just played" one. (His card sits between the heading and the list.)
+  await js(`tab("money")`); await ph.wait(200); expect(await card()).toBe("m-owes"); await tap("#owes~.card .ow-go"); expect(await js(`!!document.querySelector("#sheet .rb-how")`)).toBe(true); await tap("#sheet .rb-how button", "Cash"); await ph.wait(300);
+  expect(await card()).not.toBe("m-owes"); expect(await js(`(o => [!!o["m-owes"], !!o["h-just"]])(JSON.parse(localStorage.getItem(TIPS_KEY)))`)).toEqual([true, true]);
+  // Just the pick: on every page, and his menu behind it.
+  await js(`D.settings.pickyBtn = true; save(); tab("gigs")`); await ph.wait(200); expect([await card(), await picks()]).toEqual(["", 1]); await tap("#app .pkbtn");
+  expect(await text("#sheet")).toMatch(/Show me around this page[\s\S]*Or just one thing[\s\S]*Tour the whole app[\s\S]*Picky's options/i); await tap("#sheet .lnk", "Picky's options"); await ph.wait(700);
+  expect(await js(`nav.tab`)).toBe("options"); expect(await js(`[!!document.querySelector("#o_picky+.card").getClientRects().length, !!document.querySelector("#o_picky+.card #s_plays")]`)).toEqual([true, true]);
+  expect(await text("#o_picky+.card")).toMatch(/Show me around[\s\S]*Just the button[\s\S]*Off[\s\S]*Tour the whole app[\s\S]*Quick look[\s\S]*You play/i); await sound("Options");
+  await js(`tab("more")`); await ph.wait(150); expect(await text(".mt-options")).toMatch(/Picky/);
+  // His switch in What I track: off, and there's no card, no pick and no walkthrough anywhere. On, and he's back.
+  await js(`tab("track")`); await ph.wait(200); expect(await picks()).toBe(1); await js(`document.querySelector("#tr_picky").scrollIntoView({ block: "center" })`); await tap("#tr_picky .switch"); expect(await js(`D.settings.pickyOff`)).toBe(true);
+  for (const p of PAGES) { await js(`closeSheet(); ${p}`); await ph.wait(120); expect([p, await strays()]).toEqual([p, { preview: 0, his: 0, tour: 0 }]); }
+  await js(`closeSheet(); tab("track")`); await ph.wait(200); await js(`document.querySelector("#tr_picky").scrollIntoView({ block: "center" })`); await tap("#tr_picky .switch"); expect(await js(`D.settings.pickyOff`)).toBe(false); await js(`tab("gigs")`); await ph.wait(150); expect(await picks()).toBe(1); await sound("Picky");
 }, 90000);
 
 test("Home's parts lead to the Frankenstein's pages, and every way back works", async () => {
@@ -164,14 +172,25 @@ test("Who owes you, on Money and on Home: swipe a row left and Got paid grows ov
 
 test("a brand-new phone: setup offers signing in, three questions later the first gig lands on Home's card", async () => {
   ph = await Phone.open("iPhone 14", true);
-  expect(await text("#wiz")).toContain("What do you do?"); expect(await text("#wiz")).toContain("I already have an account"); expect(await strays()).toEqual({ preview: 0, picky: 0, doors: [] });
+  expect(await text("#wiz")).toContain("What do you do?"); expect(await text("#wiz")).toContain("I already have an account"); expect(await strays()).toMatchObject({ preview: 0, tour: 0 });
   await tap("#wiz .opt", "I play on my own"); await ph.wait(300);
   expect(await text("#wiz")).toContain("What should we call you?"); await tap("#su_name"); await ph.page.keyboard.type("wren"); await ph.page.keyboard.press("Enter"); await ph.wait(400);
   expect(await text("#wiz")).toContain("Where are your gigs now?"); await tap("#wiz .opt", "In my texts"); await ph.wait(300);
+  expect(await text("#wiz")).toContain("Want me to show you around?"); expect(await text("#wiz")).toMatch(/tap the little pick at the top/); await tap("#wiz .opt", "I'll find my own way"); await ph.wait(300);   // Picky's offer: the tours have their own test below
   await ph.wait(400); expect(await js(`[D.settings.name, D.setup.done, nav.tab, layers().length, D.gigs.length]`)).toEqual(["Wren", "2026-12-22", "home", 1, 0]);
   await tap("#fk_say_note"); await ph.page.keyboard.type("Blue Heron this Saturday 7 to 10, 250"); await ph.wait(300); await ph.done("#sheet .sbtn"); await tap("#sheet .sbtn"); await ph.wait(400);
   expect(await js(`nav.tab + ":" + nav.stack.length + ":" + D.gigs.length`)).toBe("home:0:1"); expect(await text(".rb-ng")).toMatch(/Blue Heron/); expect(await text(".rb-ng")).toMatch(/\$250/);
-  expect(await strays()).toEqual({ preview: 0, picky: 0, doors: [] }); await sound("first gig");
+  expect(await strays()).toEqual({ preview: 0, his: 1, tour: 0 }); await sound("first gig");   // and Picky's there from the first gig on
+}, 90000);
+
+test("the startup's last question: the whole tour or the quick look starts on Home; switched off in What I track, it isn't asked", async () => {
+  for (const [pick, kind] of [["Tour the whole app", "full"], ["A quick look", "quick"]]) {
+    await ph?.close(); ph = await Phone.open("iPhone SE", true); await tap("#wiz .opt", "I play on my own"); await ph.wait(300); await tap("#su_name"); await ph.page.keyboard.type("wren"); await ph.page.keyboard.press("Enter"); await ph.wait(400);
+    await tap("#wiz .opt", "In my texts"); await ph.wait(300); await tap("#wiz .opt", pick); await ph.wait(700);
+    expect(await js(`[!!document.querySelector("#wiz"), nav.tab, TOUR && TOUR.kind, layers().length, !!D.setup.done]`)).toEqual([false, "home", kind, 0, true]); expect(await text("#tour")).toMatch(/taskbar/); expect((await strays()).tour).toBeGreaterThan(0); await sound("the tour after setup");
+  }
+  await ph.close(); ph = await Phone.open("iPhone SE", true); await js(`D.settings.pickyOff = true`); await tap("#wiz .opt", "I play on my own"); await ph.wait(300); await tap("#su_name"); await ph.page.keyboard.type("wren"); await ph.page.keyboard.press("Enter"); await ph.wait(400);
+  await tap("#wiz .opt", "In my texts"); await ph.wait(700); expect(await js(`[!!document.querySelector("#wiz"), nav.tab, !!TOUR, !!D.setup.done]`)).toEqual([false, "home", false, true]);
 }, 90000);
 
 test("a new version arrives: it starts over on the page you were on, and waits while you're in the middle of something", async () => {
