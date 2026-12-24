@@ -342,6 +342,6 @@ test("practicing with Picky on a contact: a tap outside or a drag down saves not
 });
 test("Profile saves as you leave a box, and that puts Picky's card about it away too", async () => {
   ph = await Phone.open(); await js(`D.settings.pickyBtn=false;D.settings.plays="leader";tab("profile")`); const card = () => js(`!!document.querySelector('.gtip [data-tip="p-you"]')`); expect(await card()).toBe(true);
-  await tap("#s_name"); await js(`$("#s_name").value="Sam Rivers"`); const y = await js(`$("#s_email").getBoundingClientRect().top`); await js(`$("#s_name").blur()`); await ph.wait(300); expect(await js("D.settings.name")).toBe("Sam Rivers"); expect(Math.abs(await js(`$("#s_email").getBoundingClientRect().top`) - y)).toBeLessThan(2);   // nothing moves under you
+  await tap("#s_name"); await js(`$("#s_name").value="Sam Rivers"`); const y = await js(`$("#s_email").getBoundingClientRect().top`); await js(`$("#s_name").blur()`); await ph.wait(300); expect(await js("D.settings.name")).toBe("Sam Rivers"); expect(Math.abs(await js(`$("#s_email").getBoundingClientRect().top`) - y)).toBeLessThan(.6);   // nothing moves under you
   await js(`tab("more");tab("profile")`); expect(await card()).toBe(false);
 });

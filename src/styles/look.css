@@ -131,7 +131,7 @@ section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .spot{outline:none}
 /* "Saved 3:42 PM"; a tap shows the exact time. */
 .svd{position:relative;display:inline-flex;align-items:center;gap:5px;padding:6px 2px;font-family:Inter,-apple-system,system-ui,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--mute);text-transform:none}.svd svg{width:11px;height:11px;color:var(--green)}
-.sec .svd{margin:-6px 0}.chead .svd{padding-top:8px}
+.sec .svd{margin:-10px 0}.chead .svd{padding-top:8px}
 .svp{position:absolute;right:0;top:calc(100% + 2px);z-index:12;width:max-content;max-width:230px;padding:9px 12px;border-radius:12px;background:var(--fill,var(--ink));color:#fff!important;font-size:13px;font-weight:600;line-height:1.35;text-align:left;box-shadow:0 6px 18px rgba(20,30,60,.3)}
 #fl_sv .svp,.fl-last .svp{right:auto;left:50%;transform:translateX(-50%)}
 /* More: Coach, the Marketing pair in its own frame, two cards, then Options and Settings as short rows. */
