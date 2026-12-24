@@ -136,6 +136,32 @@ test("last night's gig is paid in two taps from Home, the gig's own page agrees,
   await tap('#tabs button[data-t="home"]'); expect(await js(`!!document.querySelector(".rb-just")`)).toBe(false); expect(await others()).toBe(rest); await sound("Home after");
 }, 90000);
 
+test("Who owes you, on Money and on Home: swipe a row left and Got paid grows over it; a short one springs back, far enough asks how they paid, and the page never switches acts or moves sideways", async () => {
+  ph = await Phone.open(); const owing = () => js<number>(`VG().filter(g => owed(g) > 0).length`), pops = () => js<number>(`layers().length`), was = await owing();
+  for (const where of ["money", "home"]) {
+    await js(`closeSheet();tab("${where}")`); await ph.wait(250); const ids = await js<string[]>(`[...document.querySelectorAll("#owes + .card .ow")].map(e => e.dataset.id)`); expect(ids.length, where).toBeGreaterThan(1);
+    const row = async (id: string) => { await js(`document.querySelector('#owes + .card [data-id="${id}"]').scrollIntoView({ block: "center" })`); await ph.wait(150); return ph.box(`#owes + .card [data-id="${id}"]`); };
+    const strip = (id: string) => js<[number, string, string]>(`(x => [x.offsetWidth, x.textContent.trim(), [...x.parentElement.classList].filter(c => c === "go" || c === "sure").join(" ")])(document.querySelector('#owes + .card [data-id="${id}"] .ow-x'))`);
+    let b = await row(ids[0]); expect(await strip(ids[0])).toEqual([0, "Got paid", ""]);
+    // A short one: the strip follows the finger, says what it is, and springs back. Nothing opens.
+    await ph.down([330, b.cy]); for (const x of [320, 300, 280]) { await ph.move([x, b.cy]); await ph.wait(16); } expect(await strip(ids[0])).toEqual([50, "Got paid", "go"]); await ph.up(); await ph.wait(350); expect(await strip(ids[0])).toEqual([0, "Got paid", ""]); expect(await pops()).toBe(0);
+    // Far enough it says so; the phone taking the touch away (a call coming in) does nothing.
+    await ph.down([330, b.cy]); for (const x of [300, 250, 200]) { await ph.move([x, b.cy]); await ph.wait(16); } expect(await strip(ids[0])).toEqual([130, "Let go: got paid", "go sure"]); await ph.cancel(); await ph.wait(350); expect(await strip(ids[0])).toEqual([0, "Got paid", ""]); expect(await pops()).toBe(0);
+    // Let go far enough: the same question the button asks, once. Leaving it writes nothing down.
+    await ph.swipe(330, b.cy, 120, b.cy, 6, 8); await ph.wait(450); expect([await pops(), await js(`!!document.querySelector(".rb-how")`), await text("#sheet")], where).toEqual([1, true, expect.stringMatching(/How did they pay\?/)]); expect((await strip(ids[0]))[0]).toBe(0);
+    expect(await js(`ui.moneyAct || "all"`)).toBe("all"); await tap("#sheet .shtop .back"); expect(await pops()).toBe(0); expect(await owing()).toBe(was); await sound(where + ", after the question");
+    // Starting on the Got paid button itself is still a swipe, never also a tap: one question, not two.
+    b = await row(ids[1]); const g = await ph.box(`#owes + .card [data-id="${ids[1]}"] .ow-go`); await ph.swipe(g.cx, g.cy, g.cx - 220, g.cy, 6, 8); await ph.wait(450); expect(await pops()).toBe(1);
+    // One tap on Cash and it's written down, with the Undo it always has.
+    await tap(".rb-how button", "Cash"); expect(await owing()).toBe(was - 1); expect(await js(`gig("${ids[1]}").status`)).toBe("paid"); await tap(".rb-undo .btn2"); expect(await owing()).toBe(was); expect(await js(`gig("${ids[1]}").status`)).not.toBe("paid");
+    // Up and down on a row is ordinary scrolling.
+    b = await row(ids[0]); const y0 = await js<number>(`scrollY`); await ph.swipe(200, b.cy, 204, b.cy - 140, 6, 10); await ph.wait(300); expect(await js<number>(`scrollY`), where).toBeGreaterThan(y0); expect(await pops()).toBe(0); await sound(where + ", scrolled");
+  }
+  // Money with more than one act: a swipe on a row never switches the act; the buttons do, and so does a swipe anywhere else on the page.
+  await js(`tab("money")`); await ph.wait(250); expect(await js(`document.querySelectorAll("#w-money button").length`)).toBeGreaterThan(2); expect(await js(`ui.moneyAct`)).toBe("all");
+  await js(`document.querySelector(".rb-first").scrollIntoView({ block: "center" })`); await ph.wait(150); const m = await ph.box(".rb-first"); await ph.swipe(300, m.cy, 80, m.cy, 6, 8); await ph.wait(500); expect(await js(`ui.moneyAct`)).not.toBe("all"); await sound("Money, the next act");
+}, 120000);
+
 test("a brand-new phone: setup offers signing in, three questions later the first gig lands on Home's card", async () => {
   ph = await Phone.open("iPhone 14", true);
   expect(await text("#wiz")).toContain("What do you do?"); expect(await text("#wiz")).toContain("I already have an account"); expect(await strays()).toEqual({ preview: 0, picky: 0, doors: [] });

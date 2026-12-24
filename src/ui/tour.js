@@ -39,9 +39,12 @@ function dwShow(b) {
 }
 // Letting go closes it, but a quick tap still leaves time to read it.
 function dwHide(now) { const o = $("#dwb"); if (!o) return; const left = 1500 - (Date.now() - DWT); if (now || left <= 0) o.remove(); else setTimeout(() => o.remove(), left); }
-addEventListener("touchstart", e => { const b = e.target.closest && e.target.closest(".dw"); if (b && e.cancelable) { e.preventDefault(); dwShow(b); } }, { passive: false });
-addEventListener("touchend", () => dwHide()); addEventListener("touchcancel", () => dwHide());
-addEventListener("click", e => { const b = e.target.closest && e.target.closest(".dw"); if (b) { dwShow(b); dwHide(); } });   // a mouse, or Return on a keyboard
+// These listen without ever holding a touch up (passive): the word itself can't scroll or be selected (touch-action in look.css),
+// and the click a phone sends after a finger lifts is told apart by its timing.
+let DWF = 0;   // when a finger was last on one
+addEventListener("touchstart", e => { const b = e.target.closest && e.target.closest(".dw"); if (b) { DWF = Date.now(); dwShow(b); } }, { passive: true });
+addEventListener("touchend", () => { if (DWF) DWF = Date.now(); dwHide(); }, { passive: true }); addEventListener("touchcancel", () => dwHide(), { passive: true });
+addEventListener("click", e => { const b = e.target.closest && e.target.closest(".dw"); if (b && Date.now() - DWF > 700) { dwShow(b); dwHide(); } });   // a mouse, or Return on a keyboard
 
 // ---- Places ----
 const topIs = v => (nav.stack[nav.stack.length - 1] || {}).view === v;

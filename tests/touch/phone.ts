@@ -30,6 +30,8 @@ export class Phone {
   static picks: Record<string, string> | null = { all: "0" };
   errors: string[] = [];
   constructor(public ctx: BrowserContext, public page: Page, private cdp: CDPSession) {}
+  // The app exactly as it ships, whatever the file's own picks are. Picky only talks there (his words are written for those pages).
+  static async shipped(device = "iPhone 14", fresh = false) { const was = Phone.picks; Phone.picks = null; try { return await Phone.open(device, fresh); } finally { Phone.picks = was; } }
   // fresh = a brand-new phone: nothing saved, so the startup wizard is up. Otherwise the made-up gigs are loaded.
   static async open(device = "iPhone 14", fresh = false, path = "") {
     const ctx = await browser.newContext({ ...devices[device], serviceWorkers: "block" });

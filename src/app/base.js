@@ -1,4 +1,4 @@
 // The version number and two tiny helpers everything uses.
-const VERSION = "0.58";
+const VERSION = "0.59";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

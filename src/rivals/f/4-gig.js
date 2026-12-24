@@ -47,7 +47,7 @@ function fk_gigEdit(id, part) {
 }
 // A part that opens and closes in place, and stays the way you left it while you're on the gig.
 const fk_fold = (key, sum, body, cls = "card fk-top") => `<details class="fk-fold ${cls}" data-k="${key}" ontoggle="fk_tog(this)"${(ui.fkOpen || {})[key] ? " open" : ""}><summary class="row">${sum}<span class="fk-chev">${ICON.chev}</span></summary><div class="fk-in2">${body}</div></details>`;
-function fk_tog(e) { (ui.fkOpen = ui.fkOpen || {})[e.dataset.k] = e.open; }
+function fk_tog(e) { (ui.fkOpen = ui.fkOpen || {})[e.dataset.k] = e.open; tourTick(); }
 function fk_gig(id) {
   const g = gig(id); if (!g) return rb_V.gig(id);
   const seq = gigSeq(), i = seq.findIndex(y => y.id === id), pay = rb_on("pay"), inv = rb_on("invoices"), pays = g.payments || [], bal = rb_bal(g), th = takeHome(g), lu = rb_on("bands") && lineup(g), sent = !!(g.invoice && g.invoice.sentAt), live = g.status !== "cancelled", past = ra_played(g), c = client(g.clientId), iv = g.invoice || {};

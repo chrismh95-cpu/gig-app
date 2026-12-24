@@ -16,11 +16,18 @@ const FK_SETUP = [
       const b = has("su_band1") && nameCase(val("su_band1")); if (b && !D.bands.some(x => plain(x.name) === plain(b))) D.bands.push({ id: "b_" + uid(), name: b, invoiceAs: b, rules: [{ id: "r_" + uid(), min: "", max: "", top: [], rest: "even" }], lineups: [{ id: "l_" + uid(), name: "The band", members: m ? [m.id] : [] }], backups: [] });
       if (has("su_who")) fk_csv(val("su_who")).forEach(name => { if (!D.clients.some(c => plain(c.name) === plain(name))) D.clients.push({ id: "c_" + uid(), name, kind: "", city: "", contacts: [], notes: "", autoInvoice: false }); });
       suKeep(); } },
-  { id: "where", title: "Where are your gigs now?", go: "Open the app", say: ["No wrong answers. I've seen set lists with phone numbers on them.", "hi"],
+  { id: "where", title: "Where are your gigs now?", get go() { return fk_tourAsk() ? "" : "Open the app"; }, say: ["No wrong answers. I've seen set lists with phone numbers on them.", "hi"],
     body: () => `<div class="ra-su">${wzCards("cal", [["apple", "In my calendar", "Bring them all in at once"], ["paper", "In my texts, on paper, in my head", "Add the next one first"], ["other", "Nothing booked right now", "Have a look around"]], "")}</div>`,
     after: () => ra_suTap("cal"),
     next() { const v = wzVal("cal"); if (v) { SU().cal = v; suKeep(); } } },
+  // Not a fourth question about you: Picky's offer, on the way out. Only where he talks, and never once he's been switched off.
+  { id: "tour", when: () => fk_tourAsk(), title: "Want me to show you around?", go: "Open the app", say: ["Only the basics. For more on any page, tap the little pick at the top of it. I'm always there.", "wink"],
+    body: () => `<div class="ra-su">${wzCards("tour", [["full", `Tour the whole app <span class="tag">Strongly recommended</span>`, "Two minutes. I say what to tap, you tap it."], ["quick", "A quick look", "Thirty seconds. I do the tapping."], ["no", "I'll find my own way", "Tap me at the top of any page and I'll walk you through that one."]], "")}</div>`,
+    after: () => ra_suTap("tour"),
+    next() { FK_T = wzVal("tour") || ""; } },
 ];
+let FK_T = "";   // the tour picked on the way out
+const fk_tourAsk = () => vShipped() && !D.settings.pickyOff;
 // Return on the keyboard: the next box if there is one, otherwise the next question.
 function fk_suKey(ev) {
   if (ev.key !== "Enter") return; ev.preventDefault();
@@ -30,5 +37,6 @@ function fk_setupOpen(fromTop) {
   const s = SU(); delete s.put; if (fromTop) { delete s.at; delete s.cal; }   // run again: only an answer given this time counts
   const end = () => { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; rb_tabs(); save(); tab("home"); };
   wizOpen({ id: "setup", laterL: "Skip setup", steps: FK_SETUP, at: id => { SU().at = id; suKeep(); }, later: end,
-    done() { const c = SU().cal; end(); if (c === "apple") calStart(); else if (c === "paper" && !D.gigs.length) gigForm(); } }, s.at);
+    done() { const c = SU().cal, t = FK_T; FK_T = ""; end(); if (t === "full" || t === "quick") return tourStart(t);   // the tour first: Home's first card still leads to the calendar or the first gig
+      if (c === "apple") calStart(); else if (c === "paper" && !D.gigs.length) gigForm(); } }, s.at);
 }

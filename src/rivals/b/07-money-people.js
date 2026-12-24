@@ -17,7 +17,7 @@ function rb_money(o) {
   else if (pays.length) h += `<div class="card pad rb-quietline" id="owes">${ICON.check}<span class="grow">Nobody owes you anything.</span></div>`;
   if (o.owedFirst) h += first;
   const band = rb_on("splits") && gs.some(g => g.act !== "solo" && +g.pay && Math.round(takeHome(g)) !== Math.round(+g.pay));   /* the bars are your take-home; these two are the whole gig pay, so they say so */
-  const tiles = pays.length || ahead ? `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Came in, ${y}</div><div class="v num">${money(yr.reduce((a, p) => a + +p.amount, 0))}</div><div class="s">${plural(yr.length, "payment")}${band ? " · gig pay" : ""}</div></div><div class="tile gl-gray"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">${band ? "Gig pay · not in yet" : "Not in yet"}</div></div></div>` : "";
+  const tiles = pays.length || ahead ? `<div class="tiles" id="m_tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Came in, ${y}</div><div class="v num">${money(yr.reduce((a, p) => a + +p.amount, 0))}</div><div class="s">${plural(yr.length, "payment")}${band ? " · gig pay" : ""}</div></div><div class="tile gl-gray"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div><div class="s">${band ? "Gig pay · not in yet" : "Not in yet"}</div></div></div>` : "";
   if (!o.tilesLow) h += tiles;
   if (rb_on("invoices")) {
     const MN = moneyNeeds(gs), wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length, send = MN.filter(x => x.key.startsWith("inv:")); rb_fillNeeds(MN);
@@ -31,7 +31,7 @@ function rb_money(o) {
   const blank = VG().filter(g => counts(g) && g.date < t && !+g.pay && !(g.skip && g.skip.pay)).length;
   if (blank) h += `<div class="card pad rb-quietline"><span class="grow">${plural(blank, "played gig")} with no pay written down.</span><button class="btn2 sm" onclick="${rb_freshGigs().length ? "batchFill()" : "needSheet('pay')"}">Fill in</button></div>`;
   if (o.tilesLow) h += tiles;
-  if (pays.length) h += sec("Recent payments") + `<div class="card">${capList("pays", pays.slice(0, 50).map(payRow))}</div><div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div>`;
+  if (pays.length) h += sec("Recent payments", "", "", "m_pays") + `<div class="card">${capList("pays", pays.slice(0, 50).map(payRow))}</div><div class="btns" style="margin-top:16px"><button class="btn2" id="m_tax" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div>`;
   else if (!D.gigs.length) h += firstGig();
   else if (!owing.length && !blank) h += `<div class="card pad" style="margin-top:12px"><p style="margin:0">Mark a gig paid and it shows up here.</p></div>`;
   return h + (sw ? "</div></div>" : "");

@@ -42,8 +42,8 @@ const rb_quietRow = ({ c, s }) => `<div class="row rb-q"><button class="row-in g
 function rb_oweRow(g) {
   const c = rb_on("clients") && client(g.clientId), n = diff(today(), g.date), late = isLate(g) && rb_on("invoices") ? diff(today(), dueDate(g)) : 0;
   const when = n === 1 ? "Last night" : n < 7 ? fdate(g.date) : `${fshort(g.date)}, ${rb_ago(g.date)}`;
-  return `<div class="rb-owe"><button class="rb-owe-t" onclick="openGig('${g.id}')"><span class="grow"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2">${when}${late ? ` · <b class="rb-late">${plural(late, "day")} late</b>` : rb_stands(g)}</span></span><b class="num">${money(owed(g))}</b></button>
-    <div class="btns"><button class="btn2" onclick="rb_nudge('${g.id}')">${g.nudged ? `${ICON.check} Nudged ${g.nudged === today() ? "today" : fshort(g.nudged)}` : `${ICON.msg} Nudge`}</button><button class="btn" onclick="rb_paid('${g.id}')">Got paid</button></div></div>`;
+  return `<div class="rb-owe ow" data-id="${g.id}" data-ow="1"><button class="rb-owe-t" onclick="openGig('${g.id}')"><span class="grow"><span class="t1 ell">${esc(c ? c.name : g.title)}</span><span class="t2">${when}${late ? ` · <b class="rb-late">${plural(late, "day")} late</b>` : rb_stands(g)}</span></span><b class="num">${money(owed(g))}</b></button>
+    <div class="btns"><button class="btn2" onclick="rb_nudge('${g.id}')">${g.nudged ? `${ICON.check} Nudged ${g.nudged === today() ? "today" : fshort(g.nudged)}` : `${ICON.msg} Nudge`}</button><button class="btn ow-go" onclick="rb_paid('${g.id}')">Got paid</button></div>${OWX}</div>`;
 }
 // Not late: say why not, so a two-month-old gig without "days late" isn't a puzzle. Only where invoices are tracked.
 const rb_stands = g => !rb_on("invoices") || diff(today(), g.date) < 7 ? "" : g.invoice && g.invoice.sentAt ? ` · due ${fshort(dueDate(g))}` : g.invoice && (g.invoice.auto || g.invoice.manual) ? " · waiting on their payment" : " · no invoice sent yet";

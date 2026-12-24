@@ -3,8 +3,8 @@
 if (!D.settings.splitV) { D.gigs.forEach(g => delete g.splitLock); D.settings.splitV = 1; }
 linkInit();
 syncSplits(); tidyLocks();
-tipWatch();
 vBoot();
+tipWatch();   // after the pieces: some replace the functions he watches
 if (!vResume()) render();
 if (setupDue()) setupOpen();
 if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });

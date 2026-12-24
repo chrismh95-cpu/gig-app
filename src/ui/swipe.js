@@ -76,17 +76,22 @@ function swEnd(e, cancel) {
   bar.querySelectorAll("button")[i + d].click();
   slideIn(swCard(document.getElementById(S.zid)), d * W + S.dx + S.cb);
 }
-// ---- Who owes you: swipe a row left and its Mark paid button grows over it. Far enough (it says so) and letting go marks it paid. ----
-let OW = null;   // { id, b, row, x, y, w0, axis, on }
+// ---- Who owes you: swipe a row left and its button grows over it. Far enough (it says so) and letting go does what the button does. ----
+// Two kinds of row (.ow[data-id]). The pages that ship: Got paid, which asks how. The row has data-ow and ends with OWX, a strip that
+// grows in from the right edge; letting go runs rb_paid, the same as a tap on its Got paid button (.ow-go).
+// The pages from before v0.58: Mark paid, written down on the spot. There .ow-b is the button itself and it's the thing that grows.
+const OWX = `<span class="ow-x" aria-hidden="true"><span>${ICON.check}<i> Got paid</i></span></span>`;
+let OW = null;   // { id, b, row, x, y, w0, axis, on, ask }
+const owSay = (o, t) => { o.b.firstElementChild.lastChild.textContent = t; };
 addEventListener("touchstart", e => {
   if (OW && OW.axis === "x") return; OW = null; const r = e.target.closest && e.target.closest(".ow:not(.paid)"); if (!r || e.touches.length !== 1) return;
-  const t = e.touches[0], b = r.querySelector(".ow-b"); if (t.clientX < 20) return; OW = { id: t.identifier, row: r, b, x: t.clientX, y: t.clientY, w0: b.offsetWidth, axis: "", on: false };
+  const t = e.touches[0], ask = !!r.dataset.ow, b = r.querySelector(ask ? ".ow-x" : ".ow-b"); if (!b || t.clientX < 20) return; OW = { id: t.identifier, row: r, b, x: t.clientX, y: t.clientY, w0: ask ? 0 : b.offsetWidth, axis: "", on: false, ask };
 }, { passive: true });
 addEventListener("touchmove", e => {
   const o = OW, t = o && [...e.touches].find(t => t.identifier === o.id); if (!t) return; const dx = o.x - t.clientX, dy = t.clientY - o.y;
   if (!o.axis && Math.hypot(dx, dy) > 8) { o.axis = Math.abs(dx) > Math.abs(dy) * 1.15 && dx > 0 ? "x" : "y"; if (o.axis === "x") { ft = null; o.b.style.transition = "none"; o.row.classList.add("go"); } }
   if (o.axis !== "x") return; const W = o.row.offsetWidth; o.b.style.width = Math.max(o.w0, Math.min(W, o.w0 + dx)) + "px";
-  const on = dx > W * .3; if (on !== o.on) { o.on = on; o.row.classList.toggle("sure", on); o.b.firstElementChild.lastChild.textContent = on ? " Let go: paid" : " Mark paid"; }
+  const on = dx > W * .3; if (on !== o.on) { o.on = on; o.row.classList.toggle("sure", on); owSay(o, on ? (o.ask ? " Let go: got paid" : " Let go: paid") : o.ask ? " Got paid" : " Mark paid"); }
 }, { passive: true });
 // Rows you've let go of. They're written down once no finger is on the list, so swiping one after another never redraws under you.
 let OWQ = [], OWT = 0;
@@ -94,8 +99,10 @@ function owFlush(now) { clearTimeout(OWT); if (!OWQ.length) return; if (OW && no
 addEventListener("pagehide", () => owFlush(true));
 function owEnd(e, cancel) {
   const o = OW; if (!o || e && [...e.touches].some(t => t.identifier === o.id)) return; OW = null; if (o.axis !== "x") return;
-  o.b.style.transition = ""; const id = o.row.dataset.id; if (!cancel && o.on && o.row.isConnected) { o.b.style.width = "100%"; o.b.firstElementChild.lastChild.textContent = " Paid"; o.row.classList.add("paid"); OWQ.push(id); clearTimeout(OWT); OWT = setTimeout(owFlush, 260); return; }
-  o.b.style.width = ""; o.row.classList.remove("go", "sure"); o.b.firstElementChild.lastChild.textContent = " Mark paid";
+  o.b.style.transition = ""; const id = o.row.dataset.id, did = !cancel && o.on && o.row.isConnected;
+  if (did && !o.ask) { o.b.style.width = "100%"; owSay(o, " Paid"); o.row.classList.add("paid"); OWQ.push(id); clearTimeout(OWT); OWT = setTimeout(owFlush, 260); return; }
+  o.b.style.width = ""; o.row.classList.remove("go", "sure"); owSay(o, o.ask ? " Got paid" : " Mark paid");
+  if (did) rb_paid(id);   // the finger is off: "How did they pay?" opens, as it does from the button
 }
 addEventListener("touchend", e => owEnd(e)); addEventListener("touchcancel", () => owEnd(null, true));
 addEventListener("touchend", e => swEnd(e));

@@ -49,7 +49,8 @@ const vPick = a => { const l = vLineup(a); return l.includes(VPICKS[a]) ? VPICKS
 const vLetter = (a, c) => "ABCDEFGH"[vLineup(a).indexOf(c)] || "?";
 const vPiece = a => { const c = vPick(a); return c === "0" ? null : VPIECES[a][c]; };
 const vRunning = (a, c) => vPick(a) === c;
-const vChanged = () => Object.keys(VAREAS).some(a => vPick(a) !== "0");   // is any part of the app not today's?   // is this area on that code right now?
+const vChanged = () => Object.keys(VAREAS).some(a => vPick(a) !== "0");
+const vShipped = () => vWorld() === VMAIN.code && Object.keys(VAREAS).every(a => vPick(a) === vLineup(a)[0]);   // exactly what a phone gets: nothing picked anywhere   // is any part of the app not today's?   // is this area on that code right now?
 function vBoot() {
   lookBoot();
   try { VPICKS = JSON.parse(localStorage.getItem(PICK_KEY)) || {}; } catch (e) { VPICKS = {}; }
@@ -66,9 +67,9 @@ function vBoot() {
     (p.needs || []).forEach(n => { const run = (VPIECES[n] || {})[vPick(n)] || {}, own = (VPIECES[n] || {})[c] || {}; if (vPick(n) !== c && run.like !== c && own.like !== vPick(n) && !(run.like && run.like === own.like)) console.error(`piece ${c}/${a} needs ${c}/${n}, which isn't vRunning`); });
   });
   Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
-  // Picky's tips and tours describe today's app. Off for the testers, and wherever any page isn't today's (they'd point at things that moved).
-  // v0.58: his words (ui/walks.js) still point at today's pages, so he sits this version out. Nothing of his is drawn, started or ticked off.
-  if (JUDGE || vChanged()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; window.pickyHelp = () => {}; window.tipDid = () => {}; window.slowTip = () => {}; document.documentElement.classList.add("v-notips"); }
+  // Picky's words (ui/walks.js) are written for the app exactly as it ships. Off for the testers, and in every other version or mix
+  // (a locked preview's A · B · C picks, the pages from before v0.58): there he'd point at things that aren't where he says.
+  if (JUDGE || !vShipped()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; window.pickyHelp = () => {}; window.tipDid = () => {}; window.slowTip = () => {}; document.documentElement.classList.add("v-notips"); }
 }
 // ---- Looks: the whole app in another skin. Like light or dark: this phone only, the same on every page of every version. ----
 // A look is one stylesheet scoped to html[data-look=<code>] and one look("<code>", { … }) line, both in src/rivals/_looks/.

@@ -139,10 +139,10 @@ function tipDone(k) { tipOff(k); guideTip(1); }
 // You did what the card is about on your own: it won't come up again. (DOES in walks.js says what counts.)
 function tipDid(k) { if (tipsOff()[k]) return; tipOff(k); if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
 function tipWatch() {
-  Object.entries(DOES).forEach(([f, k]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
-    const nu = !tipsOff()[k], sv = /save/i.test(f) && nu, n = sv && layers().length, d = sv && store(); tipDid(k); const r = was.apply(this, arguments);
+  Object.entries(DOES).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
+    const nu = [].concat(ks).filter(k => !tipsOff()[k]), sv = /save/i.test(f) && nu.length, n = sv && layers().length, d = sv && store(); nu.forEach(tipDid); const r = was.apply(this, arguments);
     // A Save that was turned down (a name missing) isn't done: the card comes back.
-    if (sv && layers().length === n && store() === d) { const o = tipsOff(); delete o[k]; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
+    if (sv && layers().length === n && store() === d) { const o = tipsOff(); nu.forEach(k => delete o[k]); localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
     return r;
   }; });
 }
