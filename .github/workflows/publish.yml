@@ -39,6 +39,8 @@ jobs:
   touch:
     runs-on: ubuntu-latest
     strategy:
+      # One group failing doesn't stop the others: every problem shows in one run. Nothing is published unless all pass.
+      fail-fast: false
       matrix:
         include:
           - { name: cards, args: 'tests/touch/gestures.test.ts -t "^(gig card|switch bars|sheets|reel cards|lists inside|the gig page|more time|reels outside|linked gigs)"' }

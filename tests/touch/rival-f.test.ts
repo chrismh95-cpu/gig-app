@@ -144,7 +144,7 @@ test("the gig page says each money number once, and the split, the players and t
   await tap("details.fk-row > summary"); expect(await js("document.querySelector('details.fk-row').open")).toBe(true); expect(await text("details.fk-row")).toContain("Edit split");
   await js("save()"); await ph.wait(150); expect(await js("document.querySelector('details.fk-row').open")).toBe(true);
   await tap("details.fk-top > summary", "Who's playing"); expect(await text("details.fk-top[open]")).toMatch(/\(you\)/);
-  expect(await js("document.documentElement.scrollHeight")).toBeLessThan(process.env.WIDE ? 2700 : 2600); await sound("leader's gig");   // wider letters wrap a few more lines
+  expect(await js("document.documentElement.scrollHeight")).toBeLessThan(2700); await sound("leader's gig");   // 2553 here, 2601 in the wider font GitHub's test machine uses (it has no WIDE switch set, so one mark for both)
   await ph.close(); await as("B"); await js("openGig(VG().filter(g => g.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0].id)"); await ph.wait(200);
   expect(await js("document.documentElement.scrollHeight")).toBeLessThan(1250); expect(await text()).not.toMatch(/Getting paid|Fun stats|Who's playing/); await sound("drummer's gig");
 }, 60000);
