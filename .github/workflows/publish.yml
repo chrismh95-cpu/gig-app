@@ -47,7 +47,7 @@ jobs:
           - { name: gestures-rest, args: 'tests/touch/gestures.test.ts -t "^(?!gig card|switch bars|sheets|reel cards|lists inside|the gig page|more time|reels outside|linked gigs)"' }
           - { name: keyboard-tab, args: 'tests/touch/keyboard.test.ts -t "the tab way"' }
           - { name: keyboard-rest, args: 'tests/touch/keyboard.test.ts -t "^(?!.*the tab way)"' }
-          - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts" --exclude "**/setup.test.ts" --exclude "**/keep.test.ts" --exclude "**/walks.test.ts" --exclude "**/picky.test.ts" --exclude "**/old-money.test.ts" --exclude "**/scroll.test.ts" --exclude "**/main.test.ts" --exclude "**/rival-*.test.ts" --exclude "**/mix.test.ts" --exclude "**/storage.test.ts" --exclude "**/dev.test.ts" --exclude "**/madecal.test.ts" --exclude "**/jobs.test.ts" --exclude "**/looks.test.ts"' }
+          - { name: everything-else, args: '--exclude "**/gestures.test.ts" --exclude "**/keyboard.test.ts" --exclude "**/setup.test.ts" --exclude "**/keep.test.ts" --exclude "**/walks.test.ts" --exclude "**/picky.test.ts" --exclude "**/old-money.test.ts" --exclude "**/scroll.test.ts" --exclude "**/crowd.test.ts" --exclude "**/main.test.ts" --exclude "**/rival-*.test.ts" --exclude "**/mix.test.ts" --exclude "**/storage.test.ts" --exclude "**/dev.test.ts" --exclude "**/madecal.test.ts" --exclude "**/jobs.test.ts" --exclude "**/looks.test.ts"' }
           - { name: keep, args: 'tests/touch/keep.test.ts' }
           - { name: scroll-one, args: 'tests/touch/scroll.test.ts -t "cards|walkthrough"' }
           - { name: scroll-two, args: 'tests/touch/scroll.test.ts -t "^(?!.*(cards|walkthrough))"' }
@@ -59,6 +59,7 @@ jobs:
           - { name: picky, args: 'tests/touch/picky.test.ts tests/touch/old-money.test.ts' }
           - { name: setup, args: 'tests/touch/setup.test.ts' }
           - { name: main, args: 'tests/touch/main.test.ts' }
+          - { name: crowd, args: 'tests/touch/crowd.test.ts' }
           - { name: frankenstein, args: 'tests/touch/rival-f.test.ts' }
           - { name: your-call, args: 'tests/touch/rival-b.test.ts' }
           - { name: other-versions, args: 'tests/touch/rival-a.test.ts tests/touch/rival-c.test.ts' }

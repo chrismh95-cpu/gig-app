@@ -17,7 +17,7 @@ function rb_more() {
   const hide = (k, h) => `<div class="rb-tile${k === "coach" ? " wide" : ""}">${h}${rb_dots(k, "", rb_thing(k)[2])}</div>`;
   if (rb_on("coach")) { const c1 = D.coach && D.coach.quiz && nextUp(1)[0]; h += hide("coach", `<button class="mtab wide" onclick="tab('coach')">${picky("hi", 52, true)}<span class="grow"><span class="t1" style="display:block">Coach</span><span class="t2" style="display:block">${c1 ? "Next: " + c1.m.t : "Get gigs, and get asked back"}</span></span></button>`); }
   const mk = [rb_on("flyers") && hide("flyers", mt("flyers", "Flyers", nFl ? `${plural(nFl, "gig")} could use one` : "", 0)), rb_on("marketing") && hide("marketing", mt("marketing", "Follow-up", nMk ? `${nMk} to check in with` : "", nMk))].filter(Boolean);
-  h += mk.join("") + mt("admin", "Needs you", nAll ? "" : "All caught up", nAll) + mt("profile", "Profile", "") + mt("options", "Options", [lookNow() && lookNow().dark === "always" ? "Look" : "Dark mode", vShipped() && "Picky", rb_on("tiers") && "tiers", rb_on("splits") && "pay splits"].filter(Boolean).join(", "), 0, " slim") + mt("settings", "Settings", "Sign-in, calendar, your data", 0, " slim") + `</div>`;
+  h += mk.join("") + mt("admin", "Needs you", nAll ? "" : "All caught up", nAll) + mt("profile", "Profile", "") + mt("options", "Options", ["Looks", !(lookNow() && lookNow().dark === "always") && "dark mode", vShipped() && "Picky", rb_on("tiers") && "tiers"].filter(Boolean).join(", "), 0, " slim") + mt("settings", "Settings", "Sign-in, calendar, your data", 0, " slim") + `</div>`;
   if (!rb_simple()) h += (rb_V.more().match(/<details class="soonbox">[\s\S]*?<\/details>/) || [""])[0];
   return h + `<p class="hint" style="text-align:center;margin-top:20px">Gig App · ${PREVIEW ? "preview, stays on" : "draft"} ${VERSION}</p>`;
 }
@@ -37,7 +37,7 @@ function rb_track() {
   const lv = D.settings.level || "advanced", drum = rb_simple();
   const row = ([k, a, n, sub]) => { const on = rb_on(k), p = RB_NEEDS[k], tk = on ? rb_takes(k) : [], w = p && !rb_own(p) ? `Turns ${rb_thing(p)[2].toLowerCase()} on too` : tk.length ? `${sub}. Off takes ${rb_list(tk)} with it` : sub; return `<label class="check rb-sw" id="tr_${k}"><div class="grow"><div class="t1">${n}</div><div class="t2">${w}</div></div><span class="switch" style="--c:var(--t-${a})"><input type="checkbox" role="switch" aria-label="${n}" ${on ? "checked" : ""} onchange="rb_flip('${k}',this.checked)"><i></i></span></label>`; };
   const pre = (k, t, s) => `<button type="button" class="rb-pre${lv === k ? " on" : ""}" aria-pressed="${lv === k}" onclick="rb_prePick('${k}')"><b>${t}</b><span>${s}</span></button>`;
-  let h = moreTop("What I track") + `<div class="rb-pres">${pre("simple", "Drummer Mode", "The gig, the pay, who called")}${pre("advanced", "Manager Mode", "Everything")}</div>`;
+  let h = moreTop("What I track") + `<div class="rb-pres">${pre("simple", "Drummer Mode", "The gig, the pay, who called")}${pre("advanced", "Manager Mode", "Everything")}</div><p class="hint rb-c" style="margin-top:8px">Drummer Mode is for those who need things a little more… simple.</p>`;
   const off = rb_things().filter(x => ui.rbOff.includes(x[0])), hid = rb_hidden(); let after = "";
   if (off.length) h += `<div id="rb_offs">${sec("Turned off")}</div><div class="card rb-sws">${off.map(row).join("")}</div>`;
   if (hid.length) h += `<div id="rb_hid">${sec("Hidden for now")}</div><div class="card">${hid.map(([id, n, d]) => `<div class="row"><div class="grow"><div class="t1">${esc(n)}</div><div class="t2">Back ${fdate(d)}</div></div><button class="btn2 sm" data-id="${esc(id)}" onclick="rb_unhide(this.dataset.id)">Show now</button></div>`).join("")}</div>`;
@@ -64,8 +64,9 @@ const rb_offPage = (k, was) => (...a) => rb_on(k) ? was(...a) : moreTop(rb_thing
 // ---- The taskbar follows what you track. It's only ever rebuilt as the app opens, or as you leave What I track. ----
 const RB_TABS = TABS.slice();
 function rb_tabs() { const no = { money: !rb_on("pay") && !rb_on("expenses"), people: !rb_lists().length }; TABS.splice(0, TABS.length, ...RB_TABS.filter(x => !no[x[0]])); }
-let RB_HERE = "";
+let RB_HERE = "", RB_D = null;   // RB_D = the data the taskbar was built from
 function rb_moved(here) {
+  if (RB_D !== D) { if (RB_D) rb_tabs(); RB_D = D; }   // the whole data was swapped (another phone's changes, a backup): what's tracked may have changed with it
   if (RB_HERE === "track" && here !== "track") { rb_tabs(); ui.rbOff = null; }
   if (here !== "home") ui.rbOrder = null;
   if (RB_U && RB_U.at !== nav.tab) rb_undoEnd();   // Undo belongs to the page it was raised on

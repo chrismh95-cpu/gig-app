@@ -1,7 +1,7 @@
 # Looks
 
-A look is the whole app in another skin: like light and dark, but with personality. Picked on the Dev page (previews only), kept
-on this phone only. **Everything stays in the same place and works the same way.** A look changes color, type, shape, texture,
+A look is the whole app in another skin: like light and dark, but with personality. Picked in Options or on the startup's last screen (since v0.60;
+also on the Dev page in previews), kept on this phone only. **Everything stays in the same place and works the same way.** A look changes color, type, shape, texture,
 icons, small motion and how the app talks. Nothing else.
 
 ## What a look is made of
@@ -48,7 +48,8 @@ one is on.
 8. **No hard horizontal lines** across the page. Never a box that scrolls on its own. Nothing wider than the screen.
 9. **How it talks (`voice`)** is whole lines only: `{ "the exact line the app says": "the same thing, its way" }`. The line must
    mean exactly the same and be about as long. Second person. Proper Case stays for names. The settled words never change: band,
-   take-home, gig pay, Invoicing, Go to, Needs you. Never rude to the person, never a joke about money they're owed that could
+   take-home, gig pay, Invoicing, Go to, Needs you, and anything Picky
+   names (Coming up, Been a while, a button he quotes). Never rude to the person, never a joke about money they're owed that could
    read as wrong information, nothing a client would see (messages and invoices are not the app talking). Find lines by reading
    the pages (`innerText`), not by guessing: a key that isn't on a page does nothing. 30 to 60 good lines beat 200.
 10. **Icons** (optional): `icons: { name: "<svg …>" }` swaps entries of `ICON` (`src/ui/icons.js`). Same size, same meaning.

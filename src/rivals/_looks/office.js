@@ -28,17 +28,12 @@ look("office", {
     "No one to chase. Clients show up here when their campaign says it's time.": "No one to call on. Clients appear here when their campaign says it's time.",
     // Home and Money
     "not in yet": "still outstanding",
-    "Coming up": "Upcoming",
-    "Coming up, on Home": "Upcoming, on Home",
-    "Been a while": "Worth a check-in",
-    "Been a while, on Home": "Worth a check-in, on Home",
     "Not in yet": "Not yet received",
     "Recent payments": "Latest payments",
     "Mark a few paid at once ›": "Mark several paid at once ›",
     "Payments count in the month they came in, which isn't always the month you played.": "Payments count in the month they arrive, not always the month you played.",
     // A gig, a client, a venue
     "Still to get": "Still to collect",
-    "Part of it": "Part payment",
     "Add notes": "Add a note",
     "They pay without an invoice from me": "They pay without needing an invoice",
     "Tap when you've reached out": "Tap once you've been in touch",

@@ -7,9 +7,13 @@
 .ov.under>.sheet{transform:scale(.94) translateY(-12px);filter:brightness(.92);border-radius:24px}
 @media (prefers-reduced-motion:no-preference){.ov.enter{animation:ovin .22s ease-out both}.ov.enter>.sheet{animation:sheetin .34s cubic-bezier(.2,.9,.25,1) both}}
 @keyframes ovin{from{background:rgba(20,20,28,0)}}@keyframes sheetin{from{transform:translateY(100%)}}
-/* The main button of a sheet floats at the bottom while you scroll, so it's always one tap away. */
-.sbtn{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:3;width:100%;margin-top:18px;box-shadow:0 8px 22px rgba(20,20,40,.22)}
-.sbar{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:var(--bar,rgba(242,242,245,.86));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
+/* The main button of a sheet floats at the bottom while you scroll, so it's always one tap away.
+   bottom is 0, always: a sticky box is measured from inside the sheet's own bottom padding, which already leaves room for the home bar.
+   Any more than 0 lifts the button off its spot and over the line above it, even with nothing to scroll (v0.60; tests/touch/crowd.test.ts). */
+.sbtn{position:sticky;bottom:0;z-index:3;width:100%;margin-top:18px;box-shadow:0 8px 22px rgba(20,20,40,.22)}
+/* While there's more below, it fades out above the button instead of being cut in half by it. It only fills the button's own top margin. */
+.sheet .sbtn::before{content:"";position:absolute;left:-2px;right:-2px;bottom:100%;height:18px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.sbar{position:sticky;bottom:0;z-index:3;margin:16px -8px 0;padding:8px;border-radius:20px;background:var(--bar,rgba(242,242,245,.86));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(0,0,0,.04),0 8px 22px rgba(20,20,40,.12)}
 /* Press feedback: everything you can tap gives a little. */
 .btn,.btn2,.chip,.plus,.tile,.seg button{transition:transform .15s ease-out,background-color .15s,box-shadow .15s}
 .btn:active,.btn2:active,.chip:active,.plus:active,.tile:active{transform:scale(.96)}
@@ -64,7 +68,7 @@ body:has(#sheet .ov) .toast{top:calc(var(--vvt,0px) + env(safe-area-inset-top) +
 /* Sort assistant: the "AI not sure" chip is loud while anything still waits on you (yellow = waiting on someone), and the step 2 button can't be missed. */
 .chip.ask{background:var(--yellow);color:var(--ink);font-weight:800;box-shadow:0 0 0 2px var(--ink)}
 .chip.ask.on{background:var(--fill,var(--ink));color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
-.impgo{width:100%;margin-top:16px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));min-height:54px;font-size:16px;box-shadow:0 0 0 4px var(--surf,#fff),0 10px 26px rgba(0,0,0,.3)}
+.impgo{width:100%;margin-top:16px;position:sticky;bottom:0;min-height:54px;font-size:16px;box-shadow:0 0 0 4px var(--surf,#fff),0 10px 26px rgba(0,0,0,.3)}
 .impgo:disabled{opacity:1;background:var(--edge,#C9C9D0)}
 .pencil.sm{width:30px;height:30px;border-radius:10px;margin-top:-2px}.pencil.sm svg{width:15px;height:15px}
 /* Needed boxes: a small * by the label; red with a reason when left empty. */

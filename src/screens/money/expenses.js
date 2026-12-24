@@ -12,7 +12,7 @@ const kindRow = (t, sub, n, fn, id = "") => `<button class="row"${id ? ` id="${i
 function expensesView() {
   const y = today().slice(0, 4), t = today(), rows = costRows(y + "-01-01", y + "-12-31"), spent = costSum(rows), by = k => costSum(rows.filter(x => x.cat === k)), ml = mileage(y);
   const kept = VG().filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0) - spent;
-  let h = night(`<div class="top"><h1>Money</h1></div>`) + moneySide();
+  let h = night(`<div class="top">${topTitle("Money")}</div>`) + moneySide();
   h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-gray"><div class="k">Spent in ${y}</div><div class="v num">${money(Math.round(spent))}</div><div class="s">${rows.length} expense${rows.length === 1 ? "" : "s"}</div></div><div class="tile ${kept >= 0 ? "gl-green" : "gl-red"}"><div class="k">Left over</div><div class="v num">${kept < 0 ? "−" : ""}${money(Math.abs(Math.round(kept)))}</div><div class="s">your take-home, minus this</div></div></div>`;
   h += `<button class="btn" id="x_add" style="width:100%;margin-top:14px" onclick="expForm()">+ Add an expense</button>`;
   h += `<div id="x_where">${sec("Where it goes", y)}</div><div class="card">` +

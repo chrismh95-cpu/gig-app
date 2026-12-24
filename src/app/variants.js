@@ -88,6 +88,10 @@ const lookVoiceOn = () => lsGet("gig-app-look-voice") !== "off";
 function lookSet(code, re = true) {
   const l = LOOKS.find(x => x.code === code); lsSet("gig-app-look", l ? code : null); lsSet("gig-app-look-dark", l && l.dark === "always" ? "1" : null); if (re) reopen();
 }
+// The four to pick from, side by side (Options, and small on the last screen of the startup).
+const lookPick = () => { const l = lookNow(), cur = l ? l.code : ""; return `<div class="lk-pick" role="group" aria-label="Look">${[{ code: "", label: "Standard", sw: ["#18233D", "#2F6A9E", "#B34A08", "#237347"] }, ...LOOKS].map(x => `<button type="button" class="${x.code === cur ? "on" : ""}" data-lk="${x.code}" aria-pressed="${x.code === cur}" onclick="lookTap('${x.code}')"><span class="lk-sw" aria-hidden="true">${x.sw.map(c => `<i style="background:${c}"></i>`).join("")}</span>${x.label}</button>`).join("")}</div>`; };
+function lookTap(code) { const l = lookNow(); if ((l ? l.code : "") === code) return; leaveBox(); owFlush(true); lookSet(code); }
+function lookTalkSet(k) { if ((lookVoiceOn() ? "on" : "off") === k) return; lsSet("gig-app-look-voice", k === "off" ? "off" : null); leaveBox(); reopen(); }
 // The phone's own bar wears the top's color. Runs when the app opens and whenever light or dark changes.
 function lookTop() {
   const l = lookNow(), m = document.querySelector('meta[name="theme-color"]'); if (!m) return;

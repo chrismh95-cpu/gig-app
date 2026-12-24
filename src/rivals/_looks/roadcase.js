@@ -41,8 +41,6 @@ look("roadcase", {
     "Payments count in the month they came in, which isn't always the month you played.": "Money counts in the month it showed up, which isn't always the month you played.",
     "Your data is only on this phone": "Your stuff is only on this phone",
     "Don't ask me again about what I leave blank": "Quit asking about what I leave blank",
-    "Dark mode": "Looks",
-    "Dark mode, Picky": "Looks, Picky",
     // Coach
     "Tell me where you're at and I'll tell you what to work on. Two minutes, mostly tapping.": "Tell me where you're at, I'll tell you what to fix. Two minutes, mostly tapping.",
     "Finding gigs and asking for them": "Finding gigs and daring to ask",

@@ -18,7 +18,10 @@ const look = () => js(`(()=>{const T=TOUR; if(!T) return null; const s=T.steps[T
   const names=Object.values(TABNAME), plain=[...p.querySelector("p").childNodes].filter(n=>n.nodeType===3||n.nodeName==="B"&&!n.classList.contains("tn")).map(n=>n.nodeName==="B"?" ":n.textContent).join(""), bare=names.filter(n=>new RegExp("(^|[^\\w‹])"+n+"(?!\\w)").test(plain)); if(bare.length) o.bad.push("a tab's name doesn't stand out: "+bare.join(", ")); if(/—/.test(plain)) o.bad.push("a dash in his words");
   const offw=[["invoices",/invoic/i],["expenses",/expens/i],["flyers",/flyer/i],["tiers",/\\btiers?\\b/i],["splits",/\\bsplit/i]].filter(([k,re])=>!rb_on(k)&&re.test(plain)).map(x=>x[0]); if(offw.length) o.bad.push("he talks about something that's switched off: "+offw.join(", "));
   if(!e){o.bad.push("nothing there: "+o.at);return o}
-  const r=(b=>e.dataset.call?new DOMRect(b.x,b.y-10,b.width,b.height+10):b)(e.getBoundingClientRect()), g=q&&q.getBoundingClientRect(), pad=e.closest("#tabs")?0:e.getBoundingClientRect().height<34?7:4; if(n!==1) o.bad.push(n+" lines"); else if(Math.abs(g.left-(r.left-pad))>1.5||Math.abs(g.top-(r.top-pad))>1.5||Math.abs(g.width-r.width-pad*2)>1.5||Math.abs(g.height-r.height-pad*2)>1.5) o.bad.push("line is off by "+[g.left-r.left,g.top-r.top,g.width-r.width,g.height-r.height].map(Math.round));
+  const r=e.getBoundingClientRect(), g=q&&q.getBoundingClientRect(), pad=e.closest("#tabs")?0:e.getBoundingClientRect().height<34?7:4; if(n!==1) o.bad.push(n+" lines"); else if(Math.abs(g.left-(r.left-pad))>1.5||Math.abs(g.top-(r.top-pad))>1.5||Math.abs(g.width-r.width-pad*2)>1.5||Math.abs(g.height-r.height-pad*2)>1.5) o.bad.push("line is off by "+[g.left-r.left,g.top-r.top,g.width-r.width,g.height-r.height].map(Math.round));
+  // The line never runs through words (a label on a card's top edge is drawn again on top of it: .tr-tag).
+  if(g&&!e.closest("#tabs,.selfix")){const w=4,E=[[g.left,g.top,g.right,g.top+w],[g.left,g.bottom-w,g.right,g.bottom],[g.left,g.top,g.left+w,g.bottom],[g.right-w,g.top,g.right,g.bottom]],T=document.createTreeWalker(e.closest(".sheet")||document.querySelector("#app"),NodeFilter.SHOW_TEXT),R=document.createRange(),hits=[];
+    while(T.nextNode()){const t=T.currentNode;if(!t.nodeValue.trim()||t.parentElement.closest(".tring,style,script,option"))continue;R.selectNodeContents(t);for(const c of R.getClientRects()){const k=c.height*.24;if(E.some(z=>Math.min(z[2],c.right)-Math.max(z[0],c.left)>2&&Math.min(z[3],c.bottom-k)-Math.max(z[1],c.top+k)>1&&(h=>h&&(h===t.parentElement||t.parentElement.contains(h)))(document.elementFromPoint((Math.min(z[2],c.right)+Math.max(z[0],c.left))/2,(Math.min(z[3],c.bottom)+Math.max(z[1],c.top))/2)))){hits.push(t.nodeValue.trim().slice(0,30));break}}} if(hits.length) o.bad.push("the line runs through: "+hits.slice(0,3).join(" / "));}
   const vis=Math.min(r.height,56), top=Math.max(r.top,0); if(r.top<-1||top+vis>innerHeight+1) o.bad.push("off the screen at "+Math.round(r.top));
   if(!(r.top+vis<=pr.top+1||r.top>=pr.bottom-1)) o.bad.push("under his card: "+[r.top,r.bottom,pr.top,pr.bottom].map(Math.round)); if(pr.top<0||pr.bottom>innerHeight||pr.left<0||pr.right>innerWidth) o.bad.push("his card is off the screen");
   const x=r.left+r.width/2, y=Math.min(r.top+r.height/2,r.top+160,pr.top>r.top?pr.top-8:1e9), hit=document.elementFromPoint(x,y); o.x=x;o.y=y; if(o.task&&!(hit&&(e.contains(hit)||hit.contains(e)&&hit.closest("label,button")))) o.bad.push("something else is on top: "+(hit&&hit.outerHTML.slice(0,80)));
@@ -82,11 +85,11 @@ const T = { said: [] as string[] };
 describe("the whole-app tour", () => {
   // The tour only goes where this phone's app goes: the tabs on its taskbar, the lists it keeps, the money it tracks.
   const WORLDS: [string, string, string, RegExp[], RegExp][] = [
-    ["iPhone 14", "Manager Mode", "", [/Look at the taskbar: People is lit/, /Got paid/, /You're on Income. Tap Expenses/, /Clients have a page too/], /look down|down there/i],
+    ["iPhone 14", "Manager Mode", "", [/Look at the taskbar: People is lit/, /Got paid/, /You're on Income. Tap Expenses/, /Every client has a page of their own/], /look down|down there/i],
     ["iPhone SE", "Manager Mode", "", [/Look at the taskbar: People is lit/, /You're on Income. Tap Expenses/], /look down|down there/i],
-    ["iPhone SE", "Drummer Mode", `rb_preset("simple")`, [/Whoever booked you has a page too/, /Got paid/], /Expenses|invoic|Clients have/i],
+    ["iPhone SE", "Drummer Mode", `rb_preset("simple")`, [/Whoever booked you has a page of their own/, /Got paid/], /Expenses|invoic|Every client has/i],
     ["iPhone 14", "no money at all", `rb_put("pay",false);rb_put("expenses",false)`, [/Look at the taskbar: People is lit/], /Money|Got paid|Tap Pay/],
-    ["iPhone SE", "nothing coming up", `D.gigs=D.gigs.filter(g=>g.date<today())`, [/Nothing's coming up yet/, /This bar switches between them/], /Tap Pay|Clients have/],
+    ["iPhone SE", "nothing coming up", `D.gigs=D.gigs.filter(g=>g.date<today())`, [/Nothing's coming up yet/, /This bar switches between them/], /Tap Pay|Every client has/],
     ["iPhone 14", "only what gigs cost, one list in People, no clients", `rb_put("pay",false);rb_put("clients",false);rb_put("bands",false)`, [/what gigging costs you/, /You keep one list here: Venues/], /Got paid|Tap Pay|Income/],
   ];
   test.each(WORLDS)("tour the whole app on an %s, by hand, every step (%s)", async (dev, name, set, yes, no) => {
@@ -106,6 +109,24 @@ describe("the whole-app tour", () => {
   });
 });
 describe("how he behaves", () => {
+  test("a pop-up is never asked to scroll past its own ends, and what's already in view stays put", async () => {
+    for (const dev of ["iPhone 14", "iPhone SE"]) {
+      ph = await Phone.open(dev as any); await js(`window.__far=[];(()=>{const was=Element.prototype.scrollBy;Element.prototype.scrollBy=function(o){const w=this.scrollTop+o.top;if(w<-1||w>this.scrollHeight-this.clientHeight+1)__far.push([TOUR&&TOUR.i,this.scrollTop,o.top]);return was.apply(this,arguments)};const wb=window.scrollBy;window.scrollBy=function(o){const w=scrollY+(o&&o.top||0),m=document.scrollingElement.scrollHeight-innerHeight;if(o&&(w<-1||w>m+1))__far.push([TOUR&&TOUR.i,scrollY,o.top]);return wb.apply(window,arguments)}})()`);
+      await js(`window.__top=[];setInterval(()=>{const o=topLayer();if(TOUR&&o)__top.push([TOUR.i,o.querySelector(".sheet").scrollTop])},30);tab("gigs");tourStart("page")`); await ph.wait(300); const top: any[] = []; const r = await run("gigs", async o => { if (/cj-h|f_when/.test(o.at)) { top.push(await js(`__top.filter(x=>x[0]===TOUR.i).reduce((a,x)=>Math.max(a,x[1]),0)`)); } });
+      expect(r.bad).toEqual([]); expect(top).toEqual([0, 0]); expect(await js(`__far`)).toEqual([]); if (dev === "iPhone 14") await ph.close();
+    }
+  }, 120000);
+  test("the line never crosses out a label: it goes behind the words on a card's top edge", async () => {
+    ph = await Phone.open(); await js(`tab("gigs");tourStart("page","g-open")`); await ph.wait(400);
+    expect(await js(`(()=>{const e=tourEl(tstep()),t=document.querySelector(".tring .tr-tag"),c=getComputedStyle(e,"::before"),b=e.getBoundingClientRect(),r=t.getBoundingClientRect();return [t.textContent===e.dataset.call,Math.abs(r.top-b.top-parseFloat(c.top))<1.5,Math.abs(r.left-b.left-parseFloat(c.left))<1.5,getComputedStyle(t).backgroundColor===c.backgroundColor]})()`)).toEqual([true, true, true, true]);
+  });
+  test("the pick, tapped during the tour: the step's done, and he never loses your place", async () => {
+    ph = await Phone.open(); await js(`tab("home");tourStart("full");tourTo(TOUR.steps.findIndex((s,i)=>i>1&&s.at===".pkbtn"))`); await ph.wait(400); const i = await js(`TOUR.i`); await tapOn(".pkbtn"); expect([await js(`!!TOUR&&TOUR.i`), await sheets()]).toEqual([i + 1, 0]);
+    await ph.wait(300); await tapOn(".pkbtn"); expect([await js(`!!TOUR&&TOUR.i`), await sheets()]).toEqual([i + 1, 0]);   // not what he's on about: he just wiggles
+  });
+  test("a tap on the very thing he's talking about is never a wrong turn: he says so, and Next goes on", async () => {
+    ph = await Phone.open(); await js(`tab("more");tourStart("page","mo-you")`); await ph.wait(400); await tapOn(".mt-profile"); await ph.wait(200); expect(await at()).toBe("profile"); expect(await say()).toMatch(/that's the one: Profile/); await next(); await ph.wait(300); expect([await at(), await js(`TOUR.i`)]).toEqual(["more", 1]);
+  });
   const ring = () => js(`(()=>{const o=document.querySelector(".tring");return o&&[o.className,Math.round(+getComputedStyle(o.querySelector(".tr-l")).strokeDashoffset.replace("px","")),o.dataset.t]})()`);
   test("the line goes round once and stays; scrolling, a resize or a redraw never starts it over, and it stays on the thing", async () => {
     ph = await Phone.open(); await js(`tab("home");tourStart("page")`); await ph.wait(700); await js(`document.querySelector(".tring").dataset.t="first"`); const mid = (await ring())[1]; expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(100);

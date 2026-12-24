@@ -282,3 +282,66 @@ test("light and dark: every page that ships has words you can read, on three pho
     expect(bad).toEqual([]); expect(ph.errors).toEqual([]);
   }
 }, 300000);
+
+// ---- v0.60 ----
+test("Home and Money say the same two numbers: who owes you, and the month", async () => {
+  for (const who of ["D", "B"]) {
+    await as(who); const home = await js<any>(`(tab("home"),{owes:(document.querySelector("#owes b.num")||{}).textContent,month:(document.querySelector(".rb-vs-t")||{}).textContent,rows:document.querySelectorAll("#owes+.card .ow").length,just:document.querySelectorAll(".rb-just").length,more:(document.querySelector("#owes+.card .more")||{textContent:"0"}).textContent})`);
+    await js(`tab("money")`); const m = await js<any>(`({owes:(document.querySelector("#owes b.num")||{}).textContent,month:(document.querySelector(".fk-mon-t")||{}).textContent,n:rb_owing().length})`);
+    expect([who, home.month]).toEqual([who, m.month]); expect(m.owes, who).toMatch(/\$/);
+    if (who === "D") expect([home.owes, home.rows + parseInt(home.more)]).toEqual([m.owes, m.n]); else expect([home.owes, home.just]).toEqual([undefined, m.n]);   // everyone who owes is already up there, under Last night
+    // Last night's gig counts in the total but isn't listed twice.
+    await js(`tab("home")`); expect(await js(`(l=>new Set(l).size===l.length)([...document.querySelectorAll(".rb-just [onclick*=openGig],#owes+.card .ow")].map(e=>e.dataset.id||e.getAttribute("onclick").match(/'(.+?)'/)[1]))`), who).toBe(true); await sound(who); await ph.close();
+  }
+});
+test("Go to Money and Go to People from Home leave a way back, and the tab's own button doesn't", async () => {
+  await as("D"); await tap("#owes+.card .more"); expect(await js("nav.tab")).toBe("money"); expect(await text("#app .nh .opill")).toMatch(/Home/); await js("scrollTo(0,0)"); await tap("#w-side button", "Expenses"); expect(await text("#app .nh .opill")).toMatch(/Home/); await tap("#app .nh .opill"); expect(await js("nav.tab")).toBe("home");
+  await tap(".rb-vs"); expect(await js("nav.tab")).toBe("money"); await ph.wait(200); expect(await js(`(r=>r.top>0&&r.top<innerHeight)(document.querySelector("#m_year").getBoundingClientRect())`)).toBe(true);
+  await js(`tab("home");rb_goPeople()`); await ph.wait(100); expect(await text("#app .nh .opill")).toMatch(/Home/); await sound("people with a pill"); await tap("nav.tabs button", "People"); expect(await js(`document.querySelector("#app .nh h1").textContent+document.querySelectorAll(".opill").length`)).toBe("People0");
+});
+test("another phone switches Money off: the taskbar here follows as soon as the change arrives", async () => {
+  await as("D"); const tabs = () => js(`[...document.querySelectorAll("#tabs button")].map(b=>b.dataset.t).join()`); expect(await tabs()).toBe("home,gigs,people,money,more");
+  await js(`(()=>{const d=JSON.parse(JSON.stringify(D));d.settings.off={pay:true,expenses:true};D=d;render()})()`); expect(await tabs()).toBe("home,gigs,people,more");
+  await js(`(()=>{const d=JSON.parse(JSON.stringify(D));d.settings.off={};D=d;render()})()`); expect(await tabs()).toBe("home,gigs,people,money,more");
+});
+test("setup again with another answer: the switches follow it, Undo puts yours back; the same answer changes nothing", async () => {
+  await as("D"); await js(`D.setup={done:"2026-01-01"};rb_put("flyers",false);D.settings.plays="leader";save()`); const was = await js(`JSON.stringify([D.settings.off,D.settings.on,D.settings.level,D.settings.plays])`), run = async (pick: string) => {
+    await js(`setupOpen(true)`); await ph.wait(200); await tap("#wiz button,#wiz label", pick); for (let i = 0; i < 6 && await js(`!!document.querySelector("#wiz")`); i++) { await js(`(()=>{const b=[...document.querySelectorAll("#wiz label")].find(e=>/my own way|Nothing booked/.test(e.textContent));if(b)b.click()})()`); await ph.wait(300); if (await js(`!!document.querySelector("#wiz")`)) await js(`wizNext()`); await ph.wait(300); } await ph.wait(700); };
+  await run("I run a band"); expect(await js(`JSON.stringify([D.settings.off,D.settings.on,D.settings.level,D.settings.plays])`)).toBe(was); expect(await js(`!!document.querySelector(".rb-undo")`)).toBe(false);
+  await run("other people's bands"); expect(await js(`D.settings.level`)).toBe("simple"); expect(await text(".rb-undo")).toMatch(/matches your answer/); await tap(".rb-undo .btn2", "Undo"); expect(await js(`JSON.stringify([D.settings.off,D.settings.on,D.settings.level,D.settings.plays])`)).toBe(was); await sound("after Undo");
+});
+test("a look: picked in Options, there at once on the same page, and gone again; its own words are a switch", async () => {
+  for (const dev of ["iPhone 14", "iPhone SE"]) {
+    ph = await Phone.open(dev); await js(`tab("options")`); const pick = async (n: string) => { await tap(".lk-pick button", n); await ph.page.waitForFunction(() => !!document.querySelector("#app .lk-pick")); await ph.wait(300); };
+    expect(await js(`document.querySelectorAll(".lk-pick button").length`)).toBe(4); await pick("Front Office"); expect(await js(`[document.documentElement.dataset.look,nav.tab,document.querySelector(".lk-pick .on").textContent].join()`)).toBe("office,options,Front Office"); await sound("office"); expect(await hard()).toEqual([]);
+    await js(`tab("more")`); await ph.wait(80); expect(await text()).toContain("rebooked"); await js(`tab("options")`); await tap("#o_looks+.card .seg button", "The usual words"); await ph.page.waitForFunction(() => !!document.querySelector("#app .lk-pick")); await js(`tab("more")`); await ph.wait(80); expect(await text()).not.toContain("rebooked");
+    await js(`tab("options")`); await pick("Road Case"); expect(await text()).toMatch(/Road Case is always dark/); await pick("Standard"); expect(await js(`[document.documentElement.dataset.look||"",document.documentElement.classList.contains("dark")].join()`)).toBe(",false"); await sound("standard"); await ph.close();
+  }
+});
+test("the startup's last screen offers the looks: a tap changes it right there, and the answers so far are kept", async () => {
+  ph = await Phone.open("iPhone SE", true); await tap("#wiz label,#wiz button", "I run a band"); await ph.wait(300); await js(`document.querySelector("#su_name").value="Sam";wizNext()`); await ph.wait(300); await tap("#wiz label,#wiz button", "Nothing booked"); await ph.wait(400);
+  expect(await text("#wiz")).toMatch(/Want me to show you around/); await tap("#wiz .lk-pick button", "Jukebox"); await ph.page.waitForFunction(() => !!document.querySelector("#wiz .lk-pick")); await ph.wait(300);
+  expect(await js(`[document.documentElement.dataset.look,D.settings.name,D.settings.plays,!!D.setup.done].join()`)).toBe("jukebox,Sam,leader,false"); expect(await text("#wiz")).toMatch(/Want me to show you around/); await sound("startup in a look");
+});
+test("Drummer Mode's line is back, and nothing it leaves out shows in a contact, the sorts or the filters", async () => {
+  await as("B"); await js(`tab("track")`); expect(await text()).toContain("for those who need things a little more… simple");
+  await js(`contactForm(D.clients[0].id,null)`); await ph.wait(100); expect(await text("#sheet")).not.toMatch(/invoic/i); await js(`closeSheet();ui.clientSort="earned";rb_put("pay",false);ui.people="clients";tab("people")`); expect(await js(`[ui.clientSort,/Earned/.test(document.querySelector("#app").textContent)].join()`)).toBe("az,false");
+  await js(`tab("gigs");filterForm()`); await ph.wait(100); expect(await text("#sheet")).not.toMatch(/venue|band or solo/i); await js(`closeSheet()`);
+  // A tag from before invoices were switched off is kept.
+  await js(`D.clients[0].contacts=[{id:"k1",name:"Pat Lee",tags:["Invoicing"],phones:["530-555-0100"],emails:[]}];contactForm(D.clients[0].id,"k1");$("#k_role").value="Owner";saveContact(D.clients[0].id,"k1","c")`); expect(await js(`[D.clients[0].contacts[0].role,D.clients[0].contacts[0].tags].join()`)).toBe("Owner,Invoicing");
+});
+test("practicing with Picky on a contact: a tap outside or a drag down saves nothing; without him it still does", async () => {
+  ph = await Phone.open(); const was = await js(`JSON.stringify(D.clients)`), id = `D.clients.find(c=>c.contacts.length).id`;
+  for (const how of ["outside", "drag"]) {
+    await js(`tourEnd(1);openPeople("client",${id});tourStart("page","p-contacts")`); if (!(await js(`!!TOUR`))) await js(`(()=>{const l=pageWalk(pageBase()).find(l=>l.steps.some(s=>s.p.pop&&s.p.pop.practice));tourStart("page",l.k)})()`);
+    await js(`tourTo(TOUR.steps.findIndex(s=>s.p.pop&&s.p.pop.practice))`); await ph.wait(600); await tap("#k_tags label", "Primary"); await ph.wait(200);
+    if (how === "outside") { await ph.down([195, 14]); await ph.wait(30); await ph.up(); } else await ph.swipe(195, 60, 195, 460, 8, 12); await ph.wait(500);
+    expect([how, await js(`layers().length`), await js(`JSON.stringify(D.clients)`) === was]).toEqual([how, 0, true]);
+  }
+  await js(`tourEnd(1);openPeople("client",${id});contactForm(${id},client(${id}).contacts[0].id)`); await ph.wait(300); await tap("#k_tags label", "Primary"); await ph.down([195, 14]); await ph.wait(30); await ph.up(); await ph.wait(500); expect(await js(`JSON.stringify(D.clients)`) === was).toBe(false);
+});
+test("Profile saves as you leave a box, and that puts Picky's card about it away too", async () => {
+  ph = await Phone.open(); await js(`D.settings.pickyBtn=false;D.settings.plays="leader";tab("profile")`); const card = () => js(`!!document.querySelector('.gtip [data-tip="p-you"]')`); expect(await card()).toBe(true);
+  await tap("#s_name"); await js(`$("#s_name").value="Sam Rivers"`); const y = await js(`$("#s_email").getBoundingClientRect().top`); await js(`$("#s_name").blur()`); await ph.wait(300); expect(await js("D.settings.name")).toBe("Sam Rivers"); expect(Math.abs(await js(`$("#s_email").getBoundingClientRect().top`) - y)).toBeLessThan(2);   // nothing moves under you
+  await js(`tab("more");tab("profile")`); expect(await card()).toBe(false);
+});

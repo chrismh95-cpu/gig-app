@@ -169,7 +169,7 @@ function leader() {
 
 export const PERSONAS: Persona[] = [
   { id: "A", name: "Brand new", blurb: "Knows nothing. Wants to be done in two minutes.", make: () => migrate(blank()) },
-  { id: "B", name: "Hired-gun drummer", blurb: "Only cares when, where and what it pays. Drummer Mode.", make: drummer },
+  { id: "B", name: "Plays in other people's bands", blurb: "When, where and what it pays. Drummer Mode.", make: drummer },
   { id: "C", name: "Fresh from a calendar", blurb: "40 gigs brought in from a calendar, no pay or clients filled in.", make: imported },
   { id: "D", name: "Band leader", blurb: "Tracks everything: splits, invoices, expenses, follow-ups. Manager Mode.", make: leader },
 ];

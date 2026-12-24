@@ -74,6 +74,8 @@ function originPill() {
   if (!o || o.key === (top ? top.view + ":" + top.id : "tab:" + nav.tab)) return "";
   return `<button class="opill" onclick="const f=ui.origin.fn;ui.origin=null;${esc(o.fn)}" aria-label="Back to ${esc(o.label)}">↩ ${esc(o.label)}</button>`;
 }
+// The top of a tab you jumped to: the pill takes the title's place, so nothing on the page moves down.
+const topTitle = t => ui.origin && originPill() ? `<div style="min-width:0;flex:1">${originPill()}</div>` : `<h1>${t}</h1>`;
 // Gig pages always live in the Gigs tab. Opened from somewhere else (a client, a venue, Home, Money), the Gigs tab
 // comes up filtered to that client or venue (or unfiltered), so Back lands on that list with the reel on this gig.
 function openGig(gid, k, id, keep) {
@@ -161,7 +163,8 @@ function pickBtn() {
 }
 // A tap on the pick: walk this whole page, just one part of it, or the whole app.
 function pickyHelp() {
-  tourEnd(1); const l = pageWalk(pageBase()), off = tipsOff(), n = l.reduce((a, x) => a + x.steps.length, 0);
+  if (TOUR) return tourPick();   // already showing you around
+  const l = pageWalk(pageBase()), off = tipsOff(), n = l.reduce((a, x) => a + x.steps.length, 0);
   pushSheet(shead("Picky") + pickySays(l.length ? "I know this page inside out. Want the whole walk, or just one thing?" : "Not much to it, this page. If you can read it, try tapping it.", "hi") +
     (l.length ? `<button class="btn" id="pk_page" style="width:100%;margin-top:14px" onclick="tourStart('page')">Show me around this page</button><p class="hint" style="margin:6px 4px 0;text-align:center">${plural(n, "stop")}. You do the tapping, and you can quit any time.</p>${l.length > 1 ? `<div class="kicker" style="margin:16px 6px 6px">Or just one thing</div><div class="card">${l.map(x => `<button class="row pk-r" onclick="tourStart('page','${x.k}')"><span class="grow t1">${x.t}</span>${off[x.k] ? `<span style="color:var(--green)" aria-label="Done">${ICON.check}</span>` : ""}${ICON.chev}</button>`).join("")}</div>` : ""}` : "") +
     `<button class="btn2" id="pk_app" style="width:100%;margin-top:14px" onclick="tourStart('full')">Tour the whole app</button><button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);

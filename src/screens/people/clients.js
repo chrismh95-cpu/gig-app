@@ -145,14 +145,14 @@ function contactForm(cid, kid, type = "c") {
   KF = { type, phones: phonesOf(k).slice(), emails: emailsOf(k).map(e => ({ v: e, inv: (k.invEmails || []).includes(e) })) };
   if (!KF.phones.length) KF.phones.push("");
   if (!KF.emails.length) KF.emails.push({ v: "", inv: false });
-  const tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
+  const inv = rb_on("invoices"), tags = [...new Set([...D.settings.tags, ...(k.tags || [])])];
   openSheet(shead(kid ? "Edit contact" : "New contact") + field("Name", input("k_name", k.name, 'placeholder="Jess Moreno, or the billing office"')) + `<div class="f2">${field("Role", input("k_role", k.role, 'placeholder="Owner"'))}${field("Note", input("k_note", k.note, 'placeholder="prefers text"'))}</div>` +
     `<label class="f"><span>Phone</span></label><div id="k_phones"></div><button class="lnk" onclick="kfRead();KF.phones.push('');kfDraw()">+ Another phone</button>` +
     `<label class="f"><span>Email</span></label><div id="k_emails"></div><button class="lnk" onclick="kfRead();KF.emails.push({v:'',inv:false});kfDraw()">+ Another email</button>` +
-    (type === "c" ? `<p class="hint" style="margin:6px 4px 0">Tap <b>Invoices</b> on an email and every quick invoice for this client goes there. Mark as many as they want.</p>` : "") +
-    `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
+    (type === "c" && inv ? `<p class="hint" style="margin:6px 4px 0">Tap <b>Invoices</b> on an email and every quick invoice for this client goes there. Mark as many as they want.</p>` : "") +
+    `<label class="f"><span>Tags</span></label><div class="card" id="k_tags">${tags.map(t => `<label class="check"${t === "Invoicing" && !inv ? ' style="display:none"' : ""}><input type="checkbox" value="${esc(t)}" ${(k.tags || []).includes(t) ? "checked" : ""}><div class="grow">${tagHTML(t)}</div></label>`).join("")}</div>` +
     field("New tag", input("k_newtag", "", 'placeholder="e.g. Sound contact"')) +
-    `<p class="hint" style="margin:6px 4px 0"><b>Primary</b> gets your calls and texts. <b>Invoicing</b> gets your invoices. One person can be both. Mark an email Invoices to send them there and nowhere else.</p>` +
+    `<p class="hint" style="margin:6px 4px 0"><b>Primary</b> gets your calls and texts.${inv ? " <b>Invoicing</b> gets your invoices. One person can be both. Mark an email Invoices to send them there and nowhere else." : ""}</p>` +
     `<button class="btn sbtn" onclick="saveContact('${cid}',${kid ? `'${kid}'` : "null"},'${type}')">${kid ? "Save" : "Add contact"}</button>` +
     (kid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delContact('${cid}','${kid}','${type}')">Delete contact</button>` : ""));
   kfDraw();
@@ -160,7 +160,7 @@ function contactForm(cid, kid, type = "c") {
 function kfDraw() {
   const x = (i, list) => KF[list].length > 1 ? `<button class="btn2 sm danger" style="flex:none" onclick="kfRead();KF.${list}.splice(${i},1);kfDraw()" aria-label="Remove">✕</button>` : "";
   $("#k_phones").innerHTML = KF.phones.map((p, i) => `<div class="em"><input class="in kf_p" type="tel" autocomplete="tel" value="${esc(p)}" placeholder="530-555-0100" aria-label="Phone ${i + 1}">${x(i, "phones")}</div>`).join("");
-  $("#k_emails").innerHTML = KF.emails.map((e, i) => `<div class="em"><input class="in kf_e" type="email" autocapitalize="off" autocomplete="email" value="${esc(e.v)}" placeholder="name@example.com" aria-label="Email ${i + 1}">${KF.type === "c" ? `<button type="button" class="invt ${e.inv ? "on" : ""}" aria-pressed="${e.inv}" onclick="kfRead();KF.emails[${i}].inv=!KF.emails[${i}].inv;kfDraw()">${e.inv ? "✓ " : ""}Invoices</button>` : ""}${x(i, "emails")}</div>`).join("");
+  $("#k_emails").innerHTML = KF.emails.map((e, i) => `<div class="em"><input class="in kf_e" type="email" autocapitalize="off" autocomplete="email" value="${esc(e.v)}" placeholder="name@example.com" aria-label="Email ${i + 1}">${KF.type === "c" && rb_on("invoices") ? `<button type="button" class="invt ${e.inv ? "on" : ""}" aria-pressed="${e.inv}" onclick="kfRead();KF.emails[${i}].inv=!KF.emails[${i}].inv;kfDraw()">${e.inv ? "✓ " : ""}Invoices</button>` : ""}${x(i, "emails")}</div>`).join("");
 }
 function kfRead() { document.querySelectorAll(".kf_p").forEach((e, i) => KF.phones[i] = e.value.trim()); document.querySelectorAll(".kf_e").forEach((e, i) => KF.emails[i].v = e.value.trim()); }
 function saveContact(cid, kid, type = "c") {

@@ -485,6 +485,18 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **Tests.** `walks.test.ts`: every step of every page with a finger on two phone sizes, as shipped, in Manager Mode, Drummer Mode and with single things switched off (nine groups); both tours in six kinds of app. `TRY='["tab(\"home\")"]'` = just those pages (group "try"); `SAID=<folder>` writes out what he says next to what he points at: read it after changing his words. `picky.test.ts`: his cards, Show me on every tab, doing it by hand, press and hold. `scroll.test.ts` runs as shipped. `main.test.ts`: he's on every page, his switch, the startup's offer. `old-money.test.ts`: Mark paid on the pages from before. `Phone.shipped()` opens the app as shipped from a file that runs on other pages.
 - Backup: backup/v0.58-before-v0.59.
 
+## v0.60: the Save buttons, looks as an option, Picky's tour fixes (Dec 24, round 32)
+- **Why Save buttons covered the line above:** `position:sticky; bottom:N` counts from inside the pop-up's own bottom padding, so any N lifts the button N px over its neighbor, even with nothing to scroll (34px on iPhones with a home bar). `.sbtn`, `.sbar` and `.impgo` are `bottom:0`. **Never give a sticky bar in a pop-up a bottom offset.** `tests/touch/crowd.test.ts` opens every pop-up and page (`tests/touch/places.ts`, shared with the keyboard tests) on three phones, home bar included. A new pop-up goes in `places.ts`.
+- **Looks** (Standard, Jukebox, Front Office, Road Case) are for everyone: `lookPick()` (`variants.js`) in Options (`#o_looks`) and small on the startup's last screen. A pick reopens the app on the same page or startup step. "How it talks" is under it. A look's `voice` may not rename anything Picky names or a button he quotes.
+- **Home's numbers are Money's:** Who owes you is the full total (last night's gig counts, but its row isn't repeated), This month is `rb_monthCard()` from `fk_monthNums`.
+- `topTitle("Money")` = the tab's title, or the ↩ pill in its place. Every tab that can be jumped to uses it.
+- `rb_moved()` rebuilds the taskbar when `D` is a new object (sync, a backup).
+- **Run setup again** with another answer resets the switches (`fk_setBack`: an Undo once nothing's on top).
+- **Picky's engine:** he waits until a pop-up has stopped sliding before measuring it, and never asks anything to scroll past its ends (that was the creeping pop-up on "Jump to a date" and Sort & filter). The line passes behind a card's label (`ringTag`). Tapping the pick during a walkthrough never ends it (`tourPick`). A tap on the very thing he's describing is never "Hold on" (`s.went`). `practice: 1` on a step's `pop` = leaving it any way saves nothing. `peek` and `hop` as before.
+- **The taskbar** (and his card, and the Select bar) sit on `left`/`right`, not `translateX(-50%)`, on a layer of their own; `body` is `overflow-x:clip`, so it isn't a second scroller; the snake pauses while the page moves. For the shaky taskbar on his iPhone. **Can't be seen from here: he checks it.**
+- Never name a class that can meet `in` without setting its width: `.tour-p.in` picked up the text box's `width:100%`.
+- Backup: backup/v0.59-before-v0.60.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

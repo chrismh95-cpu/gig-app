@@ -10,7 +10,9 @@ const PAGES = [...["home", "gigs", "people", "money", "more", "admin", "track", 
   `openGig(D.gigs.filter(g=>g.date>today()&&g.status!=="cancelled")[0].id)`, `openGig(D.gigs.filter(g=>g.date<today()&&["booked","invoiced"].includes(g.status)).sort((a,b)=>b.date.localeCompare(a.date))[0].id)`, `openGig(D.gigs.find(g=>g.status==="paid").id)`,
   `openPeople("client",D.clients[0].id)`, `openPeople("venue",D.venues[0].id)`, `openPeople("band",D.bands[0].id)`, `tab("gigs");gigForm()`,
   `(()=>{const g=D.gigs.filter(g=>g.date>today())[0];openGig(g.id);gigEdit(g.id,"when")})()`, `(()=>{const g=D.gigs.filter(g=>g.date>today())[0];openGig(g.id);gigEdit(g.id,"pay")})()`,
-  `tab("money");go("month",today().slice(0,7))`, `tab("home");searchSheet()`, `tab("home");void ask("Delete this gig?","It can't be brought back.",{yes:"Delete",no:"Keep it",danger:true})`, `tab("gigs");filterForm()`, `D.setup={};setupOpen()`];
+  `tab("money");go("month",today().slice(0,7))`, `tab("home");searchSheet()`, `tab("home");void ask("Delete this gig?","It can't be brought back.",{yes:"Delete",no:"Keep it",danger:true})`, `tab("gigs");filterForm()`, `D.setup={};setupOpen()`,
+  // Picky: his card on a page, his pop-up, a walkthrough on a page (tapped Next too early, so everything he can show is up) and inside a pop-up.
+  `D.setup={done:"2026-01-01"};D.settings.pickyBtn=false;D.settings.plays="leader";tab("gigs")`, `D.settings.pickyBtn=true;tab("gigs");pickyHelp()`, `tab("gigs");tourStart("page","g-open");tourNext()`, `tab("gigs");tourStart("page","g-filter");tourDo()`];
 // Words too close in brightness to the flat color right behind them (3 to 1; 2.5 for bold words, where today's own light look sits). Behind a picture or a gradient it can't be told, so those are
 // left to the eye; that's why a look's cards should stay flat colors (the roles), with the shine on buttons.
 const hard = (ph: Phone) => ph.run(() => {
@@ -54,7 +56,7 @@ describe.each((process.env.LOOK ? [process.env.LOOK] : ["roadcase", "office", "j
       const hs = H.map(hue), sat = (s: string) => { const m = (s.match(/[\d.]+/g) || []).map(Number); return Math.max(...m.slice(0, 3)) - Math.min(...m.slice(0, 3)); };
       expect([mode, "green", within(hs[0], 85, 175)]).toEqual([mode, "green", true]); expect([mode, "red", within(hs[1], 340, 20)]).toEqual([mode, "red", true]); expect([mode, "blue", within(hs[2], 195, 255)]).toEqual([mode, "blue", true]); expect([mode, "yellow", within(hs[3], 28, 62)]).toEqual([mode, "yellow", true]); expect([mode, "gray", sat(H[4]) < 60]).toEqual([mode, "gray", true]);
       for (const go of PAGES) {
-        await W(ph, `(()=>{try{if(document.querySelector("#wiz")&&document.querySelector("#wiz").innerHTML)wizClose();const n=document.querySelector("#ask_no");if(n)n.click();closeSheet()}catch(e){}})()`); await ph.wait(60);
+        await W(ph, `(()=>{try{if(document.querySelector("#wiz")&&document.querySelector("#wiz").innerHTML)wizClose();const n=document.querySelector("#ask_no");if(n)n.click();tourEnd(1);closeSheet()}catch(e){}})()`); await ph.wait(60);
         try { await W(ph, go); } catch (e) { bad.push(`${mode} ${go}: ${String(e).slice(0, 80)}`); continue; } await ph.wait(260);
         const s = await ph.sideways(); if (s.wider || s.scrolledX || s.canPan) bad.push(`${mode} ${go}: wider than the screen ${JSON.stringify(s)}`);
         bad.push(...(await hard(ph)).map(x => `${mode} ${go}: ${x}`));

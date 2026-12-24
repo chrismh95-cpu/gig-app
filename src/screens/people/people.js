@@ -17,8 +17,8 @@ function clientLine(c, s) {
 }
 PEOPLE.clients = () => {
   const t = today();
-  if (ui.clientSort === "tier" && !tiersOn()) ui.clientSort = "az";
-  let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["gigs", "Gigs"], ["earned", "Earned"], ...(tiersOn() ? [["tier", "Tier"]] : [])].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
+  if (ui.clientSort === "tier" && !tiersOn() || ui.clientSort === "earned" && !rb_on("pay")) ui.clientSort = "az";
+  let h = `<div class="chips"><span class="lbl">Sort</span>${[["az", "A–Z"], ["active", "Active"], ["gigs", "Gigs"], ...(rb_on("pay") ? [["earned", "Earned"]] : []), ...(tiersOn() ? [["tier", "Tier"]] : [])].map(([k, l]) => `<button class="chip ${ui.clientSort === k ? "on" : ""}" onclick="ui.clientSort='${k}';render()">${l}</button>`).join("")}</div>`;
   if (!D.clients.length) return h + `<div class="card" style="margin-top:16px">${empty("No clients yet. Tap + to add one.")}</div>`;
   const rows = D.clients.map(c => ({ c, s: stats(c.id) })), cap = capper("clients");   // 15 at a time
   const row = ({ c, s }) => {

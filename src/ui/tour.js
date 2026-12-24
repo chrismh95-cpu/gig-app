@@ -82,7 +82,7 @@ function tourEnd(quiet) {
 function tourTo(i, back) {
   const T = TOUR; if (!T) return; const was = T.steps[T.i]; if (!back && was && was.end) tipOff(was.end);
   if (i >= T.steps.length) return tourDone(); const s = T.steps[Math.max(0, i)];
-  T.i = Math.max(0, i); s.ok = s.hit = false; T.nudge = false; T.lost = false; T.mode = "once"; T.seen = ""; T.quiet = Date.now(); if (s.enter) s.enter();
+  T.i = Math.max(0, i); s.ok = s.hit = s.went = false; T.nudge = false; T.lost = false; T.mode = "once"; T.seen = ""; T.quiet = Date.now(); if (s.enter) s.enter();
   if (!placeHere(s.p)) placeGo(s.p); tourTick();
 }
 function tourDone() {
@@ -91,8 +91,13 @@ function tourDone() {
 }
 // Next. Too early = he says where to tap, and the snake gets going.
 function tourNext() {
-  const s = tstep(); if (!s) return; if (TOUR.lost) return tourBackOn(); if ((s.done || s.tap) && !s.ok) { TOUR.nudge = true; TOUR.mode = "loud"; TOUR.seen = ""; return tourLook(); }
+  const s = tstep(); if (!s) return; if (TOUR.lost) { if (s.went) { TOUR.yes = ""; return tourTo(TOUR.i + 1); } return tourBackOn(); } if ((s.done || s.tap) && !s.ok) { TOUR.nudge = true; TOUR.mode = "loud"; TOUR.seen = ""; return tourLook(); }
   TOUR.yes = ""; tourTo(TOUR.i + 1);
+}
+// The pick, tapped while he's showing you around: never a way to lose your place. If it's what he's talking about, that's the step done.
+function tourPick() {
+  const T = TOUR, s = tstep(); if (!T.lost && String(tval(s.at)) === ".pkbtn") return tourNext();
+  const p = $("#tour"); p.classList.remove("hey"); void p.offsetWidth; p.classList.add("hey");
 }
 function tourPrev() { const s = tstep(); if (!s) return; if (s.ok && s.then) return tourTo(TOUR.i, true); tourTo(TOUR.i - 1, true); }
 function tourDo() { const s = tstep(); if (!s) return; if (s.go) s.go(); else { const e = tourEl(s), b = e && (e.matches("button,a,label,input") ? e : e.querySelector("button,a,label") || e); if (b) b.click(); } if (s.tap) s.hit = true; tourTick(); }
@@ -104,6 +109,8 @@ function tourWhere() {
   const v = (nav.stack.at(-1) || {}).view, s = tstep().p; if (v) return `you're on ${PAGEW[v] || "another"} [[page]] now`;
   const n = TABNAME[nav.tab] || "something else"; return nav.tab === s.tab && !(s.stack || []).length ? "that moved a few things around" : MORETABS.includes(nav.tab) ? `that's {${n}}, one of the [[card|cards]] on {More}` : `that's {${n}} on the [[taskbar]]`;
 }
+// Where a tap on the very thing he was talking about took you.
+function tourThere() { const v = (nav.stack.at(-1) || {}).view; return v ? `${PAGEW[v] || "its"} [[page]]` : `{${TABNAME[nav.tab] || "More"}}`; }
 function tourEl(s) {
   let at = tval(s.at); if (!at) return null; if (at.startsWith("#tabs")) return $(at);
   const e = s.p.pop ? topLayer() && topLayer().querySelector(at) : $("#app " + at); return e && e.getClientRects().length ? e : null;
@@ -116,17 +123,19 @@ function tourLook() {
   if (s.p.pop && !s.ok && !popIs(s.p.pop) && !layers().length && navHere(s.p) && T.shown === T.i) { let j = T.i; while (T.steps[j] && T.steps[j].p.pop === s.p.pop) j++; const l = T.steps[j - 1]; if (l.end) tipOff(l.end); return tourTo(j); }
   // Your own pop-up, a question or a pick list on top: he steps aside until it's gone, then starts waving.
   const o = topLayer(), busy = !!$("#ask") || !!$("#wiz") || !!PK || !!o && !(s.p.pop && popIs(s.p.pop)); p.hidden = busy; if (busy) { ringOff(); T.mode = "loud"; T.at = null; return; }
-  const lost = !navHere(s.p) || !s.ok && !setHere(s.p); if (lost !== T.lost) { T.lost = lost; T.seen = ""; if (!lost) T.mode = "loud"; }
+  const lost = !navHere(s.p) || !s.ok && !setHere(s.p); if (lost !== T.lost) { T.lost = lost; T.seen = ""; if (!lost) { T.mode = "loud"; s.went = false; } }
   T.shown = T.i; const n = T.steps.length, e = lost ? null : tourEl(s), wait = !lost && (s.done || s.tap) && !s.ok;
-  const say = lost ? `Hold on, ${tourWhere()}. Nothing's broken. Look around if you like, and I'll take you back when you're ready.` : tval(s.ok ? s.then : s.say), mood = lost ? "wow" : T.nudge ? "stern" : s.ok ? "yay" : T.yes || s.mood || "hi", key = [T.i, lost, s.ok, T.nudge, say].join("|");
+  const say = lost && s.went ? `Yep, that's the one: ${tourThere()}. Have a look around. Tap <b>${T.i === n - 1 ? "Done" : "Next"}</b> when you want to go on.` : lost ? `Hold on, ${tourWhere()}. Nothing's broken. Look around if you like, and I'll take you back when you're ready.` : tval(s.ok ? s.then : s.say), mood = lost && s.went ? "yay" : lost ? "wow" : T.nudge ? "stern" : s.ok ? "yay" : T.yes || s.mood || "hi", key = [T.i, lost, s.ok, T.nudge, say].join("|");
   if (T.seen !== key) {
     T.seen = key; dwHide(1);
     p.innerHTML = `<button class="tour-x" onclick="tourEnd()" aria-label="Stop the walkthrough">✕</button><div class="tour-t">${picky(mood, 50)}<p aria-live="polite">${dict(say)}</p></div>${T.nudge && !lost ? `<div class="tour-n" role="status"><span><b id="tour_ar">▲</b> <span id="tour_nw"></span></span><button class="lnk" onclick="tourDo()">Do it for me</button></div>` : ""}
-      <div class="tour-b"><button class="lnk" onclick="tourPrev()"${T.i || s.ok && s.then ? "" : ` style="visibility:hidden"`}>‹ Back</button><span>${T.i + 1} of ${n}</span>${lost ? `<button class="btn sm" onclick="tourBackOn()">Take me back</button>` : `<button class="btn sm${wait ? " off" : ""}"${wait ? ' aria-disabled="true"' : ""} onclick="tourNext()">${T.i === n - 1 ? "Done" : "Next"}</button>`}</div>`;
+      <div class="tour-b"><button class="lnk" onclick="tourPrev()"${T.i || s.ok && s.then ? "" : ` style="visibility:hidden"`}>‹ Back</button><span>${T.i + 1} of ${n}</span>${lost && !s.went ? `<button class="btn sm" onclick="tourBackOn()">Take me back</button>` : `<button class="btn sm${wait ? " off" : ""}"${wait ? ' aria-disabled="true"' : ""} onclick="tourNext()">${T.i === n - 1 ? "Done" : "Next"}</button>`}</div>`;
     if (T.nudge) { p.classList.remove("hey"); void p.offsetWidth; p.classList.add("hey"); }
     T.at = null;
   }
   if (T.glide && e && Date.now() - (T.gt || 0) > 120) { const y = Math.round(e.getBoundingClientRect().top); if (T.gy === y && Date.now() > T.glide - 750) T.glide = 0; T.gy = y; T.gt = Date.now(); }   // the page has come to rest
+  // A pop-up that's still sliding up: measured now, it would be scrolled by however far it still had to go. Wait until it's there.
+  const sh = e && e.closest(".sheet"); if (sh && T.at === null && sh.getAnimations().some(a => a.playState === "running")) return ringOff();
   if (e !== T.at) { const jump = T.at === null; T.at = e; if (e && jump) { tourPlace(e); T.fix = 3; T.pos = null; } }
   // Still not in view once everything's come to rest (a quick Back while the page was gliding)? Once more, unless a finger's been on the screen since.
   else if (e && T.fix) { const r = e.getBoundingClientRect(), pos = Math.round(r.top); if (T.pos === pos) { T.fix--; tourPlace(e); } T.pos = pos; }
@@ -142,19 +151,27 @@ function tourPlace(e) {
   for (let x = e.parentElement; x && x !== document.body && x !== sh; x = x.parentElement) if (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX)) { const b = x.getBoundingClientRect(); if (r.left < b.left + 4 || r.right > Math.min(b.right, innerWidth) - 4) x.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2); }
   const head = sh && sh.querySelector(".shtop"); if (head && head.contains(e)) return;
   const top = sh ? head.getBoundingClientRect().bottom + 10 : 64, end = p.getBoundingClientRect().top - 14; if (r.top >= top && r.bottom <= end) return;
-  const by = r.height > end - top ? r.top - top : r.top + r.height / 2 - (top + end) / 2, calm = matchMedia("(prefers-reduced-motion:reduce)").matches; TOUR.glide = calm ? 0 : Date.now() + 900; (sh || window).scrollBy({ top: by, behavior: calm ? "auto" : "smooth" });
+  // Never further than it can go: an iPhone pulls the whole pop-up down past its own top when asked to, a bit more every time.
+  const box = sh || document.scrollingElement, now = sh ? sh.scrollTop : scrollY, most = Math.max(0, box.scrollHeight - (sh ? sh.clientHeight : innerHeight)), want = now + (r.height > end - top ? r.top - top : r.top + r.height / 2 - (top + end) / 2);
+  const by = Math.min(most, Math.max(0, want)) - now; if (Math.abs(by) < 2) return;
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; TOUR.glide = calm ? 0 : Date.now() + 900; (sh || window).scrollBy({ top: by, behavior: calm ? "auto" : "smooth" });
 }
 // ---- The line around it. One element, only ever moved: scrolling, redraws and the browser's bars never start it over. ----
 let RING = null;   // { o, key, w, h, mode, e }
 function ringOff() { if (RING) RING.o.remove(); RING = null; }
+// A card with a label on its top edge ("Up next · tomorrow"): the line passes behind the label, so its words are drawn once more on top.
+function ringTag(e, o) {
+  if (!e.dataset.call) return; const c = getComputedStyle(e, "::before"), t = document.createElement("b"); t.className = "tr-tag"; t.textContent = e.dataset.call;
+  ["top", "left", "background", "color", "font", "letterSpacing", "textTransform", "padding", "borderRadius", "textShadow"].forEach(k => t.style[k] = c[k]); t.style.margin = "4px 0 0 4px"; o.appendChild(t);
+}
 function ringOn(e) {
   if (!e) return ringOff(); const T = TOUR, bar = !!e.closest("#tabs"), sh = e.closest(".sheet"), home = sh || document.body, key = T.i + "|" + (tstep().ok ? 1 : 0) + "|" + tval(tstep().at);
   if (!RING || !RING.o.isConnected || RING.o.parentNode !== home || RING.key !== key) {
-    const again = RING && RING.key === key || T.rung === key; ringOff(); const o = document.createElement("div"); o.className = "tring" + (bar ? " bar" : ""); o.setAttribute("aria-hidden", "true"); o.innerHTML = `<svg><rect class="tr-g" pathLength="100"/><rect class="tr-l" pathLength="100"/></svg>`; home.appendChild(o);
+    const again = RING && RING.key === key || T.rung === key; ringOff(); const o = document.createElement("div"); o.className = "tring" + (bar ? " bar" : ""); o.setAttribute("aria-hidden", "true"); o.innerHTML = `<svg><rect class="tr-g" pathLength="100"/><rect class="tr-l" pathLength="100"/></svg>`; ringTag(e, o); home.appendChild(o);
     RING = { o, key, mode: "" }; T.rung = key; if (again && T.mode === "once") T.mode = "still";
   }
   if (RING.mode !== T.mode) { RING.mode = T.mode; RING.o.classList.toggle("loud", T.mode === "loud"); RING.o.classList.toggle("still", T.mode === "still"); }
-  const q = e.getBoundingClientRect(), up = e.dataset.call ? 10 : 0, r = { left: q.left, top: q.top - up, width: q.width, height: q.height + up }, g = bar ? 0 : q.height < 34 ? 7 : 4, f = sh ? sh.getBoundingClientRect() : null, x = r.left - g + (sh ? -f.left + sh.scrollLeft : bar ? 0 : scrollX), y = r.top - g + (sh ? -f.top + sh.scrollTop : bar ? 0 : scrollY), w = r.width + g * 2, h = r.height + g * 2, was = RING.b || [];
+  const q = e.getBoundingClientRect(), r = q, g = bar ? 0 : q.height < 34 ? 7 : 4, f = sh ? sh.getBoundingClientRect() : null, x = r.left - g + (sh ? -f.left + sh.scrollLeft : bar ? 0 : scrollX), y = r.top - g + (sh ? -f.top + sh.scrollTop : bar ? 0 : scrollY), w = r.width + g * 2, h = r.height + g * 2, was = RING.b || [];
   if ([x, y, w, h].every((v, i) => Math.abs(v - was[i]) < .5)) return; RING.b = [x, y, w, h];
   RING.o.style.transform = `translate(${x}px,${y}px)`; if (Math.abs(w - was[2]) < .5 && Math.abs(h - was[3]) < .5) return;
   RING.o.style.width = w + "px"; RING.o.style.height = h + "px"; const rad = Math.min((parseFloat(getComputedStyle(e).borderTopLeftRadius) || 10) + g, w / 2, h / 2), svg = RING.o.firstChild; svg.setAttribute("width", w); svg.setAttribute("height", h);
@@ -166,9 +183,10 @@ function tourFrame(T, n = 0) {
   if (TOUR !== T) return; if (n % 12 === 0) { if (T.mode !== "loud" && !tstep().ok && (tstep().done || tstep().tap) && Date.now() - T.quiet > TOUR_WAIT) T.mode = "loud"; tourLook(); } else if (T.at && T.at.isConnected && RING) ringOn(T.at);
   if (TOUR === T) requestAnimationFrame(() => tourFrame(T, n + 1));
 }
-["touchstart", "touchmove", "scroll", "pointerdown", "wheel", "keydown"].forEach(k => addEventListener(k, () => { if (!TOUR) return; TOUR.quiet = Date.now(); if (k !== "scroll") TOUR.fix = 0; }, { passive: true, capture: true }));
+let RWT = 0;   // the snake holds still while the page moves: repainting it on every frame makes the floating bars stutter
+["touchstart", "touchmove", "scroll", "pointerdown", "wheel", "keydown"].forEach(k => addEventListener(k, () => { if (!TOUR) return; TOUR.quiet = Date.now(); if (k !== "scroll") TOUR.fix = 0; else if (RING) { RING.o.classList.add("wait"); clearTimeout(RWT); RWT = setTimeout(() => RING && RING.o.classList.remove("wait"), 160); } }, { passive: true, capture: true }));
 // While he's moving the page, a tap could land on whatever slides under your finger. Only his card and the thing he means take one then.
 addEventListener("click", e => { const T = TOUR; if (!T || !T.glide || Date.now() > T.glide || !e.isTrusted && !FASTAP) return; if (e.target.closest && (e.target.closest("#tour,#tabs,#ask") || T.at && T.at.contains(e.target))) return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
-addEventListener("click", e => { const s = tstep(); if (!s || !s.tap || s.ok || !e.target.closest || e.target.closest("#tour")) return; const x = tourEl(s); if (x && x.contains(e.target)) { s.hit = true; tourTick(); } }, true);
+addEventListener("click", e => { const s = tstep(); if (!s || s.ok || !e.target.closest || e.target.closest("#tour")) return; const x = tourEl(s); if (!x || !x.contains(e.target)) return; if (s.tap) { s.hit = true; tourTick(); } else if (!s.done) s.went = true; }, true);
 // What he's pointing at always takes the first tap, even while the page is still gliding there (feel.js).
 function tourHot(t) { const T = TOUR; return T && T.at && !T.lost && T.at.contains(t) ? t.closest("button,label,a") : null; }

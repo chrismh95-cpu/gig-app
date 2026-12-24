@@ -4,12 +4,12 @@
 function rb_money(o) {
   o = o && typeof o === "object" ? o : {};
   const pay = rb_on("pay"), exp = rb_on("expenses");
-  if (!pay && !exp) return night(`<div class="top"><h1>Money</h1></div>`) + rb_offCard("pay");
+  if (!pay && !exp) return night(`<div class="top">${topTitle("Money")}</div>`) + rb_offCard("pay");
   if (!pay || exp && ui.moneySide === "exp") return rb_dom(expensesView(), f => { if (!pay) { f.querySelectorAll(".segbar").forEach(e => e.remove()); } rb_dotSec(f, "Where it goes", "expenses", "", "Expenses"); });
   const t = today(), y = t.slice(0, 4), acts = rb_on("bands") ? [...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])] : [], sw = acts.length > 1;
   if (!sw || !acts.some(a => a[0] === ui.moneyAct)) ui.moneyAct = "all";
   const act = ui.moneyAct, gs = VG().filter(inAct), pays = paysIn(gs).sort((a, b) => b.date.localeCompare(a.date)), yr = pays.filter(p => p.date.slice(0, 4) === y), owing = rb_owing(gs), owedSum = owing.reduce((a, g) => a + owed(g), 0), ahead = gs.filter(g => g.date >= t && g.status === "booked").reduce((a, g) => a + Math.max(0, (+g.pay || 0) - paidTotal(g)), 0);
-  let h = night(`<div class="top"><h1>Money</h1></div>`) + (exp ? moneySide() : "") + (sw ? segBar("w-money", [["all", "Everything"], ...acts], act, k => `ui.moneyAct='${k}';render()`) : "");
+  let h = night(`<div class="top">${topTitle("Money")}</div>`) + (exp ? moneySide() : "") + (sw ? segBar("w-money", [["all", "Everything"], ...acts], act, k => `ui.moneyAct='${k}';render()`) : "");
   if (sw) h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
   const first = `<div class="rb-first${o.owedFirst ? " rb-second" : ""}">${o.first ? o.first(gs, act) : rb_vs(gs)}</div>`;
   if (!o.owedFirst) h += first;
@@ -40,10 +40,10 @@ const rb_month = m => rb_dom(rb_V.month(m), f => { if (!rb_on("expenses")) { rb_
 // ---- People ----
 const rb_lists = () => [["clients", "Clients", "clients"], ["venues", "Venues", "venues"], ["musicians", "Musicians", "bands"], ["bands", "Bands", "bands"]].filter(x => rb_on(x[2]));
 function rb_people() {
-  const L = rb_lists(); if (!L.length) return night(`<div class="top"><h1>People</h1></div>`) + rb_offCard("clients");
+  const L = rb_lists(); if (!L.length) return night(`<div class="top">${topTitle("People")}</div>`) + rb_offCard("clients");
   if (!L.some(x => x[0] === ui.people)) ui.people = L[0][0];
   const cur = L.find(x => x[0] === ui.people), q = ui.people === "clients" && rb_on("marketing") && !rb_hid("home:quiet") ? rb_quiet() : [];
-  let h = night(`<div class="top"><h1>${L.length > 1 ? "People" : cur[1]}</h1><div style="display:flex;gap:8px;align-items:center">${rb_dots(cur[2], "", cur[1], "rb-onnight")}<button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div></div>`);
+  let h = night(`<div class="top">${topTitle(L.length > 1 ? "People" : cur[1])}<div style="display:flex;gap:8px;align-items:center">${rb_dots(cur[2], "", cur[1], "rb-onnight")}<button class="plus alt" aria-label="Search" onclick="searchSheet()">${ICON.search}</button><button class="plus" aria-label="Add" onclick="${{ clients: "clientForm()", venues: "venueForm()", musicians: "musicianForm()", bands: "bandForm()" }[ui.people]}">${ICON.plus}</button></div></div>`);
   if (L.length > 1) h += segBar("w-people", L.map(x => x.slice(0, 2)), ui.people, k => `ui.people='${k}';render()`);
   let body = PEOPLE[ui.people](); if ((body.match(/class="row[ "]/g) || []).length < 6) body = body.replace(/<div class="chips"><span class="lbl">Sort<\/span>[\s\S]*?<\/div>/, "");   /* a handful of names needs no sorting */
   const quiet = q.length ? rb_head("Been a while", "", "", "marketing", "home:quiet") + `<div class="card">${capList("rbquiet", q.map(rb_quietRow), "", { n: 3 })}</div>` + sec(cur[1], "") : "";

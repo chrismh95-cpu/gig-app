@@ -155,9 +155,9 @@ section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .mi.pc>b{left:auto;right:14px}.mi.pc>input{padding-left:12px!important;padding-right:38px!important;text-align:right}.mi>input.in{width:100%}
 .row .mi.pc{flex:none;width:104px}.mi>b+input{padding-left:32px!important}.mi.pc>b+input{padding-left:12px!important}
 /* A split rule, in three steps. */
-.rf-s{margin-top:20px;padding-top:16px;border-top:1px solid var(--edge,#DFE3EB)}.rf-s h3{margin:0;display:flex;align-items:center;gap:9px;font-family:var(--hf);font-size:18px;font-weight:800}.rf-s h3 b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--t-people);color:#fff;font-size:14px}
-.rf-s>.hint{margin:4px 0 8px}.rf-r{margin-bottom:8px;padding:10px 12px}.rf-a{display:flex;gap:8px;align-items:center}.rf-a+.rf-a{margin-top:8px}.rf-a>.in{flex:1;min-width:0}.rf-a>.mi{flex:1}.rf-n{margin:8px 4px 0}
-.rf-s .rf-r+.lnk{margin-top:0}.rf-sum{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:var(--wash,#DCE6F3);font-size:15px;font-weight:600;line-height:1.4}
+.rf-s{margin-top:12px;padding-top:12px;border-top:1px solid var(--edge,#DFE3EB)}.rf-s h3{margin:0;display:flex;align-items:center;gap:9px;font-family:var(--hf);font-size:18px;font-weight:800}.rf-s h3 b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--t-people);color:#fff;font-size:14px}
+.rf-s>.hint{margin:3px 0 6px}.rf-r{margin-bottom:8px;padding:10px 12px}.rf-a{display:flex;gap:8px;align-items:center}.rf-a+.rf-a{margin-top:8px}.rf-a>.in{flex:1;min-width:0}.rf-a>.mi{flex:1}.rf-n{margin:8px 4px 0}
+.rf-s .rf-r+.lnk{margin-top:0}.rf-sum{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--wash,#DCE6F3);font-size:15px;font-weight:600;line-height:1.4}
 select.in{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),linear-gradient(135deg,#8A8A93 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px;text-overflow:ellipsis}
 .f select{text-overflow:ellipsis}.pk-o{width:100%;text-align:left;overflow-wrap:anywhere}.pk-o svg{flex:none;width:17px;height:17px}.pk-o[aria-pressed=true] .t1{font-weight:800}
 /* Picky's card: what's left, and how to be rid of it. */
@@ -172,14 +172,14 @@ select.in{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),li
 #sheet .offm{margin-bottom:20px}
 
 /* v0.52: Picky's tour. His panel floats over the page (which stays live); a ring keeps running around what he means. */
-.tour-p{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:13;width:calc(100% - 24px);max-width:496px;padding:14px 16px 10px;border-radius:22px;background:var(--surf,#fff);box-shadow:0 0 0 1.5px var(--edge,#D5DEEC),0 14px 36px rgba(15,25,55,.34)}
+.tour-p{position:fixed;width:auto;left:max(12px,calc(50% - 248px));right:max(12px,calc(50% - 248px));transform:translateZ(0);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:13;padding:14px 16px 10px;border-radius:22px;background:var(--surf,#fff);box-shadow:0 0 0 1.5px var(--edge,#D5DEEC),0 14px 36px rgba(15,25,55,.34)}
 .tour-p[hidden]{display:none}.tour-p.up{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
 .tour-t{display:flex;gap:12px;align-items:flex-start}.tour-t>svg{flex:none}.tour-t p{margin:2px 0 0;font-size:16px;line-height:1.42}
 .tour-b{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:44px}.tour-b>span{margin-right:auto;font-size:13px;color:var(--mute)}.tour-b .lnk{padding:12px 4px}.tour-b .btn,.tour-b .btn2{width:auto;flex:none}.tour-b>.lnk:first-child{color:var(--mute)}
 .tring{position:absolute;left:0;top:0;z-index:7;pointer-events:none}.tring.bar{position:fixed;z-index:14}.sheet>.tring{z-index:6}.tring svg{display:block;overflow:visible}.tring rect{fill:none;stroke:var(--blue);stroke-linecap:round;stroke-width:4}.tring.bar rect{stroke:#8FC7F5}
 /* First time: one lap, and the line it leaves behind stays. .still = already drawn. .loud = the snake keeps going round. */
-.tr-l{stroke-dasharray:100 100;animation:trdraw 1.5s cubic-bezier(.45,.1,.4,1) both}.tr-g{opacity:0}
-.still .tr-l{animation:none}.loud .tr-g{opacity:.35;stroke-width:3!important}.loud .tr-l{stroke-width:5.5;stroke-dasharray:24 76;animation:trrun 1.7s linear infinite}
+.tr-tag{position:absolute;white-space:nowrap;box-shadow:none}.tr-l{stroke-dasharray:100 100;animation:trdraw 1.5s cubic-bezier(.45,.1,.4,1) both}.tr-g{opacity:0}
+.still .tr-l{animation:none}.loud.wait .tr-l{animation-play-state:paused}.loud .tr-g{opacity:.35;stroke-width:3!important}.loud .tr-l{stroke-width:5.5;stroke-dasharray:24 76;animation:trrun 1.7s linear infinite}
 @keyframes trdraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes trrun{to{stroke-dashoffset:-100}}
 @media (prefers-reduced-motion:reduce){.tr-l,.loud .tr-l{animation:none;stroke-dasharray:none}}
 /* Room to bring anything clear of his card, in the page and in a pop-up. */
@@ -189,7 +189,7 @@ html.touring #app::after,html.touring .sheet::after{content:"";display:block;hei
 .tour-b>.lnk:first-child{white-space:nowrap}.tour-b>span{margin:0 auto}
 .btn.off{background:var(--track,#DDE1E9);color:var(--mute);box-shadow:none}
 .tour-n{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:4px 6px 4px 12px;border-radius:12px;background:var(--wash,#DCE6F3);font-size:14.5px;font-weight:600;line-height:1.3}.tour-n b{color:var(--blue)}.tour-n .lnk{flex:none;padding:12px 6px;white-space:nowrap}
-@keyframes hey{0%,100%{transform:translateX(-50%)}25%{transform:translateX(-50%) scale(1.035)}50%{transform:translateX(-50%) scale(.99)}75%{transform:translateX(-50%) scale(1.02)}}@media (prefers-reduced-motion:no-preference){.tour-p.hey{animation:hey .42s ease-out}}
+@keyframes hey{0%,100%{transform:translateZ(0)}25%{transform:translateZ(0) scale(1.035)}50%{transform:translateZ(0) scale(.99)}75%{transform:translateZ(0) scale(1.02)}}@media (prefers-reduced-motion:no-preference){.tour-p.hey{animation:hey .42s ease-out}}
 /* A tab's name, wherever Picky says it. */
 .tn{font-weight:800;padding:1px 6px;border-radius:7px;background:var(--wash,#DCE6F3);white-space:nowrap}
 /* Who owes you: Mark paid at the end of each row; a swipe grows it over the row. */

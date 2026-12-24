@@ -3,6 +3,9 @@
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 /* No double-tap zoom anywhere, and no 300 ms wait on taps. */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:hidden}
+/* The page itself never scrolls sideways (html above does that job for the screen). Body only has to cut things off: as "hidden" it counts as a
+   scroller of its own, and an iPhone then keeps the bars that float over it a beat behind the page (the shaky taskbar, v0.60). */
+@supports (overflow:clip){body{overflow-x:clip}}
 /* Feels like an app: a long press doesn't highlight text or pop a callout. Typing boxes still work normally. */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

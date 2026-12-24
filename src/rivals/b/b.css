@@ -57,7 +57,7 @@ html.typing .rb-undo,html.kb .rb-undo{display:none}
 .rb-vs{display:block;width:100%;text-align:left}
 .rb-vs-t{display:block;font-family:var(--hf);font-weight:700;font-size:21px;line-height:1.2;letter-spacing:-.01em;margin-bottom:12px;text-wrap:balance}
 .rb-bar{display:grid;grid-template-columns:max(112px,34%) 1fr 58px;align-items:center;gap:10px;min-height:30px}
-.rb-bar i{height:14px;width:var(--w);border-radius:7px;background:var(--gl),var(--mc)}
+.rb-bar i{height:14px;width:var(--w);border-radius:7px;background:var(--gl),linear-gradient(90deg,var(--mc) var(--f,100%),color-mix(in srgb,var(--mc) 34%,var(--surf,#fff)) var(--f,100%))}
 .rb-bar b{text-align:right}
 .rb-vs-n{display:block;margin-top:8px}
 .rb-first1{margin-top:18px;display:grid;gap:12px;padding:22px 18px}

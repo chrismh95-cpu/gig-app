@@ -17,7 +17,7 @@ let KP = null, KDOWN = false;   // KP = the box just left. It waits for the tap 
 function keepBox(e) {
   if (!e || !e.isConnected) return;
   if (e.dataset.add) { const v = e.value.trim(); if (!v || e.tried === v) return; e.tried = v; return void ADDS[e.dataset.add](e); }
-  const b = pageSave(e); if (b && e.was !== undefined && e.value !== e.was) { e.was = e.value; PAGE_SAVE[b.dataset.save](true); }
+  const b = pageSave(e); if (b && e.was !== undefined && e.value !== e.was) { e.was = e.value; const f = PAGE_SAVE[b.dataset.save]; f(true); [].concat(DOES[f.name] || []).forEach(tipOff); }   // Picky's card about it is done too: gone the next time the page draws, not from under you
 }
 function keepFlush() { if (!KP) return; const e = KP.e; clearTimeout(KP.t); KP = null; keepBox(e); }
 function keepSoon() { if (!KP) return; if (KDOWN) return void (KP.t = setTimeout(keepSoon, 60)); if (document.activeElement === KP.e) return void (KP = null); keepFlush(); }   // still active = you only switched apps
@@ -46,7 +46,9 @@ const topLayer = () => layers().at(-1), keepBtn = o => o && o.querySelector(".sb
 const keepSnap = o => [...o.querySelectorAll("input,select,textarea")].filter(e => !e.hasAttribute("data-own") && (/^(checkbox|radio)$/.test(e.type) ? e.checked : e.value.trim())).map(e => `${e.id || e.className}=${e.value.trim()}`).join("\n") + [...o.querySelectorAll(".seg .on,.unit .on,.invt.on,.chip.on")].map(e => e.textContent).join("|");
 // Taken at your first touch in the pop-up, before it changes anything.
 ["touchstart", "mousedown", "focusin"].forEach(k => $("#sheet").addEventListener(k, e => { const o = e.target.closest(".ov"); if (o && o.was === undefined && keepBtn(o)) o.was = keepSnap(o); }, { capture: true, passive: true }));
-function typedIn(o) { const b = keepBtn(o), k = b && KEEPS[b.dataset.keep]; return !!b && (k && k.typed ? k.typed() : o.was !== undefined && keepSnap(o) !== o.was); }
+// Practicing with Picky (ui/walks.js, practice: 1): whichever way you leave that pop-up, nothing is written down.
+function practicing(o) { const s = tstep(), p = s && s.p.pop; return !!p && !!p.practice && !!o && !!o.querySelector(p.is); }
+function typedIn(o) { if (practicing(o)) return false; const b = keepBtn(o), k = b && KEEPS[b.dataset.keep]; return !!b && (k && k.typed ? k.typed() : o.was !== undefined && keepSnap(o) !== o.was); }
 function leaveTop() {
   leaveBox(); const o = topLayer(); if (!typedIn(o)) return closeTop();
   const b = keepBtn(o), k = KEEPS[b.dataset.keep]; document.querySelectorAll(".toast").forEach(x => x.remove()); if (k) k.go(); else b.click();
