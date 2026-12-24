@@ -13,7 +13,7 @@ function needOpen(key) {
   pushSheet(shead(esc(x.title)) + `<div class="card">${x.html}</div>` +
     (() => {
       const [kind, ref] = key.split(":"), B = (fn, l, main) => `<button class="${main ? "btn" : "btn2"}" style="width:100%;margin-top:${main ? 12 : 8}px" onclick="${fn}">${l}</button>`;
-      if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, 1) + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : "") + (() => { const n = VG().filter(x => owed(x) > 0).length; return kind !== "lock" && n > 1 ? B("seeUnpaid()", `Go to all ${n} unpaid gigs ›`) : ""; })(); }
+      if (["lock", "inv", "late", "info"].includes(kind) && gig(ref)) { const g = gig(ref), c = client(g.clientId); return (["inv", "late"].includes(kind) && owed(g) > 0 ? B(`closeSheet();markPaid('${ref}')`, `Mark paid · ${money(owed(g))}`, 1) : "") + B(`openGig('${ref}')`, `Go to gig ${g.no ? "#" + g.no : ""} ›`, kind !== "inv" && kind !== "late") + (c ? B(`openPeople('client','${c.id}')`, `Go to ${esc(c.name)} ›`) : "") + (() => { const n = VG().filter(x => owed(x) > 0).length; return kind !== "lock" && n > 1 ? B("seeUnpaid()", `Go to all ${n} unpaid gigs ›`) : ""; })(); }
       return kind === "check" && client(ref) ? B(`reachedOut('${ref}')`, "I reached out", 1) + B(`openPeople('client','${ref}')`, `Go to ${esc(client(ref).name)} ›`) + B(`campPick('${ref}')`, `Campaign: ${esc(campOf(ref).name)} ›`) : "";
     })() +
     `<p class="hint" style="margin:14px 4px 0">Not something you need to do? Dismiss it and it won't come back${key.startsWith("check:") ? " until it's time again" : ""}.</p>` +
@@ -126,12 +126,12 @@ VIEWS.home = () => {
     h += `<div class="kicker" style="margin:12px 6px 6px">${LV[pri]}</div><div class="card">${capList("need" + pri, items.map(needRow), "", { n: 3, more: moreRow("Go to Needs you", "needsGo()") })}</div>`;
   });
   // Money sits under what needs you: a glance, not a to-do.
-  h += sec("Money", MON[d.getMonth()], "money");
+  h += sec("Money", MON[d.getMonth()], "money", "h_money");
   h += `<div class="tiles"><button class="tile gl-green" onclick="tab('money')"><div class="k">Earned in ${MON[d.getMonth()]}</div><div class="v num">${money(earned)}</div><div class="s">${D.gigs.filter(g => g.date.slice(0, 7) === ym && counts(g)).length} gigs this month</div></button>
   <button class="tile ${owedSum ? "gl-navy" : "gl-gray"}" onclick="tab('money')"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? `${owing.length} gig${owing.length === 1 ? "" : "s"}${late ? " · " + late + " late" : ""}` : "All paid up"}</div></button></div>`;
   // Coming up: a handful of cards fixed in the page. Everything else is in the Gigs tab.
   const allUp = VG().filter(g => g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), up = allUp.filter(g => !next || g.id !== next.id);
-  if (up.length) h += sec("Coming up", `${allUp.length} gig${allUp.length === 1 ? "" : "s"}`, "gigs") + gigCards(up, { n: 5, more: ["Go to Gigs ›", "tab('gigs')"] });
+  if (up.length) h += sec("Coming up", `${allUp.length} gig${allUp.length === 1 ? "" : "s"}`, "gigs", "h_up") + gigCards(up, { n: 5, more: ["Go to Gigs ›", "tab('gigs')"] });
   return h;
 };
 // ---- Needs you: filling in what gigs are missing, or saying a blank is on purpose ----

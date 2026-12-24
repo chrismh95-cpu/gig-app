@@ -7,23 +7,23 @@ VIEWS.client = id => {
    <div style="display:flex;align-items:center;gap:14px">${ring(c.name, s.tier, 64)}<button class="grow" style="text-align:left;min-width:0" onclick="clientEdit('${c.id}','name')"><h2>${esc(c.name)}</h2><div class="t2" style="font-size:14px">${esc(c.kind || "Tap to rename")}</div></button></div>
    <div style="display:flex;gap:8px;margin-top:14px">${statBtn("c30", "30 days", money(s.d30))}${statBtn("cytd", "This year", money(s.ytd))}${statBtn("cowe", "Owed", money(s.owe), s.owe ? "color:var(--red)" : "")}</div>${statHelp(["c30", "cytd", "cowe"])}
    <label class="check" style="padding:12px 2px 0;min-height:0;cursor:pointer"><span class="switch"><input type="checkbox" role="switch" ${c.autoInvoice ? "checked" : ""} onchange="setAutoInv('${c.id}',this.checked)"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">Auto invoice</div><div class="t2">They pay without an invoice from me</div></div></label>
-   <button class="dl" style="border-top:1px solid var(--line);margin-top:12px;width:100%" onclick="clientEdit('${c.id}','terms')"><span class="k">Payment due</span><span class="v">${c.terms != null && c.terms !== "" ? termsTxt(+c.terms) : `${termsTxt(+D.settings.terms || 0)} <span class="t2">(your usual)</span>`}</span></button>
+   <button class="dl" id="c_due" style="border-top:1px solid var(--line);margin-top:12px;width:100%" onclick="clientEdit('${c.id}','terms')"><span class="k">Payment due</span><span class="v">${c.terms != null && c.terms !== "" ? termsTxt(+c.terms) : `${termsTxt(+D.settings.terms || 0)} <span class="t2">(your usual)</span>`}</span></button>
    <button class="dl" style="border-top:1px solid var(--line);width:100%" onclick="clientEdit('${c.id}','notes')"><span class="k">Notes</span><span class="v">${c.notes ? esc(c.notes) : `<span class="t2">Add notes</span>`}</span></button>
    <div class="btns cbtns" style="margin-top:10px">${p && p.phone ? `<a class="btn2" href="tel:${esc(p.phone)}">Call</a><a class="btn2" href="${smsHref(p.phone, "")}">Text</a>` : ""}${mailFor(c).length ? `<a class="btn2" href="mailto:${mailFor(c).map(encodeURIComponent).join(",")}">Email</a>` : ""}<button class="btn" onclick="gigForm(null,'${c.id}')">New gig</button></div>
   </div></div>`;
-  h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`);
+  h += sec("Contacts", `<button class="back" id="c_ctadd" style="padding:0" onclick="contactForm('${c.id}')">+ Add</button>`, "", "c_ct");
   h += `<div class="card">${capList("cc:" + id, c.contacts.map(k => contactRow(c.id, k)), empty("No contacts yet."))}</div>`;
   if (c.contacts.some(k => emailsOf(k).length)) h += `<button class="btn2 gomore" id="c_mail" onclick="mailSheet('${c.id}')">Who gets which emails ›</button>`;
   // Gigs: History (played) or Upcoming. Select lets you mark many paid / invoiced / a status at once.
   const mine = VG().filter(g => g.clientId === id), hist = mine.filter(g => g.date < t).sort((a, b) => b.date.localeCompare(a.date)), up = mine.filter(g => g.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const seg = (ui.cseg[id] || "hist") === "up" && up.length ? "up" : "hist", rows = seg === "up" ? up : hist;
   // A preview of a few cards: tap a gig and it opens in the Gigs tab, filtered to this client. "Go to Gigs" opens that filtered list (batch changes live there).
-  h += sec("Gigs");
+  h += sec("Gigs", "", "", "c_gigs");
   h += `<div class="seg" style="margin:0 0 10px">${[["hist", "History · " + hist.length], ["up", "Upcoming · " + up.length]].map(([k, l]) => `<button class="${seg === k ? "on" : ""}" ${k === "up" && !up.length ? "disabled" : ""} onclick="ui.cseg['${id}']='${k}';render()">${l}</button>`).join("")}</div>`;
   h += rows.length ? gigCards(rows, { history: true, ctx: ["client", id], n: 4, more: [rows.length > 4 ? `${rows.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('client','${id}','${seg === "up" ? "up" : "past"}')`] }) : `<div class="card">${empty(seg === "up" ? "Nothing coming up." : "No gigs played yet.")}</div>`;
   // The venues they book you at: worked out from the gigs (plus any you add), each opens its venue page.
   const vids = [...new Set([...mine.map(g => g.venueId), ...(c.venueIds || [])].filter(x => x && venue(x)))];
-  h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`);
+  h += sec("Venues", `<button class="back" style="padding:0" onclick="clientVenueAdd('${id}')">+ Add</button>`, "", "c_vn");
   h += `<div class="card">${capList("cv:" + id, vids.map(vid => { const v = venue(vid), n = mine.filter(g => g.venueId === vid).length; return `<button class="row" onclick="go('venue','${vid}')"><span class="ring r-${venueTier(vid) || "none"}"><span>${ICON.pin}</span></span><div class="grow"><div class="t1 ell">${esc(v.name)}</div><div class="t2 ell">${esc([v.rooms.length ? v.rooms.map(r => r.name).join(", ") : "", n + " gig" + (n === 1 ? "" : "s")].filter(Boolean).join(" · "))}</div></div>${ICON.chev}</button>`; }), empty("No venues yet."))}</div>`;
   h += sentHTML(id);
   // Marketing & follow-up: what kind of client, and where you found them.
@@ -31,12 +31,12 @@ VIEWS.client = id => {
   h += `<div class="card pad" style="padding-top:4px;padding-bottom:4px">
     <button class="dl" style="width:100%" onclick="clientEdit('${id}','kind')"><span class="k">Kind</span><span class="v">${c.kind ? esc(c.kind) : `<span class="t2">Bar, hotel, planner…</span>`}</span></button>
     <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="clientEdit('${id}','lead')"><span class="k">Found via</span><span class="v">${leadName(c) ? esc(leadName(c)) : `<span class="t2">Where you found this client</span>`}</span></button>
-    <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="campPick('${id}')"><span class="k">Campaign</span><span class="v">${ownCamp(id) ? esc(ownCamp(id).name) : `Steady clients <span class="t2">(default)</span>`}</span></button>
+    <button class="dl" style="width:100%;border-top:1px solid var(--line)" id="c_camp" onclick="campPick('${id}')"><span class="k">Campaign</span><span class="v">${ownCamp(id) ? esc(ownCamp(id).name) : `Steady clients <span class="t2">(default)</span>`}</span></button>
     <button class="dl" style="width:100%;border-top:1px solid var(--line)" onclick="reachedOut('${id}')"><span class="k">In touch</span><span class="v">${c.reached ? fdate(c.reached) : `<span class="t2">Tap when you've reached out</span>`}</span></button>
     <label class="check" style="padding:10px 0;border-top:1px solid var(--line);cursor:pointer"><span class="switch"><input type="checkbox" role="switch" ${c.diamond ? "checked" : ""} onchange="client('${id}').diamond=this.checked;save()"><i></i></span><div class="grow"><div class="t1" style="font-size:15px">Diamond by hand</div><div class="t2">Treat them as Diamond, whatever the numbers say</div></div></label></div>`;
   // Down at the bottom, tucked away: the fun stuff. Averages, your take-home by month, and why they're the tier they are.
   if (s.n) {
-    h += sec("Fun stats");
+    h += sec("Fun stats", "", "", "c_fun");
     h += `<div style="display:flex;gap:8px">${statBtn("cavg", "Avg take-home", money(Math.round(s.avg)), "", 1)}${statBtn("cpm", "Per month", money(Math.round(s.perMonth)), "", 1)}${statBtn("cp12", "Played, 12 mo", s.played, "", 1)}</div>${statHelp(["cavg", "cpm", "cp12"])}`;
     const hr = hourlyOf(mine.filter(g => counts(g) && g.date >= addD(t, -365) && g.date <= t), driveKnown);
     if (hr) h += `<div style="display:flex;gap:8px;margin-top:8px">${statBtn("chr", "Per hour", money(Math.round(hr.rate)), "", 1)}${statBtn("chrs", "Hours, door to door", fmtMin(Math.round(hr.hours * 60)), "font-size:18px", 1)}</div>${statHelp(["chr", "chrs"])}`;

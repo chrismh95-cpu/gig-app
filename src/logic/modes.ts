@@ -6,7 +6,7 @@ import { D } from "./state";
 
 export const LEVELS = [["simple", "Drummer Mode"], ["advanced", "Manager Mode"]];
 // How you play, smallest job to biggest. Each one includes the ones before it. It never hides anything: it only decides
-// which tips Picky gives you (src/data/guide.ts).
+// which cards Picky gives you (src/ui/walks.js).
 export const PLAYS = [["hired", "Hired gun, in somebody's band"], ["solo", "Solo act"], ["leader", "Band leader"], ["manager", "Manager or booking agent"]];
 export const playTier = () => PLAYS.findIndex(p => p[0] === D.settings.plays);
 // feature: is it part of Drummer Mode? (Manager Mode has everything.)

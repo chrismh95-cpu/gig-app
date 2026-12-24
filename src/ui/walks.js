@@ -1,0 +1,290 @@
+// What Picky shows you, all written ahead (no AI). The engine is ui/tour.js: read the top of it for what a step can hold.
+// WALKS: one per tab or page, a list of parts. A part: { k (saved when done, never rename), t (its name in his pop-up), steps,
+//   card? (it also gets a card on the tab: his one line), must? (a basic: the card only goes away by doing it), from? (PLAYS level), under? (where the card sits, if not at the first thing) }.
+// "Show me around this page" runs every part. "Tour the whole app" (tourFull) is only the basics: how to get around, and what matters most.
+// Rules: a step points at the exact thing his words are about. If there's something to tap, tapping it is the task. Tab names go in {}.
+// Upkeep: when a page, a button or a pop-up changes, read its part here in the same commit. tests/touch/walks.test.ts taps through all of it.
+const DOES = { searchSheet: "h-find", needsGo: "h-needs", openGig: "g-open", calJump: "g-cal", filterForm: "g-filter", selLink: "g-select", saveContact: "c-open", oweSet: "m-owes", seeUnpaid: "m-owes", carSave: "x-car", expSave: "x-add", campSave: "k-camps", leadSave: "k-leads", flyNew: "f-pick", addCal: "s-cal", saveProfile: "p-you" };
+
+// ---- Small builders ----
+const outL = () => { const b = topLayer() && topLayer().querySelector(".shtop .back"); return b ? b.textContent.trim() : "Close"; };
+// Open a pop-up, look around in it, close it again. is = something only that pop-up has. see = [[at, words, more?]].
+function peek(p, at, say, is, open, see = [], out) {
+  const pop = { is, open }, q = { ...p, pop };
+  return [{ p, at, say, done: () => popIs(pop) }, ...see.map(([a, w, x]) => ({ p: q, at: a, say: w, ...x })),
+    { p: q, at: ".shtop .back", say: () => out ? out.replace("CLOSE", `<b>${outL()}</b>`) : `Tap <b>${outL()}</b> to go back. ${outL() === "Cancel" ? "Nothing gets changed." : ""}`, done: () => !popIs(pop) }];
+}
+// Go to another page, look around, come back.
+const hop = (p, at, say, q, see, back, backSay) => [{ p, at, say, done: () => navHere(q) }, ...see.map(([a, w, x]) => ({ p: q, at: a, say: w, ...x })), { p: q, at: back, say: backSay, done: () => navHere(p) }];
+const pillBack = "Now tap the [[back button]]. It always knows where you came from.";
+const gigAt = id => ({ tab: "gigs", stack: [{ view: "gig", id }] });
+const nextGig = () => homeSeq().find(g => g.date >= today()) || null;
+// Where you are now, as a place to come back to.
+function pageBase() {
+  if (nav.stack.length) return { tab: nav.tab, stack: nav.stack.map(x => ({ ...x })), o: ui.origin };
+  return { tab: nav.tab, o: ui.origin, set: nav.tab === "home" ? { homeGig: "" } : nav.tab === "gigs" ? { gigWhen: "up" } : nav.tab === "people" ? { people: ui.people } : nav.tab === "money" ? { moneySide: ui.moneySide, moneyAct: "all" } : {} };
+}
+function pageWalk(b) { const v = (b.stack || []).at(-1), k = v ? v.view : b.tab === "people" ? "people_" + ui.people : b.tab === "money" ? "money_" + ui.moneySide : b.tab, w = WALKS[k]; return w ? w(b, v && v.id).filter(l => l && l.steps.length) : []; }
+
+// The big + and the magnifying glass: try one, then he sends you to the other.
+function plusAndFind(p) {
+  const f = {};
+  return { p, enter() { f.add = f.find = false; }, watch() { const o = topLayer(); if (o && o.querySelector("#sq")) f.find = true; if (o && o.querySelector("#g_rep") || topIs("gig")) f.add = true; },
+    at: () => f.find === f.add ? "[data-guide]" : f.find ? "[data-guide] .plus.big" : "[data-guide] .plus.alt",
+    say: () => f.find ? "Great job. Now try adding a new gig with the big <b>+</b>. You don't have to add one for real. If you do, it's easy to delete." : f.add ? "Great. Now try the <b>magnifying glass</b>. Part of a name is enough, and I forgive spelling." : "The big <b>+</b> adds a gig and the <b>magnifying glass</b> finds one. Give either one a try.",
+    done: () => f.add && f.find && !layers().length, then: "That's both. You'll use those two more than anything else up here.",
+    go() { if (!f.find) searchSheet(); else gigForm(); }, mood: "hi" };
+}
+const statusStep = p => ({ p, at: ".ghero .stbar .on", tap: 1, say: "This row says where the gig is at: inquiry, booked, invoiced, paid. The one that's filled in is where it is now. Tap that one. It won't change anything.", then: "When it moves along, tap the next one. The reminders and the money keep up on their own." });
+const ghero = p => ({ p, at: ".ghero", say: "Everything about the night is on this one card: when, who's paying, where, who's playing and how much. If you can read it, you can tap it." });
+const editPay = p => peek(p, "[data-r=pay]", "Say the pay changed. Tap <b>Pay</b>.", "#g_pay", () => gigEdit(nav.stack.at(-1).id, "pay"), [], "Type the new number and tap Save, and that's it. The time, the place and the rest work the same way. For now, tap CLOSE and nothing changes.");
+// Contacts and their two tags, on a client's page.
+function contactSteps(p, cid) {
+  const c = client(cid), k = c && c.contacts[0], pop = { is: "#k_tags", open: () => contactForm(cid, k && k.id) }, q = { ...p, pop }, tag = v => `#k_tags label:has(input[value="${v}"])`;
+  return [{ p, at: k ? "#c_ct+.card .row" : "#c_ctadd", say: k ? "These are your <b>contacts</b> here: the people you call, text and bill. Tap this one." : "This is where your <b>contacts</b> go: the people you call, text and bill. There's nobody yet, so tap <b>+ Add</b>.", done: () => popIs(pop) },
+    { p: q, at: tag("Primary"), tap: 1, say: "<b>★ Primary</b> is your main person. Calls and texts go to them. Try it: tap the tag.", then: "One Primary per client. Give it to someone else and it moves." },
+    { p: q, at: tag("Invoicing"), tap: 1, say: "<b>$ Invoicing</b> is whoever pays you, like a bookkeeper. Tick it and their invoices go to this person by default. Give it a tap.", then: "One person can have both tags. If nobody has Invoicing, invoices go to your Primary." },
+    { p: q, at: ".shtop .back", say: "That was practice, so tap <b>Cancel</b> and it all goes back how it was. When you mean it, tap Save.", done: () => !popIs(pop) }];
+}
+
+// ---- The whole app ----
+function tourFull() {
+  const G = nextGig(), H = { tab: "home", set: { homeGig: "" } }, T = t => ({ tab: t, ...(t === "gigs" ? { set: { gigWhen: "up" } } : t === "money" ? { set: { moneySide: "in", moneyAct: "all" } } : {}) }), tabBtn = t => `#tabs [data-t="${t}"]`, to = (p, t, say, x) => ({ p, at: tabBtn(t), say, done: () => navHere({ tab: t }), ...x }), who = G && client(G.clientId), g = G && gigAt(G.id);
+  const cl = who && { tab: "people", stack: [{ view: "client", id: who.id }], open() { nav = { tab: "gigs", stack: [{ view: "gig", id: G.id }] }; openPeople("client", who.id); } };
+  const people = [{ p: T("people"), at: "#w-people", say: "Clients, venues, musicians and bands. This bar switches between them." }];
+  return [
+    { p: H, at: "#tabs", say: "This is {Home}. The dark strip at the bottom is the [[taskbar]]. It's there wherever you go. See how that word is underlined? <b>Press and hold it</b> for a picture. I do that with every word worth knowing." },
+    to(H, "gigs", "Your turn. Tap {Gigs} on the [[taskbar]]."),
+    ...(G ? [{ p: T("gigs"), at: `.glist [data-id="${G.id}"]`, say: "Every gig lives here, the next one on top. Tap it.", done: () => topIs("gig"), yes: "yay" }, ghero(g), ...editPay(g),
+      { p: g, at: ".pkbtn", say: "There's a lot more on this page, and I won't bore you with it now. See the little pick up here? It's on every page. Tap it any time and I'll walk you through that page in detail." },
+      ...(who ? [{ p: g, at: "[data-r=client]", say: "Clients have a [[page]] too. Tap the client.", done: () => topIs("client") },
+        { p: cl, at: ".opill", say: "Look at the [[taskbar]]: {People} is lit up now, because that's where clients live. This [[back button]] always knows where you came from. Tap it.", done: () => topIs("gig"), yes: "yay" }] : [to(g, "people", "Now tap {People} on the [[taskbar]]."), ...people])]
+      : [{ p: T("gigs"), at: D.gigs.length ? ".glist,.empty" : ".fgig", say: "Every gig lives here, the next one on top. Nothing's coming up yet, so this is where you'll start when we're done." }, to(T("gigs"), "people", "Now tap {People} on the [[taskbar]]."), ...people]),
+    to(who ? g : T("people"), "money", "Next up, {Money}. Tap it on the [[taskbar]]."),
+    { p: T("money"), at: "#w-side button:nth-of-type(2)", say: "{Money} has two sides. You're on Income. Tap <b>Expenses</b>.", done: () => ui.moneySide === "exp", then: "This side is what it cost you to earn it. Gas and miles mostly fill themselves in." },
+    to(T("money"), "more", "Everything that didn't fit on the [[taskbar]] is under {More}. Tap it."),
+    { p: T("more"), at: ".mt-admin", say: "Each [[card]] here opens a whole [[tab]], just like the buttons on the [[taskbar]]. Try {Needs you}.", done: () => navHere({ tab: "admin" }) },
+    { p: T("admin"), at: ".moretop .back", say: "This is your to-do list, all of it. {More} stays lit on the [[taskbar]], because that's where you are. Tap <b>‹ More</b> to go back to the cards.", done: () => navHere({ tab: "more" }), yes: "yay" },
+    to(T("more"), "home", "Nearly done. Tap {Home} on the [[taskbar]]."),
+    plusAndFind(H),
+    { p: H, at: ".pkbtn", say: "And that's me. Lost? Tap me on any page and pick <b>Show me around this page</b>. It goes into a lot more detail than this did. That's the whole place. Go play.", mood: "yay" },
+  ];
+}
+const tourQuick = () => [["home", "#tabs", "This is the [[taskbar]]. Five buttons, always there. This one's {Home}: your next gig and what needs you."], ["gigs", "#tabs [data-t=gigs]", "{Gigs}. All of them, the next one on top. Tap one to open its [[page]]."], ["people", "#w-people", "{People}. Clients, venues, musicians and bands. This bar switches between them."], ["money", "#w-side", "{Money}. What came in on one side, what it cost you on the other."], ["more", ".mgrp", "{More}. Each [[card]] here opens another [[tab]]. These two get you gigs."], ["home", ".pkbtn", "And me. Tap me on any page and I'll walk you through that one, step by step."]]
+  .map(([t, at, say]) => ({ p: { tab: t }, at, say }));
+// For anyone who skips the tours: where he is when they want him.
+const tourBye = () => [{ p: { tab: nav.tab }, at: ".pkbtn", say: "One thing before you go. This little pick is me, and I'm at the top of every page. Tap me when you're stuck and I'll walk you through that page, step by step.", mood: "wink" }];
+
+// ---- Every page ----
+const WALKS = {
+  home(b) {
+    if (!D.gigs.length) return [{ k: "h-first", t: "Your first gig", steps: [{ p: b, at: ".fgig", say: "Nothing here yet, so this is where it starts. Add your first gig, or bring in the calendar you already use. Everything else on {Home} fills in from there." }] }];
+    const nx = nextGig(), seq = homeSeq(), later = nx && seq.indexOf(nx) < seq.length - 1, all = allNeeds().length, N = { tab: "admin", open: () => { nav = { tab: "home", stack: [] }; needsGo(); } };
+    return [
+      nx && $("#app .nclip") && { k: "h-next", t: "Your next gig", must: 1, card: "Your next gig is always right here on {Home}. Let me show you what this card can do.", steps: [
+        later && { p: b, at: ".nclip", swipe: 1, say: "Your next gig is always up here. <b>Swipe the card to the left</b> to see the one after it.", done: () => !!ui.homeGig, go: () => homeStep(1), then: "Swipe right to come back. {Home} always opens on the next one, so you can't get lost." },
+        { p: b, at: ".hsw>.ngig .ng-t", say: "Now tap the gig to open its [[page]].", done: () => topIs("gig") },
+        { p: { ...gigAt(nx.id), open() { nav = { tab: "home", stack: [] }; openGig(nx.id); } }, at: ".opill", say: "Here's the whole night, and all of it can be changed with a tap. Tap me up top while you're on a gig and I'll go through it with you. For now, tap the [[back button]].", done: () => navHere(b) },
+      ].filter(Boolean) },
+      { k: "h-needs", t: "What needs you", must: 1, from: 1, under: "#needs", card: "<b>Needs you</b> is your to-do list. Want to see how it works?", steps: [
+        ...(all ? hop(b, "#needs .seeall", "<b>Needs you</b> is your to-do list. {Home} only shows the top of it. Tap <b>See all</b>.", N, [[".ntiles", "Everything waiting on you, in four piles: gigs, people, money and loose ends. Tap a pile to jump to it. Start at the top and stop when you've had enough."]], ".opill", pillBack)
+          : [{ p: b, at: "#needs+.card", say: "<b>Needs you</b> is your to-do list. Right now you're all caught up. Enjoy it." }]) ] },
+      { k: "h-find", t: "Add a gig, find a gig", card: "Got the call? The big <b>+</b> puts a gig in before you forget. Try it with me.", steps: [plusAndFind(b)] },
+      { k: "h-money", t: "The money, at a glance", steps: [{ p: b, at: "#h_money+.tiles", say: "What you've earned this month, and what people still owe you. Tap either one and you land on {Money}." }] },
+      $("#h_up") && { k: "h-up", t: "What's coming up", steps: [{ p: b, at: "#h_up+.gcards", say: "The next few after that. Tap one to open it. The full list is in {Gigs}." }] },
+    ];
+  },
+  gigs(b) {
+    if (!D.gigs.length) return [{ k: "h-first", t: "Your first gig", steps: [{ p: b, at: ".fgig", say: "Every gig will live here, the next one on top. Start by adding one, or bring in your calendar." }] }];
+    const G = VG().filter(g => g.date >= today() && g.status !== "cancelled").sort((a, c) => (a.date + (a.start || "")).localeCompare(c.date + (c.start || "")))[0], past = VG().some(g => g.date < today()), sel = { ...b, sel: 1 };
+    return [
+      G && { k: "g-open", t: "Open a gig and change it", must: 1, card: "Your next gig is always on top. Tap <b>Show me</b> and we'll open it together.", steps: [
+        { p: b, at: `.glist [data-id="${G.id}"]`, say: "Your next gig is always on top. Tap it to open its [[page]].", done: () => topIs("gig"), yes: "yay" }, ghero(gigAt(G.id)), ...editPay(gigAt(G.id)), statusStep(gigAt(G.id)),
+        { p: gigAt(G.id), at: ".nh .back", say: "There's more on this page. Tap me up top while you're on a gig and I'll show you the rest. Now tap <b>‹ Gigs</b> to go back to the list.", done: () => navHere(b) }] },
+      { k: "g-add", t: "Add a gig", steps: peek(b, ".nh .plus:last-of-type", "The <b>+</b> adds a gig. Tap it.", "#g_rep", () => gigForm(), [["#g_title", "Give it a name, a client, a date and the pay. The boxes with a * are the only ones I need."], ["#g_rep", "Same gig every week? <b>Repeats</b> makes them all at once."]]) },
+      { k: "g-cal", t: "See which days are taken", card: "“Are you free on the 14th?” There's a quick way to tell.", under: ".gchips", steps: peek(b, "#g_cal", "“Are you free on the 14th?” Tap the little calendar.", ".cj-g", () => calJump(), [[".cj-g", "Days with a dot have a gig on them. Tap any day and the list jumps there."], [".cj-h", "The arrows go a month at a time."]]) },
+      { k: "g-filter", t: "Sort and filter", card: "Looking for one client's gigs, or the ones that paid best? That's <b>Sort &amp; filter</b>.", steps: peek(b, "#g_filt", "This narrows the list down. Tap <b>Sort &amp; filter</b>.", "#f_when", () => filterForm(), [["#f_when", "Coming up, past, or both."], ["#f_client", "Pick one client, venue or band and the list shows only theirs."], ["#f_owed", "Or only the ones you're still waiting to be paid for.", { at: "label:has(#f_owed)" }]]) },
+      G && { k: "g-select", t: "Change a bunch at once", from: 1, card: "Got ten gigs to mark paid? Don't open ten gigs. Let me show you <b>Select</b>.", steps: [
+        { p: b, at: "#g_sel", say: "Tap <b>Select</b> to change a bunch of gigs in one go.", done: () => SEL.for === "gigs" },
+        { p: sel, at: ".glist .tl-i .row", say: "Every gig gets a box now. Tick this one.", enter() { if (SEL.ids.size) { SEL.ids = new Set(); render(); } }, done: () => SEL.ids.size > 0 },
+        { p: sel, at: ".selfix", say: "Whatever you tap down here happens to every gig you ticked: mark them paid or invoiced, or set where they're at. <b>Link</b> is for the same gig over and over. Change one and they can all follow." },
+        { p: sel, at: "#g_sel", say: "Tap <b>Done</b> to go back to the normal list.", done: () => SEL.for !== "gigs" }] },
+      past && G && { k: "g-past", t: "Find old gigs", steps: [{ p: b, at: () => ui.gigWhen === "past" ? "#c_past" : "#g_past", say: "The list only shows what's coming up. Tap <b>Show past gigs</b> for the ones you've played.", done: () => ui.gigWhen === "past", go: () => gigsWhen("past"), then: "Your past gigs, newest first. Tap this to go back to what's coming up." }] },
+    ];
+  },
+  gig(b, id) {
+    const g = gig(id); if (!g) return []; const bal = g.status !== "cancelled" && owed(g) + (g.date >= today() ? 1 : 0) > 0 && $("#g_inv"), seq = gigSeq(), at = seq.findIndex(x => x.id === id), G = () => nav.stack.at(-1).id;
+    return [
+      { k: "p-read", t: "Read it, tap it, change it", steps: [ghero(b), ...peek(b, "[data-r=when]", "Try it. Tap <b>When</b>.", "#g_date", () => gigEdit(G(), "when"), [["#g_loadIn", "Load-in time goes here too. It counts when I work out what you made per hour."]])] },
+      { k: "p-status", t: "Where the gig is at", steps: [statusStep(b)] },
+      client(g.clientId) && { k: "p-links", t: "Client, venue and band", steps: [{ p: b, at: "[data-r=client] .dl", say: "Rows with a <b>›</b> open that client, venue or band. Their phone numbers and addresses live there, not here." },
+        ...peek(b, "[data-r=client] .dchg", "The pencil is for when it's the wrong one. Tap it.", "#g_client", () => gigEdit(G(), "client"), [["#g_client", "Pick somebody else, or make a new client right here."]])] },
+      { k: "p-notes", t: "Notes", steps: [{ p: b, at: () => $("#app [data-r=this]") ? "[data-r=this]" : "[data-r=notes]", say: "Notes are for this night only: the dress code, who has the stage key, what they asked you to play." }] },
+      bal && { k: "p-paid", t: "Getting paid", steps: [
+        ...peek(b, "#g_inv", () => g.invoice && g.invoice.sentAt ? "You've invoiced this one. This sends it again. Tap it." : "Ready to bill them? Tap <b>Quick invoice</b>.", "#qi_paper", () => quickInvoice(G()), [["#qi_paper", "This is what they'll get, already filled in from the gig."], [".sbtn", "This opens your email with the PDF attached. Nothing goes out until you press send there."]], "Tap CLOSE to go back. Nothing was sent."),
+        { p: b, at: "#g_rec", say: "Got part of it, or a deposit? <b>Record payment</b> keeps track of how much, when and how." }, { p: b, at: "#g_mark", say: "Got all of it? <b>Mark as paid</b> does it in one tap." },
+        { p: b, at: "#g_ext", say: "They need more time? This gives them 30 more days, on this gig only." }] },
+      g.status !== "cancelled" && { k: "p-split", t: "Who gets what", steps: [...peek(b, "#g_split", "Paying anybody out of this? Tap here.", "#po_lines", () => payoutForm(G()), [["#po_lines", band(g.act) ? "The band's usual split is already in here. Paid someone differently tonight? Change it, and it stays on this gig." : "Add each person and what they get, in dollars or a percent."]]),
+        ...peek(b, "#g_tips", "Made some tips? Tap <b>Tips</b>.", "#tp_amt", () => tipsForm(G()), [["#tp_pool", "If the band shares a jar, put the whole jar here and it splits it for you."]])] },
+      $("#g_exp") && { k: "p-exp", t: "What it cost you", steps: hop(b, "#g_exp", "Parking, gas, that sad gas station sandwich. Tap <b>Expenses</b>.", { tab: "money", stack: [{ view: "gigexp", id }], open: () => { nav = { tab: b.tab, stack: b.stack.map(x => ({ ...x })) }; openMoney("gigexp", id); } }, [["#ge_left+.card", "What this gig cost comes off your take-home, down here."]], ".opill", pillBack) },
+      $("#g_who") && { k: "p-who", t: "Who's playing", steps: [{ p: b, at: "#g_who+.card", say: "Everyone on this gig. Tap a name for their phone number." }] },
+      $("#g_fun") && { k: "p-fun", t: "What you made per hour", steps: [{ p: { ...b, set: { help: "" } }, at: ".stat[onclick*=ghr]", say: "What you really made per hour, load-in and driving included. Tap it to see how it's worked out.", done: () => ui.help === "ghr", then: "Any number with a little ⓘ explains itself like that." }] },
+      at >= 0 && seq.length > 1 && { k: "p-swipe", t: "The next gig, and the one before", steps: [(() => { let was = id; const d = at < seq.length - 1 ? 1 : -1; return { p: b, at: `#gwheel [data-p="${d}"]`, enter() { was = G(); }, say: `You can go from gig to gig without the list. Tap this date, or swipe the card ${d > 0 ? "left" : "right"}.`, done: () => topIs("gig") && G() !== was, go: () => gigStep(d), then: "Same thing the other way. You're on a different gig now, so mind which one you're changing." }; })()] },
+    ];
+  },
+  people_clients(b) {
+    const row = "#pw .row[onclick*=\"'client'\"]:not([onclick*=__none])", el = $("#app " + row), id = el && (el.getAttribute("onclick").match(/'client','([^']+)'/) || [])[1], P = id && { tab: "people", stack: [{ view: "client", id }], open: () => { nav = { tab: "people", stack: [] }; ui.people = "clients"; go("client", id); } };
+    return [
+      !id && { k: "c-first", t: "Your first client", steps: [{ p: b, at: ".nh .plus:last-of-type", say: "A client is whoever pays you. Tap the <b>+</b> when you're ready to add one." }] },
+      id && { k: "c-open", t: "Open a client, and who to call", must: 1, card: "Let's open a client and set up who you call and who gets the invoice.", steps: [{ p: b, at: row, say: "A client is whoever pays you. Let's open one and see who you call and who gets the invoice. Tap this one.", done: () => topIs("client"), yes: "yay" }, ...contactSteps(P, id),
+        { p: P, at: ".nh .back", say: "There's plenty more on this page. Tap me up top while you're on a client and I'll go through it. Now tap back to the list.", done: () => navHere(b) }] },
+      id && { k: "c-sort", t: "Who's worth your time", from: 1, card: "Curious who pays you the most? One tap sorts that out.", steps: [{ p: { ...b, set: { people: "clients", clientSort: "az" } }, at: "#pw .chips button:nth-of-type(4)", say: "Want to see who pays you the most? Tap <b>Earned</b>.", done: () => ui.clientSort === "earned", then: "Your best payers are on top. <b>Active</b> is good too: it puts the ones you've worked with lately first, so you see who's gone quiet." }] },
+      { k: "c-add", t: "Add clients", steps: peek(b, ".nh .plus:last-of-type", "Tap the <b>+</b> to add a client.", "#c_name", () => clientForm(), [["#c_name", "The name is all you need. The rest can wait."], [".sheet>.btn2", "Got a whole list? This lets you put in several at once."]]) },
+      { k: "c-seg", t: "Venues, musicians and bands", steps: [{ p: { ...b, set: { people: "clients" } }, at: "#w-people button:nth-of-type(2)", say: "{People} is four lists. You're on Clients. Tap <b>Venues</b>.", done: () => ui.people === "venues", then: "Venues, musicians and bands each get their own list. Tap me while you're on one and I'll show you around it." }] },
+    ];
+  },
+  people_venues(b) {
+    const row = "#pw .row[onclick*=\"'venue'\"]", el = $("#app " + row), id = el && el.getAttribute("onclick").match(/'venue','([^']+)'/)[1], P = id && { tab: "people", stack: [{ view: "venue", id }], open: () => { nav = { tab: "people", stack: [] }; ui.people = "venues"; go("venue", id); } };
+    return [id ? { k: "v-open", t: "Open a venue", card: "Where to load in, where the outlets are, who has the key. Venues remember it so you don't have to.", steps: hop(b, row, "A venue is where you play. The client is who pays, and sometimes they're the same place. Tap this one.", P, [["#v_there+.card", "Load-in, power, the stage, whether they have a PA. Fill it in once and you'll never have to ask again."]], ".nh .back", "Tap me up top on a venue for the rest of it. Now tap back.") } : { k: "v-first", t: "Your first venue", steps: [{ p: b, at: ".nh .plus:last-of-type", say: "A venue is where you play. Tap the <b>+</b> when you're ready to add one." }] }];
+  },
+  people_musicians(b) {
+    const row = "#muslist .row", el = $("#app " + row), id = el && el.getAttribute("onclick").match(/'musician','([^']+)'/)[1], P = id && { tab: "people", stack: [{ view: "musician", id }], open: () => { nav = { tab: "people", stack: [] }; ui.people = "musicians"; go("musician", id); } };
+    return [{ k: "mu-find", t: "Find a player", steps: [{ p: b, at: "#musq", say: "Drummer bailed? Type “drums” in here and everyone who plays them comes up. It looks through your notes too." }] },
+      id && { k: "mu-sort", t: "Sort them", steps: [{ p: { ...b, set: { people: "musicians", musSort: "role" } }, at: "#pw .chips button:nth-of-type(2)", say: "They're grouped by what they do. Tap <b>A–Z</b> for a plain list.", done: () => ui.musSort === "az", then: "Tap <b>By role</b> to group them again." }] },
+      id && { k: "mu-open", t: "Open one", steps: hop(b, row, "Tap a name for their page.", P, [["[onclick*=\"'inst'\"]", "What they play. This is what puts them in the right group."]], ".nh .back", "Now tap back to the list.") }];
+  },
+  people_bands(b) {
+    const bd = D.bands[0], P = bd && { tab: "people", stack: [{ view: "band", id: bd.id }], open: () => { nav = { tab: "people", stack: [] }; ui.people = "bands"; go("band", bd.id); } };
+    return [bd ? { k: "b-open", t: "Open a band", card: "Who's in it, who fills in, and who gets paid what. It all lives on the band's page.", steps: hop(b, `#pw [onclick*="${bd.id}"]`, "Every band you play with, even a duo. Tap this one.", P, [["#b_split+.card", "How the money gets split. Set it here and every gig with this band fills itself in."]], ".nh .back", "Tap me up top on a band for the rest. Now tap back.") } : { k: "b-first", t: "Your first band", steps: [{ p: b, at: ".nh .plus:last-of-type", say: "A duo counts as a band. Tap the <b>+</b> when you're ready to add yours." }] }];
+  },
+  client(b, id) {
+    const c = client(id); if (!c) return []; const C = () => nav.stack.at(-1).id, n = VG().filter(g => g.clientId === id && g.date >= today()).length;
+    return [
+      { k: "c-open", t: "Contacts, and who gets what", steps: contactSteps(b, id) },
+      $("#c_mail") && { k: "k-mail", t: "Who gets which emails", steps: peek(b, "#c_mail", "Want to split it finer than that? Tap this.", "#ms_inv0", () => mailSheet(C()), [["label:has(#ms_inv0)", "Tick what each address gets. Invoices can go to the bookkeeper while everything else goes to your friend at the bar."]]) },
+      { k: "k-stats", t: "What they're worth to you", steps: [{ p: { ...b, set: { help: "" } }, at: ".stat[onclick*=c30]", say: "What they've paid you lately, this year, and what they still owe. Tap the first one to see what it means.", done: () => ui.help === "c30", then: "Every number with an ⓘ does that." }] },
+      { k: "k-auto", t: "Clients who don't need an invoice", steps: [{ p: b, at: "label:has([onchange*=setAutoInv])", say: "Some places pay you on their own. Turn on <b>Auto invoice</b> and I'll stop asking you to bill them. After a gig it just says it's waiting on the money." }] },
+      { k: "k-due", t: "How long they have to pay", steps: peek(b, "#c_due", "How long do they get to pay you? Tap <b>Payment due</b>.", "#c_terms", () => clientEdit(C(), "terms"), [["#c_terms", "Every gig with them follows this. You can still change it on one gig."]]) },
+      { k: "k-reach", t: "Call, text, or book again", steps: [{ p: b, at: ".cbtns", say: "Call and Text go to your Primary contact. <b>New gig</b> starts one with this client already filled in." }] },
+      { k: "k-gigs", t: "Your gigs with them", steps: [n ? { p: { ...b, set: {} }, at: "#c_gigs+.seg button:nth-child(2)", enter() { if (ui.cseg[id] === "up") { delete ui.cseg[id]; render(); } }, say: "What you've played for them. Tap <b>Upcoming</b> to see what's next.", done: () => ui.cseg[C()] === "up", then: "Tap a gig to open it, or go to {Gigs} for the whole list." } : { p: b, at: "#c_gigs+.seg+*", say: "What you've played for them. Tap a gig to open it, or go to {Gigs} for the whole list." }] },
+      { k: "k-venues", t: "Where they book you", steps: [{ p: b, at: "#c_vn+.card", say: "The places you play for them. An agency might have ten. It fills in from your gigs." }] },
+      { k: "k-sent", t: "Who they sent your way", steps: peek(b, "#c_sent .back", "Did they send someone your way? That's worth writing down. Tap here.", "#pc_box", () => leadSheet(null, "c:" + C()), [["#pc_box", "Tick who came from them. Those are the clients you buy a drink."]]) },
+      { k: "k-camp", t: "When to check in", steps: peek(b, "#c_camp", "This decides when I remind you to check in with them. Tap <b>Campaign</b>.", "[onclick*=campMove]", () => campPick(C()), [["[onclick*=campMove]", "Most clients follow the default. Seasonal, or just high maintenance? Give them a schedule of their own."]]) },
+    ];
+  },
+  venue(b, id) {
+    const V = () => nav.stack.at(-1).id;
+    return [
+      { k: "ve-addr", t: "The address", steps: peek(b, "[onclick*=\"'address'\"]", "Start with the address. Tap it.", "#v_address", () => venueEdit(V(), "address"), [["#v_address", "One address gives every gig here directions, a drive time, and the miles for your taxes."]]) },
+      { k: "ve-there", t: "What's there", steps: [{ p: b, at: "#v_there+.card", say: "Everything you'd ask when you walk in the door, so you don't have to ask twice." },
+        ...peek(b, "[onclick*=\"'pa'\"]", "Do they have a sound system? Tap <b>House PA</b>.", "#v_pa", () => venueEdit(V(), "pa"), [["#v_paNote", "Say what's there and what you still have to bring."]]),
+        ...peek(b, "[onclick*=\"'loadIn'\"]", "Now tap <b>Load-in</b>.", "#v_loadIn", () => venueEdit(V(), "loadIn"), [["#v_loadIn", "Which door, where to park, who lets you in. Future you says thanks."]])] },
+      { k: "ve-rooms", t: "More than one room", steps: [{ p: b, at: "#v_rm", say: "A hotel with a bar and a ballroom is one venue with two rooms. Tap <b>+ Add</b> for each one, and gigs can say which." }] },
+      { k: "ve-ct", t: "People at the venue", steps: [{ p: b, at: "#v_ct", say: "The sound guy, the bar manager, whoever has the stage key. These are people at the place. Whoever books and pays you goes on the client." }] },
+      $("#v_cl") && { k: "ve-cl", t: "Who books you here", steps: [{ p: b, at: "#v_cl+.card", say: "Who's booked you at this place. Tap one to open that client." }] },
+      { k: "ve-gigs", t: "Gigs here", steps: [{ p: b, at: "#v_gigs+*", say: "Every gig you've had here, newest first. Tap one to open it." }] },
+    ];
+  },
+  musician(b, id) {
+    const m = mus(id); if (!m) return []; const M = () => nav.stack.at(-1).id;
+    return [
+      { k: "mp-inst", t: "What they play", steps: peek(b, "[onclick*=\"'inst'\"]", "What do they play? Tap <b>Plays</b>.", "#m_inst", () => musEdit(M(), "inst"), [["#m_ichips", "Tap everything they can cover. That's how they show up when you need a sub."]]) },
+      { k: "mp-reach", t: "How to reach them", steps: [{ p: b, at: "[onclick*=\"'phone'\"]", say: m.phone ? "Tap the number to change it. The Call and Text buttons use this one." : "Put their number in and you get Call and Text buttons right here." }] },
+      { k: "mp-notes", t: "Notes", steps: [{ p: b, at: "[onclick*=\"'note'\"]", say: "Reads charts. Has a van. Always late. Write down what you'd want to remember before you call them." }] },
+      $("#mu_bands") && { k: "mp-bands", t: "Their bands", steps: [{ p: b, at: "#mu_bands+.card", say: "Which of your bands they're in, and whether they're a regular or a backup." }] },
+    ];
+  },
+  band(b, id) {
+    const bd = band(id); if (!bd) return []; const B = () => nav.stack.at(-1).id;
+    return [
+      { k: "bp-lus", t: "Lineups", steps: [{ p: b, at: "#b_lus", say: "Sometimes a duo, sometimes the full band? Each one is a lineup. Tap one to see who's in it, or add another." }, $("#b_start") && { p: b, at: "#b_start+.card", say: "Who plays in this lineup. Tap a name for their page." }].filter(Boolean) },
+      { k: "bp-backup", t: "Who to call when someone cancels", steps: peek(b, "#b_bkadd", "Your drummer will cancel one day. Tap <b>+ Add</b> next to Backups.", "#x_part", () => backupForm(B()), [["#x_part", "Say which part they'd cover."], ["#pick", "Then tap people in the order you'd call them."]]) },
+      { k: "bp-split", t: "Who gets paid what", steps: [{ p: b, at: "#b_split+.card", say: "This is how the pay gets split. Every gig with this band uses it." },
+        ...peek(b, "#b_rule", "Bigger gig, different split? Tap <b>+ Rule</b>.", "#rf_kseg", () => ruleForm(B()), [["#rf_kseg", "A rule can be for every gig, or only ones that pay above or below a number."], [".rf-s:has(#rf_oth)", "First comes anyone who isn't in the band, like the sound guy."], [".rf-s:has(#rf_sp)", "Then a bandmate with a deal of their own."], [".rf-s:has(#rf_seg)", "Everyone else splits what's left, evenly or by percent."]])] },
+      { k: "bp-inv", t: "The name on the invoice", steps: [{ p: b, at: "[onclick*=\"'inv'\"]", say: "Invoices for this band go out under this name. Tap it if the check should be made out to something else." }] },
+      { k: "bp-gigs", t: "The band's gigs", steps: [{ p: b, at: "[onclick*=\"seeGigs('act'\"]", say: "This opens {Gigs} with only this band's gigs in it." }] },
+    ];
+  },
+  money_in(b) {
+    const M = { ...b, set: { moneySide: "in", moneyAct: "all" } }, owes = VG().some(g => owed(g) > 0), S = { tab: "gigs", sel: 1, open: () => { nav = { tab: "money", stack: [] }; seeUnpaid("all"); } }, any = VG().some(g => owed(g) > 0 && !PAIDNOW.has(g.id));
+    return [
+      owes && { k: "m-owes", t: "Who owes you", must: 1, under: "#owes", card: "Here's everyone who owes you money. Let me show you the quick way to clear this list.", steps: [
+        { p: M, at: "#owl .ow", say: "Everyone who owes you, longest wait first. Got the money? Tap <b>Mark paid</b>, or swipe the row to the left. If you slip, <b>Undo</b> is right there. Tap the name and you're on the gig." },
+        { p: M, at: "#m_unpaid", say: "Got paid for a bunch? Tap <b>Go to unpaid gigs</b>.", done: () => navHere(S) && !!ui.gf.owed },
+        { p: S, at: ".glist .tl-i", say: "This is {Gigs}, showing only the unpaid ones, and they're all ticked. Untick any you're still waiting on." },
+        { p: S, at: "#selP", say: "Then this marks all the ticked ones paid at once. It asks you first. No need to tap it now." }, { p: S, at: ".opill", say: pillBack, done: () => navHere(M) }] },
+      { k: "m-side", t: "Money in, money out", must: 1, card: "{Money} has two sides, and this bar flips between them. Try it with me.", steps: [{ p: M, at: "#w-side button:nth-of-type(2)", say: "You're looking at what came in. Tap <b>Expenses</b> for what went out.", done: () => ui.moneySide === "exp", then: "Everything gigging costs you is on this side. Tap me while you're on it and I'll walk you through it." }] },
+      $("#w-money button:nth-of-type(2)") && { k: "m-act", t: "One band at a time", steps: [{ p: M, at: "#w-money button:nth-of-type(2)", say: "This bar narrows the whole page to one band, or just your solo gigs. Tap this one.", done: () => ui.moneyAct !== "all", then: "Every number below is only for that now. <b>Everything</b> puts it back." }] },
+      { k: "m-tiles", t: "The big numbers", steps: [{ p: M, at: "#m_tiles", say: "What you've been paid this year, and what's still out there." }] },
+      { k: "m-inv", t: "Invoices", steps: hop(M, "#m_inv", "Every invoice is behind this one: to send, waiting, and paid. Tap it.", { tab: "money", stack: [{ view: "invoices" }] }, [["#in_send+.card", "Everything you've played and haven't billed. Tap <b>Invoice</b> and it's ready to send."]], ".nh .back", "Tap back to {Money}.") },
+      { k: "m-year", t: "Your year, month by month", card: "Good month or bad month? The bars know.", steps: [{ p: { ...M, set: { ...M.set, moneyMonth: "" } }, at: ".bars", say: "Your last 12 months. Tap any bar.", done: () => !!ui.moneyMonth, go: () => monthTap(today().slice(0, 7)), then: "There's how that month went. Tap <b>Go to</b> under it, or the same bar again, to go through it gig by gig." }] },
+      { k: "m-pays", t: "What came in lately", steps: [{ p: M, at: "#m_pays+.card", say: "The last payments you wrote down. Tap one to go to its gig." }] },
+      { k: "m-tax", t: "For your taxes", steps: peek(M, "#m_tax", "Tax time. Tap this for a list your accountant can use.", "[onclick*=exportCSV]", () => exportAsk(), [["[onclick*=exportCSV]", "It's a spreadsheet of every payment this year. You choose whether tips go in."]]) },
+    ];
+  },
+  money_exp(b) {
+    const M = { ...b, set: { moneySide: "exp" } };
+    return [
+      { k: "x-add", t: "Add an expense", card: "Strings, parking, that new pedal. Let me show you where it goes.", steps: peek(M, "#x_add", "Bought strings? Paid for parking? Tap <b>Add an expense</b>.", "#x_amt", () => expForm(), [["#x_name", "What it was, so you know at tax time."], ["#x_cat", "And what kind. Gear goes on your gear list too."]]) },
+      { k: "x-car", t: "Your car and your miles", card: "Tell me what you drive once and I'll fill in the gas and miles for every gig.", steps: hop(M, "#x_car", "The miles alone can knock a lot off your taxes. Tap <b>Vehicle and travel</b>.", { tab: "money", stack: [{ view: "car" }] }, [["#v_mpg", "Tell me what you drive and how far it goes on a gallon. After that, any gig with an address works out its own gas and miles."]], ".nh .back", "Tap back to {Money}.") },
+      { k: "x-where", t: "Where it goes", steps: [{ p: M, at: "#x_where+.card", say: "Four piles: gear, the car, marketing, and everything else. Tap one to see what's in it." }] },
+      $("#x_gigs+.card .row") && { k: "x-gigs", t: "What each gig cost", steps: hop(M, "#x_gigs+.card .row", "This is what each gig cost you to play. Tap one.", { tab: "money", stack: [{ view: "gigexp", id: (($("#app #x_gigs+.card .row") || { getAttribute: () => "" }).getAttribute("onclick").match(/'gigexp','([^']+)'/) || [])[1] }] }, [["#ge_also+*", "Food, parking, a hotel. Add what you spent on that night here."]], ".nh .back", "Tap back to {Money}.") },
+      { k: "x-tax", t: "For your taxes", steps: [{ p: M, at: "#x_tax", say: "At tax time, this makes a spreadsheet of everything you spent, with your miles in it." }] },
+    ];
+  },
+  month: b => [{ k: "mo-1", t: "A month, start to finish", steps: [{ p: b, at: ".tiles", say: "What came in this month, and what went out." }, { p: b, at: "#mo_step", say: "These go to the month before and the month after." }, { p: b, at: "#mo_pays+.card", say: "Payments count in the month they came in, not the month you played. Clients take their time." }] }],
+  gigexp(b, id) {
+    const t = tripOf(gig(id) || {});
+    return [{ k: "ge-trip", t: "Getting there", steps: [{ p: b, at: "label:has(#x_drove)", say: "Did you drive? If your profile says you usually do, this is on already. Turn it off when someone else drove." }, t.drove && { p: b, at: "#x_miles", say: "Miles come from the map. Took the long way for tacos? Type your own number." }].filter(Boolean) },
+      { k: "ge-also", t: "Everything else that night", steps: peek(b, ".ichips .chip", "Paid for parking? Tap it.", "#x_amt", () => expForm(null, { gigId: nav.stack.at(-1).id, quick: 0 }), [["#x_amt", "The name's filled in. Just put in what it cost."]]) },
+      { k: "ge-left", t: "What you're left with", steps: [{ p: b, at: "#ge_left+.card", say: "Your take-home minus what the night cost you. That's the real number." }] }];
+  },
+  expcat: b => [{ k: "xc-1", t: "One kind of expense", steps: peek(b, "#x_cadd", "Everything you spent on this, this year. Tap here to add to it.", "#x_amt", () => expForm(null, { cat: nav.stack.at(-1).id }), []) }],
+  gear: b => [{ k: "gr-add", t: "Add your gear", steps: peek(b, "#gr_add", "Start with what you'd cry about losing. Tap <b>Add gear</b>.", "#gr_name", () => gearForm(), [["#gr_price", "What you paid, and when. It counts as an expense in the year you bought it."], ["#gr_bag", "Say which bag it lives in, and you'll know what to grab."]]) },
+    $("#w-gear") && { k: "gr-bag", t: "By type, or by bag", steps: [{ p: { ...b, set: { gearBy: "kind" } }, at: "#w-gear button:nth-of-type(2)", say: "Tap <b>By bag</b> to see it the way you pack it.", done: () => ui.gearBy === "bag", then: "Handy when you're standing at the car wondering what you forgot." }] }],
+  car: b => [{ k: "ca-car", t: "What you drive", steps: [{ p: b, at: "#v_find", say: "Fill in the year, make and model above, and this looks up your miles per gallon. Or type it in below." }, { p: b, at: "#v_mpg", say: "How far you go on a gallon. That's how I work out the gas for each gig." }] },
+    { k: "ca-miles", t: "Your miles", steps: [{ p: b, at: "#v_miles+.tiles", say: "Miles to gigs this year, and what they're worth at tax time. Even with no gas price, the miles are what count." }] }],
+  invoices: b => [{ k: "in-list", t: "To send, waiting, paid", steps: [{ p: b, at: "#in_send+.card", say: "Everything you've played and haven't billed yet. Tap <b>Invoice</b> on one and it's ready to go." }, { p: b, at: "#in_wait+.card", say: "Sent, but not paid. Tap one to look at it or send it again." }] },
+    { k: "in-cog", t: "How your invoices look", steps: hop(b, "#i_cog", "Tap the cog to change what's on every invoice.", { tab: "money", stack: [{ view: "invoices" }, { view: "invset" }] }, [["#iv_business", "Have an LLC? Your invoices can carry a different name than you do."]], ".nh .back", "Tap back to your invoices.") }],
+  invset: b => [{ k: "is-1", t: "How your invoices go out", steps: [{ p: b, at: "#iv_business", say: "The name on your invoices. It starts out as the one in your {Profile}. Change it here and only invoices change." }, { p: b, at: "#iv_venmo", say: "How people can pay you. Whatever you fill in gets printed on the invoice." }, { p: b, at: "#iv_note", say: "A line at the bottom of every invoice. “Thanks for having us” never hurt anybody." }] }],
+  admin(b) {
+    const n = allNeeds().length, row = $("#app .swipe"); if (!n) return [{ k: "a-tiles", t: "All caught up", steps: [{ p: b, at: ".card", say: "Nothing needs you. When something does, it shows up here and on {Home}." }] }];
+    const c = AREAS.findIndex(([k]) => allNeeds().some(x => x.area === k)) + 1;
+    return [{ k: "a-tiles", t: "The four piles", card: "Everything waiting on you is on this one page. Let me show you how it's sorted.", steps: [{ p: b, at: () => tstep() && tstep().ok ? `#ny_${AREAS[c - 1][0]} .card` : `.ntiles button:nth-child(${c})`, tap: 1, say: "Everything waiting on you, in four piles. The number is how many are left. Tap this one to jump to it.", then: "Inside a pile, the most pressing is on top. Rows go away by themselves once the thing is done." }] },
+      row && { k: "a-row", t: "Do it, or dismiss it", steps: [{ p: b, at: ".swipe", say: "The button does the thing. Tap anywhere else on the row for more choices, and that's where <b>Dismiss</b> is, if you don't want to be asked again. Swiping the row to the left gets you there too." }] }];
+  },
+  more: b => [
+    { k: "mo-mk", t: "Getting more gigs", steps: [{ p: b, at: ".mt-flyers", say: "{Flyers} makes a flyer out of a gig that's already in the app. It gets people to the show." }, { p: b, at: ".mt-marketing", say: "{Follow-up} tells you who you haven't talked to in a while. It gets you the next show." }] },
+    !D.settings.coachOff && { k: "mo-coach", t: "Coach", steps: [{ p: b, at: ".mtabs>.wide", say: "{Coach} is me in a hat. One thing at a time, from your first gig to getting asked back." }] },
+    { k: "mo-need", t: "Needs you", steps: hop(b, ".mt-admin", "{Needs you} is your whole to-do list. The red number is how much is on it. Tap it.", { tab: "admin" }, [], ".moretop .back", "Each of these [[card|cards]] opens a [[tab]] like this one. Tap <b>‹ More</b> to go back.") },
+    { k: "mo-you", t: "You and the app", steps: [{ p: b, at: ".mt-profile", say: "{Profile} is you: your name, how you get paid, and your usual numbers." }, { p: b, at: ".mt-options", say: "{Options} is how the app looks and acts. Dark mode is in there. So is the switch that turns me off, if you must." }, { p: b, at: ".mt-settings", say: "{Settings} is your sign-in, your calendar and your backups." }] }],
+  flyers: b => [
+    $("#fl_need+.card .row") && { k: "f-pick", t: "A flyer for one gig", card: "Pick a gig and the flyer's half done. Want to see where?", steps: [{ p: b, at: "#fl_need+.card .row", say: "These gigs could use a flyer. Tap one and you get a flyer with the name, the place and the time already on it. You can change every word." }] },
+    { k: "f-dates", t: "All your dates on one", steps: [{ p: b, at: "#fl_dates", say: "One flyer with all your next dates. Good for the first of the month." }] }],
+  flyer: b => [{ k: "fy-1", t: "Make it yours", steps: [{ p: b, at: "#fl_look+.card", say: "Pick a look and a color. The picture changes as you go." }, { p: b, at: "#fl_words+.card", say: "Every word on it is yours to change. It saves itself." }, { p: b, at: "#fl_send", say: "Then send it to your friends, or save the picture and post it." }] }],
+  marketing: b => [
+    { k: "k-need", t: "Who to check in with", steps: [{ p: b, at: "#mk_need+.card", say: "Clients who've gone quiet show up here. <b>Text</b> starts a message for you. You still press send." }] },
+    { k: "k-best", t: "Your best clients", steps: [{ p: b, at: "#mk_best+.card", say: "The ones who paid you the big bucks this past year. Don't let them slip through the cracks." }] },
+    { k: "k-camps", t: "Set a reminder schedule", card: "A campaign is my nagging schedule. Let's look at one.", under: "#mk_camps", steps: peek(b, "#mk_camps .back", "A campaign is my nagging schedule. Everyone starts on <b>Steady clients</b>. Tap <b>+ New</b> to see how to make one.", "#cp_name", () => campForm(), [["#cp_kind", "Say when I should remind you: when they've gone quiet, every so often, or once a year."], ["#pc_box", "Then tick who it's for. The patio can sleep all winter while I chase the hotel."]]) },
+    { k: "k-leads", t: "Where the work comes from", card: "Website? Word of mouth? Find out what's paying off.", under: "#mk_lead", steps: peek(b, "#mk_lead", "A website, a fair, a client who talks you up. Tap here to add one.", "#ls_name", () => leadSheet(), [["#pc_box", "Tick who came from it, and the page adds up what it's been worth."]]) }],
+  coach: b => [
+    { k: "co-next", t: "What to work on", steps: [{ p: b, at: ".nh+.card", say: D.coach && D.coach.quiz ? "What I'd work on next. One thing at a time." : "Answer a few questions and I'll tell you what to work on first." }] },
+    { k: "co-set", t: "The set list", steps: [{ p: b, at: ".setl", say: "The first three go in order. The encore goes in any order. Lines get crossed off as you finish them." }] },
+    { k: "co-tools", t: "Small tools", steps: [{ p: b, at: "#co_tools+.card", say: "How many songs you need, the least you should take, a packing list, and the words to ask for a gig." }] }],
+  coachstep: b => [{ k: "cs-1", t: "One step", steps: [{ p: b, at: ".cgoal", say: "How you'll know you're done with this one." }, { p: b, at: ".chead~.card", say: "A few short checklists. Tap one and do what you can." }] }],
+  coachtopic: b => [{ k: "ct-1", t: "One topic", steps: [{ p: b, at: ".card", say: "Everything I've got on this, easiest first. Tap one to open its checklist." }] }],
+  coachmod: b => [{ k: "cm-1", t: "A checklist", steps: [{ p: b, at: ".card .ci", say: "Tick things off as you do them. Some tick themselves, from what's already in the app." }, { p: b, at: "#cm_end>*", say: "Not feeling it? Skip it. Your ticks stay where they are." }] }],
+  profile: b => [
+    { k: "p-you", t: "You and your invoices", card: "Fill this in once and it's on every invoice.", steps: [{ p: b, at: "#s_business", say: "The name that goes on your solo invoices. Your phone, Venmo and the rest get printed there too. Everything on this page saves when you leave the box." }] },
+    { k: "p-home", t: "Your home address", steps: [{ p: b, at: "#s_home", say: "This gives you drive times, miles and gas. It isn't on your invoices." }, { p: b, at: "#s_travel", say: "Say “I drive” and your gigs count the miles on their own." }] },
+    { k: "p-usual", t: "Your usual numbers", steps: [{ p: b, at: "#s_terms", say: "How long people normally get to pay you. A client or a gig can still have its own." }, { p: b, at: "#s_tipFloor", say: "Forgot to write down your tips? I'll use this as a guess until you do." }] }],
+  settings: b => [
+    { k: "s-on", t: "Your online copy", steps: [{ p: b, at: "#s_online+*", say: "With an account, your gigs are saved online too. Lose your phone and you still have your gigs." }] },
+    { k: "s-cal", t: "Link your calendar", under: "#s_cal", card: "Already keep gigs in a calendar? I can pull them in.", steps: [{ p: b, at: "#s_cal+*", say: "Link the calendar you already use and I'll help you sort the gigs from the dentist." }] },
+    { k: "s-data", t: "Backups", steps: [{ p: b, at: "#s_back", say: "A backup is one file with everything in it. Make one before you try anything drastic." }] }],
+  options: b => [
+    { k: "o-look", t: "Light or dark", steps: [{ p: b, at: "#o_look+.card", say: "Light, dark, or whatever your phone does." }] },
+    { k: "o-me", t: "Me", steps: [{ p: b, at: "#o_picky+.card", say: "This is how much you hear from me. The tours start here too." }] },
+    !D.settings.tiersOff && { k: "o-tiers", t: "Bronze, silver and gold", steps: [{ p: b, at: "#o_tiers+.card", say: "These go by your take-home. If $250 is a great night where you are, move the lines." }] },
+    { k: "o-fine", t: "The fine print", steps: [{ p: b, at: "#o_fine+.card", say: "Small rules most people never touch. Good to know they're here." }] }],
+};

@@ -392,7 +392,7 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - **Split rules** (`ruleForm`, `RF`): 1 sound guy or other (paid first, can be only a name: `{who:"", name}`), 2 special rate for a bandmate, 3 the rest (evenly or percent). A flat rate from `feeMax()` ($100; Options, The fine print) up is that person's whole pay, so the rest turns to percent with 0 for them; below it's a fee on top of their share. Typing one percent evens out the ones not typed (`evenOut` in `logic/money.ts`).
 - **Saved marks:** after a save that stays on the page, call `saveStamp(k)` and show `savedMark(k)`; a tap gives the exact time (`D.saved`).
 - **Picky:** a tip's `does` = what puts it away for good when done by hand (names of functions, watched by `tipWatch`; they must be `function` declarations, not `const`).
-- **Tips upkeep (rule):** whenever a page, a button or a function named in `src/data/guide.ts` changes, read that page's tips again in the same commit: does the text still say what's there, does `at` still exist, does `go` open the right thing, does `does` still name the right function. The gesture test checks that they work, not that they're true.
+- **Picky upkeep (rule):** whenever a page, a button or a pop-up changes, read its part in `src/ui/walks.js` again in the same commit: do the words still say what's there, does `at` still point at that exact thing? `walks.test.ts` checks that they work, not that they're true.
 - **The year chart:** first tap on a bar shows that month under the chart (`monthPeek`), a second tap or its button opens the month's page.
 - Light or dark starts on Match phone.
 - **Hidden or shelved things** are listed in Builds `gig-app/hidden-and-shelved.md`; add a line there whenever something is hidden. Jobs for later are in the Builds `encore` skill.
@@ -433,6 +433,19 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Messages (`.toast`) let taps through: they sat right where you tap to close a pop-up.
 - Tests: `tests/touch/keep.test.ts` (its own group in `publish.yml`). A new Save pop-up goes in its list.
 - Backup: backup/v0.54-before-v0.55. Preview for friends: `/preview/v0.55/`.
+
+## v0.56: Picky's walkthroughs rebuilt, Mark paid on Who owes you (Dec 24, round 30)
+- **One engine** (`src/ui/tour.js`; read its top comment) and **one file with everything he says** (`src/ui/walks.js`: `WALKS` per tab / page, `tourFull`, `tourQuick`, `tourBye`). `data/guide.ts`, `GUIDE`, `guideGig()` and the other `guide…` helpers are gone.
+- **A step** knows its place (`p`: tab, page, switches, pop-up), the exact thing (`at`), his words, and what counts as done (`done` or `tap: 1`). Next is gray until it's done; tapping it early shows where to tap, with Do it for me. Back starts the step before over in its own place. `peek()` = open a pop-up, look, close; `hop()` = go to a page and come back.
+- **Rules:** a step points at the exact thing its words are about. Something to tap = tapping it is the task. He never changes real data: practice ends with Cancel, and the status step taps the one that's already on. Tab names go in `{Gigs}` (`.tn`); a test fails on a bare one. A new page or tab needs a `WALKS` entry (tested). A new section gets an id: `sec(l, r, c, id)`, pointed at with `#id+.card`.
+- **The line** (`ringOn`, `.tring`): one element that's only ever moved, checked every frame. Once around and it stays; `.loud` (the snake keeps running) after 12 quiet seconds, an early Next, or coming back from somewhere else. The old one started over on every `resize`, which phones send while scrolling (the browser's bar).
+- **Cards on the tabs:** a part with `card` gets one, one at a time; `must` = a basic, no Dismiss, it goes once you've done it (`DOES`: functions that count). The pick at the top of any page = the whole page's walkthrough, or one part of it, or Tour the whole app.
+- He works inside pop-ups (`#tour.in`, above the sheet; `html.touring` gives room to scroll). Any other pop-up, question or pick list: he hides until it's closed.
+- `tourHot`: what he points at takes the first tap even while the page is gliding.
+- **Who owes you** (`oweRow`, `oweSet`, `PAIDNOW` in `money.js`; swipe in `swipe.js`, `OW`): Mark paid on every row, or swipe left and the button grows over it. Marked rows stay put in green with Undo until you leave. Swiped rows are written down once no finger is on the list (`owFlush`). The heading goes to the unpaid gigs. Late / to-invoice pop-ups have Mark paid too.
+- While he moves the page (`T.glide`), only his card and his target take a tap: a tap once landed on a neighbour and changed a client.
+- Tests: `tests/touch/walks.test.ts` does every step of every page with a finger on two phone sizes (four groups in `publish.yml`). `SAID=<folder>` writes out everything he says next to what he points at: read it after changing his words.
+- Backup: backup/v0.55-before-v0.56.
 
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
