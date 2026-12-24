@@ -447,6 +447,12 @@ The live gig app (no name picked yet: call it "Gig App"). Design decisions, ques
 - Tests: `tests/touch/walks.test.ts` does every step of every page with a finger on two phone sizes (four groups in `publish.yml`). `SAID=<folder>` writes out everything he says next to what he points at: read it after changing his words.
 - Backup: backup/v0.55-before-v0.56.
 
+## v0.57: the app updates itself, a scroll test for every page, pictures that match (Dec 24, round 31)
+- **"Scroll up a little and it jumps to the top"** was v0.55's Picky: every `resize` (a phone's browser sends one each time its bar slides in or out) made him scroll back to his target. Gone since v0.56; Christopher was still running the old copy. **Rule: nothing may scroll the page because the window changed size.** `tests/touch/scroll.test.ts` drags every page with the bar moving, with his cards, on a walkthrough and with the snake running, and fails if the page goes anywhere the finger didn't take it.
+- **New versions** (`start.js`: `updReady`, `updGo`, `updBack`): it looks for one each time you come back to the app and starts itself over on the same page and spot, but only when nothing's open, typed, selected or under a finger (`updBusy`). Otherwise a "New version ready. Update" button waits at the top (`#upd`). Never in a locked preview.
+- **Pictures behind words** (`WORDS`, `dwAbout`): drawn from what he's saying. The first `{Tab}` in the sentence is the one that's lit, `[[page]]` has the name of that gig or client, `[[back button]]` is the real one.
+- Backup: backup/v0.56-before-v0.57.
+
 ## The split (started Dec 22, v0.24; no features or design changes during it)
 - Backup: backup/v0.23-before-split.
 - Step 1 (v0.24): Vite build + auto-publish. `index.html` is unchanged inside (inline `<style>` and classic `<script>` pass through; `cssMinify:false`; `vite-ignore` on the manifest and touch-icon links so they keep their names). Pages source = GitHub Actions since Dec 22 (the repo root is no longer what's served). `sw.js`, the manifest and icons live in `public/` (copied next to index.html as they are).

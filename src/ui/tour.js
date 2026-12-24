@@ -12,20 +12,28 @@
 // somewhere else, the snake keeps running (standing on a chair, waving both arms).
 let TOUR = null, TWQ = false;
 // ---- Words with a picture behind them: [[taskbar]] or [[tab|tabs]] in Picky's text. Press and hold = the real thing, small. ----
+// The picture is about what he's saying right now: "tap {Gigs} on the [[taskbar]]" shows the taskbar with Gigs lit, "[[page]]" shows
+// that gig's or client's page. dwAbout() = what that is: the tabs he names, in order, and the gig or person he's on about.
 const mini = h => `<span class="dw-m">${h}</span>`;
+function dwAbout(b) {
+  const said = [...((b && b.closest("p")) || document.createElement("p")).querySelectorAll(".tn")].map(e => e.textContent), keys = said.map(n => Object.keys(TABNAME).find(k => TABNAME[k] === n)).filter(Boolean);
+  const s = tstep(), top = nav.stack.at(-1), e = s && tourEl(s), row = e && (e.closest("[data-id]") || e.querySelector("[data-id]")), on = (e && (e.getAttribute("onclick") || (e.querySelector("[onclick]") || e).getAttribute("onclick")) || "").match(/'(client|venue|musician|band)','([^']+)'/);
+  const it = on ? { client, venue, musician: mus, band }[on[1]](on[2]) : row ? gig(row.dataset.id) : top ? { gig, client, venue, musician: mus, band }[top.view] ? { gig, client, venue, musician: mus, band }[top.view](top.id) : null : null;
+  return { keys, tab: keys[0] || nav.tab, name: it ? it.title || it.name : (VG()[0] || {}).title || "Friday Night" };
+}
+const barOf = k => MORETABS.includes(k) ? "more" : k;
 const WORDS = {
-  "taskbar": ["Always at the bottom, on every page.", () => { const n = $("#tabs").cloneNode(true); n.removeAttribute("id"); n.style.cssText = "position:static;transform:none;width:100%;display:flex"; return n.outerHTML; }],
-  "tab": ["One of the big places in the app. Five sit on the taskbar, the rest on More.", () => mini(`<span class="dw-tabs">${["Home", "Gigs", "People"].map((t, i) => `<i${i ? "" : ' class="on"'}>${t}</i>`).join("")}</span>`)],
-  "page": ["One thing's home: a gig, a client, a venue.", () => mini(`<span class="dw-pg"><b>${esc((VG()[0] || {}).title || "Friday Night")}</b><i></i><i></i><i></i></span>`)],
-  "card": ["A box you can tap to open what's in it.", () => mini(`<span class="mtab slim"><span class="mt-i" style="background:var(--t-money)">${ICON.user || ICON.star || ""}</span><span class="mt-w"><span class="t1">Profile</span><span class="t2">You, how you get paid</span></span></span>`)],
-  "back button": ["Shows up after you jump somewhere. It knows where you were.", () => mini(`<span class="opill">↩ Gig #12</span>`)],
-  "pop-up": ["Slides up over the page. Pull its top down to close it.", () => mini(`<span class="dw-pg"><b>Page</b><i></i><span class="dw-up"><u></u><i></i><i></i></span></span>`)],
+  "taskbar": ["Always at the bottom, on every page.", a => { const n = $("#tabs").cloneNode(true); n.removeAttribute("id"); n.style.cssText = "position:static;transform:none;width:100%;display:flex"; n.querySelectorAll("button").forEach(x => { const on = x.dataset.t === barOf(a.tab); x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); }); return n.outerHTML; }],
+  "tab": ["One of the big places in the app. Five sit on the taskbar, the rest on More.", a => { const l = MORETABS.includes(a.tab) ? [a.tab, ...["profile", "options"].filter(k => k !== a.tab)] : ["home", "gigs", "people", "money", "more"].slice(Math.min(2, Math.max(0, ["home", "gigs", "people", "money", "more"].indexOf(a.tab) - 1))).slice(0, 3); return mini(`<span class="dw-tabs">${l.map(k => `<i${k === a.tab ? ' class="on"' : ""}>${TABNAME[k]}</i>`).join("")}</span>`); }],
+  "page": ["One thing's home: a gig, a client, a venue.", a => mini(`<span class="dw-pg"><b>${esc(a.name)}</b><i></i><i></i><i></i></span>`)],
+  "card": ["A box you can tap to open what's in it.", a => { const k = a.keys.find(k => MORETABS.includes(k) && MT_ICON[k]) || "profile"; return mini(`<span class="mtab slim mt-${k}"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg></span><span class="mt-w"><span class="t1">${TABNAME[k]}</span></span></span>`); }],
+  "back button": ["Shows up after you jump somewhere. It knows where you were.", () => mini(`<span class="opill">↩ ${esc((ui.origin || {}).label || "Gig #12")}</span>`)],
 };
 const dict = h => h.replace(/\{([^}]+)\}/g, `<b class="tn">$1</b>`).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, k, w) => `<button type="button" class="dw" data-w="${esc(k)}">${w || k}</button>`);
 let DWT = 0;
 function dwShow(b) {
   dwHide(1); const w = WORDS[b.dataset.w]; if (!w) return;
-  const o = document.createElement("div"); o.className = "dwb"; o.id = "dwb"; o.setAttribute("role", "tooltip"); o.innerHTML = w[1]() + `<p>${w[0]}</p>`; o.querySelectorAll("button").forEach(x => x.tabIndex = -1); document.body.appendChild(o);
+  const o = document.createElement("div"); o.className = "dwb"; o.id = "dwb"; o.setAttribute("role", "tooltip"); o.innerHTML = w[1](dwAbout(b)) + `<p>${w[0]}</p>`; o.querySelectorAll("button").forEach(x => x.tabIndex = -1); document.body.appendChild(o);
   const r = b.getBoundingClientRect(), W = o.offsetWidth, x = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2)), over = r.top - o.offsetHeight - 14;
   o.style.left = x + "px"; o.style.top = (over > 8 ? over : r.bottom + 14) + "px"; o.classList.toggle("below", over <= 8); o.style.setProperty("--ax", r.left + r.width / 2 - x + "px"); DWT = Date.now(); if (TOUR) TOUR.held = 1;
 }
