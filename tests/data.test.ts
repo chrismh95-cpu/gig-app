@@ -37,6 +37,12 @@ describe("old backups still load", () => {
     const o = sample(); o.settings.cut = { silver: 225, gold: 500, diamondGig: 750, v: 3 };
     expect(migrate(o).settings.cut).toEqual({ silver: 250, gold: 500, diamondGig: 1000, v: 4 });
   });
+  test("a Drummer Mode pick from before v0.58 (when both modes showed everything) becomes Manager Mode once; a pick made since stays", () => {
+    const old = sample(); delete old.settings.modeV; old.settings.level = "simple"; migrate(old); expect([old.settings.level, old.settings.modeV]).toEqual(["advanced", 1]);
+    old.settings.level = "simple"; migrate(old); expect(old.settings.level).toBe("simple");   // picked on v0.58: it sticks
+    const fresh = blank(); expect(fresh.settings.modeV).toBe(1); fresh.settings.level = "simple"; expect(migrate(fresh).settings.level).toBe("simple");
+    const never = sample(); delete never.settings.modeV; migrate(never); expect([never.settings.level, never.settings.modeV]).toEqual([undefined, 1]);
+  });
   test("a gig's terms that just repeat your usual aren't a lock (once)", () => {
     const d = sample(); delete d.settings.lockV; d.settings.terms = 14; d.gigs[0].terms = 14; d.gigs[1].terms = 30;
     migrate(d); expect(d.gigs[0].terms).toBeUndefined(); expect(d.gigs[1].terms).toBe(30); expect(d.settings.lockV).toBe(1);

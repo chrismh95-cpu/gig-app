@@ -18,7 +18,8 @@ const cal = s => { const d = pd(s), m = MPAL[d.getMonth()]; return `<span class=
 const ring = (name, t, size) => `<span class="ring r-${t || "none"}"${size ? ` style="width:${size}px;height:${size}px"` : ""}><span${size ? ` style="font-size:${Math.round(size / 3)}px"` : ""}>${esc(initials(name))}</span></span>`;
 const pill = (amt, t) => `<span class="pill num p-${t || "none"}">${money(amt)}</span>`;
 // c = whose color the heading wears (a tab key); without it, the tab you're in.
-const sec = (l, r = "", c = "") => `<div class="sec"${c ? ` data-c="${c}"` : ""}>${l}<span>${r}</span></div>`;
+// id = so something can point at it (Picky: "#id+*" is the card under it).
+const sec = (l, r = "", c = "", id = "") => `<div class="sec"${id ? ` id="${id}"` : ""}${c ? ` data-c="${c}"` : ""}>${l}<span>${r}</span></div>`;
 const tgroup = (t, inner) => `<div class="tg r-${t}"><div>${inner}</div></div>`;
 // The dark top of every page: the title row, or the way back.
 const night = html => `<header class="nh">${html}</header>`;
@@ -147,7 +148,7 @@ const lockI = g => isLocked(g) ? `<span class="lk" title="Has its own settings, 
 // a timer: if a screen that should take ~2 minutes has been open much longer, the helper offers the shortcut.
 const TIPS_KEY = ownKey("gig-app-tips");
 const tipsOff = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch { return {}; } };
-function tipOff(k, el) { ui.show = ""; const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
+function tipOff(k, el) { const o = tipsOff(); o[k] = 1; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); const t = el && el.closest(".tip"); if (t) t.remove(); }
 const tip = (k, html, pop) => pickyMode() !== "tour" || tipsOff()[k] ? "" : `<div class="tip${pop ? " pop" : ""}" data-tip="${k}"><span class="who" aria-hidden="true">${picky("hi", 30)}</span><div class="grow">${html}</div><button class="x" aria-label="Don't show this tip again" onclick="tipOff('${k}',this)">×</button></div>`;
 let TIMER = null;
 function slowTip(ms, k, html, where) {

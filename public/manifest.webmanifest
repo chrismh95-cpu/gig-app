@@ -1,6 +1,6 @@
 {
-  "name": "Gig Preview",
-  "short_name": "Gig Preview",
+  "name": "Gig App",
+  "short_name": "Gig App",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

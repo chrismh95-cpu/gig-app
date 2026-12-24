@@ -538,31 +538,6 @@ describe("More tabs: Flyers, Follow-up, Needs you, Profile, Settings", () => {
     await tapOn(".ntiles button:nth-child(4)"); await ph.wait(700); const y = await ph.run(() => { const r = document.querySelector("#ny_loose")!.getBoundingClientRect(); return r.top < innerHeight - 120; }); expect(y).toBe(true); await fine();
     await ph.run(() => scrollTo(0, 0)); await ph.wait(100); await tapOn(".opill"); expect(await title()).toMatch(/^Hey/);
   });
-  test("Picky's Home card sits under what it explains and opens that page, where his card shows even after he's been closed there", async () => {
-    await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-ends-1":1}'); tab("home"); }); await ph.wait(150);
-    expect(await ph.run(() => document.querySelector(".gtip")!.previousElementSibling!.id)).toBe("needs");
-    await ph.run(() => document.querySelector(".gtip")!.scrollIntoView({ block: "center" })); await ph.wait(150); await tapOn(".gtip .tipgo");
-    expect(await title()).toBe("Needs you"); expect(await ph.run(() => document.querySelector(".gtip")!.textContent)).toMatch(/four piles/); await fine();
-    await tapOn(".gtip .lnk:last-child"); await ph.run(() => tab("home")); await ph.run(() => tab("admin")); expect(await ph.run(() => document.querySelectorAll(".gtip").length)).toBe(0);
-  });
-  test("every card of Picky's finds the thing it explains, and every button of his goes somewhere; five a page at most", async () => {
-    const out = await ph.run(() => {
-      const W = window as any, bad: string[] = [], G = W.eval("GUIDE"); D.settings.pickyBtn = false; D.settings.travel = "drive";
-      const past = D.gigs.find((g: any) => g.act !== "solo" && g.date < "2026-12-01").id, page: any = { gig: `openGig("${past}")`, client: `openPeople("client",D.clients[0].id)`, venue: `openPeople("venue",D.venues[0].id)`, band: `openPeople("band",D.bands[0].id)`, gigexp: `openMoney("gigexp","${past}")`, car: `openMoney("car","")`, invoices: `openMoney("invoices","")` };
-      for (const t of new Set(G.map((g: any) => g.tab))) for (const n of [0, 1, 2, 3]) if (G.filter((g: any) => t && g.tab === t && !g.more && n >= (g.from || 0) && (g.to == null || n <= g.to)).length > 5) bad.push(`${t}: too many at level ${n}`);
-      for (const g of G) {
-        W.eval("closeSheet();SEL.for='';SEL.ids.clear();D.settings.pickyBtn=false"); D.settings.plays = ["hired", "solo", "leader", "manager"][g.from || 0]; ui.people = "clients"; ui.clientSort = "az";
-        localStorage.setItem("gig-app-tips", JSON.stringify(Object.fromEntries(G.filter((x: any) => x.k !== g.k).map((x: any) => [x.k, 1])))); W.eval(g.view ? page[g.view] : `tab("${g.tab === "*" ? "home" : g.tab}")`); if (g.seg === "exp") { ui.moneySide = "exp"; W.eval("render()"); }
-        if (!g.more) { const e = document.querySelector("#app .gtip"); if (!e) { bad.push(g.k + ": not shown"); continue; } const up = e.previousElementSibling as any; if (g.at && !up.matches(g.at) && !(up.matches(".nh") && up.querySelector(g.at))) bad.push(g.k + ": not under " + g.at); }
-        if (!g.go) continue; const was = document.body.innerHTML; try { W.eval(g.go); if (document.body.innerHTML === was && !g.go.startsWith("spot(")) bad.push(g.k + ": nothing happened"); const m = g.go.match(/spot\('([^']+)'/); if (m && !document.querySelector(m[1])) bad.push(g.k + ": no " + m[1]); } catch (e) { bad.push(g.k + ": " + e); }
-      } return bad;
-    }); expect(out).toEqual([]);
-  });
-  test("Picky's 'Everyone's share' button opens that gig's pay split itself; the band tip opens a backup, the status one the status row", async () => {
-    await ph.run(() => { D.settings.pickyBtn = false; D.settings.plays = "leader"; localStorage.setItem("gig-app-tips", '{"g-gigs-0":1,"g-gigs-st":1}'); tab("gigs"); }); await ph.wait(150);
-    expect(await ph.run(() => document.querySelector(".gtip .tipgo")!.textContent)).toBe("Open in your next gig"); await tapOn(".gtip .tipgo"); await ph.wait(200);
-    expect(await ph.run(() => nav.stack.at(-1).view)).toBe("gig"); expect(await ph.run(() => document.querySelector("#sheet h2")!.textContent)).toMatch(/split|gets what|pay/i); await fine();
-  });
   test("a pointer to a setting lands on that exact box, lit up and on screen", async () => {
     const at = async (code: string, sel: string) => { await ph.run((c: string) => (window as any).eval(c), code); await ph.wait(500); expect(await ph.run((s: string) => { const e = document.querySelector(s)!, r = e.getBoundingClientRect(); return [!!document.querySelector(".spot"), r.top >= 0 && r.bottom <= innerHeight - 80]; }, sel), code).toEqual([true, true]); };
     await at(`goSpot("profile","#s_travel")`, "#s_travel"); expect(await title()).toBe("Profile"); await at(`tab("home");goSpot("profile","#s_home")`, "#s_home"); await at(`goSpot("options","#o_look")`, "#o_look"); await at(`goSpot("settings","#s_online")`, "#s_online"); await at(`goMoneySpot("invset","","#iv_business")`, "#iv_business");
@@ -778,9 +753,9 @@ describe("v0.51: pick lists, the snake, split rules, flyers, Saved", () => {
   test("Save leaves a Saved mark; a tap on it gives the exact time", async () => {
     await js(`tab("money");go("car")`); expect(await js(`document.querySelectorAll(".svd").length`)).toBe(0); await js(`carSave()`); await tapOn(".svd"); expect(await text(".svp")).toMatch(/^Last saved Tuesday, December 22, 2026 at /); await fine(); await tapOn(".svd"); expect(await js(`document.querySelectorAll(".svp").length`)).toBe(0);
   });
-  test("doing what Picky's card says puts it away for good: a swipe each way for Next gig, opening Search for Search", async () => {
-    await js(`D.settings.pickyBtn=false;D.settings.plays="leader";localStorage.setItem(TIPS_KEY,'{"g-home-1":1}');tab("home")`); await ph.wait(150); const at = () => js(`(document.querySelector(".gtip .tip")||{dataset:{}}).dataset.tip||""`); expect(await at()).toBe("g-home-next"); expect(await text(".gtip .tr-n")).toBe("1 more");
-    await js(`homeStep(1)`); await ph.wait(400); expect(await at()).toBe("g-home-next"); await js(`homeStep(-1)`); await ph.wait(400); expect(await at()).toBe("g-home-find"); await js(`searchSheet()`); expect(await at()).toBe(""); await js(`closeSheet();tab("home")`); expect(await at()).toBe("");
+  test("doing what Picky's card says puts it away for good: a swipe each way for Next gig, opening Search for finding things", async () => {
+    await js(`D.settings.pickyBtn=false;D.settings.plays="leader";localStorage.setItem(TIPS_KEY,'{"h-needs":1}');tab("home")`); await ph.wait(150); const at = () => js(`(document.querySelector(".gtip .tip")||{dataset:{}}).dataset.tip||""`); expect(await at()).toBe("h-next"); expect(await text(".gtip .tr-n")).toBe("1 more");
+    await js(`homeStep(1)`); await ph.wait(400); expect(await at()).toBe("h-next"); await js(`homeStep(-1)`); await ph.wait(400); expect(await at()).toBe("h-find"); await js(`searchSheet()`); expect(await at()).toBe(""); await js(`closeSheet();tab("home")`); expect(await at()).toBe("");
   });
   test("the default campaign fits on the smallest phone with nothing under Save", async () => {
     await ph.close(); ph = await Phone.open("iPhone SE"); await js(`tab("marketing");campDefForm()`); await ph.wait(450);

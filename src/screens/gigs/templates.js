@@ -13,7 +13,7 @@ function applyTemplate(g, t) {
 // Marks an imported gig paid (a payment dated the gig day) or not. Only touches payments the import made.
 function setPaid(g, paid) {
   g.payments = (g.payments || []).filter(p => p.note !== "Imported");
-  if (paid && g.pay > 0 && g.date < today()) { g.payments.push({ amount: g.pay, method: "Unknown", date: g.date, note: "Imported" }); g.status = "paid"; }
+  if (paid && g.pay > 0 && g.date < today() && paidTotal(g) < g.pay) {   /* only what's still missing: a gig paid by hand (Got paid on Home) gets nothing added */ g.payments.push({ amount: Math.round((g.pay - paidTotal(g)) * 100) / 100, method: "Unknown", date: g.date, note: "Imported" }); g.status = "paid"; }
   else if (g.status === "paid" && paidTotal(g) < g.pay) g.status = "booked";
 }
 function fillFromTemplates() {

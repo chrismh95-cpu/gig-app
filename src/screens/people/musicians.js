@@ -12,7 +12,7 @@ VIEWS.musician = id => {
    ${prow("Email", m.email ? esc(m.email) : ph("Add an email"), `musEdit('${id}','email')`)}
    ${prow("Notes", m.note ? esc(m.note) : ph("Reads charts, has a van…"), `musEdit('${id}','note')`)}</div>
    ${m.phone || m.email ? `<div class="btns" style="margin-top:12px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
-  if (bs.length) h += sec("Bands") + `<div class="card">${capList("mb:" + id, bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`))}</div>`;
+  if (bs.length) h += sec("Bands", "", "", "mu_bands") + `<div class="card">${capList("mb:" + id, bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`))}</div>`;
   if (!m.me) h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delMusician('${id}')">Delete musician</button>`;
   return h;
 };

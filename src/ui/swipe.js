@@ -31,7 +31,7 @@ function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.trans
 let SW = null;
 // For news that arrives on its own (a drive time): waits until no finger is down, so nothing is redrawn under one.
 function renderSoon() { SW ? setTimeout(renderSoon, 300) : render(); }
-const SWX = "input,textarea,select,.chips,.swipe,.segbar,.selbar";
+const SWX = "input,textarea,select,.chips,.swipe,.ow,.segbar,.selbar";
 const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
 const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + S.gap;
 const swCan = (S, d) => { if (S.kind === "menu" || S.kind === "card") return d > 0; if (S.kind === "gig") return !!$(d > 0 ? ".hsw-n" : ".hsw-p"); const b = $("#" + S.seg), i = b ? +b.dataset.i + d : -1; return !!b && i >= 0 && i < +b.dataset.n; };
@@ -76,5 +76,27 @@ function swEnd(e, cancel) {
   bar.querySelectorAll("button")[i + d].click();
   slideIn(swCard(document.getElementById(S.zid)), d * W + S.dx + S.cb);
 }
+// ---- Who owes you: swipe a row left and its Mark paid button grows over it. Far enough (it says so) and letting go marks it paid. ----
+let OW = null;   // { id, b, row, x, y, w0, axis, on }
+addEventListener("touchstart", e => {
+  if (OW && OW.axis === "x") return; OW = null; const r = e.target.closest && e.target.closest(".ow:not(.paid)"); if (!r || e.touches.length !== 1) return;
+  const t = e.touches[0], b = r.querySelector(".ow-b"); if (t.clientX < 20) return; OW = { id: t.identifier, row: r, b, x: t.clientX, y: t.clientY, w0: b.offsetWidth, axis: "", on: false };
+}, { passive: true });
+addEventListener("touchmove", e => {
+  const o = OW, t = o && [...e.touches].find(t => t.identifier === o.id); if (!t) return; const dx = o.x - t.clientX, dy = t.clientY - o.y;
+  if (!o.axis && Math.hypot(dx, dy) > 8) { o.axis = Math.abs(dx) > Math.abs(dy) * 1.15 && dx > 0 ? "x" : "y"; if (o.axis === "x") { ft = null; o.b.style.transition = "none"; o.row.classList.add("go"); } }
+  if (o.axis !== "x") return; const W = o.row.offsetWidth; o.b.style.width = Math.max(o.w0, Math.min(W, o.w0 + dx)) + "px";
+  const on = dx > W * .3; if (on !== o.on) { o.on = on; o.row.classList.toggle("sure", on); o.b.firstElementChild.lastChild.textContent = on ? " Let go: paid" : " Mark paid"; }
+}, { passive: true });
+// Rows you've let go of. They're written down once no finger is on the list, so swiping one after another never redraws under you.
+let OWQ = [], OWT = 0;
+function owFlush(now) { clearTimeout(OWT); if (!OWQ.length) return; if (OW && now !== true) return void (OWT = setTimeout(owFlush, 120)); const l = OWQ; OWQ = []; l.forEach(id => oweSet(id, 1)); if (l.length > 1) toast(`Marked ${l.length} paid ✓`); }
+addEventListener("pagehide", () => owFlush(true));
+function owEnd(e, cancel) {
+  const o = OW; if (!o || e && [...e.touches].some(t => t.identifier === o.id)) return; OW = null; if (o.axis !== "x") return;
+  o.b.style.transition = ""; const id = o.row.dataset.id; if (!cancel && o.on && o.row.isConnected) { o.b.style.width = "100%"; o.b.firstElementChild.lastChild.textContent = " Paid"; o.row.classList.add("paid"); OWQ.push(id); clearTimeout(OWT); OWT = setTimeout(owFlush, 260); return; }
+  o.b.style.width = ""; o.row.classList.remove("go", "sure"); o.b.firstElementChild.lastChild.textContent = " Mark paid";
+}
+addEventListener("touchend", e => owEnd(e)); addEventListener("touchcancel", () => owEnd(null, true));
 addEventListener("touchend", e => swEnd(e));
 addEventListener("touchcancel", e => swEnd(null, true));

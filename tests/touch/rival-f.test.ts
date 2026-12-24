@@ -2,7 +2,7 @@
 // Real touches on the pretend phone. Every test also checks: no page errors, nothing wider than the screen, no box that scrolls on its own.
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
-Phone.picks = { all: "f" };   // this file runs on the Frankenstein as a whole
+Phone.picks = { all: "f", home: "f" };   // this file runs on the Frankenstein as a whole, with its own Home (since v0.58 the app ships with Your call's Home: tests/touch/main.test.ts)
 
 beforeAll(startAll, 60000); afterAll(stopAll);
 let ph: Phone; afterEach(async () => { await ph?.close(); });

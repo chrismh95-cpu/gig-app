@@ -88,14 +88,14 @@ function openGig(gid, k, id, keep) {
 }
 let nav = { tab: "home", stack: [] };
 const ui = { origin: null, open: {}, cseg: {}, help: "", gf: { client: "", venue: "", act: "", min: "", max: "" }, gigWhen: "up", gigN: 15, lim: {}, gigSort: "date", gigRev: false, sortChip: false, center: false, people: "clients", clientSort: "az", musSort: "role", musQ: "", moneyAct: "all", moneySide: "in", gearBy: "kind", bandLineup: {} };
-function go(view, id) { leaveBox(); closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
+function go(view, id) { leaveBox(); owFlush(true); PAIDNOW.clear(); closeSheet(); nav.stack.push({ view, id }); history.pushState({ d: nav.stack.length }, ""); render(); scrollTo(0, 0); }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function back() { if (nav.stack.length) history.back(); }
 addEventListener("popstate", () => {
   if (!ASK && typedIn(topLayer())) { history.pushState({ d: nav.stack.length }, ""); return leaveTop(); }   // a back swipe on a filled-in pop-up leaves the pop-up, not the page
   leaveBox(); if (ASK && !ASK.must) ASK.end(false); closeSheet(); nav.stack.pop(); render(); });
 // Opening the Gigs tab always starts from the usual view: what's coming up, by date, no filters.
-function tab(t) { leaveBox(); if (t !== ui.show) ui.show = ""; SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") { ui.moneySide = "in"; ui.moneyMonth = ""; } if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
+function tab(t) { leaveBox(); owFlush(true); PAIDNOW.clear(); SEL.for = ""; ui.lim = {}; ui.origin = null; nav = { tab: t, stack: [] }; if (t === "gigs") { gigsReset(); ui.center = true; } if (t === "money") { ui.moneySide = "in"; ui.moneyMonth = ""; } if (t === "home") ui.homeGig = ""; scrollTo(0, 0); render(); }
 function render() {
   resetRecU(); SW = null; if (SPT.length) spotEnd();
   const top = nav.stack[nav.stack.length - 1];
@@ -112,72 +112,54 @@ function render() {
 // VIEWS
 // ======================================================================
 const VIEWS = {};
-// ---- Picky on the page (the words are in data/guide.ts) ----
-// "tour" = cards on each page, then the pick at the top · "btn" = just the pick · "off" = no Picky (Options › Picky).
+// ---- Picky on the page (what he says and shows is in ui/walks.js, how a walkthrough works in ui/tour.js) ----
+// "tour" = a card on each page, then the pick at the top · "btn" = just the pick · "off" = no Picky (Options › Picky).
 const pickyMode = () => D.settings.pickyOff ? "off" : D.settings.pickyBtn ? "btn" : "tour";
 function pickySet(k) { D.settings.pickyOff = k === "off"; D.settings.pickyBtn = k === "btn"; if (k === "tour") TSKIP.clear(); save(); }
 function tipsAgain() { try { localStorage.removeItem(TIPS_KEY); } catch (e) {} TSKIP.clear(); render(); toast("He's back on every page"); }
-const TSKIP = new Set();   // "Skip for now": back the next time the app opens
-const tipFits = x => (!x.seg || x.seg === ui.people && nav.tab === "people" || x.seg === ui.moneySide && nav.tab === "money") && (x.k !== "g-exp-0" || !(D.settings.car || {}).mpg) && (!x.at || !!$("#app " + x.at));
-// The tour cards left on this page, for the way you play (nobody's said = as a solo act).
+const TSKIP = new Set();   // "Not now": back the next time the app opens
+// The parts of this tab's walkthrough that get a card of their own (`card`), for the way you play, that you haven't done yet.
 function tourLeft() {
-  const n = playTier() < 0 ? 1 : playTier(), off = tipsOff(), force = ui.show === nav.tab;
-  return GUIDE.filter(x => x.tab === nav.tab && !x.more && n >= (x.from || 0) && (x.to == null || n <= x.to) && (force || !off[x.k]) && tipFits(x));
+  const n = playTier() < 0 ? 1 : playTier(), off = tipsOff();
+  return pageWalk(pageBase()).filter(l => l.card && n >= (l.from || 0) && !off[l.k] && $("#app " + (l.under || tval(l.steps[0].at))));
 }
-// One card at a time, right under what it explains. No card = the pick at the top of the page, for more whenever you want it.
-// ui.show = a page Picky just sent you to: its tips show there even if you'd closed them.
+// One card at a time, right under what it's about. No card = the pick at the top of the page, for whenever you want him.
 function guideTip(moved) {
   document.querySelectorAll("#app .gtip,#app .pkbtn").forEach(x => x.remove());
-  if (TOUR) return pickBtn();   // on a tour he has a panel of his own
+  if (TOUR) return pickBtn();   // on a walkthrough he has a card of his own
   const m = pickyMode(); if (m === "off") return;
-  const top = nav.stack.length, all = m === "tour" && !top && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft() : [], left = all.filter(x => !TSKIP.has(x.k)), g = left[0];
-  if (!g) return pickBtn();
-  const e = $("#app " + (g.at || ".nh")), at = e.closest(".nh") || e;
-  at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${g.t}</p></div></div><div class="tr-b">${g.go ? `<button class="btn sm tipgo" onclick="tipDid('${g.k}');${g.go}">${g.l}</button>` : ""}<button class="lnk" onclick="tipSkip('${g.k}')">Skip for now</button><span class="tr-n">${left.length > 1 ? `${left.length - 1} more` : ""}</span><button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button></div><p class="tr-w">Got it? Dismiss me and I won't bring it up again, unless you start the tips over in Options.${g.go || g.does ? " Doing it counts too." : ""}</p></div></div>`);
+  const left = m === "tour" && !nav.stack.length && (D.gigs.length || nav.tab !== "home" && nav.tab !== "gigs") ? tourLeft().filter(x => !TSKIP.has(x.k)) : [], g = left[0]; if (!g) return pickBtn();
+  const e = $("#app " + (g.under || tval(g.steps[0].at))), at = e.closest(".nh") || e.closest(".card") || e;
+  // The basics (`must`) only go away by doing them. The rest can be dismissed.
+  at.insertAdjacentHTML("afterend", `<div class="gtip"><div class="tip tour" data-tip="${g.k}"><div class="tr-t"><span class="who" aria-hidden="true">${picky(moved ? "wink" : "hi", 44)}</span><div class="grow"><p>${dict(g.card)}</p></div></div><div class="tr-b"><button class="btn sm tipgo" onclick="tourStart('page','${g.k}')">Show me</button><button class="lnk" onclick="tipSkip('${g.k}')">Not now</button><span class="tr-n">${left.length > 1 ? `${left.length - 1} more` : ""}</span>${g.must ? "<span></span>" : `<button class="lnk" onclick="tipDone('${g.k}')">Dismiss</button>`}</div><p class="tr-w">${g.must ? "One of the basics. Do it once and I'm out of your way." : "Do it once, or dismiss me, and I won't bring it up again."}</p></div></div>`);
   if (moved) { const r = $("#app .gtip").getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 110) scrollBy({ top: r.top + r.height / 2 - innerHeight * .42, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 }
 function tipSkip(k) { TSKIP.add(k); guideTip(1); }
-// You did what the tip is about, from its button or on your own: it won't come up again. (`does` in data/guide.ts: what counts.)
-function tipDid(k) { if (tipsOff()[k]) return; const s = ui.show; tipOff(k); ui.show = s; if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
+function tipDone(k) { tipOff(k); guideTip(1); }
+// You did what the card is about on your own: it won't come up again. (DOES in walks.js says what counts.)
+function tipDid(k) { if (tipsOff()[k]) return; tipOff(k); if ($(`#app .gtip [data-tip="${k}"]`)) guideTip(); }
 function tipWatch() {
-  const by = {}; GUIDE.forEach(x => (x.does || "").split(" ").filter(Boolean).forEach(f => (by[f] = by[f] || []).push(x.k)));
-  Object.entries(by).forEach(([f, ks]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
-    const off = tipsOff(), nu = ks.filter(k => !off[k]), sv = /save/i.test(f) && nu.length, n = sv && layers().length, d = sv && store();
-    ks.forEach(tipDid); const r = was.apply(this, arguments);
-    // A Save that was turned down (a name missing) isn't done: the tip comes back.
-    if (sv && layers().length === n && store() === d) { const o = tipsOff(); nu.forEach(k => delete o[k]); localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
+  Object.entries(DOES).forEach(([f, k]) => { const was = window[f]; if (typeof was === "function") window[f] = function () {
+    const nu = !tipsOff()[k], sv = /save/i.test(f) && nu, n = sv && layers().length, d = sv && store(); tipDid(k); const r = was.apply(this, arguments);
+    // A Save that was turned down (a name missing) isn't done: the card comes back.
+    if (sv && layers().length === n && store() === d) { const o = tipsOff(); delete o[k]; localStorage.setItem(TIPS_KEY, JSON.stringify(o)); if (!n) guideTip(); }
     return r;
   }; });
 }
-// The Next gig card's tip is done once you've swiped it both ways.
+// The Next gig card's part is done once you've swiped it both ways.
 const SWOPE = new Set();
-function swiped(d) { SWOPE.add(d); if (SWOPE.size > 1) tipDid("g-home-next"); }
-function tipDone(k) { tipOff(k); guideTip(1); }
-// The pick: at the end of the page's top row. Tap it for everything he knows about the screen you're on.
+function swiped(d) { SWOPE.add(d); if (SWOPE.size > 1) tipDid("h-next"); }
+// The pick: at the end of the page's top row, on every page.
 function pickBtn() {
   const row = $("#app .nh .backrow,#app .nh .moretop") || $("#app .nh .kicker") || $("#app .nh h1") || $("#app .nh .top > div"); if (!row) return;
-  row.classList.add("haspk"); row.insertAdjacentHTML("beforeend", `<button class="pkbtn" aria-label="Tips for this page" onclick="pickyHelp()">${picky("hi", 26)}</button>`);
+  row.classList.add("haspk"); row.insertAdjacentHTML("beforeend", `<button class="pkbtn" aria-label="Picky: show me around this page" onclick="pickyHelp()">${picky("hi", 26)}</button>`);
 }
-const pageTips = () => { const top = nav.stack[nav.stack.length - 1]; return GUIDE.filter(x => (top ? x.view === top.view : x.tab === nav.tab) && tipFits(x)); };
+// A tap on the pick: walk this whole page, just one part of it, or the whole app.
 function pickyHelp() {
-  tourEnd(1); const l = pageTips(), any = GUIDE.filter(x => x.tab === "*");
-  const all = [...l, ...any.slice(0, l.length > 3 ? 1 : 2)];
-  pushSheet(shead("Tips for this page") + pickySays(l.length ? "Here's what I know about this one." : "Not much to it, this page. Here's what works everywhere.", "hi") +
-    (l.length ? `<button class="btn" style="width:100%;margin-top:14px" onclick="tourStart('page')">Show me around this page</button>` : "") + `<div class="card" style="margin-top:14px">${all.map(x => `<div class="row pk-r"><div class="grow"><p>${x.t}</p>${x.go ? `<button class="lnk" onclick="closeSheet();${x.go}">${x.l} ›</button>` : ""}</div></div>`).join("")}</div>
-    <button class="btn2" style="width:100%;margin-top:14px" onclick="tourStart('full')">Take the full tour</button><button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);
+  tourEnd(1); const l = pageWalk(pageBase()), off = tipsOff(), n = l.reduce((a, x) => a + x.steps.length, 0);
+  pushSheet(shead("Picky") + pickySays(l.length ? "I know this page inside out. Want the whole walk, or just one thing?" : "Not much to it, this page. If you can read it, try tapping it.", "hi") +
+    (l.length ? `<button class="btn" id="pk_page" style="width:100%;margin-top:14px" onclick="tourStart('page')">Show me around this page</button><p class="hint" style="margin:6px 4px 0;text-align:center">${plural(n, "stop")}. You do the tapping, and you can quit any time.</p>${l.length > 1 ? `<div class="kicker" style="margin:16px 6px 6px">Or just one thing</div><div class="card">${l.map(x => `<button class="row pk-r" onclick="tourStart('page','${x.k}')"><span class="grow t1">${x.t}</span>${off[x.k] ? `<span style="color:var(--green)" aria-label="Done">${ICON.check}</span>` : ""}${ICON.chev}</button>`).join("")}</div>` : ""}` : "") +
+    `<button class="btn2" id="pk_app" style="width:100%;margin-top:14px" onclick="tourStart('full')">Tour the whole app</button><button class="lnk" style="display:block;margin:14px auto 0" onclick="goSpot('options','#o_picky')">Picky's options</button>`);
 }
-// The whole Needs you page. picky = he sent you, so he's there to explain it.
-function needsGo(picky) { markOrigin(); ui.show = picky ? "admin" : ""; tab2("admin"); }
-// Something real for a tip to open, straight to the exact thing: your next gig (its pay split, its status), the gig that's
-// been owed longest, a client's emails, a band's backups, a venue.
-function guideGig(k) {
-  const t = today(), l = VG().filter(g => k === "owed" ? owed(g) > 0 : g.date >= t && g.status !== "cancelled").sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
-  const g = k === "split" ? l.find(g => band(g.act) && !g.cx) || l[0] : l[0]; if (!g) return toast(k === "owed" ? "Nobody owes you anything" : "Nothing coming up yet");
-  openGig(g.id); if (k === "split") payoutForm(g.id); if (k === "status") spot(".stbar"); if (k === "owed") spot("#g_ext");
-}
-function guideClient(k) {
-  const l = D.clients, c = k === "mail" && l.find(c => c.contacts.some(x => emailsOf(x).length > 0)) || l[0]; if (!c) return clientForm();
-  openPeople("client", c.id); if (k === "mail") c.contacts.some(x => emailsOf(x).length) ? mailSheet(c.id) : contactForm(c.id);
-}
-function guideBand() { const b = D.bands[0]; if (!b) { ui.people = "bands"; return render(); } openPeople("band", b.id); backupForm(b.id); }
-function guideVenue() { const v = D.venues[0]; v ? openPeople("venue", v.id) : (ui.people = "venues", render()); }
+// The whole Needs you page.
+function needsGo() { markOrigin(); tab2("admin"); }

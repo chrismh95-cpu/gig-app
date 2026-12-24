@@ -12,19 +12,19 @@ VIEWS.venue = id => {
    ${prow("Address", addr ? esc(addr) : ph("Add the address (for directions)"), `venueEdit('${id}','address')`)}
    ${addr ? `<div class="btns" style="margin-top:12px"><a class="btn2" href="https://maps.apple.com/?q=${encodeURIComponent(addr)}" target="_blank" rel="noopener">${ICON.pin} Directions</a></div>` : ""}</div>`;
   const yn = (x, note) => `${mark(x)} ${YN[x || ""]}${note ? `<br><span class="t2">${esc(note)}</span>` : ""}`;
-  h += sec("What's there");
+  h += sec("What's there", "", "", "v_there");
   h += `<div class="card pad dcard">
    ${prow("House PA", yn(v.pa, v.paNote), `venueEdit('${id}','pa')`)}
    ${prow("Power", v.power ? esc(v.power) : ph("Outlets, where"), `venueEdit('${id}','power')`)}
    ${prow("Stage", v.stage ? esc(v.stage) : ph("Where you set up"), `venueEdit('${id}','stage')`)}
    ${prow("Load-in", v.loadIn ? esc(v.loadIn) : ph("Doors, parking"), `venueEdit('${id}','loadIn')`)}
    ${prow("Notes", v.notes ? esc(v.notes) : ph("Green room, food, Wi-Fi…"), `venueEdit('${id}','notes')`)}</div>`;
-  h += sec("Rooms", `<button class="back" style="padding:0" onclick="roomForm('${id}')">+ Add</button>`);
+  h += sec("Rooms", `<button class="back" style="padding:0" onclick="roomForm('${id}')">+ Add</button>`, "", "v_rm");
   h += `<div class="card">${capList("vr:" + id, v.rooms.map(r => `<button class="row" onclick="roomForm('${id}','${r.id}')"><div class="grow"><div class="t1">${esc(r.name)}</div>${r.notes ? `<div class="t2">${esc(r.notes)}</div>` : ""}</div>${ICON.chev}</button>`)) || empty("One room. Add rooms if this place has more than one (a hotel's bar and restaurant).")}</div>`;
-  h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`);
+  h += sec("Contacts", `<button class="back" style="padding:0" onclick="contactForm('${id}',null,'v')">+ Add</button>`, "", "v_ct");
   h += `<div class="card">${capList("vc:" + id, v.contacts.map(k => contactRow(id, k, "v")), empty("No contacts yet."))}</div>`;
-  if (cls.length) h += sec("Clients who book here") + `<div class="card">${capList("vk:" + id, cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${cname(c, false)}</div>${ICON.chev}</button>`))}</div>`;
-  h += sec("Gigs here", gs.length || "");
+  if (cls.length) h += sec("Clients who book here", "", "", "v_cl") + `<div class="card">${capList("vk:" + id, cls.map(c => `<button class="row" onclick="go('client','${c.id}')">${ring(c.name, tierOf(c.id))}<div class="grow t1">${cname(c, false)}</div>${ICON.chev}</button>`))}</div>`;
+  h += sec("Gigs here", gs.length || "", "", "v_gigs");
   h += gs.length ? gigCards(gs, { ctx: ["venue", id], n: 4, more: [gs.length > 4 ? `${gs.length - 4} more · Go to Gigs ›` : "Go to Gigs ›", `seeGigs('venue','${id}')`] }) : `<div class="card">${empty("No gigs here yet.")}</div>`;
   h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delVenue('${id}')">Delete venue</button>`;
   return h;

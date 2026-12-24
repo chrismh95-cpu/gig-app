@@ -138,6 +138,9 @@ async function bLeave() {
 }
 function batchSave() {
   let clientId = val("b_client"), venueId = val("b_venue");
+  // A question that was taken off the pop-up (data-off: something this person doesn't keep track of) answers nothing: each gig keeps what it had.
+  const offQ = id => { const e = $("#" + id); return !!(e && e.closest("[data-off]")); }, cOff = offQ("b_client"), vOff = offQ("b_venue"), aOff = offQ("b_act"), pOff = offQ("b_pay");
+  if (cOff) clientId = ""; if (vOff) venueId = "";
   // "Not applicable" = blank on purpose: Needs you won't ask about it. "Don't know yet" = blank for now: it will.
   const noC = clientId === "__none", noV = venueId === "__none"; if (noC) clientId = ""; if (noV) venueId = "";
   if (clientId === "__new") { const name = val("b_newname"); if (!name) return toast("Name the new client"); clientId = "c_" + uid(); D.clients.push({ id: clientId, name, kind: "", city: "", contacts: [], notes: "" }); }
@@ -155,27 +158,27 @@ function batchSave() {
   const act = k === "cx" ? (val("b_act") === "__new" ? "solo" : val("b_act")) : val("b_act"), st = val("b_start"), en = val("b_end"), t = today(), old = addD(t, -60), on = id => !!$("#" + id) && $("#" + id).checked, pOld = on("b_old"), pRec = on("b_recent");
   const odd = i => k === "diff" && !!document.querySelector(`.b_d[data-i="${i}"]:checked`);   // ticked as different
   BG.forEach((g, i) => {
-    const a = odd(i) ? val("b_a_" + i) || act : act;
+    const a = aOff ? g.act || "solo" : odd(i) ? val("b_a_" + i) || act : act;
     if (g.act !== a) g.lineupId = "";
-    if (g.venueId !== venueId) g.roomId = "";
-    Object.assign(g, { clientId, act: a, venueId });
+    if (!vOff && g.venueId !== venueId) g.roomId = "";
+    Object.assign(g, { act: a }, cOff ? {} : { clientId }, vOff ? {} : { venueId });
     if (roomId) g.roomId = roomId;
     if (k === "cx") {
       // It's complicated: your take-home is the fact that matters. Everyone else's share is one line, sort it out later if ever.
       g.pay = cxPay || cut; g.cx = true;
       g.payouts = cxPay > cut && cut ? [{ name: "Everyone else", amount: Math.round((cxPay - cut) * 100) / 100, rough: true }] : [];
-    } else {
+    } else if (!pOff) {
       g.pay = odd(i) ? num(val("b_p_" + i)) : same; delete g.cx;
-      if (band(a) && !odd(i) && !on("b_usual")) { g.payouts = []; g.later = "split"; } else g.payouts = rulePayouts(g) || [];
+      if (band(a) && !aOff && !odd(i) && !on("b_usual")) { g.payouts = []; g.later = "split"; } else g.payouts = rulePayouts(g) || [];
     }
     if (!g.start && st) { g.start = st; g.end = en; }
     delete g.needsInfo; delete g.bsplit;
     if (BG.off.has(g.id)) { g.status = "cancelled"; delete g.later; return; }   // crossed out in The dates
     if (noC) skipNeed([g], "client"); if (noV) skipNeed([g], "venue");
-    setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
+    if (!pOff) setPaid(g, g.date < old ? pOld : g.date < t ? pRec : false);
   });
   if (on("b_link")) {
-    const gs = BG.filter(g => !g.linkId && !BG.off.has(g.id)); if (gs.length) { const l = makeLink(gs, BG[0].title); Object.assign(l.d, { clientId, venueId, roomId, act }); if (st) { l.d.start = st; l.d.end = en; } l.d.pay = k === "cx" ? (cxPay || cut) : same; }
+    const gs = BG.filter(g => !g.linkId && !BG.off.has(g.id)); if (gs.length) { const l = makeLink(gs, BG[0].title); Object.assign(l.d, cOff ? {} : { clientId }, vOff ? {} : { venueId, roomId }, aOff ? {} : { act }); if (st) { l.d.start = st; l.d.end = en; } if (!pOff) l.d.pay = k === "cx" ? (cxPay || cut) : same; }
   }
   clearTimeout(TIMER);
   const off = BG.off.size, n = BG.length - off; save(); toast(`${n} gig${n === 1 ? "" : "s"} updated${off ? `, ${off} cancelled` : ""}`); batchFill();

@@ -2,8 +2,9 @@
 // Goes through every text box on every page and pop-up, both ways an iPhone reports its keyboard (see Phone.keyboard).
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { Phone, startAll, stopAll } from "./phone";
-// KB_WORLD: the whole version this run goes through ("0" = today's app, "a", "b", "c", "f"). Run it once for each.
-const W = process.env.KB_WORLD || "0"; Phone.picks = { all: W };
+// KB_WORLD: the whole version this run goes through ("0" = the pages from before v0.58, "main" = the app as it ships, "a", "b", "c", "f"). Run it once for each.
+// "main" = the app as it ships (no picks at all): the Frankenstein's pages with Your call's Home, so the same boxes as "f".
+const KB = process.env.KB_WORLD || "0", W = KB === "main" ? "f" : KB; Phone.picks = KB === "main" ? null : { all: W };
 const only = (w: string, l: [string, string][]) => W === w ? l : [];
 const pile = W === "a" ? "ra_pileOdd(0);" : W === "f" ? "fk_pileOdd(0);" : "";   // "Tonight" tidies up on one screen first; the old details sheet is one tap in
 let ph: Phone;

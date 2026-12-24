@@ -14,7 +14,7 @@ function setupOpen(fromTop) {
   const s = SU(); delete s.put; if (fromTop) delete s.at;
   wizOpen({ id: "setup", laterL: "Later", steps: SETUP, at: id => { SU().at = id; suKeep(); },
     later() { SU().put = 1; save(); tab("home"); toast("Saved. Pick it back up from Home"); },
-    done() { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; save(); tab("gigs"); const t = SUT; SUT = ""; if (t === "full" || t === "quick") tourStart(t); } }, s.at);
+    done() { const s = SU(); s.done = today(); delete s.at; delete s.put; delete s.made; save(); tab("gigs"); const t = SUT; SUT = ""; if (!D.settings.pickyOff) tourStart(t === "full" || t === "quick" ? t : "bye"); } }, s.at);
 }
 // Only a brand-new, unfinished setup opens by itself. Older data has no D.setup at all.
 const setupDue = () => !!D.setup && !D.setup.done && !D.setup.put;
@@ -31,7 +31,7 @@ const SETUP = [
     body: () => wzCards("level", [["simple", "Drummer Mode", "For those who need things a little more… simple. The gig, the client, the pay.", ["Gig. Client. Pay. I'll type slowly.", "smirk"]], ["advanced", "Manager Mode", "All the details. Venues, pay splits, invoices, who's late, who's worth calling back.", ["Oh, we're going to get along.", "yay"]]], D.settings.level) + `<p class="hint wz-note">You can switch any time in Options. While the app is being built, both show everything.</p>`,
     next() { const v = wzVal("level"); if (!v) return "Not sure? Go with Manager Mode. You can skip whatever you don't need."; D.settings.level = v; suKeep(); } },
   { id: "picky", title: "Do you want my help?", say: ["Fair question. Here's how it works.", "think"],
-    body: () => `<ul class="wz-pts"><li><b>A few cards per page.</b> Each one opens the thing it's about. Skip it for now, or dismiss it for good.</li><li><b>Then I shrink.</b> I turn into a little pick at the top of the page. Tap it whenever you're stuck.</li></ul>` +
+    body: () => `<ul class="wz-pts"><li><b>A few cards on the main pages.</b> Each one shows you one thing, and you do it with me. Once is enough.</li><li><b>Then I shrink.</b> I turn into a little pick at the top of every page. Tap it any time and I'll walk you through that page in detail.</li></ul>` +
       wzCards("picky", [["tour", `Show me around <span class="tag">Strongly recommended</span>`, "The cards, then the pick.", ["Good call. I'll keep it short.", "yay"]], ["btn", "Just the button", "No cards. The pick is there if I need it.", ["I'll be up top, minding my own business.", "wink"]], ["off", "No thanks", "You can turn Picky on later, in Options.", ["Ouch. I'll see you through this part, then I'm gone.", "smirk"]]], pickyMode()) + `<p class="hint" style="margin-top:12px">Light or dark? It matches your phone. Change it any time in More, Options.</p>`,
     next() { const v = wzVal("picky") || "tour"; D.settings.pickyOff = v === "off"; D.settings.pickyBtn = v === "btn"; suKeep(); } },
   { id: "cal", title: "Where are your gigs written down now?", say: ["No wrong answers. I've seen setlists with phone numbers on them.", "hi"],
@@ -62,8 +62,8 @@ const SETUP = [
   { id: "end", title: "That's the important stuff", say: ["That's the 20% that does 80% of the work. The rest fills in as you go.", "yay"],
     body: () => { const r = (id, k, v) => `<button class="row" onclick="wizGo('${id}',true)"><div class="grow"><div class="t2">${k}</div><div class="t1" style="overflow-wrap:anywhere">${v}</div></div>${ICON.chev}</button>`, names = (k, none) => { const l = suMine(k).concat(suOld(k)); return l.length ? esc(l.slice(0, 4).map(x => x.name).join(", ")) + (l.length > 4 ? ` and ${l.length - 4} more` : "") : none; };
       return `<div class="card">${r("you", "You", esc([D.settings.name, suMe().inst.join(", ")].filter(Boolean).join(", ")))}${r("bands", "Bands", names("bands", "None yet"))}${r("clients", "Clients", names("clients", "None yet"))}${inMode("venues") ? r("venues", "Venues", names("venues", "None yet")) : ""}</div><p class="hint wz-note">${["apple", "google"].includes(SU().cal) ? "Next: your gigs. You can bring them in from your calendar." : "Next: your first gig."}</p>`; } },
-  { id: "tour", when: () => !D.settings.pickyOff, title: "Want me to show you around?", go: "Let's go", say: ["You can quit any time, and I'm always at the top of the page. Tap me and I'll show you around that page.", "wink"],
-    body: () => wzCards("tour", [["full", `The full tour <span class="tag">Strongly recommended</span>`, "Two minutes. I say what to tap, you tap it.", ["That's the one. It sticks better when you do the tapping.", "yay"]], ["quick", "A quick look", "Thirty seconds. I do the tapping.", ["Fast version. Keep up.", "smirk"]], ["no", "I'll find my own way", "The tours stay in More, Options.", ["Respect. You know where to find me.", "wink"]]], "full"),
+  { id: "tour", when: () => !D.settings.pickyOff, title: "Want me to show you around?", go: "Let's go", say: ["This is only the basics. For more on any page, tap the little pick at the top of it. I'm always there.", "wink"],
+    body: () => wzCards("tour", [["full", `Tour the whole app <span class="tag">Strongly recommended</span>`, "Two minutes. I say what to tap, you tap it.", ["That's the one. It sticks better when you do the tapping.", "yay"]], ["quick", "A quick look", "Thirty seconds. I do the tapping.", ["Fast version. Keep up.", "smirk"]], ["no", "I'll find my own way", "Tap me at the top of any page and I'll walk you through that one.", ["Respect. You know where to find me.", "wink"]]], "full"),
     next() { SUT = wzVal("tour"); } },
 ];
 let SUT = "";   // the tour picked on the last step

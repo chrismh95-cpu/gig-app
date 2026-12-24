@@ -57,5 +57,5 @@ function rb_vs(gs = VG(), go = true) {
   if (!a && !b) return "";
   const say = a === b ? `${nm(m)} is even with ${nm(p)}` : cash ? `${nm(m)} is ${money(dif)} ${a > b ? "ahead of" : "behind"} ${nm(p)}` : `${nm(m)} has ${plural(dif, "gig").replace(/ /, a > b ? " more " : " fewer ")} than ${nm(p)}`;
   const bar = (x, v) => `<span class="rb-bar"><span class="t2">${x === m ? `${nm(x)} so far` : nm(x)}</span><i style="--w:${Math.max(3, Math.round(v / top * 100))}%;--mc:${MCOL[+x.slice(5) - 1]}"></i><b class="num">${cash ? money(v) : v}</b></span>`;
-  return `<button class="card pad rb-vs" onclick="${go ? (cash ? `openMoney('month','${m}')` : "tab('gigs')") : `go('month','${m}')`}"><span class="rb-vs-t">${say}</span>${bar(m, a)}${bar(p, b)}<span class="t2 rb-vs-n">${cash ? "What came in" : "Gigs on the calendar"}</span></button>`;
+  return `<button class="card pad rb-vs" onclick="${go ? (cash ? `ui.moneyAct='all';openMoney('month','${m}')` : "tab('gigs')") : `go('month','${m}')`}"><span class="rb-vs-t">${say}</span>${bar(m, a)}${bar(p, b)}<span class="t2 rb-vs-n">${cash ? "What came in" : "Gigs on the calendar"}</span></button>`;
 }

@@ -11,8 +11,11 @@ const fk_cname = t => { const n = nameCase(String(t || "").replace(FK_TRIM, "").
 // A place only stands in as the client when you play there again and again (the bar books you). A one-off wedding or festival held somewhere isn't the venue's gig.
 function fk_pname(l) { const f = l[0], ai = (D.cal.aiGroups || {})[f.aiGroup] || {}, v = l.length > 1 ? venue(f.venueId) || venue(guessGig(f).venueId) : null, t = fk_cname(f.title); return { name: nameCase(ai.client || "") || (v ? v.name : "") || t, sure: !!(ai.client || v) || !(RA_EVENT.test(f.title) || FK_VAGUE.test(t.split(" ")[0])) }; }
 function fk_pileOf(l) {
-  const f = l[0], had = FK_P[f.id]; if (had) return had; const own = guessGig(f), ai = (D.cal.aiGroups || {})[f.aiGroup] || {}, n = fk_pname(l), c = matchIn(ai.client, D.clients) || client(own.clientId) || D.clients.find(x => plain(x.name) === plain(n.name));
-  return (FK_P[f.id] = { c: c ? c.id : l.length > 1 && n.sure ? "__title" : "__none", p: mode(l.map(g => g.pay || "")) || ai.pay || "", a: (matchIn(ai.band, D.bands) || {}).id || own.act || (band(f.act) ? f.act : "solo") });
+  const f = l[0], had = FK_P[f.id]; if (had) return had; const own = guessGig(f), ai = (D.cal.aiGroups || {})[f.aiGroup] || {}, n = fk_pname(l);
+  // The newest gig of this name you already filled in: a weekly gig's next date starts from what the last one said, pay included.
+  const prev = D.gigs.filter(g => !g.needsInfo && g.status !== "cancelled" && groupKey(g) === groupKey(f)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const c = prev && client(prev.clientId) || matchIn(ai.client, D.clients) || client(own.clientId) || D.clients.find(x => plain(x.name) === plain(n.name));
+  return (FK_P[f.id] = { c: c ? c.id : !prev && l.length > 1 && n.sure ? "__title" : "__none", p: mode(l.map(g => g.pay || "")) || (prev && prev.pay) || ai.pay || "", a: prev && (prev.act === "solo" || band(prev.act)) ? prev.act : (matchIn(ai.band, D.bands) || {}).id || own.act || (band(f.act) ? f.act : "solo") });
 }
 // Done or "Later" in the tidy-up: back to where you opened it from. From Money (its "Fill in") that's Money, where the numbers you
 // just typed now show; from anywhere else it's what today's app does (Home at Needs you, or the page you were on).

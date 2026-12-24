@@ -26,7 +26,11 @@ function rb_unhide(id) { delete D.settings.notNow[id]; save(); toast("Showing ag
 // Things you said to stop asking about, one line per kind, so they come back from here too.
 const RB_SKIPS = [["client", "clients", "no client"], ["pay", "pay", "no pay"], ["venue", "venues", "no venue"]];
 const rb_skipped = () => [...RB_SKIPS.map(([k, on, w]) => { const n = rb_on(on) ? D.gigs.filter(g => g.skip && g.skip[k]).length : 0; return n && [k, `${plural(n, "gig")} with ${w}`, "Not asking about them"]; }), Object.keys(D.dismissed || {}).length && ["*", `${plural(Object.keys(D.dismissed).length, "thing")} dealt with`, "Taken off Needs you by hand"]].filter(Boolean);
-function rb_askAgain(k) { if (k === "*") D.dismissed = {}; else D.gigs.forEach(g => { if (g.skip) { delete g.skip[k]; if (!Object.keys(g.skip).length) delete g.skip; } }); save(); toast("Back on Needs you"); }
+function rb_askAgain(k) {
+  const was = JSON.stringify(D.dismissed || {}), sk = D.gigs.map(g => [g.id, JSON.stringify(g.skip || null)]);   // what was put away by hand, reasons and all: Undo brings it back
+  if (k === "*") D.dismissed = {}; else D.gigs.forEach(g => { if (g.skip) { delete g.skip[k]; if (!Object.keys(g.skip).length) delete g.skip; } }); save();
+  rb_undo("Back on Needs you", () => { D.dismissed = JSON.parse(was); sk.forEach(([id, s]) => { const g = gig(id), v = JSON.parse(s); if (g) { if (v) g.skip = v; else delete g.skip; } }); save(); });
+}
 // The switches. What was off when the page opened sits at the top and stays there: nothing moves under your finger.
 function rb_track() {
   if (!ui.rbOff) ui.rbOff = rb_things().filter(x => !rb_on(x[0])).map(x => x[0]);
@@ -43,7 +47,7 @@ function rb_track() {
   return h + after + `<p class="hint rb-c" style="margin-top:14px">Off only hides it. Everything you had is kept.</p>`;
 }
 function rb_flip(k, on) { const w = on ? "" : rb_wentWith(k), back = rb_snap(); if (on && RB_NEEDS[k] && !rb_own(RB_NEEDS[k])) rb_put(RB_NEEDS[k], true); rb_put(k, on); if (w) rb_undo(`${rb_are(k)} off${w}`, () => { ui.rbOff = null; back(); }); }
-function rb_prePick(k) { if (D.settings.level === k && !Object.keys(D.settings.off || {}).length && !Object.keys(D.settings.on || {}).length) return; const back = rb_snap(), was = ui.rbOff; ui.rbOff = null; rb_preset(k); rb_undo(k === "simple" ? "Drummer Mode is on" : "Manager Mode is on", () => { ui.rbOff = null; back(); }); }
+function rb_prePick(k) { if ((D.settings.level || "advanced") === k && !Object.keys(D.settings.off || {}).length && !Object.keys(D.settings.on || {}).length) return; const back = rb_snap(), was = ui.rbOff; ui.rbOff = null; rb_preset(k); rb_undo(k === "simple" ? "Drummer Mode is on" : "Manager Mode is on", () => { ui.rbOff = null; back(); }); }
 // Options keeps how the app looks; what it tracks has moved to its own page.
 function rb_options() {
   return rb_dom(rb_V.options(), f => {

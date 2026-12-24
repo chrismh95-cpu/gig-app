@@ -14,7 +14,8 @@ VWHOLE.push(
 // the next best from the first round.
 if (VMAIN.code === "f") Object.assign(VLINEUP, {
   nav: ["f"], more: ["f"],
-  setup: ["f", "b", "0"], home: ["f", "b", "0"], gigs: ["f", "b", "0"], gig: ["f", "b", "0"], add: ["f", "b", "0"],
+  setup: ["f", "b", "0"], gigs: ["f", "b", "0"], gig: ["f", "b", "0"], add: ["f", "b", "0"],
+  home: ["b", "f", "0"],   /* his pick (Dec 23, v0.58): Your call's Home for now. The top card is still an open decision */
   import: ["f", "0"], needs: ["f", "b"], money: ["f", "b", "0"], people: ["f", "b", "a"],   /* people: B's is the full-length client page; A's is the next best list */
 });
 if (VMAIN.code === "b") Object.assign(VLINEUP, {

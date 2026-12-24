@@ -67,7 +67,8 @@ function vBoot() {
   });
   Object.keys(VAREAS).forEach(a => { const p = vPiece(a); if (p && p.boot) p.boot(); });
   // Picky's tips and tours describe today's app. Off for the testers, and wherever any page isn't today's (they'd point at things that moved).
-  if (JUDGE || vChanged()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; document.documentElement.classList.add("v-notips"); }
+  // v0.58: his words (ui/walks.js) still point at today's pages, so he sits this version out. Nothing of his is drawn, started or ticked off.
+  if (JUDGE || vChanged()) { window.guideTip = () => {}; window.tourStart = () => {}; window.pickBtn = () => ""; window.pickyHelp = () => {}; window.tipDid = () => {}; window.slowTip = () => {}; document.documentElement.classList.add("v-notips"); }
 }
 // ---- Looks: the whole app in another skin. Like light or dark: this phone only, the same on every page of every version. ----
 // A look is one stylesheet scoped to html[data-look=<code>] and one look("<code>", { … }) line, both in src/rivals/_looks/.

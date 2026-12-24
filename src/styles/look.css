@@ -108,7 +108,6 @@ section[id^=ny_]{scroll-margin-top:calc(env(safe-area-inset-top) + 4px)}
 .pkbtn{flex:none;margin:-9px -6px -9px auto;padding:8px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
 .pkbtn:active{transform:scale(.92)}.haspk{display:flex;align-items:center}.nh h1.haspk{gap:4px}.nh h1 .pkbtn{margin-left:2px;margin-right:0}
 .nh .kicker.haspk{min-height:28px}
-.pk-r p{margin:0;font-size:15px;line-height:1.4}.pk-r .lnk{padding:10px 0 2px}
 /* "Go straight to it": what you were sent to glows for a moment. */
 .spot{border-radius:16px;outline:3px solid var(--blue);outline-offset:5px}
 .mt-options{--mc:var(--t-money)}
@@ -175,9 +174,28 @@ select.in{background-image:linear-gradient(45deg,transparent 50%,#8A8A93 50%),li
 .tour-p[hidden]{display:none}.tour-p.up{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
 .tour-t{display:flex;gap:12px;align-items:flex-start}.tour-t>svg{flex:none}.tour-t p{margin:2px 0 0;font-size:16px;line-height:1.42}
 .tour-b{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:44px}.tour-b>span{margin-right:auto;font-size:13px;color:var(--mute)}.tour-b .lnk{padding:12px 4px}.tour-b .btn,.tour-b .btn2{width:auto;flex:none}.tour-b>.lnk:first-child{color:var(--mute)}
-.tring{position:absolute;z-index:7;pointer-events:none}.tring.bar{position:fixed;z-index:14}.tring svg{display:block;overflow:visible}.tring rect{fill:none;stroke:var(--blue);stroke-linecap:round}.tring.bar rect{stroke:#8FC7F5}.tr-g{stroke-width:2.5;opacity:.4}.tr-l{stroke-width:4;stroke-dasharray:24 76;animation:trrun 2.4s linear infinite}
-@keyframes trrun{to{stroke-dashoffset:-100}}
-@media (prefers-reduced-motion:reduce){.tr-l{animation:none;stroke-dasharray:none}}
+.tring{position:absolute;left:0;top:0;z-index:7;pointer-events:none}.tring.bar{position:fixed;z-index:14}.sheet>.tring{z-index:6}.tring svg{display:block;overflow:visible}.tring rect{fill:none;stroke:var(--blue);stroke-linecap:round;stroke-width:4}.tring.bar rect{stroke:#8FC7F5}
+/* First time: one lap, and the line it leaves behind stays. .still = already drawn. .loud = the snake keeps going round. */
+.tr-l{stroke-dasharray:100 100;animation:trdraw 1.5s cubic-bezier(.45,.1,.4,1) both}.tr-g{opacity:0}
+.still .tr-l{animation:none}.loud .tr-g{opacity:.35;stroke-width:3!important}.loud .tr-l{stroke-width:5.5;stroke-dasharray:24 76;animation:trrun 1.7s linear infinite}
+@keyframes trdraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes trrun{to{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){.tr-l,.loud .tr-l{animation:none;stroke-dasharray:none}}
+/* Room to bring anything clear of his card, in the page and in a pop-up. */
+html.touring #app::after,html.touring .sheet::after{content:"";display:block;height:250px}html.touring .sheet{position:relative}html.touring .sheet .sbtn,html.touring .sheet .sbar{position:static}
+.tour-p.in{bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30}
+.tour-x{position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:16px;color:var(--mute)}.tour-t{padding-right:30px}
+.tour-b>.lnk:first-child{white-space:nowrap}.tour-b>span{margin:0 auto}
+.btn.off{background:var(--track,#DDE1E9);color:var(--mute);box-shadow:none}
+.tour-n{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:4px 6px 4px 12px;border-radius:12px;background:var(--wash,#DCE6F3);font-size:14.5px;font-weight:600;line-height:1.3}.tour-n b{color:var(--blue)}.tour-n .lnk{flex:none;padding:12px 6px;white-space:nowrap}
+@keyframes hey{0%,100%{transform:translateX(-50%)}25%{transform:translateX(-50%) scale(1.035)}50%{transform:translateX(-50%) scale(.99)}75%{transform:translateX(-50%) scale(1.02)}}@media (prefers-reduced-motion:no-preference){.tour-p.hey{animation:hey .42s ease-out}}
+/* A tab's name, wherever Picky says it. */
+.tn{font-weight:800;padding:1px 6px;border-radius:7px;background:var(--wash,#DCE6F3);white-space:nowrap}
+/* Who owes you: Mark paid at the end of each row; a swipe grows it over the row. */
+.ow{position:relative;overflow:hidden;touch-action:pan-y}.ow+.ow,.ow+.row{border-top:1px solid var(--line)}.card>.ow:first-child{border-radius:20px 20px 0 0}.card>.ow:last-child{border-radius:0 0 20px 20px}.card>.ow:only-child{border-radius:20px}
+.ow-in{width:100%;padding-right:96px;text-align:left}.ow-in .grow{min-width:0}.ow-in .grow>span{display:block}.ow-in .ow-m{display:flex!important;align-items:center;gap:8px;margin:1px 0}
+.ow-b{position:absolute;right:0;top:0;bottom:0;width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;background:#E1F1E8;color:#14532F;font-size:13.5px;font-weight:700;line-height:1.2;transition:width .2s cubic-bezier(.2,.8,.3,1),background .15s,color .15s}html.dark .ow-b{background:#1D3A2B;color:#A9E3C3}
+.ow-b span{display:flex;flex-direction:column;align-items:center;gap:3px;width:76px;text-align:center}.ow.go .ow-b span{flex-direction:row;justify-content:center;width:auto;white-space:nowrap;gap:6px}.ow.sure .ow-b,html.dark .ow.sure .ow-b{background:#23804F;color:#fff;font-size:17px}
+.ow.paid .ow-in{opacity:.55}.ow-b.done,html.dark .ow-b.done{background:#23804F;color:#fff}.ow-b.done span{flex-direction:row;justify-content:center}.ow-b.done .lnk{padding:7px 10px;color:#fff;text-decoration:underline}
 .dw{display:inline;padding:4px 2px;margin:-4px -2px;font:inherit;font-weight:700;color:var(--blue);text-decoration:underline dotted 2px;text-underline-offset:4px;touch-action:none;-webkit-touch-callout:none}
 .dwb{position:fixed;z-index:40;width:min(300px,calc(100% - 24px));padding:12px;border-radius:18px;background:var(--surf,#fff);box-shadow:0 0 0 1.5px var(--edge,#D5DEEC),0 14px 36px rgba(15,25,55,.4);pointer-events:none}
 .dwb::after{content:"";position:absolute;left:var(--ax);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg)}.dwb.below::after{bottom:auto;top:-7px}
@@ -197,3 +215,5 @@ body:has(#tour) .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
 /* Small iPhones (found while building the looks): a client's "$5,700" ran out of its box, and Money's switch cut "Everything" (its four
    choices stay equal shares, so the white pill still fits the one that's picked). */
 @media (max-width:350px){.stat:not(.ng-s .stat) .v:not([style*=font-size]){font-size:18px;letter-spacing:-.01em}.stat:not(.ng-s .stat){padding-left:10px;padding-right:10px}.segbar[data-n="4"] button{font-size:12.5px;letter-spacing:-.02em;padding:0 1px}.stat:not(.ng-s .stat) .k{font-size:11px;letter-spacing:-.01em}.stat:not(.ng-s .stat,.lite) .k{white-space:nowrap}}
+/* A new version is here, but you're in the middle of something. */
+.upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:12;min-height:44px;padding:0 18px;border-radius:22px;background:#D3E7F9;color:#17171C;font-size:14.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(10,20,50,.35)}html.typing .upd{display:none}

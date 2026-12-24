@@ -31,7 +31,7 @@ function incomeView() {
   const yb = b => D.gigs.filter(g => g.act === b.id && counts(g) && g.date.slice(0, 4) === y).length;
   h += segBar("w-money", [["all", "Everything"], ...(D.gigs.some(g => g.act === "solo") ? [["solo", "Solo"]] : []), ...D.bands.filter(b => D.gigs.some(g => g.act === b.id)).sort((a, b) => yb(b) - yb(a)).map((b, i, all) => [b.id, all.length > 1 ? bandShort(b) : b.name])], act, k => `ui.moneyAct='${k}';render()`);
   h += `<div class="sclip" id="mw" data-sw="seg" data-seg="w-money" data-swc=".sin"><div class="sin">`;
-  h += `<div class="tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-navy" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
+  h += `<div class="tiles" id="m_tiles" style="margin-top:16px"><div class="tile gl-green"><div class="k">Earned in ${y}</div><div class="v num">${money(earnedY)}</div><div class="s">${yr.length} payments</div></div><div class="tile ${owedSum ? "gl-navy" : "gl-gray"}"><div class="k">Owed to you</div><div class="v num">${money(owedSum)}</div><div class="s">${owedSum ? owing.length + " gig" + (owing.length === 1 ? "" : "s") : "All paid up"}</div></div></div>`;
   h += `<div style="display:flex;gap:8px;margin-top:12px"><div class="stat" style="background:var(--surf,#fff);box-shadow:var(--sh)"><div class="k">Booked ahead</div><div class="v num">${money(ahead)}</div></div><div class="stat" style="background:var(--surf,#fff);box-shadow:var(--sh)"><div class="k">Your take-home, ${y}</div><div class="v num">${money(Math.round(gs.filter(g => counts(g) && g.date <= t && g.date.slice(0, 4) === y).reduce((a, g) => a + takeHome(g), 0)))}</div><div class="s">played gigs, after paying others</div></div></div>`;
   const toSend = moneyNeeds(gs).filter(x => x.key.startsWith("inv:")).length, wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).length;
   h += `<div class="card" style="margin-top:12px">${kindRow("Invoices", [toSend ? toSend + " to send" : "", wait ? wait + " waiting to be paid" : ""].filter(Boolean).join(", ") || "All sent, all paid", "", "go('invoices')", "m_inv")}</div>`;
@@ -43,17 +43,33 @@ function incomeView() {
   h += `<div class="card pad"><div class="bars${pick ? " has" : ""}">${months.map((m, i) => `<button class="${m === t.slice(0, 7) ? "now" : ""}${m === pick ? " on" : ""}" aria-pressed="${m === pick}" onclick="monthTap('${m}')" aria-label="${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}, ${money(per[i])}"><i style="height:${Math.round(per[i] / mx * 100)}%"></i><span>${MON[+m.slice(5) - 1][0]}</span></button>`).join("")}</div>${pick ? monthPeek(pick, gs, per[months.indexOf(pick)]) : `<p class="hint" style="margin:12px 0 0;text-align:center">Tap a month to see how it went.</p>`}</div>`;
   const MN = moneyNeeds(gs); NEEDS = {}; MN.forEach(x => NEEDS[x.key] = x);
   if (MN.length) {
-    h += sec("Needs you", MN.length);
+    h += sec("Needs you", MN.length, "", "m_need");
     [[2, "Soon"], [1, "When you have time"]].forEach(([pri, l]) => { const it = MN.filter(x => x.pri === pri); if (it.length) h += `<div class="kicker" style="margin:12px 6px 6px">${l}</div><div class="card">${capList("mneed" + pri, it.map(needRow))}</div>`; });
-    h += `<p class="hint" style="margin:8px 6px 0">Already got paid in cash that night? “Go to unpaid gigs” below marks a batch at once. Swipe a row left to dismiss it.</p>`;
   }
-  h += `<div id="owes">${sec("Who owes you", money(owedSum))}</div>`;
-  h += `<div class="card">${capList("owe", owing.map(g => { const c = client(g.clientId); return `<button class="row" onclick="openGig('${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${gno(g)}${esc(g.title)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g))}</b>${stHTML(status(g))}</div></button>`; }), empty("Nobody owes you anything. Nice."))}</div>`;
-  if (owing.length) h += `<button class="btn2 gomore" onclick="seeUnpaid('${act}')">Go to unpaid gigs ›</button><p class="hint" style="margin:6px 6px 0">They open already ticked: untick any you're still waiting on and mark the rest paid in one go.</p>`;
-  h += sec("Recent payments");
+  // Who owes you: one tap (or a swipe) marks a gig paid, right here. What you just marked stays put, in green with Undo, until you leave.
+  const list = gs.filter(g => owed(g) > 0 || PAIDNOW.has(g.id)).sort((a, b) => a.date.localeCompare(b.date));
+  h += `<div id="owes">${sec("Who owes you", owing.length ? `<button class="back seeall" onclick="seeUnpaid('${act}')">${money(owedSum)}, see all ›</button>` : "")}</div>`;
+  h += `<div class="card" id="owl">${capList("owe", list.map(oweRow), empty("Nobody owes you anything. Nice."))}</div>`;
+  if (owing.length) h += `<button class="btn2 gomore" id="m_unpaid" onclick="seeUnpaid('${act}')">Go to unpaid gigs ›</button><p class="hint" style="margin:6px 6px 0">They open already ticked, to mark a whole batch paid at once.</p>`;
+  h += sec("Recent payments", "", "", "m_pays");
   h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(payRow), empty("No payments yet."))}</div>`;
-  h += `<div class="btns" style="margin-top:16px"><button class="btn2" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
+  h += `<div class="btns" style="margin-top:16px"><button class="btn2" id="m_tax" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
   return h + `</div></div>`;
+}
+// ---- Who owes you: a row with its own Mark paid ----
+// PAIDNOW = marked paid on this visit: gig id → what it was before, for Undo. Cleared when you go somewhere else.
+const PAIDNOW = new Map();
+function oweRow(g) {
+  const c = client(g.clientId), p = PAIDNOW.get(g.id), who = c ? esc(c.name) : esc(g.title);
+  return `<div class="ow${p ? " paid" : ""}" data-id="${g.id}"><button class="row ow-in" onclick="openGig('${g.id}')">${cal(g.date)}<span class="grow"><span class="t1 ell">${who}</span><span class="ow-m"><b class="num">${money(p ? p.sum : owed(g))}</b>${p ? "" : stHTML(status(g))}</span><span class="t2 ell">${gno(g)}${esc(g.title)}</span></span></button>` +
+    (p ? `<div class="ow-b done"><span>${ICON.check} Paid</span><button class="lnk" onclick="oweSet('${g.id}',0)" aria-label="Undo paid, ${who}">Undo</button></div>` : `<button class="ow-b" onclick="oweSet('${g.id}',1)" aria-label="Mark paid, ${who}, ${money(owed(g))}"><span>${ICON.check} Mark paid</span></button>`) + `</div>`;
+}
+// The page is redrawn (every number on it changes), then put back so the row you tapped hasn't moved.
+function oweSet(id, on) {
+  const g = gig(id), top = () => { const e = $(`#owl [data-id="${id}"]`); return e ? e.getBoundingClientRect().top : null; }, y = top();
+  if (on) { const was = { status: g.status, sum: owed(g) }; if (!(was.sum > 0)) return; PAIDNOW.set(id, was); markPaid(id); was.pay = g.payments.at(-1); }
+  else { const was = PAIDNOW.get(id); if (!was) return; g.payments = g.payments.filter(p => p !== was.pay); g.status = was.status; PAIDNOW.delete(id); save(); toast("Back to unpaid"); }
+  const n = top(); if (y != null && n != null) scrollBy(0, n - y);
 }
 // One month, from its bar: what came in, what it cost, and the gigs. Follows the Everything / Solo / band switch it was opened from.
 VIEWS.month = m => {
@@ -65,8 +81,8 @@ VIEWS.month = m => {
   const jump = (d, l) => `<button class="btn2" ${d > 0 && !to ? "disabled" : ""} onclick="monthStep('${step(d)}')">${l}</button>`;
   let h = backBtn("Money") + `<div class="chead"><h1>${name}</h1>${act === "all" ? "" : `<p class="t2">${act === "solo" ? "Solo gigs" : esc((band(act) || {}).name || "")}</p>`}</div>`;
   h += `<div class="tiles"><div class="tile gl-green"><div class="k">Came in</div><div class="v num">${money(sum)}</div><div class="s">${pays.length} payment${pays.length === 1 ? "" : "s"}</div></div><div class="tile gl-gray"><div class="k">Spent</div><div class="v num">${money(Math.round(costSum(costs)))}</div><div class="s">${costs.length} expense${costs.length === 1 ? "" : "s"}</div></div></div>`;
-  h += `<div class="btns" style="margin-top:12px">${jump(-1, "‹ " + MON[+step(-1).slice(5) - 1])}${jump(1, MON[+step(1).slice(5) - 1] + " ›")}</div>`;
-  h += sec("Payments", money(sum)) + `<div class="card">${capList("mp:" + m, pays.map(payRow), empty("No payments came in."))}</div>`;
+  h += `<div class="btns" id="mo_step" style="margin-top:12px">${jump(-1, "‹ " + MON[+step(-1).slice(5) - 1])}${jump(1, MON[+step(1).slice(5) - 1] + " ›")}</div>`;
+  h += sec("Payments", money(sum), "", "mo_pays") + `<div class="card">${capList("mp:" + m, pays.map(payRow), empty("No payments came in."))}</div>`;
   h += sec("Gigs", played.length ? `${money(th)} take-home` : "", "gigs") + (played.length ? gigCards(played, { n: 31 }) : `<div class="card">${empty("No gigs this month.")}</div>`);
   h += sec("Expenses", costs.length ? money(costSum(costs)) : "") + `<div class="card">${capList("me:" + m, costs.map(costRow), empty("Nothing spent."))}</div>`;
   return h + `<p class="hint" style="margin:10px 6px 0">Payments count in the month they came in, which isn't always the month you played.</p>`;
@@ -103,8 +119,8 @@ VIEWS.invoices = () => {
   const by = (a, b) => b.date.localeCompare(a.date), wait = gs.filter(g => g.status === "invoiced" && owed(g) > 0).sort((a, b) => a.date.localeCompare(b.date)), done = gs.filter(g => g.status === "paid" && g.invoice && g.invoice.sentAt).sort(by);
   const row = g => { const c = client(g.clientId); return `<button class="row" onclick="quickInvoice('${g.id}')"><div class="grow"><div class="t1 ell">${c ? cname(c) : esc(g.title)}</div><div class="t2">${gno(g)}${esc(g.title)}, ${fshort(g.date)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="num">${money(owed(g) || g.pay)}</b>${stHTML(status(g))}</div></button>`; };
   let h = backBtn("Money", `<button class="back" id="i_cog" style="padding:8px 4px" aria-label="How your invoices go out" onclick="go('invset')">${ICON.cog}</button>`) + `<div class="chead"><h1>Invoices</h1>${ui.moneyAct === "all" ? "" : `<p class="t2">${ui.moneyAct === "solo" ? "Solo gigs" : esc((band(ui.moneyAct) || {}).name || "")}</p>`}</div>`;
-  h += sec("To send", send.length || "") + `<div class="card">${capList("is", send.map(needRow), empty("Nothing to send."))}</div>`;
-  h += sec("Waiting to be paid", wait.length ? money(wait.reduce((a, g) => a + owed(g), 0)) : "") + `<div class="card">${capList("iw", wait.map(row), empty("Nobody owes you on an invoice."))}</div>`;
+  h += sec("To send", send.length || "", "", "in_send") + `<div class="card">${capList("is", send.map(needRow), empty("Nothing to send."))}</div>`;
+  h += sec("Waiting to be paid", wait.length ? money(wait.reduce((a, g) => a + owed(g), 0)) : "", "", "in_wait") + `<div class="card">${capList("iw", wait.map(row), empty("Nobody owes you on an invoice."))}</div>`;
   if (done.length) h += sec("Paid", done.length) + `<div class="card">${capList("ip", done.map(row))}</div>`;
   return h;
 };

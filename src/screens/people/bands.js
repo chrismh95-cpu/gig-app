@@ -9,14 +9,14 @@ VIEWS.band = id => {
    ${prow("Short", b.short ? `<b>${esc(b.short)}</b> <span class="t2">· on gig rows</span>` : `${esc(initials(b.name, 4))} <span class="t2">(automatic)</span>`, `bandEdit('${id}','short')`)}
    ${prow("Invoices", `as ${esc(b.invoiceAs || b.name)}`, `bandEdit('${id}','inv')`)}
    <button class="btn2" style="width:100%;margin-top:12px" onclick="seeGigs('act','${b.id}')">${ICON.calendar} See ${esc(b.name)} gigs</button></div>`;
-  h += `<div class="chips">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
+  h += `<div class="chips" id="b_lus">${b.lineups.map(l => `<button class="chip ${l.id === lid ? "on" : ""}" onclick="ui.bandLineup['${id}']='${l.id}';render()">${esc(l.name)}</button>`).join("")}<button class="chip" onclick="lineupForm('${id}')">+ Lineup</button></div>`;
   if (lu) {
-    h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`);
+    h += sec("Starting lineup", `<button class="back" style="padding:0" onclick="lineupForm('${id}','${lu.id}')">Edit</button>`, "", "b_start");
     h += `<div class="card">${capList("bl:" + lu.id, lu.members.map(mid => { const m = mus(mid); return m ? `<button class="row" onclick="go('musician','${m.id}')">${ring(m.name, "ink")}<div class="grow"><div class="t1">${esc(m.name)}${m.me ? " (you)" : ""}</div><div class="t2">${instList(m.inst)}</div></div><span class="tag" style="margin:0;background:var(--fill,var(--ink));color:#fff">Starting</span></button>` : ""; }).filter(Boolean), empty("Nobody in this lineup yet."))}</div>`;
   }
-  h += sec("Backups", `<button class="back" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`);
+  h += sec("Backups", `<button class="back" id="b_bkadd" style="padding:0" onclick="backupForm('${id}')">+ Add</button>`, "", "b_bk");
   h += `<div class="card">${capList("bb:" + id, b.backups.map((x, i) => `<button class="row" onclick="backupForm('${id}',${i})" style="align-items:flex-start"><span style="margin-top:2px">${instIcon(x.part)}</span><div class="grow"><div class="t1">${esc(x.part)}</div>${x.ids.map((mid, n) => { const m = mus(mid); return m ? `<div class="t2"><b style="color:var(--ink)">${["1st", "2nd", "3rd", "4th", "5th"][n] || n + 1 + "th"} call</b> · ${esc(m.name)}</div>` : ""; }).join("")}</div>${ICON.chev}</button>`), empty("No backups yet."))}</div>`;
-  h += sec("Pay split", `<button class="back" style="padding:0" onclick="ruleForm('${id}')">+ Rule</button>`);
+  h += sec("Pay split", `<button class="back" id="b_rule" style="padding:0" onclick="ruleForm('${id}')">+ Rule</button>`, "", "b_split");
   const rules = b.rules && b.rules.length ? b.rules : [{ id: "", min: "", max: "", top: [], rest: "even" }];
   h += `<div class="card">${rules.map(r => { const t = ruleText(b, r); return `<button class="row" onclick="ruleForm('${id}'${r.id ? `,'${r.id}'` : ""})"><div class="grow"><div class="t1">${esc(t.range)}</div><div class="t2">${esc(t.text)}</div></div>${ICON.chev}</button>`; }).join("")}</div>
    <p class="hint" style="margin:8px 6px 0">New gigs for ${esc(b.name)} get paid out this way. You can still change any gig's split by hand.</p>`;

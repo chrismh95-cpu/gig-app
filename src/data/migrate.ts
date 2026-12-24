@@ -53,6 +53,9 @@ export function migrate(d) {
   if (d.settings && !d.settings.lockV) { d.gigs.forEach(g => { if (g.terms != null && (g.terms === "" || +g.terms === +d.settings.terms)) delete g.terms; }); d.settings.lockV = 1; }
   // v0.34: Needs you asks about a blank client or venue. Blanks on gigs you'd already filled in were a choice ("No client"), so they start as "stop asking".
   if (d.settings && !d.settings.skipV) { d.gigs.forEach((g: any) => { if (g.needsInfo) return; ["client", "venue"].forEach(k => { if (!g[k + "Id"]) g.skip = { ...(g.skip || {}), [k]: true }; }); }); d.settings.skipV = 1; }
+  // v0.58: Drummer Mode leaves things out for real. A pick made before that was made under "for now both show everything",
+  // so it starts as Manager Mode: what that phone has been showing all along. Drummer Mode is one tap away in More, What I track.
+  if (d.settings && !d.settings.modeV) { if (d.settings.level === "simple") d.settings.level = "advanced"; d.settings.modeV = 1; }
   // v0.42: "with a band" and "more than one" became the levels they were closest to.
   if (d.settings && ["band", "mix"].includes(d.settings.plays)) d.settings.plays = "leader";
   numberGigs(d);

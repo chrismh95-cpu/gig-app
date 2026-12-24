@@ -21,7 +21,7 @@ function openSheet(html) {
   s.innerHTML = `<div class="shtop"><div class="grab"></div>${m ? m[0] : ""}</div>${m ? html.slice(m[0].length) : html}`;
   if (!same) o.was = undefined;
   // A pop-up you can save: its way out without saving says Cancel (ui/keep.js).
-  const x = s.querySelector(".shtop .back"); if (x && x.textContent === "Close" && keepBtn(o)) x.textContent = "Cancel";
+  const x = s.querySelector(".shtop .back"); if (x && x.textContent === "Close" && x.getAttribute("onclick") === "closeTop()" && keepBtn(o)) x.textContent = "Cancel";
   s.scrollTop = same ? y : 0; fitSoon();
 }
 // A sheet can say what leaving it means (o.dismiss): Cancel, a tap outside and a drag down all end up here (the last two by way

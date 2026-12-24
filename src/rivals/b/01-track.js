@@ -39,7 +39,7 @@ function rb_put(k, on) {
 }
 // The two presets set every switch at once. Any one can still be flipped afterwards. Nothing is ever deleted.
 function rb_preset(k) {
-  const s = D.settings; s.level = k; s.off = {}; s.on = {}; s.tiersOff = k === "simple"; s.coachOff = false; if (k !== "simple") s.pickyOff = false; delete s.notNow; save();
+  const s = D.settings; s.level = k; s.off = {}; s.on = {}; s.tiersOff = k === "simple"; s.coachOff = false; if (k !== "simple" && !document.documentElement.classList.contains("v-notips")) s.pickyOff = false;   /* his own switch stays as it was while he can't be seen */ delete s.notNow; save();
 }
 // ---- "Not now": gone for a week, then back on its own. D.settings.notNow = { id: the day it's back } ----
 const rb_hid = id => ((D.settings.notNow || {})[id] || "") > today();

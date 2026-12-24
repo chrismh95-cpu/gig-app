@@ -1,22 +1,39 @@
-// Picky's tours. The page stays live underneath: he says what to tap, waits for it, and if you land somewhere else he says so and
-// takes you back. Three kinds: "full" (you do the tapping), "quick" (he does) and "page" (this page's tips, one spot at a time).
-// A step: { say, at (what it points at), here() (standing in the right place?), start() (goes there), done() (you did it; no done = a Next button), when(), mood, yes (his reply) }.
+// Picky's walkthroughs: the engine. What he says and where is in ui/walks.js.
+// The page stays live. He says what to do, a line runs around that exact thing, and he waits until you've done it. Works on tabs,
+// pages and inside pop-ups. A walk is a list of steps. A step:
+//   p     the place it happens: { tab, stack?, set? (ui values), sel? (Gigs in Select mode), pop? { is: selector in it, open() }, open?() }.
+//         He checks it all the time. Somewhere else = he says so and offers to take you back. So he can't point at the wrong page.
+//   at    the thing itself (selector, or a function that gives one). Inside #app, the top pop-up, or "#tabs …".
+//   say   his words (or a function). {Gigs} = a tab's name, [[taskbar]] = a word with a picture behind it.
+//   done  true once you've done it. tap: 1 = a tap on the thing is enough. Neither = just reading: Next is always on.
+//   then  what he says once it's done; Next lights up. Without it he goes straight on.
+//   go    "Do it for me" (usually a tap on the thing), enter() = runs when the step starts, mood, yes = his face on the next one.
+// The line: once around and it stays (a wave). If nothing happens for a while, you tap Next too early or you come back from
+// somewhere else, the snake keeps running (standing on a chair, waving both arms).
 let TOUR = null, TWQ = false;
 // ---- Words with a picture behind them: [[taskbar]] or [[tab|tabs]] in Picky's text. Press and hold = the real thing, small. ----
+// The picture is about what he's saying right now: "tap {Gigs} on the [[taskbar]]" shows the taskbar with Gigs lit, "[[page]]" shows
+// that gig's or client's page. dwAbout() = what that is: the tabs he names, in order, and the gig or person he's on about.
 const mini = h => `<span class="dw-m">${h}</span>`;
+function dwAbout(b) {
+  const said = [...((b && b.closest("p")) || document.createElement("p")).querySelectorAll(".tn")].map(e => e.textContent), keys = said.map(n => Object.keys(TABNAME).find(k => TABNAME[k] === n)).filter(Boolean);
+  const s = tstep(), top = nav.stack.at(-1), e = s && tourEl(s), row = e && (e.closest("[data-id]") || e.querySelector("[data-id]")), on = (e && (e.getAttribute("onclick") || (e.querySelector("[onclick]") || e).getAttribute("onclick")) || "").match(/'(client|venue|musician|band)','([^']+)'/);
+  const it = on ? { client, venue, musician: mus, band }[on[1]](on[2]) : row ? gig(row.dataset.id) : top ? { gig, client, venue, musician: mus, band }[top.view] ? { gig, client, venue, musician: mus, band }[top.view](top.id) : null : null;
+  return { keys, tab: keys[0] || nav.tab, name: it ? it.title || it.name : (VG()[0] || {}).title || "Friday Night" };
+}
+const barOf = k => MORETABS.includes(k) ? "more" : k;
 const WORDS = {
-  "taskbar": ["Always at the bottom, on every page.", () => { const n = $("#tabs").cloneNode(true); n.removeAttribute("id"); n.style.cssText = "position:static;transform:none;width:100%;display:flex"; return n.outerHTML; }],
-  "tab": ["One of the big places in the app. Five sit on the taskbar, the rest on More.", () => mini(`<span class="dw-tabs">${["Home", "Gigs", "People"].map((t, i) => `<i${i ? "" : ' class="on"'}>${t}</i>`).join("")}</span>`)],
-  "page": ["One thing's home: a gig, a client, a venue.", () => mini(`<span class="dw-pg"><b>${esc((VG()[0] || {}).title || "Friday Night")}</b><i></i><i></i><i></i></span>`)],
-  "card": ["A box you can tap to open what's in it.", () => mini(`<span class="mtab slim"><span class="mt-i" style="background:var(--t-money)">${ICON.user || ICON.star || ""}</span><span class="mt-w"><span class="t1">Profile</span><span class="t2">You, how you get paid</span></span></span>`)],
-  "back button": ["Shows up after you jump somewhere. It knows where you were.", () => mini(`<span class="opill">↩ Gig #12</span>`)],
-  "pop-up": ["Slides up over the page. Pull its top down to close it.", () => mini(`<span class="dw-pg"><b>Page</b><i></i><span class="dw-up"><u></u><i></i><i></i></span></span>`)],
+  "taskbar": ["Always at the bottom, on every page.", a => { const n = $("#tabs").cloneNode(true); n.removeAttribute("id"); n.style.cssText = "position:static;transform:none;width:100%;display:flex"; n.querySelectorAll("button").forEach(x => { const on = x.dataset.t === barOf(a.tab); x.classList.toggle("on", on); on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); }); return n.outerHTML; }],
+  "tab": ["One of the big places in the app. Five sit on the taskbar, the rest on More.", a => { const l = MORETABS.includes(a.tab) ? [a.tab, ...["profile", "options"].filter(k => k !== a.tab)] : ["home", "gigs", "people", "money", "more"].slice(Math.min(2, Math.max(0, ["home", "gigs", "people", "money", "more"].indexOf(a.tab) - 1))).slice(0, 3); return mini(`<span class="dw-tabs">${l.map(k => `<i${k === a.tab ? ' class="on"' : ""}>${TABNAME[k]}</i>`).join("")}</span>`); }],
+  "page": ["One thing's home: a gig, a client, a venue.", a => mini(`<span class="dw-pg"><b>${esc(a.name)}</b><i></i><i></i><i></i></span>`)],
+  "card": ["A box you can tap to open what's in it.", a => { const k = a.keys.find(k => MORETABS.includes(k) && MT_ICON[k]) || "profile"; return mini(`<span class="mtab slim mt-${k}"><span class="mt-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MT_ICON[k]}</svg></span><span class="mt-w"><span class="t1">${TABNAME[k]}</span></span></span>`); }],
+  "back button": ["Shows up after you jump somewhere. It knows where you were.", () => mini(`<span class="opill">↩ ${esc((ui.origin || {}).label || "Gig #12")}</span>`)],
 };
-const dict = h => h.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, k, w) => `<button type="button" class="dw" data-w="${esc(k)}">${w || k}</button>`);
+const dict = h => h.replace(/\{([^}]+)\}/g, `<b class="tn">$1</b>`).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, k, w) => `<button type="button" class="dw" data-w="${esc(k)}">${w || k}</button>`);
 let DWT = 0;
 function dwShow(b) {
   dwHide(1); const w = WORDS[b.dataset.w]; if (!w) return;
-  const o = document.createElement("div"); o.className = "dwb"; o.id = "dwb"; o.setAttribute("role", "tooltip"); o.innerHTML = w[1]() + `<p>${w[0]}</p>`; o.querySelectorAll("button").forEach(x => x.tabIndex = -1); document.body.appendChild(o);
+  const o = document.createElement("div"); o.className = "dwb"; o.id = "dwb"; o.setAttribute("role", "tooltip"); o.innerHTML = w[1](dwAbout(b)) + `<p>${w[0]}</p>`; o.querySelectorAll("button").forEach(x => x.tabIndex = -1); document.body.appendChild(o);
   const r = b.getBoundingClientRect(), W = o.offsetWidth, x = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2)), over = r.top - o.offsetHeight - 14;
   o.style.left = x + "px"; o.style.top = (over > 8 ? over : r.bottom + 14) + "px"; o.classList.toggle("below", over <= 8); o.style.setProperty("--ax", r.left + r.width / 2 - x + "px"); DWT = Date.now(); if (TOUR) TOUR.held = 1;
 }
@@ -26,78 +43,129 @@ addEventListener("touchstart", e => { const b = e.target.closest && e.target.clo
 addEventListener("touchend", () => dwHide()); addEventListener("touchcancel", () => dwHide());
 addEventListener("click", e => { const b = e.target.closest && e.target.closest(".dw"); if (b) { dwShow(b); dwHide(); } });   // a mouse, or Return on a keyboard
 
-// ---- The tours ----
-const onTab = t => nav.tab === t && !nav.stack.length, topIs = v => (nav.stack[nav.stack.length - 1] || {}).view === v, tabBtn = t => `#tabs [data-t="${t}"]`;
-const tourGig = () => VG().filter(g => g.date >= today() && g.status !== "cancelled").sort((a, b) => a.date.localeCompare(b.date))[0];
-function tourFull() {
-  const G = tourGig(), at = t => ({ here: () => onTab(t), start: () => tab(t) }), toTab = (t, from, say) => ({ ...at(from), at: tabBtn(t), say, done: () => onTab(t) });
-  const who = G && client(G.clientId);   // the first gig may have no client: then People gets its own tap
-  const onGig = { here: () => topIs("gig"), start: () => { tab("gigs"); openGig(G.id); } };
-  return [
-    { ...at("home"), at: "#tabs", say: "This is Home. The dark strip down there is the [[taskbar]]. It stays put wherever you go. See how that word is underlined? <b>Press and hold it</b> for a picture. I'll do that with every word worth knowing.", mood: "hi" },
-    toTab("gigs", "home", "Your turn. Tap <b>Gigs</b> on the [[taskbar]]."),
-    ...(G ? [
-      { ...at("gigs"), at: ".glist .tl-i", say: "Every gig lives here, the next one on top. Tap that first one.", done: () => topIs("gig"), yes: "yay" },
-      { ...onGig, at: ".ghero", say: "Now you're on that gig's [[page]]. Date, place, pay, who's playing. If you can read it, you can tap it to change it." },
-      ...(who ? [{ ...onGig, at: "[data-r=client]", say: "Clients have a page too. Tap the client.", done: () => topIs("client") },
-      { here: () => topIs("client"), start: () => { onGig.start(); openPeople("client", G.clientId); }, at: ".opill", say: "Look down: you're in <b>People</b> now, because that's where clients live. This [[back button]] always knows where you came from. Tap it.", done: () => topIs("gig"), yes: "yay" }] : [{ ...onGig, at: tabBtn("people"), say: "Now tap <b>People</b>.", done: () => onTab("people") },
-        { ...at("people"), at: "#w-people", say: "Clients, venues, musicians and bands. This bar switches between them." }]),
-    ] : [{ ...at("gigs"), at: ".fgig", say: "Every gig lives here, the next one on top. Yours is empty, so this is where you'll start when we're done." },
-      toTab("people", "gigs", "Now tap <b>People</b>."),
-      { ...at("people"), at: "#w-people", say: "Clients, venues, musicians and bands. This bar switches between them." }]),
-    { ...(who ? onGig : at("people")), at: tabBtn("money"), say: "Next up, <b>Money</b>. Tap it.", done: () => onTab("money") },
-    { ...at("money"), at: "#w-side", say: "What came in, and what it cost you to earn it. Gas and miles mostly fill themselves in." },
-    toTab("more", "money", "Everything that didn't fit down there is under <b>More</b>. Tap it."),
-    { ...at("more"), at: ".mt-admin", say: "Each [[card]] here works just like a button on the [[taskbar]]: it opens a whole [[tab]]. Try <b>Needs you</b>.", done: () => onTab("admin") },
-    { ...at("admin"), at: ".moretop .back", say: "This is your to-do list, all of it. More stays lit at the bottom, because that's where you are. Tap <b>‹ More</b> to go back to the cards.", done: () => onTab("more"), yes: "yay" },
-    toTab("home", "more", "One more. Tap <b>Home</b>."),
-    { ...at("home"), at: "[data-guide]", say: "The big <b>+</b> adds a gig, and the magnifying glass finds one." },
-    { ...at("home"), at: ".pkbtn", say: "And that's me. Lost? Tap me on any page and I'll show you around that one. That's the whole place. Go play.", mood: "yay", last: "Done" },
-  ];
+// ---- Places ----
+const topIs = v => (nav.stack[nav.stack.length - 1] || {}).view === v;
+const popIs = pop => { const o = topLayer(); return !!o && !!o.querySelector(pop.is); };
+const navHere = p => nav.tab === p.tab && ((p.stack || []).at(-1) || {}).view === (nav.stack.at(-1) || {}).view;
+const setHere = p => Object.entries(p.set || {}).every(([k, v]) => ui[k] === v) && (nav.tab !== "gigs" || nav.stack.length > 0 || (SEL.for === "gigs") === !!p.sel);
+const placeHere = p => navHere(p) && setHere(p) && (p.pop ? popIs(p.pop) : !layers().length);
+// Go there, whatever is open now. Something typed in a pop-up is asked about first.
+async function placeGo(p) {
+  const T = TOUR; if (typedIn(topLayer())) { const keep = await ask("Keep what you changed?", "", { yes: "Save it", no: "Throw it away", must: true }); if (keep) { leaveTop(); if (layers().length) return; } if (TOUR !== T) return; }
+  if (layers().length) closeSheet();
+  if (!navHere(p)) {
+    if (p.open) p.open(); else { nav = { tab: p.tab, stack: (p.stack || []).map(x => ({ ...x })) }; ui.origin = p.o || null; if (p.tab === "gigs") gigsReset(); nav.stack.forEach((_, i) => history.pushState({ d: i + 1 }, "")); scrollTo(0, 0); }
+  }
+  Object.assign(ui, p.set || {}); if (nav.tab === "gigs" && !nav.stack.length) { if (!p.sel) SEL.for = ""; else if (SEL.for !== "gigs") { SEL.for = "gigs"; SEL.ids = new Set(); } }
+  render(); if (p.pop) p.pop.open();
 }
-const tourQuick = () => [["home", "#tabs", "This is the [[taskbar]]. Five buttons, always there. This one's <b>Home</b>: your next gig and what needs you."], ["gigs", "#tabs [data-t=gigs]", "<b>Gigs</b>. All of them, the next one on top. Tap one to open its [[page]]."], ["people", "#w-people", "<b>People</b>. Clients, venues, musicians and bands."], ["money", "#w-side", "<b>Money</b>. What came in, what it cost, who owes you."], ["more", ".mgrp", "<b>More</b>. Each [[card]] here works like another button on the taskbar."], ["home", ".pkbtn", "And me. Tap me on any page and I'll show you around it."]]
-  .map(([t, at, say], i, a) => ({ here: () => onTab(t), start: () => tab(t), at, say, last: i === a.length - 1 ? "Done" : "", mood: i ? "" : "hi" }));
-// This page's tips, each at the thing it's about. The place is remembered whole, so a detour can come back to it.
-function tourPage() {
-  const s = { tab: nav.tab, stack: nav.stack.map(x => ({ ...x })), o: ui.origin }, me = () => JSON.stringify([nav.tab, nav.stack]), key = me(), lv = playTier() < 0 ? 1 : playTier(), l = pageTips().filter(x => lv >= (x.from || 0) && (x.to == null || lv <= x.to));
-  return l.map((g, i) => ({ here: () => me() === key, start: () => { nav = { tab: s.tab, stack: s.stack.map(x => ({ ...x })) }; ui.origin = s.o; s.stack.forEach((_, i) => history.pushState({ d: i + 1 }, "")); render(); }, at: g.at || ((g.go || "").match(/^spot\('(.+)'\)$/) || [])[1], say: g.t, go: g.go && !/^spot\(/.test(g.go) ? g : null, last: i === l.length - 1 ? "Done" : "" }));
+// ---- Running one ----
+const tval = x => typeof x === "function" ? x() : x, tstep = () => TOUR && TOUR.steps[TOUR.i];
+// kind: "full" (the whole app, you tap), "quick" (the whole app, he taps), "page" (this page; k = just one part of it), "bye" (where to find him).
+function tourStart(kind, k) {
+  closeSheet(); document.querySelectorAll(".toast").forEach(x => x.remove()); tourEnd(1);
+  if (kind === "page" && nav.tab === "gigs" && !nav.stack.length) { gigsReset(); SEL.for = ""; }
+  const base = pageBase(), parts = kind === "page" ? pageWalk(base).filter(l => !k || l.k === k) : [], steps = kind === "full" ? tourFull() : kind === "quick" ? tourQuick() : kind === "bye" ? tourBye() : parts.flatMap(l => l.steps.map((s, i) => ({ ...s, end: i === l.steps.length - 1 ? l.k : "" })));
+  if (!steps.length) return;
+  TOUR = { kind, steps, i: -1, base }; document.documentElement.classList.add("touring");
+  const p = document.createElement("section"); p.id = "tour"; p.className = "tour-p"; p.setAttribute("aria-label", "Picky's walkthrough"); document.body.appendChild(p);
+  render(); tourTo(0); tourFrame(TOUR);
 }
-function tourStart(kind) {
-  closeSheet(); document.querySelectorAll(".toast").forEach(x => x.remove()); const steps = kind === "full" ? tourFull() : kind === "quick" ? tourQuick() : tourPage(); if (!steps.length) return;
-  tourEnd(1); TOUR = { kind, steps, i: 0 }; const p = document.createElement("section"); p.id = "tour"; p.className = "tour-p"; p.setAttribute("aria-label", "Tour"); document.body.appendChild(p);
-  if (steps[0].here()) render(); else steps[0].start();
+function tourEnd(quiet) {
+  if (!TOUR) return; TOUR = null; spotEnd(); dwHide(1); document.documentElement.classList.remove("touring"); $("#tour") && $("#tour").remove(); ringOff();
+  if (!quiet) { toast("Tap Picky at the top of any page for more"); render(); }
 }
-function tourEnd(quiet) { if (!TOUR) return; TOUR = null; spotEnd(); dwHide(1); $("#tour") && $("#tour").remove(); document.querySelectorAll(".tring").forEach(x => x.remove()); if (!quiet) { toast("Tap Picky any time for another"); render(); } }
-function tourNext() { if (!TOUR) return; const s = TOUR.steps[++TOUR.i]; if (!s) return tourDone(); if (s.here()) tourTick(); else s.start(); }
-function tourDone() { const full = TOUR.kind !== "page"; tourEnd(1); if (full && !D.gigs.length) tab("gigs"); else render(); }
-function tourShow() { const s = TOUR.steps[TOUR.i], n = TOUR.steps[TOUR.i + 1]; if (n) { TOUR.i++; if (n.here()) tourTick(); else n.start(); } }
+// To step i. back = you asked to see it again, so it starts over from its own place.
+function tourTo(i, back) {
+  const T = TOUR; if (!T) return; const was = T.steps[T.i]; if (!back && was && was.end) tipOff(was.end);
+  if (i >= T.steps.length) return tourDone(); const s = T.steps[Math.max(0, i)];
+  T.i = Math.max(0, i); s.ok = s.hit = false; T.nudge = false; T.lost = false; T.mode = "once"; T.seen = ""; T.quiet = Date.now(); if (s.enter) s.enter();
+  if (!placeHere(s.p)) placeGo(s.p); tourTick();
+}
+function tourDone() {
+  const { kind, base } = TOUR; tourEnd(1); if (kind === "full" && !D.gigs.length) return tab("gigs");
+  if (kind === "page" && !navHere(base)) placeGo(base); else render();
+}
+// Next. Too early = he says where to tap, and the snake gets going.
+function tourNext() {
+  const s = tstep(); if (!s) return; if (TOUR.lost) return tourBackOn(); if ((s.done || s.tap) && !s.ok) { TOUR.nudge = true; TOUR.mode = "loud"; TOUR.seen = ""; return tourLook(); }
+  TOUR.yes = ""; tourTo(TOUR.i + 1);
+}
+function tourPrev() { const s = tstep(); if (!s) return; if (s.ok && s.then) return tourTo(TOUR.i, true); tourTo(TOUR.i - 1, true); }
+function tourDo() { const s = tstep(); if (!s) return; if (s.go) s.go(); else { const e = tourEl(s), b = e && (e.matches("button,a,label,input") ? e : e.querySelector("button,a,label") || e); if (b) b.click(); } if (s.tap) s.hit = true; tourTick(); }
+function tourBackOn() { TOUR.mode = "loud"; TOUR.back = true; TOUR.seen = ""; placeGo(tstep().p); tourTick(); }
 // Runs after every redraw and whenever a pop-up opens or closes. Waits a beat so one tap that draws twice counts once.
 function tourTick() { if (!TOUR || TWQ) return; TWQ = true; queueMicrotask(() => { TWQ = false; tourLook(); }); }
-const PAGEW = { gig: "a gig", client: "a client", venue: "a venue", musician: "a musician", band: "a band" };
+const PAGEW = { gig: "a gig's", client: "a client's", venue: "a venue's", musician: "a musician's", band: "a band's", month: "a month's", gigexp: "a gig's expenses" };
 function tourWhere() {
-  const v = (nav.stack[nav.stack.length - 1] || {}).view; if (v) return `you opened ${PAGEW[v] || "another"} [[page]]`;
-  const n = nav.tab === "home" ? "Home" : TABNAME[nav.tab] || "something else"; return MORETABS.includes(nav.tab) ? `that was <b>${n}</b>, one of the [[card|cards]] on More` : `you accidentally tapped <b>${n}</b> on the [[taskbar]]`;
+  const v = (nav.stack.at(-1) || {}).view, s = tstep().p; if (v) return `you're on ${PAGEW[v] || "another"} [[page]] now`;
+  const n = TABNAME[nav.tab] || "something else"; return nav.tab === s.tab && !(s.stack || []).length ? "that moved a few things around" : MORETABS.includes(nav.tab) ? `that's {${n}}, one of the [[card|cards]] on {More}` : `that's {${n}} on the [[taskbar]]`;
+}
+function tourEl(s) {
+  let at = tval(s.at); if (!at) return null; if (at.startsWith("#tabs")) return $(at);
+  const e = s.p.pop ? topLayer() && topLayer().querySelector(at) : $("#app " + at); return e && e.getClientRects().length ? e : null;
 }
 function tourLook() {
-  if (!TOUR) return; const p = $("#tour"); if (!p) return; const s = TOUR.steps[TOUR.i], up = layers().length > 0 || !!$("#wiz"); p.hidden = up; document.querySelectorAll(".tring").forEach(x => x.remove()); if (up) return;
-  if (s.done && s.done()) { TOUR.yes = s.yes || ""; TOUR.i++; return tourLook(); }
-  const lost = !s.here(), n = TOUR.steps.length, mood = lost ? "wow" : s.mood || TOUR.yes || "hi"; TOUR.yes = "";
-  const say = lost ? `Oops, ${tourWhere()}. Nothing's broken. Look around if you like, and I'll take you back when you're ready.` : s.say;
-  const key = TOUR.i + (lost ? nav.tab + nav.stack.length : ""); 
-  if (p.dataset.k !== key) {
-    p.dataset.k = key; dwHide(1);
-    p.innerHTML = `<div class="tour-t">${picky(mood, 50)}<p aria-live="polite">${dict(say)}</p></div><div class="tour-b"><button class="lnk" onclick="tourEnd()">Quit</button><span>${TOUR.i + 1} of ${n}</span>${lost ? `<button class="btn sm" onclick="TOUR.steps[TOUR.i].start()">Take me back</button>` : s.done ? `<button class="lnk" onclick="tourShow()">Do it for me</button>` : `${s.go ? `<button class="btn2 sm" onclick="${s.go.go}">${s.go.l}</button>` : ""}<button class="btn sm" onclick="tourNext()">${s.last || "Next"}</button>`}</div>`;
+  const T = TOUR, p = $("#tour"), s = tstep(); if (!T || !p || !s) return;
+  if (s.watch) s.watch();
+  if (!s.ok && (s.done ? s.done() : s.tap ? s.hit : false)) { s.ok = true; T.nudge = false; T.seen = ""; if (!s.then) { T.yes = s.yes || ""; return tourTo(T.i + 1); } }
+  // Closed a pop-up he was still explaining: fine, that part's over.
+  if (s.p.pop && !s.ok && !popIs(s.p.pop) && !layers().length && navHere(s.p) && T.shown === T.i) { let j = T.i; while (T.steps[j] && T.steps[j].p.pop === s.p.pop) j++; const l = T.steps[j - 1]; if (l.end) tipOff(l.end); return tourTo(j); }
+  // Your own pop-up, a question or a pick list on top: he steps aside until it's gone, then starts waving.
+  const o = topLayer(), busy = !!$("#ask") || !!$("#wiz") || !!PK || !!o && !(s.p.pop && popIs(s.p.pop)); p.hidden = busy; if (busy) { ringOff(); T.mode = "loud"; T.at = null; return; }
+  const lost = !navHere(s.p) || !s.ok && !setHere(s.p); if (lost !== T.lost) { T.lost = lost; T.seen = ""; if (!lost) T.mode = "loud"; }
+  T.shown = T.i; const n = T.steps.length, e = lost ? null : tourEl(s), wait = !lost && (s.done || s.tap) && !s.ok;
+  const say = lost ? `Hold on, ${tourWhere()}. Nothing's broken. Look around if you like, and I'll take you back when you're ready.` : tval(s.ok ? s.then : s.say), mood = lost ? "wow" : T.nudge ? "stern" : s.ok ? "yay" : T.yes || s.mood || "hi", key = [T.i, lost, s.ok, T.nudge, say].join("|");
+  if (T.seen !== key) {
+    T.seen = key; dwHide(1);
+    p.innerHTML = `<button class="tour-x" onclick="tourEnd()" aria-label="Stop the walkthrough">✕</button><div class="tour-t">${picky(mood, 50)}<p aria-live="polite">${dict(say)}</p></div>${T.nudge && !lost ? `<div class="tour-n" role="status"><span><b id="tour_ar">▲</b> <span id="tour_nw"></span></span><button class="lnk" onclick="tourDo()">Do it for me</button></div>` : ""}
+      <div class="tour-b"><button class="lnk" onclick="tourPrev()"${T.i || s.ok && s.then ? "" : ` style="visibility:hidden"`}>‹ Back</button><span>${T.i + 1} of ${n}</span>${lost ? `<button class="btn sm" onclick="tourBackOn()">Take me back</button>` : `<button class="btn sm${wait ? " off" : ""}"${wait ? ' aria-disabled="true"' : ""} onclick="tourNext()">${T.i === n - 1 ? "Done" : "Next"}</button>`}</div>`;
+    if (T.nudge) { p.classList.remove("hey"); void p.offsetWidth; p.classList.add("hey"); }
+    T.at = null;
   }
-  tourPlace(lost ? "" : s.at, true);
+  if (T.glide && e && Date.now() - (T.gt || 0) > 120) { const y = Math.round(e.getBoundingClientRect().top); if (T.gy === y && Date.now() > T.glide - 750) T.glide = 0; T.gy = y; T.gt = Date.now(); }   // the page has come to rest
+  if (e !== T.at) { const jump = T.at === null; T.at = e; if (e && jump) { tourPlace(e); T.fix = 3; T.pos = null; } }
+  // Still not in view once everything's come to rest (a quick Back while the page was gliding)? Once more, unless a finger's been on the screen since.
+  else if (e && T.fix) { const r = e.getBoundingClientRect(), pos = Math.round(r.top); if (T.pos === pos) { T.fix--; tourPlace(e); } T.pos = pos; }
+  ringOn(e);
+  const ar = $("#tour_ar"); if (ar && e) { const up = e.getBoundingClientRect().top < p.getBoundingClientRect().top; ar.textContent = up ? "▲" : "▼"; $("#tour_nw").textContent = `Not yet. ${s.swipe ? "Swipe" : "Tap"} the part with the blue line, ${up ? "up" : "down"} there.`; }
 }
-// The ring goes around the thing, and his panel goes where the thing isn't.
-function tourPlace(at, scroll) {
-  const p = $("#tour"), e = at && ($("#app " + at) || (at.startsWith("#tabs") ? $(at) : null)); p.classList.remove("up"); if (!e) return;
-  const bar = !!e.closest("#tabs"), H = p.offsetHeight + 110; let r = e.getBoundingClientRect();
-  if (!bar && scroll && (r.top < 70 || r.bottom > innerHeight - H)) { scrollBy(0, r.top - Math.max(80, (innerHeight - H - r.height) / 2)); r = e.getBoundingClientRect(); }
-  if (!bar && r.top + Math.min(r.height, 60) > innerHeight - H) p.classList.add("up");
-  const o = document.createElement("div"), g = bar ? 0 : 4; o.className = "tring" + (bar ? " bar" : ""); o.setAttribute("aria-hidden", "true");
-  const w = r.width + g * 2, h = r.height + g * 2, rad = Math.min((parseFloat(getComputedStyle(e).borderTopLeftRadius) || 10) + g, w / 2, h / 2), box = c => `<rect class="${c}" x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="${rad}" pathLength="100"/>`;
-  o.style.cssText = `left:${r.left - g + (bar ? 0 : scrollX)}px;top:${r.top - g + (bar ? 0 : scrollY)}px;width:${w}px;height:${h}px`; o.innerHTML = `<svg width="${w}" height="${h}">${box("tr-g")}${box("tr-l")}</svg>`; document.body.appendChild(o);
+// Brings the thing into the free space next to his card. His card sits at the bottom, or on top when the thing itself is stuck down there.
+function tourPlace(e) {
+  const p = $("#tour"), sh = e.closest(".sheet"), bar = !!e.closest("#tabs"); p.classList.toggle("in", !!sh); p.classList.remove("up"); if (bar) return;
+  const r = e.getBoundingClientRect(), stuck = [...function* () { for (let x = e; x && x !== document.body; x = x.parentElement) yield x; }()].some(x => getComputedStyle(x).position === "fixed" && !x.matches(".ov"));
+  if (stuck) { if (r.bottom > p.getBoundingClientRect().top) p.classList.add("up"); return; }
+  // In a row that scrolls sideways (the sort chips on a small phone): into the middle of it first.
+  for (let x = e.parentElement; x && x !== document.body && x !== sh; x = x.parentElement) if (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX)) { const b = x.getBoundingClientRect(); if (r.left < b.left + 4 || r.right > Math.min(b.right, innerWidth) - 4) x.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2); }
+  const head = sh && sh.querySelector(".shtop"); if (head && head.contains(e)) return;
+  const top = sh ? head.getBoundingClientRect().bottom + 10 : 64, end = p.getBoundingClientRect().top - 14; if (r.top >= top && r.bottom <= end) return;
+  const by = r.height > end - top ? r.top - top : r.top + r.height / 2 - (top + end) / 2, calm = matchMedia("(prefers-reduced-motion:reduce)").matches; TOUR.glide = calm ? 0 : Date.now() + 900; (sh || window).scrollBy({ top: by, behavior: calm ? "auto" : "smooth" });
 }
-addEventListener("resize", () => { if (TOUR) { document.querySelectorAll(".tring").forEach(x => x.remove()); tourTick(); } });
+// ---- The line around it. One element, only ever moved: scrolling, redraws and the browser's bars never start it over. ----
+let RING = null;   // { o, key, w, h, mode, e }
+function ringOff() { if (RING) RING.o.remove(); RING = null; }
+function ringOn(e) {
+  if (!e) return ringOff(); const T = TOUR, bar = !!e.closest("#tabs"), sh = e.closest(".sheet"), home = sh || document.body, key = T.i + "|" + (tstep().ok ? 1 : 0) + "|" + tval(tstep().at);
+  if (!RING || !RING.o.isConnected || RING.o.parentNode !== home || RING.key !== key) {
+    const again = RING && RING.key === key || T.rung === key; ringOff(); const o = document.createElement("div"); o.className = "tring" + (bar ? " bar" : ""); o.setAttribute("aria-hidden", "true"); o.innerHTML = `<svg><rect class="tr-g" pathLength="100"/><rect class="tr-l" pathLength="100"/></svg>`; home.appendChild(o);
+    RING = { o, key, mode: "" }; T.rung = key; if (again && T.mode === "once") T.mode = "still";
+  }
+  if (RING.mode !== T.mode) { RING.mode = T.mode; RING.o.classList.toggle("loud", T.mode === "loud"); RING.o.classList.toggle("still", T.mode === "still"); }
+  const q = e.getBoundingClientRect(), up = e.dataset.call ? 10 : 0, r = { left: q.left, top: q.top - up, width: q.width, height: q.height + up }, g = bar ? 0 : q.height < 34 ? 7 : 4, f = sh ? sh.getBoundingClientRect() : null, x = r.left - g + (sh ? -f.left + sh.scrollLeft : bar ? 0 : scrollX), y = r.top - g + (sh ? -f.top + sh.scrollTop : bar ? 0 : scrollY), w = r.width + g * 2, h = r.height + g * 2, was = RING.b || [];
+  if ([x, y, w, h].every((v, i) => Math.abs(v - was[i]) < .5)) return; RING.b = [x, y, w, h];
+  RING.o.style.transform = `translate(${x}px,${y}px)`; if (Math.abs(w - was[2]) < .5 && Math.abs(h - was[3]) < .5) return;
+  RING.o.style.width = w + "px"; RING.o.style.height = h + "px"; const rad = Math.min((parseFloat(getComputedStyle(e).borderTopLeftRadius) || 10) + g, w / 2, h / 2), svg = RING.o.firstChild; svg.setAttribute("width", w); svg.setAttribute("height", h);
+  svg.querySelectorAll("rect").forEach(q => { q.setAttribute("x", 1.5); q.setAttribute("y", 1.5); q.setAttribute("width", w - 3); q.setAttribute("height", h - 3); q.setAttribute("rx", rad); });
+}
+// Keeps the line on the thing (every frame, and it only writes when something moved) and looks a few times a second whether you've done it.
+const TOUR_WAIT = 12000;
+function tourFrame(T, n = 0) {
+  if (TOUR !== T) return; if (n % 12 === 0) { if (T.mode !== "loud" && !tstep().ok && (tstep().done || tstep().tap) && Date.now() - T.quiet > TOUR_WAIT) T.mode = "loud"; tourLook(); } else if (T.at && T.at.isConnected && RING) ringOn(T.at);
+  if (TOUR === T) requestAnimationFrame(() => tourFrame(T, n + 1));
+}
+["touchstart", "touchmove", "scroll", "pointerdown", "wheel", "keydown"].forEach(k => addEventListener(k, () => { if (!TOUR) return; TOUR.quiet = Date.now(); if (k !== "scroll") TOUR.fix = 0; }, { passive: true, capture: true }));
+// While he's moving the page, a tap could land on whatever slides under your finger. Only his card and the thing he means take one then.
+addEventListener("click", e => { const T = TOUR; if (!T || !T.glide || Date.now() > T.glide || !e.isTrusted && !FASTAP) return; if (e.target.closest && (e.target.closest("#tour,#tabs,#ask") || T.at && T.at.contains(e.target))) return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+addEventListener("click", e => { const s = tstep(); if (!s || !s.tap || s.ok || !e.target.closest || e.target.closest("#tour")) return; const x = tourEl(s); if (x && x.contains(e.target)) { s.hit = true; tourTick(); } }, true);
+// What he's pointing at always takes the first tap, even while the page is still gliding there (feel.js).
+function tourHot(t) { const T = TOUR; return T && T.at && !T.lost && T.at.contains(t) ? t.closest("button,label,a") : null; }
