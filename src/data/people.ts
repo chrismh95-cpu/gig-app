@@ -74,7 +74,10 @@ function imported() {
       if (e.date < addD(day, -365) || (d.cal.skipAllDay && !e.start)) return;   // never offered
       const ai = d.cal.ai[normTitle(e.title) + "|" + e.location.split("\n")[0].toLowerCase()];
       if (ai.gig === "maybe") return;                                           // still waiting on "gig or not?"
-      d.cal.seen[e.key] = ai.gig === "yes" ? "gig" : "no"; if (ai.gig !== "yes") return;
+      d.cal.seen[e.key] = ai.gig === "yes" ? "gig" : "no";
+      // A repeating event the AI was sure isn't a gig stops asking for its later dates (seriesNo in the app does the same).
+      if (ai.gig === "no" && ai.sure !== false && (e as any).rec) (d.cal.notGig = d.cal.notGig || {})[e.uid] = 1;
+      if (ai.gig !== "yes") return;
       let venueId = "";
       if (e.location) { const L = splitLocation(e.location); let v: any = matchIn(L.name, D.venues); if (!v) { v = { ...newVenue({ name: L.name, address: L.address }), id: "v_c" + (D.venues.length + 1) }; D.venues.push(v); } venueId = v.id; }
       const g: any = { id: "g_c" + ++n, calKey: e.key, calSrc: MC_SRC, aiGroup: ai.group || undefined, title: e.title, clientId: "", date: e.date, start: e.start, end: e.end, loadIn: "", venueId, roomId: "", pay: guessPay(e), status: "booked", act: "solo", lineupId: "", notes: e.desc, payments: [], payouts: [], invoice: null };

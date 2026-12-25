@@ -1,10 +1,12 @@
 // Loaded data is tidied before the app uses it, and real data comes through exactly as it was.
 import { describe, expect, test } from "vitest";
-import { blank, cleanData, migrate, sample } from "../src/data";
+import { blank, cleanData, migrate, PERSONAS, sample } from "../src/data";
+import { setup } from "./fixture";
 const copy = (x: any) => JSON.parse(JSON.stringify(x));
 
 describe("tidying loaded data", () => {
   test("ordinary data is not changed at all", () => { for (const d of [sample(), blank()]) { const was = copy(d); expect(copy(cleanData(d))).toEqual(was); } });
+  test("nor is any of the made-up people's (a calendar brought in, bands, expenses, campaigns)", () => { setup(); for (const p of PERSONAS as any[]) { const d = p.make(), was = copy(d); expect(copy(cleanData(d))).toEqual(was); } });
   test("odd ids become plain ones and everything still points at the right thing", () => {
     const d: any = sample(), odd = (s: string) => s + ` ('"<b>)`;
     const c = d.clients[0].id, v = d.venues[0].id, b = d.bands[0].id, m = d.musicians[1].id;

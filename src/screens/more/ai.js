@@ -22,7 +22,7 @@ async function aiAsk(path, body, rid = uid() + uid()) {
   let r;
   try { r = await api(path, { method: "POST", body: { ...body, rid } }); }
   catch (e) { if (e.message !== "No connection to the server") throw e; r = await aiAnswer(rid); }
-  if (r.error === undefined && r.left === undefined) r = await aiAnswer(rid);   // the line dropped halfway through the answer
+  if (!r || (r.error === undefined && !r.items && !r.clients && !r.gigs)) r = await aiAnswer(rid);   // the line dropped halfway through the answer
   if (r.error) throw new Error(r.error);
   return r;
 }

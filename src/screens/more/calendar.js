@@ -72,19 +72,21 @@ async function calResume() {
 }
 // All-day events are mostly birthdays and days off, so with "Ignore all-day events" on they stay off the list. Never the ones that
 // look like work (a "$300", one of your gig words, a client, venue or band you have), and never without a count: CALHID is what's
-// hidden right now, and the sort list offers "Show them".
+// hidden right now, and the sort list offers "Show them". ("Birthday" alone doesn't count as work here: an all-day birthday is
+// somebody's birthday. "Birthday party" still does.)
 let CALHID = [];
-const allDayHide = e => D.cal.skipAllDay && !e.start && !e.have && !(guessPay(e) || hasGigWord(e) || (m => m.clientId || m.venueId || m.act)(guessGig(e)));
+const allDayWork = e => { const t = (e.title + " " + (e.desc || "")).toLowerCase(); return !!guessPay(e) || gigWords().some(w => w !== "birthday" && t.includes(w)) || (m => !!(m.clientId || m.venueId || m.act))(guessGig(e)); };
+const allDayHide = e => D.cal.skipAllDay && !e.start && !e.have && !allDayWork(e);
 // Events to offer. all = for reopening the sort: also the ones already sorted or already gigs (marked `have`).
 // The list it returns carries `.hid`: the all-day events left off it.
 function calCandidates(evs, all) {
   if (reconcile(evs)) { store(JSON.stringify(D)); schedulePush(true); }
-  const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365), no = c.no || {};
+  const have = new Set(D.gigs.map(g => g.calKey).filter(Boolean)), c = D.cal, from = addD(today(), -365), no = c.notGig || {};
   const seenKeys = new Set(); let quiet = 0;
   const ok = evs.filter(e => {
     const alt = e.date + "|" + e.start + "|" + normTitle(e.title); if (seenKeys.has(e.key) || seenKeys.has(alt)) return false; seenKeys.add(e.key); seenKeys.add(alt);
     if (e.date < from || (!all && (have.has(e.key) || c.seen[e.key]))) return false;
-    // A repeating event you've said isn't a gig (D.cal.no, by the event's own id): its next dates don't ask again.
+    // A repeating event you've said isn't a gig (D.cal.notGig, by the event's own id): its next dates don't ask again.
     if (!all && e.rec && no[e.uid]) { c.seen[e.key] = "no"; quiet++; return false; }
     return true;
   }).map(e => { const a = (c.ai || {})[kindKey(e)]; return { ...e, pay: guessPay(e), have: have.has(e.key), ...(a ? { ai: { ...a } } : {}) }; });   // with what the AI said last time, if it has seen this kind
@@ -95,13 +97,13 @@ function calCandidates(evs, all) {
 // Remembers "not a gig" for a whole repeating event, so next week's date doesn't ask again. Only when you said so yourself (a card,
 // a box you unticked) or the AI was sure, and never while any date of it is a gig or still waiting on you: then it keeps asking.
 function seriesNo(evs, wait = new Set()) {
-  const c = D.cal, by = new Map(); c.no = c.no || {};
+  const c = D.cal, by = new Map(); c.notGig = c.notGig || {};
   evs.forEach(e => { if (!e.rec) return; if (!by.has(e.uid)) by.set(e.uid, []); by.get(e.uid).push(e); });
   if (!by.size) return;
   const gigs = new Set([...D.gigs.map(g => g.calKey).filter(Boolean), ...Object.keys(c.seen).filter(k => c.seen[k] === "gig")].map(k => k.slice(0, k.lastIndexOf("|"))));
   by.forEach((l, uid) => {
-    if (gigs.has(uid) || l.some(e => wait.has(e.key))) delete c.no[uid];
-    else if (l.some(e => e.told || (e.ai && e.ai.gig === "no" && e.ai.sure))) c.no[uid] = 1;
+    if (gigs.has(uid) || l.some(e => wait.has(e.key))) delete c.notGig[uid];
+    else if (l.some(e => e.told || (e.ai && e.ai.gig === "no" && e.ai.sure))) c.notGig[uid] = 1;
   });
 }
 async function checkCalendars(manual) {

@@ -18,7 +18,9 @@ const ics = (evs: string[]) => "BEGIN:VCALENDAR\n" + evs.map(l => "BEGIN:VEVENT\
 const CAL = ics([
   "UID:fest\nSUMMARY:Tahoe Blue Estate\nDTSTART;VALUE=DATE:20270109",                       // an all-day event with nothing gig-like about it
   "UID:off\nSUMMARY:Day off\nDTSTART;VALUE=DATE:20270112",
-  "UID:wed\nSUMMARY:Smith wedding\nDTSTART;VALUE=DATE:20270116",                            // all day, with one of the gig words
+  "UID:wed\nSUMMARY:Smith wedding\nDTSTART;VALUE=DATE:20270116",
+  "UID:bd\nSUMMARY:Rosa's birthday\nDTSTART;VALUE=DATE:20270118",                           // all day, and "birthday" alone isn't work
+  "UID:bdp\nSUMMARY:Jim's 50th birthday party\nDTSTART;VALUE=DATE:20270119",                            // all day, with one of the gig words
   "UID:meet\nSUMMARY:Staff meeting\nDTSTART:20270104T090000\nRRULE:FREQ=WEEKLY;COUNT=3",
   "UID:gig1\nSUMMARY:Late show $300\nLOCATION:The Loft\nDTSTART:20270115T210000",
 ]);
@@ -27,31 +29,31 @@ const sort = (text: string) => js(`(() => { const evs = parseICS(${JSON.stringif
 test("the calendar list says how many all-day events it leaves out and shows them on a tap; ones that look like work are on it from the start", async () => {
   await as(); await sort(CAL); await ph.wait(300);
   const titles = () => js<string[]>(`[...document.querySelectorAll("#imp_list .t1")].map(e => e.textContent)`);
-  expect(await titles()).toContain("Smith wedding"); expect(await titles()).not.toContain("Tahoe Blue Estate"); expect(await titles()).not.toContain("Day off");
-  expect(await js(`document.querySelector("#imp_hid").innerText`)).toMatch(/2 all-day events aren't on this list/);
+  expect(await titles()).toContain("Smith wedding"); expect(await titles()).toContain("Jim's 50th birthday party"); expect(await titles()).not.toContain("Rosa's birthday"); expect(await titles()).not.toContain("Tahoe Blue Estate"); expect(await titles()).not.toContain("Day off");
+  expect(await js(`document.querySelector("#imp_hid").innerText`)).toMatch(/3 all-day events aren't on this list/);
   expect(await js(`document.querySelector("#imp_side").innerText`)).toMatch(/3 unticked events will be set aside as not gigs/);   // the three staff meetings
-  await tap("#imp_hidgo"); expect(await titles()).toContain("Tahoe Blue Estate"); expect(await titles()).toContain("Day off"); expect(await js(`document.querySelector("#imp_hid").innerText`)).toMatch(/^5 unticked events will be set aside/);
+  await tap("#imp_hidgo"); expect(await titles()).toContain("Tahoe Blue Estate"); expect(await titles()).toContain("Day off"); expect(await js(`document.querySelector("#imp_hid").innerText`)).toMatch(/^6 unticked events will be set aside/);
   expect(await js(`IMP.sel.has(IMP.evs.find(e => e.title === "Tahoe Blue Estate").key)`)).toBe(false);   // shown, not ticked for you
   expect(await ph.sideways()).toEqual({ canPan: 0, scrolledX: 0, wider: 0 });
 });
 test("with the switch off every all-day event is on the list, and Settings says how many are left out when it's on", async () => {
   await as(); await js(`D.cal.skipAllDay = false`); await sort(CAL); await ph.wait(200);
   expect(await js(`IMP.evs.some(e => e.title === "Day off")`)).toBe(true); expect(await js(`document.querySelector("#imp_hid").innerText`)).not.toMatch(/all-day/);
-  await js(`closeSheet(); D.cal.skipAllDay = true; CALQ = calCandidates(parseICS(${JSON.stringify(CAL)}))`); expect(await js(`CALHID.length`)).toBe(2);
+  await js(`closeSheet(); D.cal.skipAllDay = true; CALQ = calCandidates(parseICS(${JSON.stringify(CAL)}))`); expect(await js(`CALHID.length`)).toBe(3);
 });
 test("a repeating event you said isn't a gig stops asking for its later dates; one you never answered keeps asking; a date kept as a gig keeps the rest asking", async () => {
   await as(); await sort(CAL); await ph.wait(200);
   // Untick the meeting yourself (it has no place and no pay, so tick it and untick it: that's you saying so), then step 2.
   await js(`IMP.evs.filter(e => e.uid === "meet").forEach(e => { e.told = true; IMP.sel.delete(e.key); }); impDo()`); await ph.wait(300);
-  expect(await js(`!!D.cal.no.meet`)).toBe(true); expect(await js(`!!D.cal.no.gig1`)).toBe(false);
+  expect(await js(`!!D.cal.notGig.meet`)).toBe(true); expect(await js(`!!D.cal.notGig.gig1`)).toBe(false);
   const later = ics(["UID:meet\nSUMMARY:Staff meeting\nDTSTART:20270104T090000\nRRULE:FREQ=WEEKLY;COUNT=6", "UID:jam\nSUMMARY:Jam night\nDTSTART:20270105T190000\nRRULE:FREQ=WEEKLY;COUNT=2"]);
   await js(`closeSheet(); CALQ = calCandidates(parseICS(${JSON.stringify(later)}))`);
   expect(await js(`CALQ.map(e => e.uid)`)).toEqual(["jam", "jam"]); expect(await js(`Object.keys(D.cal.seen).filter(k => k.startsWith("meet|")).length`)).toBe(6);
   // Leaving the list without touching the jam night: nothing is remembered about it.
-  await js(`calBulk(); impDo()`); await ph.wait(200); expect(await js(`!!D.cal.no.jam`)).toBe(false);
+  await js(`calBulk(); impDo()`); await ph.wait(200); expect(await js(`!!D.cal.notGig.jam`)).toBe(false);
   // Reopen everything, keep one meeting date as a gig after all: the series asks again from then on.
   await js(`closeSheet(); (() => { const evs = calCandidates(parseICS(${JSON.stringify(later)}), true); IMP = { evs, q: "", range: "all", fromCal: true, resume: true, filter: "all", qs: [], hid: [] }; IMP.sel = new Set([evs.find(e => e.uid === "meet").key]); impDo(); })()`); await ph.wait(300);
-  expect(await js(`!!D.cal.no.meet`)).toBe(false);
+  expect(await js(`!!D.cal.notGig.meet`)).toBe(false);
 });
 test("a backup file with odd things where ids and numbers belong restores as plain text", async () => {
   await as();
