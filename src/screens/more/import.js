@@ -53,7 +53,7 @@ function impSheet() {
   openSheet(shead(IMP.fromCal ? "Gig or not?" : "Import from calendar", `<button class="back" onclick="sortLeave()">Later</button>`) +
     `<div id="imp_next"></div>
     <div class="seg" style="margin-top:14px">${[["up", "Upcoming"], ["year", "Past year + upcoming"], ["all", "Everything"]].map(([k, l]) => `<button class="${IMP.range === k ? "on" : ""}" onclick="IMP.range='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this));impList()">${l}</button>`).join("")}</div>
-    <div class="chips" id="imp_filters"></div>
+    <div class="chips" id="imp_filters"></div><div id="imp_hid"></div>
     <label class="f"><input placeholder="Search events" oninput="IMP.q=this.value;impList()" value="${esc(IMP.q)}" aria-label="Search events"></label>
     <div class="chips"><button class="chip" onclick="impShown().forEach(e=>!e.have&&IMP.sel.add(e.key));impList()">Check all shown</button><button class="chip" onclick="impShown().forEach(e=>IMP.sel.delete(e.key));impList()">Uncheck all shown</button></div>
     <div id="imp_list" style="margin-top:10px"></div>
@@ -85,9 +85,12 @@ function impTick(cb, e) {
 // The box on a whole kind: ticks (or clears) every date in it. Some but not all = a dash.
 function impTickKind(cb) { const on = cb.checked; cb.closest(".ig").querySelectorAll("[data-i]").forEach(x => { x.checked = on; const e = IMP.evs[+x.dataset.i]; on ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true; }); cb.indeterminate = false; impCount(); impFilters(); }
 function impHalf(cb) { const l = [...cb.closest(".ig").querySelectorAll("[data-i]")], n = l.filter(x => x.checked).length; cb.checked = n === l.length; cb.indeterminate = n > 0 && n < l.length; }
+// All-day events the list leaves out (birthdays, days off): said in so many words, with a way to see them. Shown, they start unticked.
+function impHid() { const h = $("#imp_hid"), n = (IMP.hid || []).length; if (h) h.innerHTML = n ? `<p class="hint" style="margin:8px 4px 0">${plural(n, "all-day event")} ${n === 1 ? "isn't" : "aren't"} on this list (birthdays, days off). <button type="button" class="lnk" id="imp_hidgo" onclick="impShowHid()">Show ${n === 1 ? "it" : "them"}</button></p>` : ""; }
+function impShowHid() { IMP.evs.push(...(IMP.hid || [])); IMP.hid = []; IMP.evs.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)); IMP.qs = impQuestions(IMP.evs); impList(); }
 function impList() {
   if (IMP.filter === "unsure" && !IMP.evs.some(impOpen)) IMP.filter = "all";   // the last one answered: back to everything
-  impFilters();
+  impFilters(); impHid();
   const shown = impShown(), at = new Map(IMP.evs.map((e, i) => [e, i]));   // rows carry their place in the list, never calendar text
   const row = e => `<label class="check" style="${e.have ? "opacity:.5" : ""}"><input type="checkbox" ${e.have ? "disabled" : IMP.sel.has(e.key) ? "checked" : ""} data-i="${at.get(e)}">${cal(e.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${esc(e.title)}</div><div class="t2 ell">${e.have ? "Already in the app" : esc([relDays(e.date), e.start && ftime(e.start), e.location.split("\n")[0]].filter(Boolean).join(" · "))}</div>${e.later ? `<div class="t2" style="font-weight:700;color:var(--warn,#B07A00)">Revisit later</div>` : ""}${e.ai && e.ai.gig === "no" && e.ai.why && !e.have && !IMP.sel.has(e.key) ? `<div class="t2 ell">AI skipped it: ${esc(e.ai.why)}</div>` : ""}</div>${e.pay ? `<b class="num">${money(e.pay)}</b>` : ""}</label>`;
   // Not sure = one line per kind of event, the way the cards ask. The arrow opens the dates, each with its own box.
@@ -165,7 +168,7 @@ function impDo() {
   IMP.evs.filter(e => IMP.sel.has(e.key) && !e.have).forEach(e => { addCalGig(e, D.cal.lastAct && band(D.cal.lastAct) ? D.cal.lastAct : "solo"); n++; });
   // What the AI couldn't call and you haven't answered stays in the queue (Home › When you have time), like "Revisit later". Never silently "not a gig".
   if (IMP.fromCal) { const wait = new Set(IMP.evs.filter(e => e.later || (impOpen(e) && !IMP.sel.has(e.key))).map(e => e.key));
-    IMP.evs.forEach(e => { if (!wait.has(e.key) && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); CALQ = IMP.evs.filter(e => wait.has(e.key)); }
+    IMP.evs.forEach(e => { if (!wait.has(e.key) && !e.have) D.cal.seen[e.key] = IMP.sel.has(e.key) ? "gig" : "no"; }); seriesNo(IMP.evs, wait); CALQ = IMP.evs.filter(e => wait.has(e.key)); }
   save(); toast(n + " gigs added" + (fixed.length ? `. ${fixed[0].name} is now a venue, not a contact` : ""));
   BRUN = null;
   if (D.gigs.some(g => g.needsInfo)) batchFill(); else { closeSheet(); tab("gigs"); }

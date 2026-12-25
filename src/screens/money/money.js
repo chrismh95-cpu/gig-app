@@ -53,7 +53,7 @@ function incomeView() {
   if (owing.length) h += `<button class="btn2 gomore" id="m_unpaid" onclick="seeUnpaid('${act}')">Go to unpaid gigs ›</button><p class="hint" style="margin:6px 6px 0">They open already ticked, to mark a whole batch paid at once.</p>`;
   h += sec("Recent payments", "", "", "m_pays");
   h += `<div class="card">${capList("pays", pays.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(payRow), empty("No payments yet."))}</div>`;
-  h += `<div class="btns" style="margin-top:16px"><button class="btn2" id="m_tax" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in ${y}, for your accountant. Records, not tax advice.</p>`;
+  h += `<div class="btns" style="margin-top:16px"><button class="btn2" id="m_tax" onclick="exportAsk()">${ICON.doc} Payments for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">A list of every payment in a year, this one or last, for your accountant. Records, not tax advice.</p>`;
   return h + `</div></div>`;
 }
 // ---- Who owes you: a row with its own Mark paid ----
@@ -94,23 +94,31 @@ function monthPeek(m, gs, came) {
   return `<div class="mpeek"><div class="mp-h"><b>${nm} ${m.slice(0, 4)}</b><span>${plural(l.length, "gig")}</span></div><div class="ng-s">${st("Came in", money(Math.round(came)))}${st("Take-home", money(Math.round(l.reduce((a, g) => a + takeHome(g), 0))))}${st("Spent", money(Math.round(costSum(costs))))}</div><button class="btn2" style="width:100%" id="m_go" onclick="go('month','${m}')">Go to ${nm} ›</button></div>`;
 }
 function monthStep(m) { nav.stack[nav.stack.length - 1] = { view: "month", id: m }; render(); scrollTo(0, 0); }
+// Which year a tax file is for. Taxes get done in the new year, so until mid-April it starts on last year.
+let TAXY = "";
+const taxYears = () => { const y = +today().slice(0, 4); return [String(y), String(y - 1)]; };
+const taxYear = () => TAXY && taxYears().includes(TAXY) ? TAXY : today().slice(5) < "04-16" ? taxYears()[1] : taxYears()[0];
+const taxSeg = redo => `<div class="seg" id="tax_y" style="margin:0 0 12px">${taxYears().reverse().map(y => `<button type="button" class="${y === taxYear() ? "on" : ""}" onclick="TAXY='${y}';${redo}">${y}</button>`).join("")}</div>`;
+// One cell of a spreadsheet file. Words that a spreadsheet would read as a formula get a ' in front, so they stay words.
+const csvCell = x => `"${(typeof x === "number" ? String(x) : String(x ?? "").replace(/^([=+\-@\t\r])/, "'$1")).replace(/"/g, '""')}"`;
+const csvText = rows => rows.map(r => r.map(csvCell).join(",")).join("\n");
 function exportAsk() {
-  pushSheet(shead("For your taxes") + `<p class="hint" style="margin:0 4px 12px">Every payment in ${today().slice(0, 4)}, as a spreadsheet. What about tips?</p>
+  const y = taxYear();
+  openSheet(shead("For your taxes") + taxSeg("exportAsk()") + `<p class="hint" style="margin:0 4px 12px">Every payment in ${y}, as a spreadsheet. What about tips?</p>
     <button class="btn" style="width:100%" onclick="closeSheet();exportCSV('verified')">Include tips I verified</button>
     <button class="btn2" style="width:100%;margin-top:10px" onclick="closeSheet();exportCSV('all')">Include all tips, estimates too</button>
     <button class="btn2" style="width:100%;margin-top:10px" onclick="closeSheet();exportCSV('none')">Leave tips out</button>
     <p class="hint" style="margin:10px 4px 0;text-align:center">“My tax guy does this part.”</p>`);
 }
-function exportCSV(tips = "none") {
-  const y = today().slice(0, 4), t = today(), rows = [["Date", "Amount", "Method", "Client", "Gig", "Gig date", "Act", "Note"]];
-  D.gigs.forEach(g => (g.payments || []).filter(p => p.date.slice(0, 4) === y).forEach(p => rows.push([p.date, p.amount, p.method, (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), p.note || ""])));
+function exportCSV(tips = "none", y = taxYear()) {
+  const t = today(), rows = [];
+  D.gigs.forEach(g => (g.payments || []).filter(p => String(p.date).slice(0, 4) === y).forEach(p => rows.push([p.date, +p.amount || 0, p.method, (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), p.note || ""])));
   if (tips !== "none") D.gigs.filter(g => g.date.slice(0, 4) === y && g.date <= t && counts(g)).forEach(g => {
     const mine = tips === "all" ? tipsOf(g) : +g.tips || 0, amt = mine + jarShare(g); if (!amt) return;
     rows.push([g.date, amt, "Tips", (client(g.clientId) || {}).name || "", g.title, g.date, actName(g), g.tips == null && mine ? "Tips (estimate)" : "Tips"]);
   });
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
-  const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const file = new File([csv], `gig-app-payments-${y}.csv`, { type: "text/csv" });
+  const file = new File([csvText([["Date", "Amount", "Method", "Client", "Gig", "Gig date", "Act", "Note"], ...rows])], `gig-app-payments-${y}.csv`, { type: "text/csv" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }
 // Every invoice: to send, waiting, paid. The cog (top right) sets how they go out.

@@ -13,7 +13,8 @@ export function icsDT(v) {
 export const DAYS2 = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 export function nthWeekday(y, mo, dw, nth) {
   if (nth > 0) { const f = new Date(y, mo, 1, 12), r = new Date(y, mo, 1 + ((dw - f.getDay() + 7) % 7) + (nth - 1) * 7, 12); return r.getMonth() === f.getMonth() ? iso(r) : null; }
-  const l = new Date(y, mo + 1, 0, 12); return iso(new Date(y, mo, l.getDate() - ((l.getDay() - dw + 7) % 7), 12));
+  // From the end of the month: -1 = the last one, -2 = the one before it.
+  const l = new Date(y, mo + 1, 0, 12), r = new Date(y, mo, l.getDate() - ((l.getDay() - dw + 7) % 7) + ((nth || -1) + 1) * 7, 12); return r.getMonth() === mo ? iso(r) : null;
 }
 export function expandRule(start, r, to) {
   const out = [], iv = +(r.INTERVAL || 1), until = r.UNTIL ? icsDT(r.UNTIL).date : "9999-12-31", count = r.COUNT ? +r.COUNT : 1e9;
@@ -25,18 +26,30 @@ export function expandRule(start, r, to) {
     return out;
   }
   if (r.FREQ === "MONTHLY") {
-    const s0 = pd(start);
+    // Every day the rule names counts: "the 1st and the 15th" (BYMONTHDAY=1,15), "1st and 3rd Friday" (BYDAY=1FR,3FR),
+    // "the last weekday" (BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1). A month that doesn't have the day (a 5th Friday, the 31st) is skipped.
+    const s0 = pd(start), nums = v => String(v || "").split(",").map(Number).filter(x => x && !isNaN(x)), pos = nums(r.BYSETPOS), mdays = nums(r.BYMONTHDAY);
     for (let k = 0; guard++ < 600; k++) {
       const first = new Date(s0.getFullYear(), s0.getMonth() + k * iv, 1, 12); if (iso(first) > to || iso(first) > until || n >= count) break;
-      let x;
-      if (r.BYDAY) { const m = r.BYDAY.match(/^([+-]?\d)?([A-Z]{2})/); x = nthWeekday(first.getFullYear(), first.getMonth(), DAYS2.indexOf(m[2]), m[1] ? +m[1] : Math.ceil(s0.getDate() / 7)); }
-      else { const dd = new Date(first.getFullYear(), first.getMonth(), s0.getDate(), 12); x = dd.getMonth() === first.getMonth() ? iso(dd) : null; }
-      push(x);
+      const y = first.getFullYear(), mo = first.getMonth(), last = new Date(y, mo + 1, 0, 12).getDate(), day = d => d >= 1 && d <= last ? iso(new Date(y, mo, d, 12)) : null;
+      let days = [];
+      if (mdays.length) days = mdays.map(d => day(d < 0 ? last + 1 + d : d));
+      else if (r.BYDAY) String(r.BYDAY).split(",").forEach(tok => {
+        const m = tok.trim().match(/^([+-]?\d)?([A-Z]{2})$/), dw = m ? DAYS2.indexOf(m[2]) : -1; if (dw < 0) return;
+        if (m[1]) days.push(nthWeekday(y, mo, dw, +m[1]));
+        else for (let d = 1; d <= last; d++) if (new Date(y, mo, d, 12).getDay() === dw) days.push(day(d));   // every one in the month (BYSETPOS then picks)
+      });
+      else days = [day(s0.getDate())];
+      days = [...new Set(days.filter(Boolean))].sort();
+      if (pos.length) days = [...new Set(pos.map(p => days[p > 0 ? p - 1 : days.length + p]).filter(Boolean))].sort();
+      days.forEach(push);
     }
     return out;
   }
+  // "Every day, but only Fridays and Saturdays" (FREQ=DAILY;BYDAY=FR,SA).
+  const only = r.FREQ === "DAILY" && r.BYDAY ? String(r.BYDAY).split(",").map(x => DAYS2.indexOf(x.trim().slice(-2))) : null;
   for (let d = start; d <= to && d <= until && n < count && guard++ < 1500;) {
-    push(d);
+    if (!only || only.includes(pd(d).getDay())) push(d);
     if (r.FREQ === "DAILY") d = addD(d, iv); else if (r.FREQ === "WEEKLY") d = addD(d, 7 * iv);
     else if (r.FREQ === "YEARLY") { const x = pd(d); d = iso(new Date(x.getFullYear() + iv, x.getMonth(), x.getDate(), 12)); } else break;
   }
@@ -63,7 +76,7 @@ export function parseICS(text) {
     if (e.status === "CANCELLED") continue;
     if (/@gig-app$/.test(e.uid || "")) continue; // this app's own feed: never import our gigs back
     const dates = e.rrule && !e.recur ? expandRule(e.start.date, e.rrule, to).filter(d => !e.ex.includes(d) && !moved.has(e.uid + "|" + d)) : [e.start.date];
-    dates.forEach(d => out.push({ key: (e.uid || e.title) + "|" + d, uid: e.uid || e.title, title: (e.title || "Untitled").trim(), date: d, start: e.start.time, end: e.end && e.end.time !== e.start.time ? e.end.time : "", location: (e.location || "").trim(), desc: (e.desc || "").trim() }));
+    dates.forEach(d => out.push({ key: (e.uid || e.title) + "|" + d, uid: e.uid || e.title, ...(e.rrule && !e.recur ? { rec: true } : {}), title: (e.title || "Untitled").trim(), date: d, start: e.start.time, end: e.end && e.end.time !== e.start.time ? e.end.time : "", location: (e.location || "").trim(), desc: (e.desc || "").trim() }));
   }
   return out.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 }

@@ -332,7 +332,7 @@ const WALKS = {
       rb_on("invoices") && $("#m_inv") && { k: "m-inv", t: "Invoices", steps: hop(M, "#m_inv", "Every invoice is behind this one: to send, waiting, and paid. Tap it.", { tab: "money", stack: [{ view: "invoices" }] }, [["#in_send+.card", "Everything you've played and haven't billed. Tap <b>Invoice</b> and it's ready to send."]], ".nh .back", "Tap back to {Money}.") },
       $("#m_tiles") && { k: "m-tiles", t: "The big numbers", steps: [{ p: M, at: "#m_tiles", say: "What's come in this year, and what's booked but not in yet." }] },
       $("#m_pays") && { k: "m-pays", t: "What came in lately", steps: [{ p: M, at: "#m_pays+.card", say: "The last payments you wrote down. Tap one to go to its gig." }] },
-      $("#m_tax") && { k: "m-tax", t: "For your taxes", steps: peek(M, "#m_tax", "Tax time. Tap this for a list your accountant can use.", "[onclick*=exportCSV]", () => exportAsk(), [["[onclick*=exportCSV]", "It's a spreadsheet of every payment this year. You choose whether tips go in."]]) },
+      $("#m_tax") && { k: "m-tax", t: "For your taxes", steps: peek(M, "#m_tax", "Tax time. Tap this for a list your accountant can use.", "[onclick*=exportCSV]", () => exportAsk(), [["[onclick*=exportCSV]", "It's a spreadsheet of every payment in a year, this one or last. You choose whether tips go in."]]) },
     ];
   },
   money_exp(b) {

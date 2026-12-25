@@ -30,7 +30,13 @@ const txOf = el => { if (!el) return 0; const t = getComputedStyle(el).transform
 function slideIn(el, from, dur = 260) { if (!el || !from) return; el.style.transition = "none"; el.style.transform = `translateX(${from}px)`; void el.offsetWidth; el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.3,1)`; el.style.transform = ""; }
 let SW = null;
 // For news that arrives on its own (a drive time): waits until no finger is down, so nothing is redrawn under one.
-function renderSoon() { SW ? setTimeout(renderSoon, 300) : render(); }
+// Is a finger on the screen? (Counted from the touches themselves; a count that hasn't been heard from for 3 seconds is stale.)
+let FINGERS = 0, FTIME = 0, FSTART = 0;
+["touchstart", "touchmove", "touchend", "touchcancel"].forEach(k => addEventListener(k, e => { FINGERS = e.touches.length; FTIME = Date.now(); if (k === "touchstart") FSTART = FTIME; }, { passive: true, capture: true }));
+const fingerDown = () => FINGERS > 0 && Date.now() - FTIME < 3000;
+// Draw the page again for something that arrived on its own (the online copy, the calendar, a drive time): never under a finger,
+// never mid-swipe, and not while the page is still gliding. It waits, 20 seconds at most.
+function renderSoon(n = 0) { n < 66 && (SW || fingerDown() || Date.now() - updTouch < 250) ? setTimeout(() => renderSoon(n + 1), 300) : render(); }
 const SWX = "input,textarea,select,.chips,.swipe,.ow,.segbar,.selbar";
 const swCard = z => z && (z.dataset.swc ? z.querySelector(z.dataset.swc) : z);
 const swW = S => (S.kind === "gig" ? $("#hsw").offsetWidth : S.zone.offsetWidth) + S.gap;

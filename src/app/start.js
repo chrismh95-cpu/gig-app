@@ -7,6 +7,8 @@ vBoot();
 tipWatch();   // after the pieces: some replace the functions he watches
 if (!vResume()) render();
 if (setupDue()) setupOpen();
+// Ask the phone to keep this app's saved data for good (it may otherwise clear a web page's data it thinks isn't being used).
+if (!PREVIEW && (D.gigs.length || signedIn()) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });
 // ---- New versions ----
 // The phone fetches a new version in the background, but what's on screen keeps running the old one until the app is opened again,

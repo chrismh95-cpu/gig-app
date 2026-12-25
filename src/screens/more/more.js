@@ -89,7 +89,7 @@ VIEWS.settings = () => {
   h += sec("Your data", "", "", "s_data");
   h += `<div class="card"><label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Import from Apple Calendar</div><div class="t2">Pick a calendar file (.ics). How to get one: on your Mac, open Calendar, click your gigs calendar, then File › Export › Export.</div></div>${ICON.chev}<input type="file" accept=".ics,text/calendar" style="display:none" onchange="importICS(this.files[0]);this.value=''"></label><button class="row" id="s_back" onclick="exportBackup()"><div class="grow"><div class="t1">Save a backup</div><div class="t2">A file copy of everything, for safekeeping. Signed in? Your data is also saved online.</div></div>${ICON.chev}</button>
    <label class="row" style="cursor:pointer"><div class="grow"><div class="t1">Restore from a backup</div><div class="t2">Replaces everything in the app. Nothing is mixed or doubled.</div></div>${ICON.chev}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])"></label>
-   <button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
+   ${dataBackRows()}<button class="row" onclick="startFresh()"><div class="grow"><div class="t1 danger">Start fresh</div><div class="t2">Deletes everything, sample data included.</div></div></button>
    ${s.sample ? "" : `<button class="row" onclick="loadSample()"><div class="grow"><div class="t1">Load sample data</div><div class="t2">Replaces everything with made-up gigs to play with.</div></div></button>`}</div>`;
   h += `<button class="btn2" style="width:100%;margin-top:16px" onclick="setupOpen(true)">Run setup again</button><p class="hint" style="margin:6px 6px 0">Adds to what you have. Nothing gets deleted.</p>`;
   return h;
@@ -120,9 +120,36 @@ function importBackup(f) {
   r.onload = async () => {
     let d; try { const j = JSON.parse(r.result); d = j.data || j; if (!d.gigs || !d.settings) throw 0; } catch (e) { return ask("That's not a backup", "That file isn't a backup from this app.", { no: "" }); }
     if (!await ask("Restore this backup?", `It has ${d.gigs.length} gigs. Everything in the app now is replaced by what's in the backup${signedIn() ? ", in your online copy too" : ""}. Nothing is mixed together, so nothing shows up twice.`, { yes: "Replace", danger: true })) return;
-    D = migrate(d); save(); toast("Restored");
+    keepBefore(D, "restore"); D = migrate(d); save(); toast("Restored");
   };
   r.readAsText(f);
+}
+// One step back, and the copies your account keeps. Both replace everything, and both keep what they replace.
+const whenAt = at => new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function dataBackRows() {
+  const b = beforeCopy(), why = { restore: "a backup was restored", online: "the online copy was taken", fresh: "you started fresh", sample: "the made-up gigs were loaded", history: "you went back to an earlier copy", undo: "you went a step back" };
+  return (b ? `<button class="row" id="s_undo" onclick="beforeBack()"><div class="grow"><div class="t1">Go one step back</div><div class="t2">Puts back what was here before ${why[b.why] || "everything was replaced"}: ${plural(b.gigs, "gig")}, ${whenAt(b.at)}.</div></div>${ICON.chev}</button>` : "") +
+    (signedIn() ? `<button class="row" id="s_hist" onclick="historySheet()"><div class="grow"><div class="t1">Go back to an earlier copy</div><div class="t2">Your account keeps a copy from each of the last days, and one whenever a lot changes at once.</div></div>${ICON.chev}</button>` : "");
+}
+async function beforeBack() {
+  const b = beforeCopy(); if (!b) return render();
+  if (!await ask("Go one step back?", `Everything in the app now is replaced by what was here on ${whenAt(b.at)} (${plural(b.gigs, "gig")})${signedIn() ? ", in your online copy too" : ""}.\nWhat's here now is kept, so this can be taken back the same way.`, { yes: "Go back", danger: true })) return;
+  const now = D; D = migrate(b.data); keepBefore(now, "undo"); save(); toast("Back to " + whenAt(b.at));
+}
+let HIST = [];
+// l = the copies to show (the tests hand some in); otherwise they're fetched from your account.
+async function historySheet(l) {
+  if (!l) { try { busy(true, "Looking up your copies…"); l = (await api("/api/history")).copies || []; } catch (e) { return toast(e.message); } finally { busy(false); } }
+  HIST = l;
+  pushSheet(shead("Earlier copies") + `<p class="hint" style="margin:0 4px 10px">Each one is everything in the app as it was just before that moment. Going back replaces what's here now, on your other phones too, and keeps what it replaces.</p>` +
+    (l.length ? `<div class="card">${l.map((c, i) => `<button class="row" onclick="historyGo(${i})"><div class="grow"><div class="t1">Before ${whenAt(+c.at)}</div><div class="t2">${plural(+c.gigs || 0, "gig")}</div></div>${ICON.chev}</button>`).join("")}</div>` : `<div class="card pad"><div class="t2">No earlier copies yet. The first one is kept about a day after you start saving online.</div></div>`));
+}
+async function historyGo(i) {
+  const c = HIST[i]; if (!c) return;
+  if (!await ask("Go back to this copy?", `Everything in the app now is replaced by the copy from before ${whenAt(+c.at)} (${plural(+c.gigs || 0, "gig")}), on your other phones too.\nWhat's here now is kept: “Go one step back” brings it back.`, { yes: "Go back", danger: true })) return;
+  let r; try { busy(true, "Getting that copy…"); r = await api("/api/history/" + encodeURIComponent(c.id)); } catch (e) { return toast(e.message); } finally { busy(false); }
+  if (!r.data || !Array.isArray(r.data.gigs)) return toast("That copy couldn't be read");
+  keepBefore(D, "history"); D = migrate(r.data); closeSheet(); save(); toast("Back to the copy from before " + whenAt(+c.at));
 }
 // Wipes all of it: gigs, people, links, what you'd sorted or set aside from your calendar, half-done imports, closed tips.
 // Your sign-in and calendar link stay (they belong to the account), so the calendar's events come back as "to sort".
@@ -132,6 +159,7 @@ async function startFresh() {
 }
 // An empty app with the startup questions up. Asks nothing: whoever calls it already has.
 function wipePhone(keepName = true) {
+  if (keepName) keepBefore(D, "fresh"); else dropBefore();   // start fresh can be taken back; erasing the phone after deleting an account can't
   const name = keepName ? (leaveSample(D) || blank()).settings.name : ""; D = blank(); D.settings.name = name; suMe().name = name || "Me";
   CALQ = null; IMP = null; BG = null; BSKIP = new Set(); BRUN = null; SEL.for = ""; SEL.ids = new Set(); Object.assign(ui, { origin: null, open: {}, cseg: {}, focus: null, tlY: null });
   try { localStorage.removeItem(TIPS_KEY); if (!keepName) localStorage.removeItem(KEY + "-unreadable"); } catch (e) {}
@@ -139,4 +167,4 @@ function wipePhone(keepName = true) {
 }
 async function loadSample() {
   if (signedIn()) return ask("Sign out first", "Sample data would take the place of what's in your account.", { no: "" });
-  if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; D = sample(); save(); tab("home"); }
+  if (!await ask("Load sample data?", "It replaces everything on this phone with made-up gigs.", { yes: "Replace", danger: true })) return; keepBefore(D, "sample"); D = sample(); save(); tab("home"); }

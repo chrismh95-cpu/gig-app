@@ -1,6 +1,6 @@
 // Your account: sign in, sign out, the sync line. (The sync itself is in src/sync.)
 // The sync code lives in src/sync; this is what it calls when it has news for the screens.
-syncHooks({ render, afterPush() { if (nav.tab === "settings" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; },
+syncHooks({ render: () => renderSoon(), afterPush() { if (nav.tab === "settings" && !nav.stack.length && !$("#sheet").innerHTML) render(); }, signedOut() { CALQ = null; },
   conflict: () => ask("Two different copies", "This phone has changes that aren't online yet, and the online copy changed too (another phone?).\nThe one you don't keep is replaced.", { yes: "Keep online copy", no: "Keep this phone's", must: true }) });
 function accountSheet(mode) {
   const up = mode === "up";
@@ -68,7 +68,7 @@ async function accountGo(mode) {
     SYNC.version = d.version;
     // Clients, bands and venues typed into the startup wizard count as something to lose, not just gigs.
     const mine = (D.gigs.length || D.clients.length || D.bands.length || D.venues.length);
-    if (d.data && (!mine || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { D = migrate(d.data); store(JSON.stringify(D)); }
+    if (d.data && (!mine || await ask("Use your online gigs?", `Your account already has ${d.data.gigs.length} gigs online.\nThe copy you don't keep is replaced.`, { yes: "Use online copy", no: "Keep this phone's", must: true }))) { if (mine) keepBefore(D, "online"); D = migrate(d.data); store(JSON.stringify(D)); }
     else { if (old && !d.data && mode !== "up" && await ask(...EMPTY)) D = blank(); D.settings.sample = false; store(JSON.stringify(D)); SYNC.dirty = true; }
     const back = !!$("#calstart");   // came from "Bring in your calendar": carry on there
     syncSave(); closeSheet(); render(); push(); loadMe().then(() => { if (back && !$("#sheet").innerHTML) calStart(); qbSigned(); }); suSignedIn(); toast({ up: "Account created", reset: "New password saved. You're signed in" }[mode] || "Signed in");
@@ -81,7 +81,7 @@ async function signOut() {
 }
 async function loadMe() {
   if (!signedIn()) return;
-  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, owner: !!r.owner, ai: !!r.ai, reads: r.reads || {}, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "settings" && !$("#sheet").innerHTML) render(); } catch (e) {}
+  try { const r = await api("/api/me"), c = await api("/api/calendars"); Object.assign(SYNC, { feed: r.feed, calUrls: c.urls, owner: !!r.owner, ai: !!r.ai, reads: r.reads || {}, aiLeft: r.aiLeft }); syncSave(); if (nav.tab === "settings" && !$("#sheet").innerHTML) renderSoon(); } catch (e) {}
 }
 function syncLine() {
   if (!signedIn()) return "";

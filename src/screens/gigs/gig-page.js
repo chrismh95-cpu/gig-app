@@ -104,7 +104,7 @@ function unInvoice(id) { const g = gig(id); if (g.invoice) { delete g.invoice.se
 function tipsForm(id) {
   const g = gig(id), n = jarN(g);
   pushSheet(shead("Tips") + `<p class="hint" style="margin:0 4px">${esc(g.title)} · ${fdate(g.date)}. Tips are added to your take-home.</p>` +
-    field(g.tips == null && tipEst(g) ? "Your own tips (an estimate: save to verify it)" : "Your own tips", moneyIn("tp_amt", g.tips != null ? g.tips || "" : tipEst(g) || "", 'placeholder="0"')) +
+    field(g.tips == null && tipEst(g) ? "Your own tips (an estimate: save to verify it)" : "Your own tips", moneyIn("tp_amt", g.tips != null ? String(g.tips) : tipEst(g) || "", 'placeholder="0"')) +
     `<div class="f"><span>Band tip jar (optional)</span><div class="f2" style="align-items:flex-end">${moneyIn("tp_pool", g.pool || "", 'placeholder="Whole jar" oninput="jarPrev()"')}<div style="flex:0 0 42%">${select("tp_n", Array.from({ length: 12 }, (_, i) => [i + 1, (i + 1) + (i ? " ways" : " (just you)")]), n, 'onchange="jarPrev()" aria-label="Split how many ways"')}</div></div></div>
     <p class="hint" id="tp_prev" style="margin:8px 4px 0"></p>` +
     `<button class="btn sbtn" onclick="tipsSave('${id}')">Save tips</button>`);

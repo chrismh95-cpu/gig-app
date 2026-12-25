@@ -23,7 +23,7 @@ function expensesView() {
   const done = VG().filter(g => counts(g) && g.date <= t).sort((a, b) => b.date.localeCompare(a.date));
   h += sec("By gig", "", "gigs", "x_gigs") + `<div class="card">${capList("xg", done.slice(0, 60).map(g => { const c = gigCost(g); return `<button class="row" onclick="go('gigexp','${g.id}')">${cal(g.date)}<div class="grow"><div class="t1 ell">${esc(g.title)}</div><div class="t2">${money(takeHome(g))} take-home</div></div><span class="num" style="font-weight:600;color:var(--mute)">${c ? "−" + money(c) : "+ Add"}</span>${ICON.chev}</button>`; }), empty("Gigs show up here once you've played them."))}</div>`;
   h += sec("Latest") + `<div class="card">${capList("xl", rows.slice(0, 60).map(costRow), empty("Nothing yet this year."))}</div>`;
-  return h + `<div class="btns" style="margin-top:16px"><button class="btn2" id="x_tax" onclick="expCSV()">${ICON.doc} Expenses for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">Everything you spent in ${y}, plus your miles, for whoever does your taxes. Records, not tax advice.</p>`;
+  return h + `<div class="btns" style="margin-top:16px"><button class="btn2" id="x_tax" onclick="expCSV()">${ICON.doc} Expenses for taxes (CSV)</button></div><p class="hint" style="margin:8px 6px">Everything you spent in a year, this one or last, plus your miles, for whoever does your taxes. Records, not tax advice.</p>`;
 }
 
 // ---- One gig ----
@@ -164,10 +164,13 @@ async function gasNow(b) {
 function mpgPick(i) { $("#v_mpg").value = MPGH[i].mpg; $("#v_hits").innerHTML = ""; carSave(); }
 
 // The year's expenses as a spreadsheet, with the miles in their own columns.
-function expCSV() {
-  const y = today().slice(0, 4), rows = [["Date", "Type", "What", "Amount", "Gig", "Miles", "Miles at the IRS rate", "Note"]];
+// Asks which year first when last year has anything in it (taxes get done in the new year); otherwise it's this year's.
+function expCSV(y) {
+  const [now, last] = taxYears(), any = z => costRows(z + "-01-01", z + "-12-31").length || mileage(z).rows.length;
+  if (!y && any(last)) return openSheet(shead("Expenses for taxes") + `<p class="hint" style="margin:0 4px 12px">Everything you spent in a year, plus your miles, as a spreadsheet. Which year?</p>` + [last, now].map(z => `<button class="${z === taxYear() ? "btn" : "btn2"}" style="width:100%;margin-top:10px" onclick="closeSheet();expCSV('${z}')">${z}</button>`).join(""));
+  y = y || now; const rows = [["Date", "Type", "What", "Amount", "Gig", "Miles", "Miles at the IRS rate", "Note"]];
   costRows(y + "-01-01", y + "-12-31").forEach(x => { const g = x.gigId && gig(x.gigId), s = costSub(x); rows.push([x.date, catName(x.cat) + (s ? ": " + s[1] : ""), x.name + (x.est ? " (estimate)" : ""), x.amount, g ? g.title : "", "", "", x.note || ""]); });
   mileage(y).rows.forEach(({ g, t }) => rows.push([g.date, "Miles", "Drove to the gig and back", "", g.title, t.miles, t.tax, ""]));
-  const file = new File([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], `gig-app-expenses-${y}.csv`, { type: "text/csv" });
+  const file = new File([csvText(rows)], `gig-app-expenses-${y}.csv`, { type: "text/csv" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {}); else download(file);
 }

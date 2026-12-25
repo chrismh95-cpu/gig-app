@@ -133,7 +133,7 @@ function suDrop(k, id, quiet) {
   const s = SU(); s.made[k] = s.made[k].filter(i => i !== id); suKeep(); if (!quiet) wizFoot(); return true;
 }
 // ---- Ways around it ----
-function suSample() { wizClose(); D = sample(); save(); tab("home"); }
+function suSample() { wizClose(); keepBefore(D, "sample"); D = sample(); save(); tab("home"); }
 async function suFromSample() { if (signedIn()) return startFresh(); D = leaveSample(D) || blank(); try { localStorage.removeItem(TIPS_KEY); } catch (e) {} save(); setupOpen(true); }
 // Signed in from the first screen: an account with things in it means there's nothing to set up.
 function suSignedIn() { if (WZ && WZ.def.id === "setup" && (D.gigs.length || !setupDue())) { wizClose(); if (D.setup) D.setup.done = D.setup.done || today(); save(); tab("home"); } else if (WZ) wizGo(WZ.id); else if (setupDue() && !$("#sheet").innerHTML) setupOpen(); }

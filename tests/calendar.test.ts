@@ -20,6 +20,31 @@ describe("reading a calendar file", () => {
     const out = parseICS(ev(["UID:m\nSUMMARY:First Friday\nDTSTART:20261106T180000\nRRULE:FREQ=MONTHLY;BYDAY=1FR;UNTIL=20270301"]));
     expect(out.map(e => e.date)).toEqual(["2026-11-06", "2026-12-04", "2027-01-01", "2027-02-05"]);
   });
+  test("a monthly repeat on more than one day keeps every day", () => {
+    setup();
+    const dates = (rule: string, start = "20270101T190000") => parseICS(ev([`UID:r\nSUMMARY:Lakeside\nDTSTART:${start}\nRRULE:${rule}`])).map(e => e.date).filter(d => d <= "2027-03-31");
+    expect(dates("FREQ=MONTHLY;BYMONTHDAY=1,15")).toEqual(["2027-01-01", "2027-01-15", "2027-02-01", "2027-02-15", "2027-03-01", "2027-03-15"]);
+    expect(dates("FREQ=MONTHLY;BYDAY=1FR,3FR")).toEqual(["2027-01-01", "2027-01-15", "2027-02-05", "2027-02-19", "2027-03-05", "2027-03-19"]);
+    expect(dates("FREQ=MONTHLY;BYDAY=-1SA", "20270130T190000")).toEqual(["2027-01-30", "2027-02-27", "2027-03-27"]);
+    expect(dates("FREQ=MONTHLY;BYDAY=-2SA", "20270123T190000")).toEqual(["2027-01-23", "2027-02-20", "2027-03-20"]);
+    expect(dates("FREQ=MONTHLY;BYDAY=FR;BYSETPOS=2", "20270108T190000")).toEqual(["2027-01-08", "2027-02-12", "2027-03-12"]);   // how Apple writes "the second Friday"
+    expect(dates("FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "20270129T190000")).toEqual(["2027-01-29", "2027-02-26", "2027-03-31"]);   // the last weekday
+    expect(dates("FREQ=MONTHLY;BYMONTHDAY=-1", "20270131T190000")).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);   // the last day
+    expect(dates("FREQ=MONTHLY;BYMONTHDAY=31", "20270131T190000")).toEqual(["2027-01-31", "2027-03-31"]);   // no 31st in February: skipped
+    expect(dates("FREQ=MONTHLY;BYDAY=5FR", "20270129T190000")).toEqual(["2027-01-29"]);   // no fifth Friday in February or March
+    expect(dates("FREQ=MONTHLY;BYDAY=1FR,3FR;COUNT=3")).toEqual(["2027-01-01", "2027-01-15", "2027-02-05"]);
+    expect(dates("FREQ=MONTHLY", "20270110T190000")).toEqual(["2027-01-10", "2027-02-10", "2027-03-10"]);
+  });
+  test("a daily repeat on some weekdays only lands on those days", () => {
+    setup();
+    const out = parseICS(ev(["UID:d\nSUMMARY:Residency\nDTSTART:20270101T190000\nRRULE:FREQ=DAILY;BYDAY=FR,SA;UNTIL=20270115"]));
+    expect(out.map(e => e.date)).toEqual(["2027-01-01", "2027-01-02", "2027-01-08", "2027-01-09", "2027-01-15"]);
+  });
+  test("an event from a repeat says so; a one-off and a moved date don't", () => {
+    setup();
+    const out = parseICS(ev(["UID:w\nSUMMARY:Weekly\nDTSTART:20270104T190000\nRRULE:FREQ=WEEKLY;COUNT=2", "UID:w\nRECURRENCE-ID:20270111T190000\nSUMMARY:Weekly\nDTSTART:20270112T190000", "UID:o\nSUMMARY:Once\nDTSTART:20270105T190000"]));
+    expect(out.map(e => [e.date, !!e.rec])).toEqual([["2027-01-04", true], ["2027-01-05", false], ["2027-01-12", false]]);
+  });
   test("this app's own feed and cancelled events are never imported", () => {
     setup();
     expect(parseICS(ev(["UID:x@gig-app\nSUMMARY:own\nDTSTART:20261224T100000", "UID:c\nSUMMARY:off\nSTATUS:CANCELLED\nDTSTART:20261224T100000"]))).toEqual([]);

@@ -11,11 +11,13 @@ function textReminder(id) {
   const how = payHow();
   location.href = smsHref(k.phone, `Hi ${k.name.split(" ")[0]}! Friendly reminder about the ${money(owed(g))} for ${g.title} on ${fshort(g.date)}.${how ? " " + how + " works great." : ""} Thanks so much!`);
 }
+// An invoice you really sent (not "they pay without one", not "already invoiced"): the day it first went out.
+const sentDay = g => { const i = g.invoice; return i && i.sentAt && !i.auto && !i.manual ? i.sentAt : ""; };
 function invFor(g) {
   const c = client(g.clientId), k = c ? billTo(c) : null, s = D.settings, inv = g.invoice || {};
   const where = venueLabel(g) ? " at " + venueLabel(g) : "";
   return {
-    number: inv.number || g.no || s.nextInv, date: today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : termsOf(g), extra: extraDays(g),
+    number: inv.number || g.no || s.nextInv, date: sentDay(g) || today(), from: inv.from || defaultFrom(g), terms: inv.terms != null ? +inv.terms : termsOf(g), extra: extraDays(g),
     to: (() => { const em = invEmailsFor(c), who = c && c.contacts.find(x => em.some(e => emailsOf(x).includes(e))) || k; return { name: c ? c.name : "", contact: who ? who.name : "", emails: em, email: em.join(", ") }; })(),
     items: inv.items && inv.items.length ? inv.items.map(x => ({ ...x })) : [{ desc: `Live music: ${g.title}, ${fdate(g.date)}${where}`, qty: 1, rate: +g.pay }],
     paid: paidTotal(g), notes: inv.notes != null ? inv.notes : invSet("note"),
@@ -26,7 +28,7 @@ function paperHTML(v) {
   const s = { ...invMe(), name: D.settings.name }, tot = invTotal(v);
   return `<div class="paper"><div class="ph"><div><div style="font-weight:800;font-size:15px">${esc(v.from || s.business || s.name)}</div><div class="hint" style="font-size:11px">${esc([s.email, s.phone].filter(Boolean).join(" · "))}</div></div><div style="text-align:right"><div style="font-weight:800;letter-spacing:.08em">INVOICE</div><div class="hint" style="font-size:11px">#${v.number} · due ${invDays(v) ? fshort(addD(v.date, invDays(v))) : "on receipt"}</div></div></div>
    <div style="margin-top:10px"><span class="hint" style="font-size:10px;font-weight:700;letter-spacing:.06em">BILL TO</span><div style="font-weight:700">${esc(v.to.name)}</div>${v.to.contact ? `<div class="hint" style="font-size:11px">${esc(v.to.contact)}${v.to.email ? " · " + esc(v.to.email) : ""}</div>` : ""}</div>
-   <div style="margin-top:8px">${v.items.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(x.desc)}${+x.qty !== 1 ? ` × ${x.qty}` : ""}</span><span class="num">${money((+x.qty || 0) * (+x.rate || 0))}</span></div>`).join("")}</div>
+   <div style="margin-top:8px">${v.items.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(x.desc)}${+x.qty !== 1 ? ` × ${+x.qty || 0}` : ""}</span><span class="num">${money((+x.qty || 0) * (+x.rate || 0))}</span></div>`).join("")}</div>
    ${v.paid ? `<div style="display:flex;justify-content:space-between" class="hint"><span>Already paid</span><span class="num">−${money(v.paid)}</span></div>` : ""}
    <div class="tot"><span>Total due</span><span class="num">${money(tot - v.paid)}</span></div>${payHow() ? `<div class="hint" style="font-size:11px;margin-top:6px">Pay by ${esc(payHow())}</div>` : ""}</div>`;
 }
@@ -67,7 +69,7 @@ function invoiceBuilder() {
   ibItems();
 }
 function ibItems() {
-  $("#ib_items").innerHTML = IV.v.items.map((x, i) => `<div class="card pad" style="margin-bottom:8px;padding:10px 12px">${field("What", `<input class="ib_d" value="${esc(x.desc)}" oninput="ibRead()">`)}<div class="f2" style="align-items:flex-end">${field("Qty", `<input class="ib_q" type="number" inputmode="decimal" value="${x.qty}" oninput="ibRead()">`)}${field("Rate $", `<input class="ib_r" type="number" inputmode="decimal" value="${x.rate}" oninput="ibRead()">`)}<button class="btn2 sm danger" style="flex:0 0 auto;margin-bottom:4px" onclick="ibRead();IV.v.items.splice(${i},1);ibItems()" aria-label="Remove line">Remove</button></div></div>`).join("");
+  $("#ib_items").innerHTML = IV.v.items.map((x, i) => `<div class="card pad" style="margin-bottom:8px;padding:10px 12px">${field("What", `<input class="ib_d" value="${esc(x.desc)}" oninput="ibRead()">`)}<div class="f2" style="align-items:flex-end">${field("Qty", `<input class="ib_q" type="number" inputmode="decimal" value="${esc(x.qty)}" oninput="ibRead()">`)}${field("Rate $", `<input class="ib_r" type="number" inputmode="decimal" value="${esc(x.rate)}" oninput="ibRead()">`)}<button class="btn2 sm danger" style="flex:0 0 auto;margin-bottom:4px" onclick="ibRead();IV.v.items.splice(${i},1);ibItems()" aria-label="Remove line">Remove</button></div></div>`).join("");
   ibRead();
 }
 function ibRead() {
@@ -81,7 +83,9 @@ function ibRead() {
 function saveDraft() { const g = gig(IV.gid); g.invoice = { ...(g.invoice || {}), number: IV.v.number, from: IV.v.from, terms: IV.v.terms, items: IV.v.items, notes: IV.v.notes }; save(); closeSheet(); toast("Draft saved"); }
 function markSent(v) {
   const g = gig(IV.gid), s = D.settings;
-  g.invoice = { number: v.number, from: v.from, sentAt: today(), terms: v.terms, items: v.items, notes: v.notes };
+  // Sending it again is a reminder, not a new invoice: it keeps the day it first went out, so a late one stays late.
+  const first = sentDay(g);
+  g.invoice = { number: v.number, from: v.from, sentAt: first || today(), ...(first && first !== today() ? { resentAt: today() } : {}), terms: v.terms, items: v.items, notes: v.notes };
   if (g.status !== "paid") g.status = "invoiced";
   if (v.number >= s.nextInv) s.nextInv = v.number + 1;
   save();

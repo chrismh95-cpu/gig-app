@@ -5,7 +5,7 @@ import { syncSplits } from "../logic/money";
 import { tidyLocks } from "../logic/invoices";
 import { linkInit } from "../logic/links";
 import { migrate } from "../data/migrate";
-import { ownKey, PREVIEW, store } from "../data/storage";
+import { keepBefore, ownKey, PREVIEW, store } from "../data/storage";
 
 // What the screens do when sync has news. The main script fills these in (syncHooks) when it starts.
 // conflict(): this phone and the online copy both changed. Resolves true = keep the online copy, false = keep this phone's.
@@ -40,6 +40,9 @@ export async function api(path, opts = {}) {
 let pushTimer = null;
 let pushing = false;
 let asking = false;   // the conflict question is on screen: don't ask it twice
+// The phone refused a save last time the app was open (SYNC.stale), so what it has on disk may be older than what it sent online:
+// the first look at the online copy takes it, whatever the version numbers say.
+let staleBoot = !!SYNC.stale;
 let edits = 0;        // counts changes, so one made while a save is on its way still gets sent
 // auto = the app did it, not you. Those are never worth a question: they get redone on top of whichever copy wins.
 export function schedulePush(auto) {
@@ -68,15 +71,20 @@ export async function pull() {
   try {
     const r = await api("/api/data"); if (asking) return;
     if (!r.data) { SYNC.version = r.version; SYNC.dirty = true; syncSave(); return push(); }
-    if (r.version === SYNC.version) { if (SYNC.dirty) push(); return; }
+    const stale = staleBoot; staleBoot = false;
+    if (r.version === SYNC.version && !stale) { if (SYNC.dirty) push(); return; }
     // The online copy is one we sent ourselves (or the same as what's here): there's no second copy to choose from.
     const online = print(r.data), same = online === print(D);
-    if (same || (SYNC.sent || []).includes(online)) { Object.assign(SYNC, { version: r.version, sent: [] }); if (same) Object.assign(SYNC, { dirty: false, mine: false, at: Date.now(), err: "" }); syncSave(); if (SYNC.dirty) push(); return; }
+    if (same || (!stale && (SYNC.sent || []).includes(online))) { Object.assign(SYNC, { version: r.version, sent: [] }); if (same) Object.assign(SYNC, { dirty: false, mine: false, at: Date.now(), err: "" }); syncSave(); if (SYNC.dirty) push(); return; }
     // Only changes you made are worth asking about. (mine is missing on a copy from before v0.44: ask, to be safe.)
-    if (SYNC.dirty && SYNC.mine !== false) {
+    let asked = false;
+    if (!stale && SYNC.dirty && SYNC.mine !== false) {
       asking = true; let keep; try { keep = await hooks.conflict(); } finally { asking = false; }
       if (!keep) { SYNC.version = r.version; syncSave(); return push(true); }
+      asked = true;
     }
+    // One step back is kept (Settings › Your data) when you chose the online copy over this phone's, or it has a lot fewer gigs.
+    if (asked || (D.gigs.length >= 5 && (r.data.gigs || []).length < D.gigs.length * .8)) keepBefore(D, "online");
     setData(migrate(r.data)); linkInit(); syncSplits(); tidyLocks(); store(JSON.stringify(D)); Object.assign(SYNC, { version: r.version, dirty: false, mine: false, sent: [], at: Date.now(), err: "" }); syncSave(); hooks.render();
   } catch (e) { SYNC.err = e.message; syncSave(); }
 }
