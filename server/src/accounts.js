@@ -159,7 +159,7 @@ export async function myAccount(path, req, env, u, R, E) {
   }
   if (path === "/api/account/delete") {
     const del = (sql, x) => env.DB.prepare(sql).bind(x);
-    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id), del("DELETE FROM ai_reads WHERE user_id = ?", u.id), del("DELETE FROM data_history WHERE user_id = ?", u.id),
+    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id), del("DELETE FROM ai_reads WHERE user_id = ?", u.id), del("DELETE FROM data_history WHERE user_id = ?", u.id), del("DELETE FROM ai_answers WHERE user_id = ?", u.id),
       // The sign-in counts have the email in their name, so they go too, wherever they came from.
       del("DELETE FROM attempts WHERE substr(key, 1, length(?1)) = ?1", "loginat:" + u.email + ":"),
       ...[key, "login:" + u.email, "ai:" + u.id].map(k => del("DELETE FROM attempts WHERE key = ?", k)), del("DELETE FROM users WHERE id = ?", u.id)]);

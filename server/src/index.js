@@ -19,6 +19,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ai_reads (user_id TEXT NOT NULL, month TEXT NOT NULL, feature TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month, feature))`,
   ...ACCOUNT_SCHEMA,
   HISTORY_SCHEMA,
+  // The last AI answer for each person, kept for a day so a phone that lost the line can pick it up without paying again.
+  `CREATE TABLE IF NOT EXISTS ai_answers (user_id TEXT PRIMARY KEY, rid TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL)`,
 ];
 let ready = null;
 const init = env => (ready = ready || env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
@@ -97,7 +99,12 @@ const giveBack = (env, table, who) => env.DB.prepare(`UPDATE ${table} SET calls 
 // Every paid job runs through here. One at a time per person, so a double tap can't pay twice; counted before calling, so
 // retries can't run up the bill; given back only if nothing was charged.
 // table + who = the row that holds this month's count.
-async function runAI(env, u, E, { table, who, cap, work, busy, full, sorry, spent }) {
+// A job that takes a while answers in two parts: a blank every few seconds while it works, so the phone doesn't give up on a line
+// that's gone quiet, then the answer. (The status is sent before the answer is known, so a failure arrives as { error, failed }.)
+// The answer is also kept for a day under the id the phone sent (rid): a phone that lost the line, or was put down, asks for it
+// at /api/ai/answer/<rid> instead of paying for the job twice.
+const RID = /^[\w-]{8,40}$/;
+async function runAI(req, env, ctx, u, E, { rid, table, who, cap, work, busy, full, sorry, spent }) {
   // Taking your turn is one step too. A turn nobody finished runs out after 3 minutes.
   const lock = "ai:" + u.id, now = Date.now();
   if (!await env.DB.prepare("INSERT INTO attempts (key, n, since) VALUES (?1, 1, ?2) ON CONFLICT (key) DO UPDATE SET since = ?2 WHERE ?2 - since >= 180000 RETURNING since").bind(lock, now).first()) return E(busy, 409);
@@ -105,17 +112,31 @@ async function runAI(env, u, E, { table, who, cap, work, busy, full, sorry, spen
   const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ? AND since = ?").bind(lock, now).run(), bill = { spent: false };
   const used = await countOne(env, table, who, cap);
   if (!used) { await unlock(); return E(full, 429); }
-  try { const out = await work(bill, cap - used.calls); await unlock(); return out; }
-  catch (e) {
-    if (!bill.spent) await giveBack(env, table, who);
-    await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : sorry + (bill.spent ? spent : ""), 502);
-  }
+  const job = (async () => {
+    let out;
+    try { out = { status: 200, body: await work(bill, cap - used.calls) }; }
+    catch (e) {
+      try { if (!bill.spent) await giveBack(env, table, who); } catch (x) {}
+      out = { status: 502, body: { error: e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : sorry + (bill.spent ? spent : "") } };
+    }
+    try { if (RID.test(String(rid || ""))) await env.DB.batch([env.DB.prepare("DELETE FROM ai_answers WHERE at < ?").bind(Date.now() - 864e5), env.DB.prepare("INSERT OR REPLACE INTO ai_answers (user_id, rid, at, body) VALUES (?, ?, ?, ?)").bind(u.id, String(rid), Date.now(), JSON.stringify(out))]); } catch (x) {}
+    try { await unlock(); } catch (x) {}
+    return out;
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job);   // a phone that hangs up doesn't stop the job on the spot
+  const soon = +env.AI_SOON_MS || 4000, quick = await Promise.race([job, new Promise(r => setTimeout(() => r(null), soon))]);
+  if (quick) return json(req, env, quick.body, quick.status);
+  const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder(), blank = () => w.write(enc.encode(" ")).catch(() => {}), beat = setInterval(blank, 8000);
+  blank();
+  job.then(async out => { clearInterval(beat); try { await w.write(enc.encode(JSON.stringify(late(out)))); await w.close(); } catch (e) {} });
+  return new Response(readable, { headers: { "content-type": "application/json", "cache-control": "no-store", ...corsHeaders(req, env) } });
 }
+const late = out => out.status === 200 ? out.body : { ...out.body, failed: out.status };
 const aiCap = env => +env.AI_CALLS_PER_MONTH || 20;
 async function aiUsed(env, uid) { const r = await env.DB.prepare("SELECT calls FROM ai_usage WHERE user_id = ? AND month = ?").bind(uid, new Date().toISOString().slice(0, 7)).first(); return r ? r.calls : 0; }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req, env) });
     await init(env);
     const url = new URL(req.url), path = url.pathname, R = (d, s) => json(req, env, d, s), E = (m, s) => fail(req, env, m, s);
@@ -138,9 +159,9 @@ export default {
         if (!isOn(env, u, "sort")) return E("The AI sorter isn't switched on yet.", 503);
         const b = await req.json(), cap = aiCap(env);
         if (!Array.isArray(b.items) || !b.items.length) return E("Nothing to sort.");
-        return await runAI(env, u, E, {
-          table: "ai_usage", who: { user_id: u.id, month: month() }, cap, full: `You've used this month's ${cap} AI sorts. They reset on the 1st.`,
-          work: async (bill, left) => R({ ...await sortEvents(aiCaller(env, bill), b), left }),
+        return await runAI(req, env, ctx, u, E, {
+          rid: b.rid, table: "ai_usage", who: { user_id: u.id, month: month() }, cap, full: `You've used this month's ${cap} AI sorts. They reset on the 1st.`,
+          work: async (bill, left) => ({ ...await sortEvents(aiCaller(env, bill), b), left }),
           busy: "Already sorting. Give it a minute.", sorry: "The AI sorter had a problem. Try again, or sort these yourself.", spent: " This one counts toward this month's sorts." });
       }
       // Clients or gigs from notes, photos and documents. Typed notes and files have their own switch and their own count.
@@ -148,10 +169,18 @@ export default {
         const b = await req.json(), x = readInput(b); if (x.error) return E(x.error);
         const f = x.files.length ? "read_files" : "read_text", cap = capOf(env, f);
         if (!isOn(env, u, f)) return E("That isn't switched on.", 503);
-        return await runAI(env, u, E, {
-          table: "ai_reads", who: { user_id: u.id, month: month(), feature: f }, cap, full: `You've used this month's ${cap} AI reads. They reset on the 1st.`,
-          work: async (bill, left) => R({ ...await readNotes(aiCaller(env, bill), b.kind, x, /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10)), left }),
+        return await runAI(req, env, ctx, u, E, {
+          rid: b.rid, table: "ai_reads", who: { user_id: u.id, month: month(), feature: f }, cap, full: `You've used this month's ${cap} AI reads. They reset on the 1st.`,
+          work: async (bill, left) => ({ ...await readNotes(aiCaller(env, bill), b.kind, x, /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10)), left }),
           busy: "Already reading something. Give it a minute.", sorry: "The AI couldn't read that. Try fewer at once, or a clearer photo.", spent: " This one counts toward this month's reads." });
+      }
+      // The answer to an AI job this phone started and didn't hear back from: there, still running (202), or not known.
+      const am = req.method === "GET" && path.match(/^\/api\/ai\/answer\/([\w-]{8,40})$/);
+      if (am) {
+        const a = await env.DB.prepare("SELECT body, at FROM ai_answers WHERE user_id = ? AND rid = ?").bind(u.id, am[1]).first();
+        if (a && Date.now() - a.at < 864e5) return R(late(JSON.parse(a.body)));
+        const on = await env.DB.prepare("SELECT since FROM attempts WHERE key = ?").bind("ai:" + u.id).first();
+        return on && Date.now() - on.since < 180e3 ? R({ running: true }, 202) : E("Not found", 404);
       }
       if (path === "/api/mpg" && req.method === "GET") {
         try { const r = await findCars(Object.fromEntries(url.searchParams)); return r.error ? E(r.error) : R(r); }

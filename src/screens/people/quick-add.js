@@ -109,7 +109,7 @@ function aiPieces(c) {
 }
 async function readAI(kind, body, words) {
   if (AIBUSY) return null; AIBUSY = true; busy(true, words);
-  try { return await api("/api/ai/read", { method: "POST", body: { kind, today: today(), ...body } }); }
+  try { return await aiAsk("/api/ai/read", { kind, today: today(), ...body }); }
   catch (e) { ask("That didn't work", e.message, { no: "" }); return null; }
   finally { AIBUSY = false; busy(false); }
 }

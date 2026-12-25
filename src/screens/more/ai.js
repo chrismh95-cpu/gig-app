@@ -15,6 +15,39 @@ function busy(on, text) {
   if (!el) { document.body.insertAdjacentHTML("beforeend", `<div id="busy" role="alertdialog" aria-live="polite" style="position:fixed;inset:0;z-index:999;background:rgba(242,242,245,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center"><div class="spin"></div><div class="t1" style="font-weight:800;font-size:18px"></div><div class="t2">Hang tight, this takes up to a minute. Keep the app open.</div></div>`); el = $("#busy"); }
   el.querySelector(".t1").textContent = text;
 }
+// One AI job on the server, waited out. A long one sends blanks while it works; if the line still drops (the phone was put down,
+// a tunnel), the server keeps the answer under the id sent with the job, and this asks for it until it's there. The job is never
+// sent twice: that would count twice.
+async function aiAsk(path, body, rid = uid() + uid()) {
+  let r;
+  try { r = await api(path, { method: "POST", body: { ...body, rid } }); }
+  catch (e) { if (e.message !== "No connection to the server") throw e; r = await aiAnswer(rid); }
+  if (r.error === undefined && r.left === undefined) r = await aiAnswer(rid);   // the line dropped halfway through the answer
+  if (r.error) throw new Error(r.error);
+  return r;
+}
+async function aiAnswer(rid, tries = 50) {
+  for (let i = 0; i < tries; i++) {
+    await new Promise(z => setTimeout(z, i ? 4000 : 1500)); let a;
+    try { a = await api("/api/ai/answer/" + rid); } catch (e) { if (e.message === "No connection to the server") continue; throw new Error("The AI's answer didn't make it back. Try again."); }
+    if (a.status !== 202) return a;
+  }
+  throw new Error("The AI is taking a long time. Try again in a few minutes.");
+}
+// A calendar sort that was still running when the app was closed: which answer to ask for, and which kind of event each line was.
+const AIWAIT = "gig-app-ai-wait";
+function aiKeep(r, keys) {
+  const kept = D.cal.ai = D.cal.ai || {}; D.cal.aiGroups = D.cal.aiGroups || {};
+  (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, band: g.band || "", pay: g.pay, note: g.note });
+  (r.items || []).forEach(x => { const k = keys[+x.id]; if (k) kept[k] = { gig: x.gig, sure: x.sure !== false, why: x.why || "", group: x.gig === "no" ? "" : x.group }; });
+  if (r.left != null) { SYNC.aiLeft = r.left; syncSave(); }
+}
+// As the app opens: the answer to a sort it never heard back from, if the server has it (or is still working on it).
+async function aiPickup() {
+  let w; try { w = JSON.parse(lsGet(AIWAIT)); } catch (e) {} if (!w || !w.rid || !Array.isArray(w.keys) || Date.now() - w.at > 864e5 || !signedIn()) return lsSet(AIWAIT, null);
+  try { const r = await aiAnswer(w.rid, 45); lsSet(AIWAIT, null); if (r.error || !r.items) return; aiKeep(r, w.keys); store(JSON.stringify(D)); schedulePush(); toast("The AI finished reading your calendar while you were away"); checkCalendars(false); }
+  catch (e) { lsSet(AIWAIT, null); }
+}
 // The AI's answer for each kind of event is kept (D.cal.ai), so reopening the sort or sorting again never pays twice:
 // only kinds it hasn't seen are sent. Nothing new = no AI call at all.
 async function aiSort(evs) {
@@ -24,13 +57,12 @@ async function aiSort(evs) {
   const items = send.map((l, i) => ({ id: String(i), title: l[0].title, n: l.length, when: l.length > 1 ? `${l[0].date} to ${l[l.length - 1].date}, mostly ${mode(l.map(e => dayName(e.date)))}` : `${l[0].date} (${dayName(l[0].date)})`,
     time: l[0].start ? ftime(l[0].start) + (l[0].end ? "–" + ftime(l[0].end) : "") : "all day", place: (l[0].location || "").split("\n").join(", "), notes: (l[0].desc || "").slice(0, 200), pay: l[0].pay || 0 }));
   if (items.length) {
-    const r = await api("/api/ai/sort", { method: "POST", body: { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name),
+    const keys = send.map(l => kindKey(l[0])), rid = uid() + uid(); lsSet(AIWAIT, JSON.stringify({ at: Date.now(), rid, keys }));
+    let r; try { r = await aiAsk("/api/ai/sort", { items, clients: D.clients.map(c => c.name), venues: D.venues.map(v => v.name), bands: D.bands.map(b => b.name),
       // Who books you where, so "Lakeside Inn" comes back with its agency.
-      pairs: D.venues.flatMap(v => bookersOf(v.id).map(id => client(id)).filter(c => c && c.name !== v.name).map(c => `${v.name} is booked by ${c.name}`)), gigWords: D.cal.gigWords || [] } });
-    D.cal.aiGroups = D.cal.aiGroups || {};
-    (r.groups || []).forEach(g => D.cal.aiGroups[g.name] = { client: g.client, venue: g.venue, band: g.band || "", pay: g.pay, note: g.note });
-    (r.items || []).forEach(x => { const l = send[+x.id]; if (l) kept[kindKey(l[0])] = { gig: x.gig, sure: x.sure !== false, why: x.why || "", group: x.gig === "no" ? "" : x.group }; });
-    SYNC.aiLeft = r.left; syncSave();
+      pairs: D.venues.flatMap(v => bookersOf(v.id).map(id => client(id)).filter(c => c && c.name !== v.name).map(c => `${v.name} is booked by ${c.name}`)), gigWords: D.cal.gigWords || [] }, rid); }
+    catch (e) { if (!/long time|make it back/.test(e.message)) lsSet(AIWAIT, null); throw e; }   // still on its way: the next time the app opens asks for it
+    lsSet(AIWAIT, null); aiKeep(r, keys);
   }
   kinds.forEach(l => { const a = kept[kindKey(l[0])]; if (a) l.forEach(e => e.ai = { ...a }); });
   store(JSON.stringify(D)); schedulePush();

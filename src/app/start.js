@@ -9,7 +9,7 @@ if (!vResume()) render();
 if (setupDue()) setupOpen();
 // Ask the phone to keep this app's saved data for good (it may otherwise clear a web page's data it thinks isn't being used).
 if (!PREVIEW && (D.gigs.length || signedIn()) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if (signedIn()) pull().then(() => { loadMe().then(() => checkCalendars(false)); });
+if (signedIn()) pull().then(() => { loadMe().then(() => { aiPickup(); checkCalendars(false); }); });
 // ---- New versions ----
 // The phone fetches a new version in the background, but what's on screen keeps running the old one until the app is opened again,
 // and an app on the home screen can stay open for days. So: it looks for one each time you come back to the app, and once it's here
