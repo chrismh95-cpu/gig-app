@@ -80,13 +80,15 @@ function impTick(cb, e) {
   if (!e) return;
   cb.checked ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true;
   const box = cb.closest(".ig"); if (box) impHalf(box.querySelector("[data-g]"));
-  impCount(); impFilters();   // the list itself is left alone: nothing moves under your finger
+  impCount(); impFilters(); impHid();   // the list itself is left alone: nothing moves under your finger
 }
 // The box on a whole kind: ticks (or clears) every date in it. Some but not all = a dash.
 function impTickKind(cb) { const on = cb.checked; cb.closest(".ig").querySelectorAll("[data-i]").forEach(x => { x.checked = on; const e = IMP.evs[+x.dataset.i]; on ? IMP.sel.add(e.key) : IMP.sel.delete(e.key); delete e.later; e.told = true; }); cb.indeterminate = false; impCount(); impFilters(); }
 function impHalf(cb) { const l = [...cb.closest(".ig").querySelectorAll("[data-i]")], n = l.filter(x => x.checked).length; cb.checked = n === l.length; cb.indeterminate = n > 0 && n < l.length; }
 // All-day events the list leaves out (birthdays, days off): said in so many words, with a way to see them. Shown, they start unticked.
-function impHid() { const h = $("#imp_hid"), n = (IMP.hid || []).length; if (h) h.innerHTML = n ? `<p class="hint" style="margin:8px 4px 0">${plural(n, "all-day event")} ${n === 1 ? "isn't" : "aren't"} on this list (birthdays, days off). <button type="button" class="lnk" id="imp_hidgo" onclick="impShowHid()">Show ${n === 1 ? "it" : "them"}</button></p>` : ""; }
+// Under it, for a linked calendar: how many events going on will set aside as "not a gig" (they wait under Resume sorting).
+function impHid() { const h = $("#imp_hid"), n = (IMP.hid || []).length, side = IMP.fromCal ? IMP.evs.filter(e => !e.have && !e.later && !IMP.sel.has(e.key) && !impOpen(e) && (IMP.resume ? !D.cal.seen[e.key] : true)).length : 0;
+  if (h) h.innerHTML = (side ? `<p class="hint" id="imp_side" style="margin:8px 4px 0">${plural(side, "unticked event")} will be set aside as not ${side === 1 ? "a gig" : "gigs"} when you go on. “Resume sorting” brings them back.</p>` : "") + (n ? `<p class="hint" style="margin:8px 4px 0">${plural(n, "all-day event")} ${n === 1 ? "isn't" : "aren't"} on this list (birthdays, days off). <button type="button" class="lnk" id="imp_hidgo" onclick="impShowHid()">Show ${n === 1 ? "it" : "them"}</button></p>` : ""); }
 function impShowHid() { IMP.evs.push(...(IMP.hid || [])); IMP.hid = []; IMP.evs.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)); IMP.qs = impQuestions(IMP.evs); impList(); }
 function impList() {
   if (IMP.filter === "unsure" && !IMP.evs.some(impOpen)) IMP.filter = "all";   // the last one answered: back to everything

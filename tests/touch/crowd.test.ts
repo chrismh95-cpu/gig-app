@@ -14,7 +14,7 @@ const phone = async ([dev, w, h, home]: [string, number, number, number]) => {
 const G = `D.gigs.find(g=>g.act!=="solo"&&g.date<"2026-12-01").id`, N = `D.gigs.find(g=>g.act!=="solo"&&g.date>today()).id`, C = `D.clients[0].id`;
 const MORE: [string, string][] = [
   ...["when", "client", "venue", "who", "pay", "title", "notes"].flatMap(p => [["Gig, " + p, `openGig(${N});gigEdit(${N},"${p}")`]] as [string, string][]),
-  ["Got paid", `rb_paid(${G})`], ["Tidy up", `${fresh};batchFill()`], ["For taxes", `tab("money");exportAsk()`], ["Emails", `mailSheet(${C})`], ["Calendar jump", `tab("gigs");calJump("2026-12")`],
+  ["Got paid", `rb_paid(${G})`], ["Tidy up", `${fresh};batchFill()`], ["For taxes", `tab("money");exportAsk()`], ["Emails", `mailSheet(${C})`], ["Calendar jump", `tab("gigs");calJump("2026-12")`], ["Earlier copies", `tab("settings");historySheet([{id:"a".repeat(24),at:Date.now(),version:2,gigs:5},{id:"b".repeat(24),at:Date.now()-864e5,version:1,gigs:4}])`],
   ["Contacts to add", `contactSheet()`], ["Quick invoice", `quickInvoice(${G})`], ["Not yet", `fk_notyet(${G})`], ["Picky", `tab("gigs");pickyHelp()`],
   ["Split rule, nothing set", `D.bands[0].rules=[];openPeople("band",D.bands[0].id);ruleForm(D.bands[0].id)`], ["Split rule, edit", `ruleForm(D.bands[0].id,D.bands[0].rules[0]&&D.bands[0].rules[0].id)`],
 ];
