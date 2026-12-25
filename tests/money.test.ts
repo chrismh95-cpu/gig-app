@@ -92,6 +92,41 @@ describe("band splits", () => {
     const b = band([{ id: "r", top: [{ who: "me", amount: 50 }, { who: "m3", pct: 10 }], rest: { me: 60, m2: 40 } }]);
     expect(splitBy(b, 1000, ["me", "m2", "m3"])).toEqual({ me: 560, m3: 100, m2: 340 });
   });
+  // By percent follows who actually played (v0.62). Before, the percents were paid as typed whoever played: a rule written for the
+  // duo paid the other two in a four-piece nothing.
+  const four = ["me", "m2", "m3", "m4"];
+  test("a duo's percents on a four-piece gig: the two the rule doesn't name get an even share, the two it names split what's left 60 / 40", () => {
+    setup(); const b = band([{ id: "r", top: [], rest: { me: 60, m2: 40 } }]);
+    expect(splitBy(b, 1000, ["me", "m2"])).toEqual({ me: 600, m2: 400 });            // the people it was written for: as typed
+    expect(splitBy(b, 1000, four)).toEqual({ m3: 250, m4: 250, me: 300, m2: 200 });
+    expect(splitBy(b, 1000, four, true)).toEqual({ me: 600, m2: 400 });             // how it used to come out
+  });
+  test("a four-piece's percents on a duo gig: nobody who didn't play is paid, and the two who did split it all in the same proportions", () => {
+    setup(); const b = band([{ id: "r", top: [], rest: { me: 40, m2: 20, m3: 20, m4: 20 } }]);
+    expect(splitBy(b, 600, ["me", "m2"])).toEqual({ me: 400, m2: 200 });
+    expect(splitBy(b, 600, ["me", "m9"])).toEqual({ m9: 300, me: 300 });             // a sub the rule never heard of: an even share
+    expect(splitBy(b, 600, ["m8", "m9"])).toEqual({ m8: 300, m9: 300 });             // every percent belongs to someone who didn't play: evenly
+  });
+  test("a flat $150 that's someone's whole pay, then the rest", () => {
+    setup();
+    // Saved by the rule form in a duo: the rest went By percent on its own, 0 for you and 100 for the other one.
+    const old = band([{ id: "r", top: [{ who: "me", amount: 150 }], rest: { me: 0, m2: 100 } }]);
+    expect(splitBy(old, 400, ["me", "m2"])).toEqual({ me: 150, m2: 250 });           // the first lineup: exactly as before
+    expect(splitBy(old, 800, four)).toEqual({ me: 150, m3: 216.67, m4: 216.67, m2: 216.67 });   // it was m2 650 and the other two nothing
+    // Saved now in a band with more than one lineup: the rest stays even, and `whole` leaves you out of it.
+    const now = band([{ id: "r", top: [{ who: "me", amount: 150, whole: true }], rest: "even" }]);
+    expect(splitBy(now, 400, ["me", "m2"])).toEqual({ me: 150, m2: 250 }); expect(splitBy(now, 800, four)).toEqual({ me: 150, m2: 216.67, m3: 216.67, m4: 216.67 });
+    // A flat rate without the mark is a fee on top of a share, as it always was.
+    expect(splitBy(band([{ id: "r", top: [{ who: "me", amount: 50 }], rest: "even" }]), 250, ["me", "m2"])).toEqual({ me: 150, m2: 100 });
+    // A typed 0 is no share, whoever else plays. Someone with a rate of their own and no percent doesn't share either.
+    expect(splitBy(band([{ id: "r", top: [{ who: "m3", pct: 10 }], rest: { me: 60, m2: 40 } }]), 1000, four)).toEqual({ m3: 100, m4: 300, me: 360, m2: 240 });
+  });
+  test("percents that don't add up to 100: as typed for the people they name, made to fill the rest when someone else plays", () => {
+    setup(); const b = band([{ id: "r", top: [], rest: { me: 50, m2: 30 } }]);
+    expect(splitBy(b, 1000, ["me", "m2"])).toEqual({ me: 500, m2: 300 });            // the other 20% stays with you (your take-home is what's left)
+    expect(splitBy(b, 1200, ["me", "m2", "m3"])).toEqual({ m3: 400, me: 500, m2: 300 });   // m3 a third; 50 and 30 share the other two thirds
+    expect(Object.values(splitBy(b, 1200, ["me", "m2", "m3"])).reduce((a, x) => a + x, 0)).toBe(1200);
+  });
   test("payouts list everyone but you", () => {
     setup();
     expect(rulePayouts(gigOf({ act: "b1", lineupId: "trio", pay: 600 }))).toEqual([{ name: "Ainsley", amount: 200, rule: true }, { name: "Derek", amount: 200, rule: true }]);

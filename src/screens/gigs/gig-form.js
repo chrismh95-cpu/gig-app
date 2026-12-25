@@ -81,7 +81,8 @@ function saveGig(id) {
   if (g.invoice && g.invoice.sentAt && g.terms != null) g.invoice.terms = g.terms;
   if (id && g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
   if (!id) { const lk = link(val("g_tpl")); if (lk) g.linkId = lk.id; }
-  if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
+  // A new gig gets its band's split. One you're editing is split again only if its own pay, band or lineup changed: a played gig keeps the split it had.
+  if (!id || MONEYF.some(k => String(before[k]) !== String(g[k] ?? ""))) resplit(g);
   if (cut != null) { g.cx = true; g.payouts = [{ name: "Everyone else", amount: Math.round((g.pay - cut) * 100) / 100, rough: true }]; }
   if (id && g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   if (!id) D.gigs.push(g);
@@ -93,6 +94,7 @@ function saveGig(id) {
     let d = R[2](date, date);
     while (d <= until && made < 104) { D.gigs.push({ ...JSON.parse(JSON.stringify(g)), id: uid(), date: d, payments: [], invoice: null }); made++; d = R[2](d, date); }
   }
+  if (!id) D.gigs.slice(-made).forEach(settleNew);   // saved as Paid or Invoiced: the payment, or the invoiced mark, goes on with it (logic/money.ts)
   closeSheet(); save();
   if (!id) { openGig(g.id); if (made > 1) toast(made + " gigs added: " + g.repeat); return; }
   // Like a calendar app: changed something on a gig that has namesakes? Offer to change them too.
@@ -146,7 +148,8 @@ function saveGigPart(id) {
   if (has("g_notes")) g.notes = val("g_notes");
   if (g.invoice && g.invoice.sentAt && has("g_terms")) g.invoice.terms = termsOf(g);
   if (g.status === "paid" && paidTotal(g) < (+g.pay || 0)) g.status = g.invoice && g.invoice.sentAt ? "invoiced" : "booked";
-  if (!(g.payouts || []).length || g.payouts.every(p => p.rule)) g.payouts = rulePayouts(g) || [];
+  // Its split is worked out again only when this gig's own pay, band or lineup changed. Editing a note on a played gig never moves its money.
+  if (MONEYF.some(k => String(before[k]) !== String(g[k] ?? ""))) resplit(g);
   if (g.needsInfo && g.clientId && g.pay) delete g.needsInfo;
   const changed = PFIELDS.filter(k => k === "title" ? (linkOf(g) ? before.title !== g.title : normTitle(before.title) !== normTitle(g.title)) : String(before[k]) !== String(g[k] ?? ""));
   const lch = linkOf(g) ? changed.filter(k => LFIELDS.includes(k)) : [];
@@ -167,30 +170,57 @@ function saveGigPart(id) {
 const PFIELDS = ["title", "clientId", "pay", "terms", "start", "end", "loadIn", "call", "venueId", "roomId", "act", "lineupId", "notes"];
 const PNAME = { title: "name", clientId: "client", pay: "pay", terms: "payment terms", start: "start time", end: "end time", loadIn: "load-in", call: "call time", venueId: "venue", roomId: "room", act: "who's playing", lineupId: "lineup", notes: "notes" };
 let PROP = null;
+// ---- Several gigs are about to get the same thing written over them (Christopher, Dec 25) ----
+// One place for the words: what changes, on how many gigs, and what's left alone. Picky says them; where he's switched off
+// (Options, or anywhere but the app as it ships) the same words are there as a plain line.
+const MONEYF = ["pay", "act", "lineupId"];   // what a gig pays and who played it: never passed down to a gig that's done (keepsOwn)
+const pickyOn = () => !D.settings.pickyOff && !document.documentElement.classList.contains("v-notips");
+const manySay = (html, mood = "think") => pickyOn() ? pickySays(html, mood) : `<p class="hint" style="margin:0 4px;font-size:14px">${html}</p>`;
+// fields = what changes, gs = the gigs it's offered to, names = what each field is called, what(n) = "4 other gigs called …",
+// lock(g, k) = that gig has its own k, lead = how the sentence starts. Returns the sentence and how many of the gigs really get something written.
+function manyWords(fields, gs, names, what, lock = () => false, lead = "You're changing") {
+  const n = gs.length, list = listTxt([...new Set(fields.map(k => names[k]))]), hit = gs.filter(g => fields.some(k => !keepsOwn(g, k) && !lock(g, k))).length;
+  const kp = fields.includes("pay") ? gs.filter(g => keepsOwn(g, "pay")).length : 0, ka = fields.some(k => k === "act" || k === "lineupId") ? gs.filter(g => keepsOwn(g, "act")).length : 0;
+  const ex = [kp && `${kp} already played or paid keep${kp === 1 ? "s its" : " their"} pay`, ka && `${ka} already played keep${ka === 1 ? "s" : ""} who played`].filter(Boolean).join(", and ");
+  return { hit, kept: kp || ka, html: hit ? `${lead} the <b>${esc(list)}</b> for ${hit < n ? `${hit} of the` : n === 1 ? "the" : "all"} ${what(n)}.${ex ? `${hit < n ? " " : " Except: "}${ex}.` : ""} Locked fields won't be changed.` : `Nothing changes on the ${what(n)}: ${ex || "each has its own, locked"}.` };
+}
+// The app's own question (ask, ui/sheets.js) with those words in it: same box, same buttons, a tap outside is No.
+function manyAsk(title, html, opts = {}) {
+  return askLine = askLine.then(() => { const p = askShow(title, "", opts), h = $("#ask h2"); if (h) h.insertAdjacentHTML("afterend", `<div class="manys" style="--surf:var(--field);--sh:none;margin:10px 0 2px">${manySay(html)}</div>`); return p; });
+}
+// Before a change made in one place passes down to gigs (a lineup, a split rule, a client's terms): what changes, on how
+// many gigs, and what's left alone. `lines` = the sentences, one per line. No gigs = no question.
+const passAsk = (n, what, lines, yes) => !n ? Promise.resolve(true) : ask(`This changes ${what}`, lines.filter(Boolean).join("\n"), { yes: yes || (n === 1 ? "Change it" : "Change them") });
+const propWhat = t => n => `${plural(n, "other gig")} called “${esc(t)}”`;
 function propAsk() {
-  const g = gig(PROP.from), n = PROP.ids.length, what = [...new Set(PROP.fields.map(k => PNAME[k]))];
+  const g = gig(PROP.from), gs = PROP.ids.map(gig).filter(Boolean), n = PROP.ids.length, what = [...new Set(PROP.fields.map(k => PNAME[k]))], w = manyWords(PROP.fields, gs, PNAME, propWhat(g.title), undefined, "The button below changes");
   const list = what.length > 2 ? what.slice(0, -1).join(", ") + " and " + what.at(-1) : what.join(" and ");
   return shead("Change the others too?", `<button class="back" onclick="closeSheet();toast('Saved: only this gig')">Skip</button>`) +
     `<p style="margin:0 4px 14px">You changed the <b>${esc(list)}</b>. There ${n === 1 ? "is" : "are"} <b>${n} other gig${n === 1 ? "" : "s"}</b> called “${esc(g.title)}”.</p>
     <button class="btn" style="width:100%" onclick="closeSheet();toast('Saved: only this gig')">Only this gig</button>
-    <button class="btn2" style="width:100%;margin-top:10px" onclick="propApply(PROP.ids)">All ${n} gig${n === 1 ? "" : "s"} called “${esc(g.title)}”</button>
-    <button class="btn2" style="width:100%;margin-top:10px" onclick="openSheet(propPick())">Pick which…</button>`;
+    <div id="prop_say" style="margin:14px 0 10px">${manySay(w.html + (w.kept ? " To change one of those too, tap <b>Pick which…</b>" : ""))}</div>` +
+    (w.hit ? `<button class="btn2" id="prop_all" style="width:100%" onclick="propApply(PROP.ids)">${w.hit === n ? `All ${n} gig${n === 1 ? "" : "s"} called “${esc(g.title)}”` : `Change ${w.hit} of the ${n}`}</button>` : "") +
+    `<button class="btn2" style="width:100%;margin-top:10px" onclick="openSheet(propPick())">Pick which…</button>`;
 }
 function propPick() {
-  const t = today(), gs = PROP.ids.map(gig).filter(Boolean);
+  const t = today(), gs = PROP.ids.map(gig).filter(Boolean), money = PROP.fields.some(k => MONEYF.includes(k)), list = listTxt([...new Set(PROP.fields.map(k => PNAME[k]))]);
+  // Ticked to start with: the ones "All" would change (still to come; for the pay, not paid either). Ticking any other is your call.
+  const ok = x => x.date >= t && !PROP.fields.some(k => keepsOwn(x, k));
   return shead("Pick which gigs", `<button class="back" onclick="openSheet(propAsk())">Back</button>`) +
-    `<div class="chips" style="margin:0 0 10px"><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=i.dataset.d>='${t}')">Upcoming only</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=true)">All</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=false)">None</button></div>
-    <div class="card">${gs.map(x => `<label class="check"><input type="checkbox" class="ppick" value="${x.id}" data-d="${x.date}" ${x.date >= t ? "checked" : ""}>${cal(x.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(x)}${esc(x.title)}${vis(x) ? "" : ` <span class="t2">(far ahead, hidden)</span>`}</div><div class="t2">${stHTML(status(x))}</div></div>${pill(takeHome(x), gigTier(takeHome(x)))}</label>`).join("")}</div>
-    <button class="btn sbtn" data-nokeep onclick="propApply([...document.querySelectorAll('.ppick:checked')].map(i=>i.value))">Change the picked gigs</button>`;
+    `<div style="margin:0 0 12px">${manySay(`You're changing the <b>${esc(list)}</b> on every gig you tick.${money ? " One that's already played or paid changes too if you tick it: a paid gig can end up owing the difference." : ""}`)}</div>
+    <div class="chips" style="margin:0 0 10px"><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=!!i.dataset.ok)">Upcoming only</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=true)">All</button><button class="chip" onclick="document.querySelectorAll('.ppick').forEach(i=>i.checked=false)">None</button></div>
+    <div class="card">${gs.map(x => `<label class="check"><input type="checkbox" class="ppick" value="${x.id}" data-d="${x.date}" ${ok(x) ? 'data-ok="1" checked' : ""}>${cal(x.date)}<div class="grow" style="min-width:0"><div class="t1 ell">${gno(x)}${esc(x.title)}${vis(x) ? "" : ` <span class="t2">(far ahead, hidden)</span>`}</div><div class="t2">${stHTML(status(x))}</div></div>${pill(takeHome(x), gigTier(takeHome(x)))}</label>`).join("")}</div>
+    <button class="btn sbtn" data-nokeep onclick="propApply([...document.querySelectorAll('.ppick:checked')].map(i=>i.value),1)">Change the picked gigs</button>`;
 }
-function propApply(ids) {
+// picked = ticked by hand in "Pick which…": everything is written. Otherwise ("All") a gig that's played or paid keeps its money (keepsOwn).
+function propApply(ids, picked) {
   const src = gig(PROP.from); let n = 0;
   ids.forEach(xid => {
-    const x = gig(xid); if (!x) return;
-    PROP.fields.forEach(k => { if (src[k] == null || src[k] === "") delete x[k]; else x[k] = src[k]; });
-    if (PROP.fields.includes("roomId") || PROP.fields.includes("venueId")) x.roomId = x.venueId === src.venueId ? src.roomId || "" : "";
-    if (x.invoice && x.invoice.sentAt && PROP.fields.includes("terms")) x.invoice.terms = termsOf(x);
-    if ((PROP.fields.includes("pay") || PROP.fields.includes("act") || PROP.fields.includes("lineupId")) && (!(x.payouts || []).length || x.payouts.every(p => p.rule))) x.payouts = rulePayouts(x) || [];
+    const x = gig(xid); if (!x) return; const was = MONEYF.map(k => x[k] ?? "").join("|"), f = PROP.fields.filter(k => picked || !keepsOwn(x, k)); if (!f.length) return;
+    f.forEach(k => { if (src[k] == null || src[k] === "") delete x[k]; else x[k] = src[k]; });
+    if (f.includes("roomId") || f.includes("venueId")) x.roomId = x.venueId === src.venueId ? src.roomId || "" : "";
+    if (x.invoice && x.invoice.sentAt && f.includes("terms")) x.invoice.terms = termsOf(x);
+    if (MONEYF.map(k => x[k] ?? "").join("|") !== was) resplit(x);
     if (x.status === "paid" && paidTotal(x) < (+x.pay || 0)) x.status = x.invoice && x.invoice.sentAt ? "invoiced" : "booked";
     n++;
   });

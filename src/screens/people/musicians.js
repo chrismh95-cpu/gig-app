@@ -11,7 +11,7 @@ VIEWS.musician = id => {
    ${prow("Phone", m.phone ? esc(m.phone) : ph("Add a phone"), `musEdit('${id}','phone')`)}
    ${prow("Email", m.email ? esc(m.email) : ph("Add an email"), `musEdit('${id}','email')`)}
    ${prow("Notes", m.note ? esc(m.note) : ph("Reads charts, has a van…"), `musEdit('${id}','note')`)}</div>
-   ${m.phone || m.email ? `<div class="btns" style="margin-top:12px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${esc(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
+   ${m.phone || m.email ? `<div class="btns" style="margin-top:12px">${m.phone ? `<a class="btn2" href="tel:${esc(m.phone)}">${ICON.phone} Call</a><a class="btn2" href="${smsHref(m.phone, "")}">${ICON.msg} Text</a>` : ""}${m.email ? `<a class="btn2" href="mailto:${encodeURIComponent(m.email)}">${ICON.mail} Email</a>` : ""}</div>` : ""}</div>`;
   if (bs.length) h += sec("Bands", "", "", "mu_bands") + `<div class="card">${capList("mb:" + id, bs.map(b => `<button class="row" onclick="go('band','${b.id}')"><div class="grow t1">${esc(b.name)}</div><span class="t2">${b.lineups.some(l => l.members.includes(id)) ? "Starting" : "Backup"}</span>${ICON.chev}</button>`))}</div>`;
   if (!m.me) h += `<button class="btn2 danger" style="width:100%;margin-top:20px" onclick="delMusician('${id}')">Delete musician</button>`;
   return h;
@@ -68,7 +68,12 @@ function saveMusician(id) {
   closeSheet(); save();
 }
 async function delMusician(id) {
-  if (!await ask("Delete this musician?", "They come out of every lineup and backup list.", { yes: "Delete", danger: true })) return;
+  const m = mus(id), t = today(), cut = b => ({ ...b, lineups: b.lineups.map(l => ({ ...l, members: l.members.filter(x => x !== id) })) });
+  // Gigs still to come follow their lineup, so they change (counted, and said). Played gigs they were on keep every row, their name included.
+  const up = splitMoves(D.bands.map(cut), id).length, on = g => { const b = band(g.act), lu = b && (b.lineups.find(l => l.id === g.lineupId) || b.lineups[0]); return !!lu && lu.members.includes(id) || (g.payouts || []).some(p => p.rule && p.name === m.name); };
+  const pl = D.gigs.filter(g => g.date < t && g.status !== "cancelled" && follows(g) && on(g));
+  if (!await ask("Delete this musician?", ["They come out of every lineup and backup list.", up ? `This changes ${plural(up, "upcoming gig")}: ${up === 1 ? "its" : "their"} split follows the lineup without ${m.name}.` : "", keepsLine(pl.length, "what everyone was paid")].filter(Boolean).join("\n"), { yes: "Delete", danger: true })) return;
+  pl.forEach(ownSplit);
   D.musicians = D.musicians.filter(m => m.id !== id);
   D.bands.forEach(b => { b.lineups.forEach(l => l.members = l.members.filter(x => x !== id)); b.backups.forEach(x => x.ids = x.ids.filter(y => y !== id)); });
   closeSheet(); save(); back();

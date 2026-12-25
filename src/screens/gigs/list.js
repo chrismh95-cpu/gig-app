@@ -158,11 +158,15 @@ function selBar(cls = "") {
 }
 async function selPaid() {
   const due = [...SEL.ids].map(gig).filter(g => selBal(g) > 0), sum = due.reduce((a, g) => a + selBal(g), 0);
-  if (due.length > 1 && !await ask(`Mark ${due.length} gigs paid?`, `${money(sum)} in all, recorded with today's date.`, { yes: `Mark ${due.length} paid` })) return;
+  // Several at once: Picky says what's about to be written on them, and what's left alone.
+  const all = SEL.ids.size, rest = all - due.length;
+  if (due.length > 1 && !await manyAsk(`Mark ${due.length} gigs paid?`, `You're marking ${rest ? `${due.length} of the ${all}` : `all ${all}`} selected gigs paid: <b>${money(sum)}</b> in all, recorded with today's date.${rest ? ` ${rest} already paid or cancelled won't change.` : ""}`, { yes: `Mark ${due.length} paid` })) return;
   let n = 0; SEL.ids.forEach(id => { const g = gig(id), bal = Math.max(0, (+g.pay || 0) - paidTotal(g)); if (bal && g.status !== "cancelled") { g.payments = g.payments || []; g.payments.push({ amount: bal, method: "Other", date: today(), note: "Marked paid" }); g.status = "paid"; n++; } });
   SEL.for = ""; save(); toast(n ? `Marked ${n} gig${n === 1 ? "" : "s"} paid` : "Those were already paid");
 }
-function selInvoiced() {
+async function selInvoiced() {
+  const todo = [...SEL.ids].map(gig).filter(g => g && !(g.invoice && g.invoice.sentAt) && ["booked", "invoiced"].includes(g.status)), all = SEL.ids.size, rest = all - todo.length;
+  if (todo.length > 1 && !await manyAsk(`Mark ${todo.length} gigs invoiced?`, `You're marking ${rest ? `${todo.length} of the ${all}` : `all ${all}`} selected gigs as invoiced, dated the day of the gig (today for one still to come).${rest ? ` ${rest} already invoiced, paid or not booked won't change.` : ""}`, { yes: `Mark ${todo.length} invoiced` })) return;
   let n = 0; SEL.ids.forEach(id => { const g = gig(id); if (!(g.invoice && g.invoice.sentAt) && ["booked", "invoiced"].includes(g.status)) { g.invoice = { ...(g.invoice || {}), sentAt: g.date < today() ? g.date : today(), terms: termsOf(g), manual: true }; g.status = "invoiced"; n++; } });
   SEL.for = ""; save(); toast(n ? `Marked ${n} invoiced` : "Nothing to mark (already invoiced or paid)");
 }
@@ -170,11 +174,15 @@ async function selLink() {
   const gs = [...SEL.ids].map(gig).filter(Boolean), have = [...new Set(gs.map(g => g.linkId).filter(Boolean))], free = gs.filter(g => !g.linkId);
   if (!free.length) return toast("Those are already linked");
   if (have.length > 1) return toast("Those belong to different links. Pick gigs from one, or unlinked ones");
-  if (have.length) { const l = link(have[0]); if (!await ask(`Add ${free.length} gig${free.length === 1 ? "" : "s"} to “${l.name}”?`, "They take on its client, venue, pay and hours.", { yes: "Add" })) return; free.forEach(g => joinLink(g, l)); }
+  if (have.length) {
+    const l = link(have[0]), n = free.length, kp = free.filter(g => keepsOwn(g, "pay")).length, ka = free.filter(g => keepsOwn(g, "act")).length;
+    if (!await manyAsk(`Add ${plural(n, "gig")} to “${l.name}”?`, `You're adding ${n === 1 ? "the selected gig" : `all ${n} selected gigs`} to “${esc(l.name)}”. ${n === 1 ? "It takes" : "They take"} on its name, client, venue, hours, pay and who's playing.${kp ? ` Except: ${kp} already played or paid keep${kp === 1 ? "s its" : " their"} pay${ka ? `, and ${ka} already played keep${ka === 1 ? "s" : ""} who played` : ""}.` : ""}`, { yes: "Add" })) return;
+    free.forEach(g => joinLink(g, l));
+  }
   else { if (free.length < 2) return toast("Pick two or more gigs to link"); free.sort((a, b) => b.date.localeCompare(a.date)); makeLink(free, free[0].title); }
   SEL.for = ""; save(); toast(`Linked ${free.length} gig${free.length === 1 ? "" : "s"}`);
 }
 function selStatus() {
-  pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<p class="hint" style="margin:0 4px 10px">For the ${SEL.ids.size} gig${SEL.ids.size === 1 ? "" : "s"} you picked.</p><div class="card">${[["inquiry", "Inquiry"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
+  pushSheet(shead("Set status", `<button class="back" onclick="closeTop()">Cancel</button>`) + `<div style="margin:0 0 12px">${manySay(`You're changing the status of ${SEL.ids.size === 1 ? "the selected gig" : `all ${SEL.ids.size} selected gigs`}. <b>Inquiry</b> and <b>Cancelled</b> change every one, paid ones too. <b>Booked</b> leaves invoiced and paid gigs as they are.`)}</div><div class="card">${[["inquiry", "Inquiry"], ["booked", "Booked"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button class="row" onclick="selSetStatus('${k}')"><div class="grow t1">${l}</div>${ICON.chev}</button>`).join("")}</div>`);
 }
 function selSetStatus(st) { SEL.ids.forEach(id => { const g = gig(id); if (st === "booked" && ["invoiced", "paid"].includes(g.status)) return; g.status = st; }); const n = SEL.ids.size; SEL.for = ""; closeSheet(); save(); toast(`Set ${n} to ${st[0].toUpperCase() + st.slice(1)}`); }

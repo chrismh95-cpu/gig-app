@@ -12,7 +12,7 @@ function linkPick(gid) {
   const g = gig(gid), k = normTitle(g.title), sibs = D.gigs.filter(x => x.id !== gid && !x.linkId && x.status !== "cancelled" && normTitle(x.title) === k && (!g.clientId || !x.clientId || x.clientId === g.clientId));
   pushSheet(shead("Link this gig") + `<p class="hint" style="margin:0 4px 10px">Linked gigs are the same gig over and over. Edit them in one place and changes apply everywhere, or change just one.</p>` +
     (sibs.length ? `<button class="btn" style="width:100%" onclick="linkNew('${gid}',1)">Link with the ${sibs.length} other “${esc(g.title)}” gig${sibs.length === 1 ? "" : "s"}</button>` : "") +
-    (D.links.length ? `<div class="kicker" style="margin:14px 6px 6px">Or join</div><div class="card">${D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<button class="row" onclick="linkJoin('${gid}','${l.id}')"><div class="grow"><div class="t1 ell">${esc(l.name)}</div><div class="t2">${linked(l.id).length} gigs</div></div>${ICON.chev}</button>`).join("")}</div><p class="hint" style="margin:8px 4px 0">Joining gives this gig that link's client, venue, pay and hours.</p>` : "") +
+    (D.links.length ? `<div class="kicker" style="margin:14px 6px 6px">Or join</div><div class="card">${D.links.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<button class="row" onclick="linkJoin('${gid}','${l.id}')"><div class="grow"><div class="t1 ell">${esc(l.name)}</div><div class="t2">${linked(l.id).length} gigs</div></div>${ICON.chev}</button>`).join("")}</div><p class="hint" style="margin:8px 4px 0">${keepsOwn(g, "pay") ? `Joining gives this gig that link's name, client, venue and hours. Its pay${keepsOwn(g, "act") ? " and who played stay" : " stays"} as ${keepsOwn(g, "act") ? "they are" : "it is"}: it's already ${g.date < today() ? "played" : "paid"}.` : "Joining gives this gig that link's client, venue, pay and hours."}</p>` : "") +
     `<button class="btn2" style="width:100%;margin-top:12px" onclick="linkNew('${gid}',0)">Start a new link with just this gig</button>`);
 }
 function linkNew(gid, withSibs) {
@@ -37,18 +37,24 @@ function linkAsk() {
     <button class="btn2" style="width:100%;margin-top:10px" onclick="linkCut()">Unlink this gig</button>`;
 }
 function linkOnly() { LK = null; closeSheet(); toast("Saved: only this gig"); }   // the lock was set when you saved
+// What a gig has locked for itself (changed on that gig alone): a change to all of them skips it.
+const lkOwn = (g, k) => !!(g.locks && g.locks[k]);
+const linkWhat = (l, past, where = "", one = "gig") => n => `${plural(n, one)} linked as “${esc(l.name)}”${where}${past ? ", past and upcoming" : ""}`;
 async function linkAll() {
   const g = gig(LK.gid), l = linkOf(g), n = linked(l.id).length, list = listTxt([...new Set(LK.fields.map(k => LNAME[k]))]), r = ruleOf(l, g);
   const inRule = r && LK.fields.some(k => r.set[k] != null && r.set[k] !== "");
-  if (!await ask(`Change the ${list} on ${inRule ? `the “${r.name}” gigs` : `all ${n} gigs`}?`, `Everything linked as “${l.name}”, past and upcoming. Gigs you changed on their own keep theirs.`, { yes: inRule ? "Change them" : `Change all ${n}` })) return;
+  // The gigs each changed detail would reach (a busy-season detail only goes to that season's gigs), this one left out: it already has it.
+  const reach = k => linked(l.id).filter(x => x !== g && (k === "title" || !(r && r.set[k] != null && r.set[k] !== "") || ruleOf(l, x) === r)), gs = [...new Set(LK.fields.flatMap(reach))];
+  const w = manyWords(LK.fields, gs, LNAME, linkWhat(l, LK.fields.some(k => !MONEYF.includes(k)), "", "other gig"), lkOwn);
+  if (w.hit && !await manyAsk(`Change the ${list} on ${inRule ? `the “${r.name}” gigs` : `all ${n} gigs`}?`, w.html, { yes: inRule ? "Change them" : `Change all ${n}` })) return;
   LK.fields.forEach(k => {
     delete g.locks[k]; const v = g[k] ?? "";
-    if (k === "title") { l.name = v; linkPush(l, [k]); }
-    else if (r && r.set[k] != null && r.set[k] !== "") { r.set[k] = v; linkPush(l, [k], x => ruleOf(l, x) === r); }
-    else { l.d[k] = v; linkPush(l, [k]); }
+    if (k === "title") { l.name = v; linkPass(l, [k]); }
+    else if (r && r.set[k] != null && r.set[k] !== "") { r.set[k] = v; linkPass(l, [k], x => ruleOf(l, x) === r); }
+    else { l.d[k] = v; linkPass(l, [k]); }
   });
   if (!Object.keys(g.locks).length) delete g.locks;
-  LK = null; closeSheet(); save(); toast("Changed the linked gigs");
+  LK = null; closeSheet(); save(); toast(w.hit ? "Changed the linked gigs" : "Saved for the link. No other gig changed");
 }
 function linkCut() { const g = gig(LK.gid); delete g.linkId; delete g.locks; LK = null; closeSheet(); save(); toast("Unlinked: this gig is on its own now"); }
 // --- the link itself: defaults, busy-season rules, notes, tips
@@ -56,7 +62,7 @@ function linkSheet(id) {
   const l = link(id); if (!l) return; const n = linked(id).length, d = l.d, acts = [["solo", "Solo"], ...D.bands.map(b => [b.id, b.name])];
   const by = (a, b) => a.name.localeCompare(b.name);
   const row = (r, kind) => `<button class="row" onclick="linkFirst('${id}',()=>linkRule('${id}','${r.id}','${kind}'))"><div class="grow"><div class="t1">${esc(r.name)}</div><div class="t2">${esc(monthsTxt(r.months))} · ${esc(kind === "tip" ? money(r.amount) + " in tips" : ruleWhat(r))}</div></div>${ICON.chev}</button>`;
-  pushSheet(shead("Linked gigs") + `<p class="hint" style="margin:0 4px">What you save here changes all ${n} gig${n === 1 ? "" : "s"}, past and upcoming, except anything you changed on one gig by itself (${ICON.lock}). Who wins: your usual → the client → linked → the gig.</p>` +
+  pushSheet(shead("Linked gigs") + `<p class="hint" style="margin:0 4px">What you save here changes all ${n} gig${n === 1 ? "" : "s"}, past and upcoming, except anything you changed on one gig by itself (${ICON.lock}). The pay and who's playing only change on gigs still to come: one that's played or paid keeps its own. Who wins: your usual → the client → linked → the gig.</p>` +
     field("Name", input("lk_name", l.name)) +
     `<div class="f2">${field("Client", select("lk_clientId", [["", "No client"], ...D.clients.slice().sort(by).map(c => [c.id, c.name])], d.clientId))}${field("Venue", select("lk_venueId", [["", "No venue"], ...D.venues.slice().sort(by).map(v => [v.id, v.name])], d.venueId))}</div>` +
     `<div class="f2">${field("Who's playing", select("lk_act", acts, d.act))}${field("Gig pays", moneyIn("lk_pay", d.pay))}</div>` +
@@ -74,15 +80,17 @@ function linkSheet(id) {
 // Off to a rule or the list of gigs: what you changed here is saved first.
 async function linkFirst(id, then) { if (typedIn(topLayer())) { await linkSave(id); if ($("#lk_name")) return; } then(); }
 async function linkSave(id) {
-  const l = link(id), d = l.d, name = val("lk_name"), n = linked(id).length; if (!name) return toast("Add a name");
+  const l = link(id), d = l.d, name = val("lk_name"), gs = linked(id), n = gs.length; if (!name) return toast("Add a name");
   const nv = { clientId: val("lk_clientId"), venueId: val("lk_venueId"), act: val("lk_act"), pay: num(val("lk_pay")) || 0, start: val("lk_start"), end: val("lk_end") };
   const ch = Object.keys(nv).filter(k => String(d[k] ?? "") !== String(nv[k])); if (name !== l.name && name !== nameCase(l.name)) ch.push("title");
-  if (ch.length && n > 1 && !await ask(`Change the ${listTxt(ch.map(k => LNAME[k]))} on all ${n} linked gigs?`, "Past and upcoming. Gigs you changed on their own keep theirs.", { yes: `Change all ${n}` })) return;
+  // Payment terms aren't written onto gigs: gigs without their own simply follow the link's. Still a change to all of them, so it's in the question.
+  const tv = val("lk_terms"), tch = String(d.terms ?? "") !== tv, w = manyWords(tch ? [...ch, "terms"] : ch, gs, { ...LNAME, terms: "payment terms" }, linkWhat(l, tch || ch.some(k => !MONEYF.includes(k))), (g, k) => k === "terms" ? lockedTerms(g) : lkOwn(g, k));
+  if ((ch.length || tch) && n > 1 && w.hit && !await manyAsk(`Change the ${listTxt([...ch, ...(tch ? ["terms"] : [])].map(k => k === "terms" ? "payment terms" : LNAME[k]))} on all ${n} linked gigs?`, w.html, { yes: `Change all ${n}` })) return;
   if (ch.includes("venueId")) d.roomId = ""; if (ch.includes("act")) d.lineupId = "";
   Object.assign(d, nv); if (ch.includes("title")) l.name = name;
-  const tv = val("lk_terms"); if (tv === "") delete d.terms; else d.terms = +tv;
+  if (tv === "") delete d.terms; else d.terms = +tv;
   l.notes = val("lk_notes"); l.tipFloor = num(val("lk_tip")) || 0;
-  linkPush(l, ch); closeSheet(); save(); toast(ch.length ? `Changed ${n} linked gig${n === 1 ? "" : "s"}` : "Saved");
+  linkPass(l, ch); closeSheet(); save(); toast(ch.length || tch ? w.hit ? `Changed ${w.hit} linked gig${w.hit === 1 ? "" : "s"}` : "Saved for the link. No gig changed" : "Saved");
 }
 async function linkDel(id) { const n = linked(id).length; if (!await ask(`Unlink all ${n} gigs?`, "They keep their details; they just stop changing together.", { yes: "Unlink", danger: true })) return; D.gigs.forEach(g => { if (g.linkId === id) { delete g.linkId; delete g.locks; } }); D.links = D.links.filter(l => l.id !== id); if (ui.gf.link === id) { ui.gf.link = ""; ui.gf.sub = ""; } closeSheet(); save(); toast("Unlinked"); }
 function linkNotes(id) {
@@ -105,7 +113,12 @@ function linkRule(lid, rid, kind) {
     <button class="btn sbtn" onclick="linkRuleSave()">Save rule</button>` +
     (rid ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="linkRuleDel()">Delete this rule</button>` : ""));
 }
-function linkRuleSave() {
+// Saving or deleting a busy-season rule writes its pay, hours or band onto that season's gigs: asked first, in Picky's words.
+function linkRuleAsk(l, fields, months, title) {
+  const gs = linked(l.id).filter(g => months.includes(+g.date.slice(5, 7))), w = manyWords(fields, gs, LNAME, linkWhat(l, fields.some(k => !MONEYF.includes(k)), ` in ${monthsTxt(months)}`), lkOwn);
+  return w.hit ? manyAsk(title(listTxt([...new Set(fields.map(k => LNAME[k]))]), gs.length), w.html, { yes: gs.length === 1 ? "Change it" : "Change them" }) : Promise.resolve(true);
+}
+async function linkRuleSave() {
   const { lid, rid, kind } = LR, l = link(lid), name = val("lr_name"), months = [...LR.months].sort((a, b) => a - b);
   const err = m => { const e = $("#lr_err"); e.textContent = m; e.style.display = "block"; e.scrollIntoView({ block: "center" }); };
   if (!name) return err("Give it a name, like Summer."); if (!months.length) return err("Pick at least one month.");
@@ -120,15 +133,21 @@ function linkRuleSave() {
     const clash = l.rules.find(x => x.id !== rid && x.months.some(m => months.includes(m)) && Object.keys(x.set).some(k => k in set));
     if (clash) return err(`“${clash.name}” already sets the ${LNAME[Object.keys(clash.set).find(k => k in set)]} for ${MON[clash.months.find(m => months.includes(m)) - 1]}. Two rules can't set the same thing in the same month.`);
     let r = l.rules.find(x => x.id === rid); const oldM = r ? r.months : [], oldK = r ? Object.keys(r.set) : [];
+    const tm = [...new Set([...oldM, ...months])].sort((a, b) => a - b), fields = [...new Set([...oldK, ...Object.keys(set)])];
+    if (!await linkRuleAsk(l, fields, tm, (list, n) => `Change the ${list} on ${plural(n, "linked gig")}?`)) return;
     if (!r) { r = { id: "r_" + uid() }; l.rules.push(r); }
     Object.assign(r, { name, months, set });
-    const tm = new Set([...oldM, ...months]); linkPush(l, [...new Set([...oldK, ...Object.keys(set)])], g => tm.has(+g.date.slice(5, 7)));
+    linkPass(l, fields, g => tm.includes(+g.date.slice(5, 7)));
   }
   LR = null; closeSheet(); save(); linkSheet(lid); toast("Rule saved");
 }
-function linkRuleDel() {
+async function linkRuleDel() {
   const { lid, rid, kind } = LR, l = link(lid);
   if (kind === "tip") l.tipRules = l.tipRules.filter(x => x.id !== rid);
-  else { const r = l.rules.find(x => x.id === rid); l.rules = l.rules.filter(x => x.id !== rid); if (r) linkPush(l, Object.keys(r.set), g => r.months.includes(+g.date.slice(5, 7))); if (ui.gf.sub === rid) ui.gf.sub = ""; }
+  else {
+    const r = l.rules.find(x => x.id === rid);
+    if (r && !await linkRuleAsk(l, Object.keys(r.set), r.months, (list, n) => `Put the ${list} back on ${plural(n, "linked gig")}?`)) return;
+    l.rules = l.rules.filter(x => x.id !== rid); if (r) linkPass(l, Object.keys(r.set), g => r.months.includes(+g.date.slice(5, 7))); if (ui.gf.sub === rid) ui.gf.sub = "";
+  }
   LR = null; closeSheet(); save(); linkSheet(lid); toast("Rule deleted");
 }

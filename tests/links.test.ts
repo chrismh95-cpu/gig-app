@@ -32,7 +32,7 @@ describe("linking", () => {
     expect(d.gigs.map(g => g.status)).toEqual(["booked", "invoiced"]);
   });
   test("a gig that joins a link takes on its details", () => {
-    const d = setup({ gigs: [...three(), gigOf({ id: "new", title: "x", pay: 1, start: "10:00", locks: { pay: true } })] });
+    const d = setup({ gigs: [...three(), gigOf({ id: "new", title: "x", pay: 1, start: "10:00", date: "2027-01-09", locks: { pay: true } })] });   // one still to come (a played gig keeps its pay: tests/local.test.ts)
     const l = makeLink(d.gigs.slice(0, 3), "Sat"); joinLink(d.gigs[3], l);
     expect(d.gigs[3]).toMatchObject({ linkId: l.id, title: "Sat", pay: 300, start: "20:00" }); expect(d.gigs[3].locks).toBeUndefined();
   });

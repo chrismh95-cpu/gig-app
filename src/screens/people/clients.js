@@ -56,7 +56,11 @@ VIEWS.client = id => {
   return h;
 };
 // Auto invoice on: every past unpaid gig of theirs is "awaiting payment" (autoInvoice() does it on save). Off: those go back to "not invoiced".
-function setAutoInv(cid, on) {
+// Either way it changes gigs they've already played, so it asks first, with the count (autoInvAsk). No gigs to change = no question.
+const autoInvGigs = (cid, on) => { const t = today(); return D.gigs.filter(g => g.clientId === cid && (on ? g.status === "booked" && g.date < t && !(g.invoice && g.invoice.sentAt) : g.status === "invoiced" && g.invoice && g.invoice.auto)).length; };
+const autoInvAsk = (cid, on) => { const n = autoInvGigs(cid, on); return passAsk(n, plural(n, "played gig"), [on ? `${n === 1 ? "It's" : "They're"} marked as awaiting payment, as if invoiced the day of the gig.` : `${n === 1 ? "It goes" : "They go"} back to not invoiced.`, on ? "Gigs that are paid or already invoiced don't change." : "Gigs you invoiced yourself, and paid ones, don't change."]); };
+async function setAutoInv(cid, on) {
+  if (!await autoInvAsk(cid, on)) { const e = $(`#app [onchange^="setAutoInv('${cid}'"]`); if (e) e.checked = !on; return; }
   const c = client(cid); c.autoInvoice = on;
   if (!on) D.gigs.forEach(g => { if (g.clientId === cid && g.invoice && g.invoice.auto && g.status === "invoiced") { delete g.invoice.sentAt; delete g.invoice.auto; g.status = "booked"; } });
   save(); const n = D.gigs.filter(g => g.clientId === cid && g.invoice && g.invoice.auto && g.status === "invoiced").length;
@@ -86,8 +90,9 @@ function clientForm(id) {
     `<button class="btn sbtn" onclick="saveClient(${id ? `'${id}'` : "null"})">${id ? "Save" : "Add client"}</button>` +
     (id ? `<button class="btn2 danger" style="width:100%;margin-top:10px" onclick="delClient('${id}')">Delete client</button>` : ""));
 }
-function saveClient(id) {
+async function saveClient(id) {
   const name = val("c_name"); if (!name) return toast("Add a name");
+  if (id && $("#c_auto").checked !== !!client(id).autoInvoice && !await autoInvAsk(id, $("#c_auto").checked)) return;
   const c = id ? client(id) : { id: "c_" + uid(), contacts: [] };
   const was = c.autoInvoice, no = leadSet(c, val("c_lead"), val("c_lead_name")); if (no) return toast(no);
   Object.assign(c, { name, kind: val("c_kind"), diamond: $("#c_dia").checked, autoInvoice: $("#c_auto").checked, notes: val("c_notes") });
@@ -109,8 +114,15 @@ function clientEdit(id, part) {
   }[part];
   pushSheet(shead(P[0]) + P[1]() + `<button class="btn sbtn" onclick="clientSavePart('${id}')">Save</button>`);
 }
-function clientSavePart(id) {
+// Changing a client's payment terms changes when their unpaid gigs are due (the ones without terms of their own): asked first, with the count.
+function termsAsk(c, tv) {
+  const days = v => v == null || v === "" ? +D.settings.terms || 0 : +v, a = days(c.terms), b = days(tv);
+  const n = a === b ? 0 : D.gigs.filter(g => g.clientId === c.id && !["paid", "cancelled"].includes(g.status) && !lockedTerms(g) && inhTerms(g).level !== "link" && !(g.invoice && g.invoice.sentAt && !g.invoice.auto && !g.invoice.manual)).length;
+  return passAsk(n, `when ${plural(n, "gig")} ${n === 1 ? "is" : "are"} due`, [`${n === 1 ? "An unpaid gig" : "Unpaid gigs"} with ${c.name} ${n === 1 ? "goes" : "go"} from due ${termsTxt(a)} to due ${termsTxt(b)}.`, "Invoices already sent keep the terms printed on them. Gigs with their own terms (locked) don't change."]);
+}
+async function clientSavePart(id) {
   const c = client(id), has = k => !!document.getElementById(k);
+  if (has("c_terms") && !await termsAsk(c, val("c_terms"))) return;
   if (has("c_name")) { const n = val("c_name"); if (!n) return toast("Add a name"); c.name = n; }
   if (has("c_notes")) c.notes = val("c_notes");
   if (has("c_kind")) c.kind = val("c_kind");

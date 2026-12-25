@@ -8,7 +8,7 @@ function payoutForm(id) {
     <datalist id="mlist">${D.musicians.filter(m => !m.me).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist>
     <div id="po_lines" style="margin-top:10px"></div>
     <div class="btns" style="margin-top:6px"><button class="btn2 sm" onclick="poRead();PO.lines.push({name:'',v:''});poLines()">+ Add someone</button>${band(g.act) ? `<button class="btn2 sm" onclick="poRules()">Use ${esc(band(g.act).name)}'s split</button>` : lu ? `<button class="btn2 sm" onclick="poSplit()">Split evenly with ${esc(lu.name)}</button>` : ""}</div>
-    ${band(g.act) && !g.cx ? `<p class="hint" style="margin:10px 4px 0">${ICON.lock} ${g.splitLock ? `Locked: this gig has its own split. Tap <b>Use ${esc(band(g.act).name)}'s split</b> and Save to follow the band again.` : `Follows ${esc(band(g.act).name)}'s split. Save a different one and it's locked to this gig.`}</p>` : ""}
+    ${band(g.act) && !g.cx ? `<p class="hint" style="margin:10px 4px 0">${ICON.lock} ${g.splitLock ? `Locked: this gig has its own split. Tap <b>Use ${esc(band(g.act).name)}'s split</b> and Save to follow the band again.` : g.date < today() ? `This gig is played, so its split stays as it is, whatever ${esc(band(g.act).name)} changes later. Save a different one and it's locked to this gig.` : `Follows ${esc(band(g.act).name)}'s split. Save a different one and it's locked to this gig.`}</p>` : ""}
     <div class="card row" style="margin-top:14px"><div class="grow t1" style="font-weight:800">Your take-home</div><span id="po_th"></span></div>
     <button class="btn sbtn" onclick="poSave()">Save</button>`);
   poLines();
@@ -33,9 +33,11 @@ function poSplit() {
 function poRules() { const g = gig(PO.gid); PO.lines = (rulePayouts(g) || []).map(p => ({ name: p.name, v: String(p.amount) })); poLines(); }
 function poSave() {
   poRead();
-  const g = gig(PO.gid);
-  g.payouts = PO.lines.filter(l => l.name.trim() || l.v).map(l => ({ name: l.name.trim() || "Someone", ...poParse(l.v) }));
+  const g = gig(PO.gid), sig = ps => JSON.stringify((ps || []).map(p => [p.name, Math.round(payoutAmt(g, p) * 100)]).sort()), was = sig(g.payouts), rows = PO.lines.filter(l => l.name.trim() || l.v).map(l => ({ name: l.name.trim() || "Someone", ...poParse(l.v) }));
+  // Saved without changing anything: the gig stays as it was (a played gig's split can differ from the band's rules today; that's no lock).
+  if (sig(rows) === was && !g.splitLock) return closeSheet();
+  g.payouts = rows;
   // Same as the band's split = follows the band (no lock). Anything else is locked to this gig.
-  if (band(g.act) && !g.cx) { const sig = ps => JSON.stringify((ps || []).map(p => [p.name, Math.round(payoutAmt(g, p) * 100)]).sort()); g.splitLock = sig(g.payouts) !== sig(rulePayouts(g)); if (!g.splitLock) delete g.splitLock; }
+  if (band(g.act) && !g.cx) { g.splitLock = sig(g.payouts) !== sig(rulePayouts(g)); if (!g.splitLock) { delete g.splitLock; resplit(g); } }
   closeSheet(); save();
 }
