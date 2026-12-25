@@ -6,6 +6,7 @@ import { findCars, gasPrice } from "./mpg.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { ACCOUNT_SCHEMA, isOwner, myAccount, openAccounts, rand, userFrom } from "./accounts.js";
 import { capOf, isOn } from "./features.js";
+import { HISTORY_SCHEMA, historyRoutes, keepCopy } from "./history.js";
 import { readInput, readNotes } from "./read.js";
 import { aiTask, sortEvents } from "./sort.js";
 
@@ -17,6 +18,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT NOT NULL, month TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month))`,
   `CREATE TABLE IF NOT EXISTS ai_reads (user_id TEXT NOT NULL, month TEXT NOT NULL, feature TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, month, feature))`,
   ...ACCOUNT_SCHEMA,
+  HISTORY_SCHEMA,
 ];
 let ready = null;
 const init = env => (ready = ready || env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
@@ -85,18 +87,27 @@ function aiCaller(env, bill) {
   };
 }
 const month = () => new Date().toISOString().slice(0, 7);
-async function readUsed(env, uid, f) { const r = await env.DB.prepare("SELECT calls FROM ai_reads WHERE user_id = ? AND month = ? AND feature = ?").bind(uid, month(), f).first(); return r ? r.calls : 0; }
+// Adds one to a monthly count, only while it's under the cap (0 = none). Checks and counts in one step. Answers with the new count, or null when the month is used up.
+function countOne(env, table, who, cap) {
+  const cols = Object.keys(who), c = "?" + (cols.length + 1);
+  return env.DB.prepare(`INSERT INTO ${table} (${cols.join(", ")}, calls) SELECT ${cols.map((_, i) => "?" + (i + 1)).join(", ")}, 1 WHERE ${c} >= 1
+    ON CONFLICT (${cols.join(", ")}) DO UPDATE SET calls = calls + 1 WHERE calls + 1 <= ${c} RETURNING calls`).bind(...Object.values(who), cap).first();
+}
+const giveBack = (env, table, who) => env.DB.prepare(`UPDATE ${table} SET calls = MAX(0, calls - 1) WHERE ${Object.keys(who).map(k => k + " = ?").join(" AND ")}`).bind(...Object.values(who)).run();
 // Every paid job runs through here. One at a time per person, so a double tap can't pay twice; counted before calling, so
 // retries can't run up the bill; given back only if nothing was charged.
-async function runAI(env, u, E, { add, work, busy, sorry, spent }) {
-  const lock = "ai:" + u.id, on = await env.DB.prepare("SELECT since FROM attempts WHERE key = ?").bind(lock).first();
-  if (on && Date.now() - on.since < 180e3) return E(busy, 409);
-  await env.DB.prepare("INSERT OR REPLACE INTO attempts (key, n, since) VALUES (?, 1, ?)").bind(lock, Date.now()).run();
-  const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(lock).run(), bill = { spent: false };
-  await add(1);
-  try { const out = await work(bill); await unlock(); return out; }
+// table + who = the row that holds this month's count.
+async function runAI(env, u, E, { table, who, cap, work, busy, full, sorry, spent }) {
+  // Taking your turn is one step too. A turn nobody finished runs out after 3 minutes.
+  const lock = "ai:" + u.id, now = Date.now();
+  if (!await env.DB.prepare("INSERT INTO attempts (key, n, since) VALUES (?1, 1, ?2) ON CONFLICT (key) DO UPDATE SET since = ?2 WHERE ?2 - since >= 180000 RETURNING since").bind(lock, now).first()) return E(busy, 409);
+  // Only ends its own turn, never one that started after this one ran out.
+  const unlock = () => env.DB.prepare("DELETE FROM attempts WHERE key = ? AND since = ?").bind(lock, now).run(), bill = { spent: false };
+  const used = await countOne(env, table, who, cap);
+  if (!used) { await unlock(); return E(full, 429); }
+  try { const out = await work(bill, cap - used.calls); await unlock(); return out; }
   catch (e) {
-    if (!bill.spent) await add(-1);
+    if (!bill.spent) await giveBack(env, table, who);
     await unlock(); return E(e instanceof Anthropic.RateLimitError ? "The AI is busy. Try again in a minute." : sorry + (bill.spent ? spent : ""), 502);
   }
 }
@@ -125,13 +136,11 @@ export default {
           owner: isOwner(env, u), ai: isOn(env, u, "sort"), reads: { text: isOn(env, u, "read_text"), files: isOn(env, u, "read_files") }, aiLeft: isOn(env, u, "sort") ? Math.max(0, aiCap(env) - await aiUsed(env, u.id)) : 0 });
       if (path === "/api/ai/sort" && req.method === "POST") {
         if (!isOn(env, u, "sort")) return E("The AI sorter isn't switched on yet.", 503);
-        const used = await aiUsed(env, u.id), cap = aiCap(env);
-        if (used >= cap) return E(`You've used this month's ${cap} AI sorts. They reset on the 1st.`, 429);
-        const b = await req.json();
+        const b = await req.json(), cap = aiCap(env);
         if (!Array.isArray(b.items) || !b.items.length) return E("Nothing to sort.");
         return await runAI(env, u, E, {
-          add: n => env.DB.prepare("INSERT INTO ai_usage (user_id, month, calls) VALUES (?1, ?2, 1) ON CONFLICT (user_id, month) DO UPDATE SET calls = MAX(0, calls + ?3)").bind(u.id, month(), n).run(),
-          work: async bill => R({ ...await sortEvents(aiCaller(env, bill), b), left: cap - used - 1 }),
+          table: "ai_usage", who: { user_id: u.id, month: month() }, cap, full: `You've used this month's ${cap} AI sorts. They reset on the 1st.`,
+          work: async (bill, left) => R({ ...await sortEvents(aiCaller(env, bill), b), left }),
           busy: "Already sorting. Give it a minute.", sorry: "The AI sorter had a problem. Try again, or sort these yourself.", spent: " This one counts toward this month's sorts." });
       }
       // Clients or gigs from notes, photos and documents. Typed notes and files have their own switch and their own count.
@@ -139,10 +148,9 @@ export default {
         const b = await req.json(), x = readInput(b); if (x.error) return E(x.error);
         const f = x.files.length ? "read_files" : "read_text", cap = capOf(env, f);
         if (!isOn(env, u, f)) return E("That isn't switched on.", 503);
-        const used = await readUsed(env, u.id, f); if (used >= cap) return E(`You've used this month's ${cap} AI reads. They reset on the 1st.`, 429);
         return await runAI(env, u, E, {
-          add: n => env.DB.prepare("INSERT INTO ai_reads (user_id, month, feature, calls) VALUES (?1, ?2, ?3, 1) ON CONFLICT (user_id, month, feature) DO UPDATE SET calls = MAX(0, calls + ?4)").bind(u.id, month(), f, n).run(),
-          work: async bill => R({ ...await readNotes(aiCaller(env, bill), b.kind, x, /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10)), left: cap - used - 1 }),
+          table: "ai_reads", who: { user_id: u.id, month: month(), feature: f }, cap, full: `You've used this month's ${cap} AI reads. They reset on the 1st.`,
+          work: async (bill, left) => R({ ...await readNotes(aiCaller(env, bill), b.kind, x, /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10)), left }),
           busy: "Already reading something. Give it a minute.", sorry: "The AI couldn't read that. Try fewer at once, or a clearer photo.", spent: " This one counts toward this month's reads." });
       }
       if (path === "/api/mpg" && req.method === "GET") {
@@ -160,10 +168,13 @@ export default {
         if (text.length > 5e6) return E("Too much data in one save.", 413);
         // Only save on top of the version this phone last saw, so two phones can't silently overwrite each other.
         if (!b.force && +b.base !== u.version) return R({ conflict: true, version: u.version, updated: u.updated }, 409);
-        const now = Date.now(), r = await env.DB.prepare("UPDATE users SET data = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?").bind(text, now, u.id, b.force ? u.version : +b.base).run();
-        if (!r.meta.changes) return R({ conflict: true }, 409);
+        // Now and then the copy being replaced is put aside first (history.js), all in one go: both happen or neither does.
+        const now = Date.now(), keep = await keepCopy(env, u, b.data.gigs.length, now);
+        const done = await env.DB.batch([...keep, env.DB.prepare("UPDATE users SET data = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?").bind(text, now, u.id, u.version)]);
+        if (!done[keep.length].meta.changes) return R({ conflict: true }, 409);
         return R({ version: u.version + 1, updated: now });
       }
+      const old = await historyRoutes(path, req, env, u, R, E); if (old) return old;
       if (path === "/api/calendars" && req.method === "GET") return R({ urls: JSON.parse(u.cal_urls) });
       if (path === "/api/calendars" && req.method === "PUT") {
         const b = await req.json(), urls = (b.urls || []).map(x => calUrl(x, env));
@@ -180,7 +191,9 @@ export default {
           try {
             const r = await fetch(link, { headers: { accept: "text/calendar" }, redirect: "follow" });
             const text = r.ok ? await r.text() : "";
-            out.push(r.ok && text.includes("BEGIN:VCALENDAR") ? { ok: true, text: text.slice(0, 8e6) } : { ok: false, error: "Couldn't read this calendar (" + r.status + ")" });
+            // Half a calendar would look like the rest of the gigs were deleted, so it's all of it or none.
+            if (text.length > 8e6) out.push({ ok: false, error: "This calendar is too big to read (over 8 MB)" });
+            else out.push(r.ok && text.includes("BEGIN:VCALENDAR") ? { ok: true, text } : { ok: false, error: "Couldn't read this calendar (" + r.status + ")" });
           } catch (e) { out.push({ ok: false, error: "Couldn't reach this calendar" }); }
         }
         return R({ calendars: out });

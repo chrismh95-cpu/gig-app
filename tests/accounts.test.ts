@@ -1,7 +1,7 @@
 // Accounts on the server: passwords, staying signed in, deleting, reset codes, limits. Made-up people only.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { server } from "./server";
+import { server, slow } from "./server";
 const DAY = 864e5, A = "a@example.com", OWNER = "owner@example.com";
 const me = (s: any, token: string) => s.call("/api/me", undefined, { token }).then((r: any) => r.status);
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.UTC(2026, 11, 23)); }); afterEach(() => { vi.useRealTimers(); });
@@ -46,7 +46,9 @@ describe("deleting an account", () => {
     await s.call("/api/data", { data: { gigs: [] }, base: 0 }, { token: t, method: "PUT" }); for (const u of [id, idB]) { s.db.exec(`INSERT INTO ai_usage VALUES ('${u}', '2026-12', 3); INSERT INTO attempts VALUES ('ai:${u}', 1, 1); INSERT INTO reset_codes VALUES ('${u}', 'x', 1)`); } await s.call("/api/login", { email: A, password: "no" });
     expect((await s.call("/api/account/delete", { current: "no" }, { token: t })).status).toBe(403); expect(s.rows("users").length).toBe(2);
     expect((await s.call("/api/account/delete", { current: "password-1" }, { token: t })).status).toBe(200);
-    expect(JSON.stringify(["users", "sessions", "session_seen", "ai_usage", "attempts", "reset_codes"].map(s.rows))).not.toMatch(new RegExp(id + "|" + A)); expect(["users", "sessions", "session_seen", "ai_usage", "attempts", "reset_codes"].map(x => s.rows(x).length)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(JSON.stringify(["users", "sessions", "session_seen", "ai_usage", "attempts", "reset_codes"].map(s.rows))).not.toMatch(new RegExp(id + "|" + A)); expect(["users", "sessions", "session_seen", "ai_usage", "reset_codes"].map(x => s.rows(x).length)).toEqual([1, 1, 1, 1, 1]);
+    // What's left: the other person's, and the two counts that belong to a place, not a person.
+    expect(s.rows("attempts").map(x => x.key.split(":")[0]).sort()).toEqual(["ai", "loginfrom", "signup"]);
     expect([await me(s, t), await me(s, b)]).toEqual([401, 200]); expect(await s.join()).toBeTruthy();
   });
 });
@@ -78,4 +80,35 @@ describe("invite codes", () => {
     vi.setSystemTime(Date.now() + 16 * 60e3); expect(await up(s, "letmein", "x@example.com", "198.51.100.7")).toBe(200); expect(JSON.stringify(s.rows("attempts"))).not.toContain("198.51");
   });
   test("one line can't dodge the limit by changing the end of its address", async () => { const s = await server({ SIGNUP_CODE: "letmein" }); for (let i = 0; i < 10; i++) await up(s, "no", "x@example.com", `2001:db8:1:2::${i + 1}`); expect(await up(s, "letmein", "x@example.com", "2001:db8:1:2:ffff::9")).toBe(429); expect(await up(s, "letmein", "x@example.com", "2001:db8:1:3::9")).toBe(200); });
+});
+describe("signing in is counted per place", () => {
+  const P1 = "198.51.100.7", P2 = "203.0.113.50", login = (s: any, password: string, ip: string, email = A) => s.call("/api/login", { email, password }, { ip }).then((r: any) => r.status), many = async (n: number, f: (i: number) => Promise<number>) => { const r = []; for (let i = 0; i < n; i++) r.push(await f(i)); return r; };
+  test("ten wrong ones from one place: that place waits, another signs in", async () => {
+    const s = await server(); await s.join(); expect(new Set(await many(10, () => login(s, "no", P1)))).toEqual(new Set([401])); expect(await login(s, "password-1", P1)).toBe(429); expect(await login(s, "password-1", P2)).toBe(200);
+    vi.setSystemTime(Date.now() + 16 * 60e3); expect(await login(s, "password-1", P1)).toBe(200);
+  });
+  test("the right password starts that place's count over", async () => { const s = await server(); await s.join(); for (const _ of [1, 2]) { expect(await many(9, () => login(s, "no", P1))).not.toContain(429); expect(await login(s, "password-1", P1)).toBe(200); } });
+  test("30 tries from one place across different emails, then it waits", async () => { const s = await server(); await s.join(); expect(await many(31, i => login(s, "no", P1, `x${i}@example.com`))).toEqual([...Array(30).fill(401), 429]); expect(await login(s, "password-1", P1)).toBe(429); expect(await login(s, "password-1", P2)).toBe(200); });
+  test("100 for one email from everywhere; tries already stopped at their own place don't add to it", async () => {
+    const s = await server(); const t = await s.join(); await many(40, () => login(s, "no", P1)); expect(s.rows("attempts").find(a => a.key === "login:" + A).n).toBe(10);
+    await many(90, i => login(s, "no", "192.0.2." + (i % 9))); expect(await login(s, "password-1", P2)).toBe(429);
+    expect((await s.call("/api/password", { current: "password-1", password: "password-2" }, { token: t })).status).toBe(200); expect(await login(s, "password-2", P2)).toBe(200);
+  });
+  test("a new password clears the count where you are", async () => { const s = await server(), t = await s.join(); await many(11, () => login(s, "no", P1)); await s.call("/api/password", { current: "password-1", password: "password-2" }, { token: t, ip: P1 }); expect(await login(s, "password-2", P1)).toBe(200); });
+});
+describe("new accounts a day", () => {
+  const up = (s: any, n: any, ip = "198.51.100.7") => s.call("/api/signup", { email: `n${n}@example.com`, password: "password-1" }, { ip }), FULL = { status: 429, error: "Too many new accounts today. Try again tomorrow." };
+  test("five from one place; another place still works; a day later it does again", async () => {
+    const s = await server(); for (let i = 0; i < 5; i++) { expect((await up(s, "bad email")).status).toBe(400); expect((await up(s, i)).status).toBe(200); expect((await up(s, i)).status).toBe(409); }
+    expect(await up(s, 5)).toMatchObject(FULL); expect((await up(s, 5, "203.0.113.50")).status).toBe(200); vi.setSystemTime(Date.now() + DAY); expect((await up(s, 6)).status).toBe(200);
+  });
+  test("the overall limit holds, and being turned down by it doesn't use up a place's spots", async () => {
+    const s = await server({ SIGNUPS_PER_DAY: "3" }); for (let i = 0; i < 3; i++) expect((await up(s, i, "192.0.2." + i)).status).toBe(200);
+    for (let i = 0; i < 7; i++) expect(await up(s, 9)).toMatchObject(FULL); expect(s.rows("users").length).toBe(3); vi.setSystemTime(Date.now() + DAY); expect((await up(s, 9)).status).toBe(200);
+  });
+  test("25 overall when nothing is set, and 0 means none", async () => { let s = await server(); const r = []; for (let i = 0; i < 26; i++) r.push((await up(s, i, "192.0.2." + i)).status); expect(r).toEqual([...Array(25).fill(200), 429]); s = await server({ SIGNUPS_PER_DAY: "0" }); expect(await up(s, 1)).toMatchObject(FULL); });
+  test("sign-ups sent together count too", async () => {
+    let s = await server(); await s.call("/api/me"); slow(s.env); let r = await Promise.all(Array.from({ length: 12 }, (_, i) => up(s, i))); expect(r.filter(x => x.status === 200).length).toBe(5);
+    s = await server({ SIGNUPS_PER_DAY: "3" }); await s.call("/api/me"); slow(s.env); r = await Promise.all(Array.from({ length: 12 }, (_, i) => up(s, i, "192.0.2." + i))); expect(r.filter(x => x.status === 200).length).toBe(3); expect(s.rows("users").length).toBe(3);
+  });
 });

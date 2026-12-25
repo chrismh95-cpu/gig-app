@@ -31,12 +31,17 @@ export const cleanEmail = e => String(e || "").trim().toLowerCase();
 const bearer = req => ((req.headers.get("authorization") || "").match(/^Bearer ([a-f0-9]{64})$/) || [])[1];
 
 // ---------- Limits ----------
-// Counts a try and says whether that's too many (10 per 15 minutes per key). One statement, so tries sent together all count.
-async function tooMany(env, key) {
+// Counts a try and says whether that's too many (10 per 15 minutes per key, unless told otherwise). One statement, so tries sent together all count.
+async function tooMany(env, key, tries = TRIES) {
   const now = Date.now(), r = await env.DB.prepare(`INSERT INTO attempts (key, n, since) VALUES (?1, 1, ?2)
     ON CONFLICT (key) DO UPDATE SET n = CASE WHEN ?2 - since > ?3 THEN 1 ELSE n + 1 END, since = CASE WHEN ?2 - since > ?3 THEN ?2 ELSE since END RETURNING n`).bind(key, now, WINDOW).first();
-  return r.n > TRIES;
+  return r.n > tries;
 }
+// Takes one of `max` spots per time window, and says whether there was one left. Being turned down doesn't use one up.
+const takeSpot = (env, key, max, windowMs) => env.DB.prepare(`INSERT INTO attempts (key, n, since) VALUES (?1, 1, ?2)
+    ON CONFLICT (key) DO UPDATE SET n = CASE WHEN ?2 - since >= ?3 THEN 1 ELSE n + 1 END, since = CASE WHEN ?2 - since >= ?3 THEN ?2 ELSE since END
+    WHERE ?2 - since >= ?3 OR n < ?4 RETURNING n`).bind(key, Date.now(), windowMs, max).first();
+const freeSpot = (env, key) => env.DB.prepare("UPDATE attempts SET n = MAX(0, n - 1) WHERE key = ?").bind(key).run();
 const clearTries = (env, ...keys) => env.DB.batch(keys.map(k => env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(k)));
 // Where a request comes from, as a fingerprint (the address itself isn't kept). One home or phone line on the newer kind of
 // address has billions of them, so only the part that names the line counts.
@@ -45,7 +50,12 @@ export async function fromWhere(req) {
   if (ip.includes(":")) { const [a, b = ""] = ip.split("::"), l = a.split(":").filter(Boolean), r = b.split(":").filter(Boolean); ip = [...l, ...(ip.includes("::") ? Array(Math.max(0, 8 - l.length - r.length)).fill("0") : []), ...r].slice(0, 4).map(x => x.replace(/^0+(?=.)/, "")).join(":"); }
   return (await sha("from:" + ip)).slice(0, 32);
 }
-const TOO_MANY = "Too many tries. Wait 15 minutes.";
+const TOO_MANY = "Too many tries. Wait 15 minutes.", FULL_TODAY = "Too many new accounts today. Try again tomorrow.";
+// Signing in is counted three ways per 15 minutes: this email from this place (10), this place for any email (30), and this
+// email from anywhere (100). In that order, and a try stopped by one isn't counted by the next.
+const loginKeys = async (req, email) => { const place = await fromWhere(req); return { here: "loginat:" + email + ":" + place, from: "loginfrom:" + place, wide: "login:" + email }; };
+// New accounts a day: 5 from one place, and this many altogether (Cloudflare variable SIGNUPS_PER_DAY; 0 = none).
+const PLACE_SIGNUPS = 5, signupsPerDay = env => { const v = String(env.SIGNUPS_PER_DAY ?? "").trim(); return v && +v >= 0 ? +v : 25; };
 
 // ---------- Staying signed in ----------
 async function newSession(env, userId) {
@@ -94,16 +104,24 @@ export async function openAccounts(path, req, env, R, E) {
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) return E("There's already an account with that email. Sign in instead.", 409);
     // The owner's email comes with extra powers, so it can't be claimed by signing up.
     if (isOwner(env, { email })) return E("That email can't be used to sign up.", 403);
-    const id = rand(12), h = await newHash(pw);
-    await env.DB.prepare("INSERT INTO users (id, email, salt, hash, created, feed_token) VALUES (?, ?, ?, ?, ?, ?)").bind(id, email, h.salt, h.hash, Date.now(), rand(20)).run();
+    const spot = "signup:" + await fromWhere(req);
+    if (!await takeSpot(env, spot, PLACE_SIGNUPS, DAY)) return E(FULL_TODAY, 429);
+    // Counts today's new accounts and adds this one in one step. Only an account that was really made uses up a spot.
+    const id = rand(12), now = Date.now(); let made = false;
+    try {
+      const h = await newHash(pw);
+      made = !!(await env.DB.prepare(`INSERT INTO users (id, email, salt, hash, created, feed_token) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+        WHERE (SELECT COUNT(*) FROM users WHERE created > ?7) < ?8`).bind(id, email, h.salt, h.hash, now, rand(20), now - DAY, signupsPerDay(env)).run()).meta.changes;
+    } finally { if (!made) await freeSpot(env, spot); }
+    if (!made) return E(FULL_TODAY, 429);
     return R({ token: await newSession(env, id), email });
   }
   if (path === "/api/login") {
-    const b = await req.json(), email = cleanEmail(b.email);
-    if (await tooMany(env, "login:" + email)) return E(TOO_MANY, 429);
+    const b = await req.json(), email = cleanEmail(b.email), k = await loginKeys(req, email);
+    if (await tooMany(env, k.here) || await tooMany(env, k.from, 30) || await tooMany(env, k.wide, 100)) return E(TOO_MANY, 429);
     const u = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     if (!u || !await rightPw(u, b.password)) return E("Wrong email or password.", 401);
-    await clearTries(env, "login:" + email);
+    await clearTries(env, k.here);
     return R({ token: await newSession(env, u.id), email });
   }
   // Forgot your password: the code you were given, and a new password. Right code = signed in here, signed out everywhere else.
@@ -116,7 +134,7 @@ export async function openAccounts(path, req, env, R, E) {
     const used = await env.DB.prepare("DELETE FROM reset_codes WHERE user_id = ? AND code_hash = ? AND expires > ?").bind(u ? u.id : "", await codeHash(u ? u.id : "", b.code), Date.now()).run();
     if (!u || !used.meta.changes) return E(NO, 403);
     await env.DB.batch([env.DB.prepare("UPDATE users SET salt = ?, hash = ? WHERE id = ?").bind(h.salt, h.hash, u.id), ...dropAll(env, u.id)]);
-    await clearTries(env, key, "login:" + email);
+    const k = await loginKeys(req, email); await clearTries(env, key, k.here, k.wide);
     return R({ token: await newSession(env, u.id), email });
   }
 }
@@ -136,12 +154,14 @@ export async function myAccount(path, req, env, u, R, E) {
     if (pw.length < 8) return E(SHORT);
     const h = await newHash(pw);
     await env.DB.batch([env.DB.prepare("UPDATE users SET salt = ?, hash = ? WHERE id = ?").bind(h.salt, h.hash, u.id), env.DB.prepare("DELETE FROM reset_codes WHERE user_id = ?").bind(u.id), ...dropAll(env, u.id, await sha(bearer(req)))]);
-    await clearTries(env, key, "login:" + u.email);
+    const k = await loginKeys(req, u.email); await clearTries(env, key, k.here, k.wide);
     return R({ ok: true });
   }
   if (path === "/api/account/delete") {
     const del = (sql, x) => env.DB.prepare(sql).bind(x);
-    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id), del("DELETE FROM ai_reads WHERE user_id = ?", u.id),
+    await env.DB.batch([...dropAll(env, u.id), del("DELETE FROM reset_codes WHERE user_id = ?", u.id), del("DELETE FROM ai_usage WHERE user_id = ?", u.id), del("DELETE FROM ai_reads WHERE user_id = ?", u.id), del("DELETE FROM data_history WHERE user_id = ?", u.id),
+      // The sign-in counts have the email in their name, so they go too, wherever they came from.
+      del("DELETE FROM attempts WHERE substr(key, 1, length(?1)) = ?1", "loginat:" + u.email + ":"),
       ...[key, "login:" + u.email, "ai:" + u.id].map(k => del("DELETE FROM attempts WHERE key = ?", k)), del("DELETE FROM users WHERE id = ?", u.id)]);
     return R({ ok: true });
   }

@@ -1,6 +1,6 @@
 // Reading clients and gigs with the AI (a pretend one), and the switchboard that turns the paid features off.
 import { describe, expect, test } from "vitest";
-import { server } from "./server";
+import { server, slow } from "./server";
 const text = (x: any, stop = "end_turn") => ({ stop_reason: stop, content: [{ type: "text", text: JSON.stringify(x) }] }), pic = { type: "image/jpeg", data: "aGVsbG8=" };
 const one = { clients: [{ line: 1, name: "Basecamp Pizza", contacts: [{ name: "Bob Jones", role: "", phones: ["555 5555"], emails: [] }], venues: [{ name: "Basecamp Pizza", address: "" }], notes: "" }, { line: 2, name: " ", contacts: [], venues: [], notes: "" }] };
 async function run(answer: any, vars: any = {}) {
@@ -25,6 +25,11 @@ test("nothing goes to the AI for bad or oversized input", async () => {
 test("a read that was turned down is given back; one that ran counts; the monthly limit holds", async () => {
   let x = await run((_: any, A: any) => { throw new A.APIError(529); }, { AI_CAP_READ_TEXT: "1" }); expect((await x.read({ lines: ["a, b"] })).error).not.toMatch(/counts/); expect((await x.read({ lines: ["a, b"] })).status).toBe(502);
   x = await run(text(one, "max_tokens"), { AI_CAP_READ_TEXT: "1" }); expect((await x.read({ lines: ["a, b"] })).error).toMatch(/counts toward/); expect((await x.read({ lines: ["a, b"] })).status).toBe(429); expect(x.asked).toHaveLength(1);
+});
+test("reads sent together: one runs, and the limit holds after that", async () => {
+  const x = await run(() => new Promise(r => setTimeout(() => r(text(one)), 150)), { AI_CAP_READ_TEXT: "3" }); slow(x.env); const read = () => x.read({ lines: ["a, b"] }), r = (await Promise.all(Array.from({ length: 30 }, read))).map(y => y.status);
+  expect([r.filter(n => n === 200).length, r.filter(n => n === 409).length]).toEqual([1, 29]); expect(x.asked).toHaveLength(1); expect(x.rows("ai_reads")).toMatchObject([{ calls: 1 }]);
+  const next = []; for (let i = 0; i < 4; i++) next.push((await read()).status); expect(next).toEqual([200, 200, 429, 429]); expect(x.asked).toHaveLength(3); expect(x.rows("ai_reads")).toMatchObject([{ calls: 3 }]);
 });
 test("deleting the account deletes the counts", async () => { const x = await run(text(one)); await x.read({ lines: ["a, b"] }); expect(x.rows("ai_reads")).toHaveLength(1); const r = await x.call("/api/account/delete", { current: "password-1" }, { token: x.t }); if (r.status === 200) expect(x.rows("ai_reads")).toHaveLength(0); else throw new Error(JSON.stringify(r)); });
 describe("the switchboard", () => {

@@ -1,6 +1,6 @@
 // The monthly AI sorts: a failed one is given back only when nothing was charged for it.
 import { describe, expect, test } from "vitest";
-import { server } from "./server";
+import { server, slow } from "./server";
 const items = [{ id: "0", title: "Corner Tap", n: 1 }], text = (x: any, stop = "end_turn") => ({ stop_reason: stop, content: [{ type: "text", text: typeof x === "string" ? x : JSON.stringify(x) }] });
 const good = { items: [{ id: "0", gig: "gig", why: "", group: "" }], groups: [] }, unsure = { items: [{ id: "0", gig: "not_sure", why: "", group: "" }], groups: [] };
 async function run(answer: (n: number, ai: any, SDK: any) => any) {
@@ -21,4 +21,16 @@ describe("failed AI sorts", () => {
     x = await run((n, _, A) => { if (n) throw new A.APIError(500); return text(unsure); }); expect(await x.sort()).toMatchObject({ status: 200, left: 2, items: [{ gig: "maybe" }] }); expect(x.asked.length).toBe(2); expect(await x.left()).toBe(2);
   });
   test("failures that count can't go past the monthly limit, and the next try isn't stuck behind the last", async () => { const x = await run(() => text("not json")); for (let i = 0; i < 3; i++) expect((await x.sort()).status).toBe(502); expect((await x.sort()).status).toBe(429); expect(x.asked.length).toBe(3); });
+});
+describe("sorts sent together", () => {
+  const later = (x: any) => new Promise(r => setTimeout(() => r(x), 150)), tally = (r: any[]) => [200, 409, 429].map(n => r.filter(x => x.status === n).length);
+  test("one runs, the rest are told to wait; one after another they stop at the monthly limit", async () => {
+    const x = await run(() => later(text(good))); slow(x.s.env); expect(tally(await Promise.all(Array.from({ length: 30 }, x.sort)))).toEqual([1, 29, 0]); expect(x.asked.length).toBe(1); expect(x.s.rows("ai_usage")).toMatchObject([{ calls: 1 }]);
+    const r = []; for (let i = 0; i < 5; i++) r.push(await x.sort()); expect(tally(r)).toEqual([2, 0, 3]); expect(r.map(y => y.left)).toEqual([1, 0, undefined, undefined, undefined]); expect(r[4].error).toBe("You've used this month's 3 AI sorts. They reset on the 1st."); expect(x.asked.length).toBe(3); expect(x.s.rows("ai_usage")).toMatchObject([{ calls: 3 }]); expect(x.s.rows("attempts").filter(a => a.key.startsWith("ai:"))).toEqual([]);
+  });
+  test("a turn that never finished runs out after 3 minutes, and only one of the next ones takes it over", async () => {
+    const x = await run(() => later(text(good))), lock = (ago: number) => x.s.db.prepare("INSERT OR REPLACE INTO attempts VALUES (?, 1, ?)").run("ai:" + x.s.rows("users")[0].id, Date.now() - ago); slow(x.s.env);
+    lock(170e3); expect((await x.sort()).status).toBe(409); lock(181e3); expect(tally(await Promise.all(Array.from({ length: 10 }, x.sort)))).toEqual([1, 9, 0]); expect(x.asked.length).toBe(1);
+  });
+  test("a turn that ran out doesn't end the one that came after it", async () => { const x = await run(() => { x.s.db.exec("UPDATE attempts SET since = since + 200000 WHERE key LIKE 'ai:%'"); return text(good); }); expect((await x.sort()).status).toBe(200); expect(x.s.rows("attempts").filter(a => a.key.startsWith("ai:")).length).toBe(1); });
 });
