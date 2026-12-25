@@ -6,10 +6,12 @@ const FAST = ".chip.two button,.w-s,.opill,.dchg,.cj-d,.cj-h button,.btn,.btn2,.
 // Two ways in, whichever the phone sends first (an iPhone can hold one of them back while it stops a glide); the same touch never counts twice,
 // and the late click a glide leaves behind doesn't draw the page a second time.
 let TABHIT = { t: "", at: 0 };
-function tabHit(b) { const n = Date.now(), t = b.dataset.t, again = TABHIT.t === t && n - TABHIT.at < 150; if (again) return; TABHIT = { t, at: n }; tab(t); tabTop(n); }
-// The page you left may still be gliding when the new one is drawn, and the glide would carry into it. For a moment after the tap
-// the new page is held at its top, until the glide has died or a new touch says otherwise.
-function tabTop(at) { const f = () => { if (TABHIT.at !== at || FSTART > at + 120 || Date.now() - at > 700) return; if (scrollY) scrollTo(0, 0); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function tabHit(b) { const n = Date.now(), t = b.dataset.t, again = TABHIT.t === t && n - TABHIT.at < 150; if (again) return; const glide = n - GLIDE < 200; TABHIT = { t, at: n }; tab(t); if (glide) tabTop(n); }
+// The page you left was still gliding when the new one was drawn, and the glide would carry into it. The new page is held at its
+// top until the glide has died (a few still frames), a new touch says otherwise, or 0.7 seconds at most. A page that was standing
+// still is never held: whatever scrolls it next (a deep link, Picky) is left alone.
+let GLIDE = 0; addEventListener("scroll", () => GLIDE = Date.now(), { passive: true });
+function tabTop(at) { let still = 0; const f = () => { if (TABHIT.at !== at || FSTART > at + 120 || Date.now() - at > 700) return; if (scrollY) { scrollTo(0, 0); still = 0; } else if (++still > 6) return; requestAnimationFrame(f); }; requestAnimationFrame(f); }
 $("#tabs").addEventListener("pointerdown", e => { const b = e.target.closest("button[data-t]"); if (b && e.pointerType === "touch" && e.isPrimary) tabHit(b); });
 $("#tabs").addEventListener("touchstart", e => { const b = e.target.closest("button[data-t]"); if (!b || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); tabHit(b); }, { passive: false });
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && e.isTrusted && TABHIT.t === b.dataset.t && Date.now() - TABHIT.at < 700) { e.preventDefault(); e.stopPropagation(); } }, true);

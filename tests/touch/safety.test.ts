@@ -121,6 +121,10 @@ test("sending an invoice again keeps the day it first went out, so a late one st
   await js(`IV = { gid: "${id}", v: invFor(gig("${id}")) }; markSent(IV.v)`);
   expect(await js(`gig("${id}").invoice.sentAt`)).toBe("2026-10-02"); expect(await js(`gig("${id}").invoice.resentAt`)).toBe("2026-12-22"); expect(await js(`isLate(gig("${id}"))`)).toBe(true); expect(await js(`invFor(gig("${id}")).date`)).toBe("2026-10-02");
 });
+test("an invoice PDF keeps accented letters", async () => {
+  await as(); const pdf = await js<string>(`(() => { const g = D.gigs.find(g => g.clientId && g.pay > 0); client(g.clientId).name = "Zoë's Bistró"; const v = invFor(g); v.from = "Señor Café Trío"; return new TextDecoder().decode(makePDF(v)); })()`);
+  expect(pdf).toContain("(Se\\361or Caf\\351 Tr\\355o)"); expect(pdf).toContain("Zo\\353's Bistr\\363");
+});
 test("tips saved as $0 stay $0 the next time the pop-up is saved", async () => {
   await as(); const id = await js<string>(`(() => { D.settings.tipFloor = 20; const g = D.gigs.find(g => g.date < "2026-12-01" && g.status !== "cancelled"); g.tips = 0; save(); return g.id; })()`);
   await js(`tipsForm("${id}")`); await ph.wait(300); expect(await js(`document.querySelector("#tp_amt").value`)).toBe("0");

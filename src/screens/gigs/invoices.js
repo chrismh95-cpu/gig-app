@@ -118,7 +118,8 @@ function download(file) { const a = document.createElement("a"); a.href = URL.cr
 // A tiny PDF writer: one Letter page, Helvetica, text and lines. No library needed.
 function makePDF(v) {
   const s = { ...invMe(), name: D.settings.name };
-  const clean = t => String(t ?? "").replace(/[–—−]/g, "-").replace(/[·•]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, "x").replace(/[^\x20-\x7E]/g, "").replace(/([\\()])/g, "\\$1");
+  const clean = t => String(t ?? "").replace(/[–—−]/g, "-").replace(/[·•]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, "x").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/([\\()])/g, "\\$1")
+    .replace(/[\xA0-\xFF]/g, ch => "\\" + ch.charCodeAt(0).toString(8));   // accented letters (é, ñ, ö…) go in as the font's own codes; anything further out is left off
   const W = { " ": .278, ",": .278, ".": .278, "$": .556, "-": .333, "#": .556, ":": .278, "/": .278, "@": 1.015 };
   const width = (t, sz, bold) => [...String(t)].reduce((a, ch) => a + (W[ch] || (/[0-9]/.test(ch) ? .556 : /[A-Z]/.test(ch) ? (bold ? .72 : .67) : /[iljtf]/.test(ch) ? .28 : /[mw]/.test(ch) ? .83 : .53)), 0) * sz;
   let c = "";
